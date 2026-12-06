@@ -57,7 +57,7 @@ Measured in Studio Play (one local player) with the weapon, gems, XP, separation
 
 | Metric | Pass | Measured | Result |
 |---|---|---|---|
-| Server tick (top-up, step, separation, weapon, gems, encode, fire), 300 enemies | avg at most 2 ms, max at most 8 ms | avg 0.64-0.77 ms, max 1.06 ms over 14 windows of 5 s | pass |
+| Server tick (top-up, step, separation, weapon, gems, encode, fire), 300 enemies | avg at most 2 ms, max at most 8 ms | avg 0.64-0.77 ms (0.38 in the first window), max 1.06 ms over 22 windows of 5 s | pass |
 | Client FPS, 60 s of walking | at least 55 | HUD showed 60 for the first 30 s and about 240 for the rest (Studio stopped capping); recorder average 146, p99 frame 18 ms, worst frame 77 ms | pass |
 | Payload received per client | at most 40 KB/s | 28.1-33.1 KB/s | pass |
 | Enemies | 300 on the server; client parts within 5 | 300 on the server in every window; client parts 299-300 | pass |
