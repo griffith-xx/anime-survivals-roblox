@@ -49,6 +49,10 @@ function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
 	end)
 end
 
+function PartyService:IsAlive(plr: Player): boolean
+	return self._alive[plr] == true
+end
+
 function PartyService:_kill(plr: Player)
 	if not self._alive[plr] then
 		return
