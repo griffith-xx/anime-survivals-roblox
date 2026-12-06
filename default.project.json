@@ -1,0 +1,55 @@
+{
+  "name": "Anime Survivals",
+  "tree": {
+    "$className": "DataModel",
+
+    "Workspace": {
+      "$path": "src/Workspace",
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "PlayerCharacterDestroyBehavior": "Enabled",
+        "StreamingEnabled": false
+      }
+    },
+
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/ReplicatedStorage/Shared"
+      },
+      "Assets": {
+        "$path": "src/ReplicatedStorage/Assets",
+        "$ignoreUnknownInstances": true
+      },
+      "OwlKnit": {
+        "$path": "Packages/_Index/avadakedavra6_owlknit@1.1.2/owlknit/src"
+      }
+    },
+
+    "ServerScriptService": {
+      "$path": "src/Server/ServerScriptService"
+    },
+
+    "ServerStorage": {
+      "$path": "src/Server/ServerStorage"
+    },
+
+    "StarterGui": {
+      "$path": "src/Client/StarterGui",
+      "$ignoreUnknownInstances": true
+    },
+
+    "StarterPlayer": {
+      "$properties": {
+        "EnableMouseLockOption": false
+      },
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "$path": "src/Client/StarterPlayerScripts"
+      },
+      "StarterCharacterScripts": {
+        "$className": "StarterCharacterScripts",
+        "$path": "src/Client/StarterCharacterScripts"
+      }
+    }
+  }
+}

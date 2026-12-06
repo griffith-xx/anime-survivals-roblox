@@ -1,0 +1,16 @@
+# Project place file
+/build.rbxlx
+
+# Roblox Studio lock files
+/*.rbxlx.lock
+/*.rbxl.lock
+
+sourcemap.json
+
+roblox.yml
+
+/Packages
+
+# Claude Code: local settings and skill eval scratch output
+/.claude/settings.local.json
+/.claude/skills/*-workspace/

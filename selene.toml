@@ -1,0 +1,2 @@
+std = "roblox"
+exclude = ["src/ReplicatedStorage/Assets/Models/Enemy/**"] # delivered with the models, as in .styluaignore

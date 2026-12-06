@@ -1,0 +1,8 @@
+[package]
+name = "desktop-pc/anime-survivals"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+
+[dependencies]
+OwlKnit = "avadakedavra6/owlknit@1.1.2"

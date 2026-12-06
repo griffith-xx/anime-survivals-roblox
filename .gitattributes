@@ -1,0 +1,2 @@
+# Keep all text files LF to match stylua.toml (line_endings = "Unix"), even with core.autocrlf=true
+* text=auto eol=lf

@@ -1,0 +1,4 @@
+# provided with the mushroom model; keep as delivered
+src/ReplicatedStorage/Shared/ModelBuild.luau
+src/ReplicatedStorage/Shared/ModelAnimator.luau
+src/ReplicatedStorage/Assets/Models/Enemy/
