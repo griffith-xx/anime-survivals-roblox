@@ -20,12 +20,18 @@ Config.Enemy = {
 	Colors = { Color3.fromRGB(200, 70, 70) },
 	Size = Vector3.new(2, 3, 2),
 	Y = 1.5,
+	ContactDps = 5, -- damage per second to a player for each enemy touching them (proposal, tuned in M3)
 }
 
 -- A small Back keeps the view just off vertical so default controls still move W to screen-up.
 Config.Camera = {
 	Height = 80,
 	Back = 12,
+}
+
+Config.Player = {
+	MaxHp = 100,
+	ContactRadius = 3,
 }
 
 return Config

@@ -10,6 +10,7 @@ local MAX_DT = 0.25 -- a stalled tick must not teleport enemies
 
 local EnemyService = Owl.CreateService({
 	Name = "EnemyService",
+	Dependencies = { "RunDirectorService" },
 	Client = {
 		Snapshot = Owl.CreateSignal({ unreliable = true }),
 	},
@@ -20,6 +21,7 @@ local function newStats()
 end
 
 function EnemyService:OwlInit()
+	self.RunDirector = Owl.GetService("RunDirectorService")
 	self._sim = EnemySim.new(Config.Enemy.Capacity)
 	self._spawned = false
 	self._lastTick = os.clock()
@@ -49,7 +51,15 @@ function EnemyService:OwlOnCharacterAdded(_plr: Player, char: Model)
 	end
 end
 
+-- Enemies within radius of (x, z).
+function EnemyService:CountNear(x: number, z: number, radius: number): number
+	return EnemySim.countWithin(self._sim, x, z, radius)
+end
+
 function EnemyService:_tick()
+	if not self.RunDirector:IsRunning() then
+		return
+	end
 	local t0 = os.clock()
 	local dt = math.min(t0 - self._lastTick, MAX_DT)
 	self._lastTick = t0
