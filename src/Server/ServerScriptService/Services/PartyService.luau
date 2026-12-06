@@ -30,14 +30,38 @@ function PartyService:OwlStart()
 end
 
 function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
-	self._hp[plr] = Config.Player.MaxHp
-	self._alive[plr] = true
-	self._shown[plr] = Config.Player.MaxHp
-	self.Client.Hp:SetFor(plr, Config.Player.MaxHp)
-	-- Space is reserved for Confirm; movement is the only run input.
+	-- HP is per run, not per character: a respawn (Reset, falling off the map) must not heal or revive.
+	if self._hp[plr] == nil then
+		self._hp[plr] = Config.Player.MaxHp
+		self._alive[plr] = true
+		self._shown[plr] = Config.Player.MaxHp
+		self.Client.Hp:SetFor(plr, Config.Player.MaxHp)
+	end
 	local humanoid = char:WaitForChild("Humanoid")
+	-- Space is reserved for Confirm; movement is the only run input.
 	humanoid.UseJumpPower = true
 	humanoid.JumpPower = 0
+	if not self._alive[plr] then
+		humanoid.WalkSpeed = 0
+	end
+	humanoid.Died:Connect(function()
+		self:_kill(plr)
+	end)
+end
+
+function PartyService:_kill(plr: Player)
+	if not self._alive[plr] then
+		return
+	end
+	self._hp[plr] = 0
+	self._alive[plr] = false
+	self._shown[plr] = 0
+	self.Client.Hp:SetFor(plr, 0)
+	local humanoid = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = 0 -- the coffin and revive come in M6
+	end
+	self:_checkWipe()
 end
 
 function PartyService:OwlOnPlayerRemoving(plr: Player)
@@ -81,11 +105,7 @@ function PartyService:_tick()
 				self.Client.Hp:SetFor(plr, shown)
 			end
 			if hp <= 0 then
-				self._alive[plr] = false
-				local humanoid = char:FindFirstChildOfClass("Humanoid")
-				if humanoid then
-					humanoid.WalkSpeed = 0 -- the coffin and revive come in M6
-				end
+				self:_kill(plr)
 			end
 		end
 	end
