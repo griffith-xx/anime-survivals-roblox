@@ -94,9 +94,10 @@ The server is authoritative: never trust the client. For every Client-callable m
 ## Git
 
 - `main`: default branch. Claude merges `develop` into `main` and pushes `main` only when the user asks for it.
-- Merge without switching branches: `git fetch . develop:main` (fast-forward only), then `git push origin main`. Never check out another branch while `rojo serve` is running: scripts can go missing in Studio until Rojo is restarted and reconnected.
-- `develop`: integration branch. The main folder always stays checked out on `develop`; never check out another branch there.
-- Work happens in a git worktree, one per task or plan, on its own branch cut from `develop`: `git worktree add ../anime-survivals-roblox-<name> -b feature/<name> develop`. All commits happen in the worktree. `Packages/` is git-ignored, so run `wally install` in a new worktree. To playtest a worktree the user runs `rojo serve` from that folder; Claude never starts it.
-- Claude merges `feature/<name>` into `develop` (`git merge feature/<name>`, run in the main folder) only when the user asks for it, then removes the worktree with `git worktree remove ../anime-survivals-roblox-<name>`.
+- Merge without switching branches: `git fetch . develop:main` (fast-forward only), then `git push origin main`.
+- `develop`: integration branch.
+- Work happens on a branch per task or plan, cut from `develop` in the same folder: `git checkout -b feature/<name> develop`. There are no worktrees and no second copy of the project, so `rojo serve` always runs from this one folder.
+- Switching branches while `rojo serve` runs can leave scripts missing in Studio. Before any `git checkout` Claude asks the user to stop `rojo serve`, and after it asks them to start it again and reconnect Studio. Claude never starts it.
+- Claude merges `feature/<name>` into `develop` (`git checkout develop`, then `git merge feature/<name>`, with `rojo serve` stopped) only when the user asks for it, then deletes the branch with `git branch -d feature/<name>`.
 - Claude writes the commit messages.
 - Before every commit, run `selene src` and `stylua src`.

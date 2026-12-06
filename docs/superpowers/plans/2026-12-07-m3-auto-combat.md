@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Everything in the parent plan's Global Constraints still holds: enemies are data, never Models; the server computes damage, XP and drops; pure Shared modules `require` nothing and take config as arguments; per-frame work goes through `Owl.Util.Scheduler` (`OnRender` needs `{ Interval = 0 }`); `--!strict` only in pure files; tabs; `selene src` and `stylua src` before every commit.
-- Work in the worktree `D:\Github\Roblox\anime-survivals-roblox-m3` on `feature/m3-auto-combat`. The main folder stays on `develop`. Claude never starts `rojo serve` and never merges or pushes without being asked.
+- Work on `feature/m3-auto-combat`, checked out in the main folder (no worktree). Claude never starts `rojo serve` and never merges or pushes without being asked.
 - M3 adds no Client-callable method, so no validation or rate limit is needed yet. The weapon fires from the server's own tick, never on client request.
 - Solo is a party of 1: loops run over `Players:GetPlayers()` and per-player state is keyed by Player.
 - Hooks (`OwlOnCharacterAdded`, `OwlOnLocalPlayerReady`) run before `OwlInit`: build UI and connect events in `OwlStart` (MISTAKE.md 3).
@@ -487,7 +487,7 @@ Thresholds are the M1 ones plus the M3 behaviour rows (proposal):
 | Leaks | client gem parts within 3 of the `[GemService]` `gems=` value after 60 s |
 | Motion | per-frame on-screen speed of a sampled enemy still p50 near the sim speed (MISTAKE.md 1) |
 
-- [ ] **Step 1:** Ask the user, in a full sentence, to stop `rojo serve` in the main folder, run `rojo serve` from `D:\Github\Roblox\anime-survivals-roblox-m3`, reconnect Studio, and approve a Play started through MCP. Do not start either. After the check, the user switches back to the main folder.
+- [ ] **Step 1:** Ask the user, in a full sentence, to restart `rojo serve` from the main folder (now on `feature/m3-auto-combat`), reconnect Studio, and approve a Play started through MCP. Do not start either.
 - [ ] **Step 2:** Lower `Config.Enemy.ContactDps` temporarily (for example 0.2) so the player survives 60 s. Restore the file with `git checkout -- <file>` afterwards and never commit the test value (MISTAKE.md 5). Start the recorders from a Client `execute_luau` script with `task.spawn` and drive input inside it with `Humanoid:Move`. Collect the `[EnemyService]` and `[GemService]` lines with `get_console_output`, count `workspace.Enemies` and `workspace.Gems` children on the client, and take a `screen_capture` during fire.
 - [ ] **Step 3:** Check the HP, respawn and death paths still hold with the weapon on: after death the weapon stops, the run overlay shows, no more `[EnemyService]` lines (MISTAKE.md 4: also test Reset Character).
 - [ ] **Step 4:** Add a dated "M3 check" section to `docs/run-loop-gate.md` with the measured values and pass or fail per row, plus the limits (one player, Studio 60 FPS cap, no mobile, smoothness by statistics, a late joiner sees no earlier gems). If a row fails, change one lever at a time: `Enemy.GridCell` or `SeparationMaxNeighbors` first, cell-table reuse in `SpatialGrid` second, then ask the owner. Record each attempt.
