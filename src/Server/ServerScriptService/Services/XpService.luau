@@ -4,10 +4,11 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
 local XpCurve = require(ReplicatedStorage.Shared.XpCurve)
 
--- One XP bar for the whole party (GAME_DESIGN.md, Co-op: shared XP). The level-up choice is M4: for now
--- a level-up only raises the number and empties the bar.
+-- One XP bar for the whole party (GAME_DESIGN.md, Co-op: shared XP). Each level gained queues a
+-- level-up choice in LevelUpService.
 local XpService = Owl.CreateService({
 	Name = "XpService",
+	Dependencies = { "LevelUpService" },
 	Client = {
 		Level = Owl.CreateProperty(1),
 		Progress = Owl.CreateProperty(0), -- 0 to 1
@@ -15,6 +16,7 @@ local XpService = Owl.CreateService({
 })
 
 function XpService:OwlInit()
+	self.LevelUpService = Owl.GetService("LevelUpService")
 	self._level = 1
 	self._xp = 0
 end
@@ -27,6 +29,9 @@ function XpService:Add(amount: number)
 		self.Client.Level:Set(level)
 	end
 	self.Client.Progress:Set(xp / XpCurve.needed(Config.Xp, level))
+	if gained > 0 then
+		self.LevelUpService:Queue(gained)
+	end
 end
 
 return XpService
