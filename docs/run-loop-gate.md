@@ -30,3 +30,23 @@ Fix: `SnapshotInterpolator.renderTime` anchors the render clock to the newest pa
 - One player only. Payload per client scales with the number of clients on the server side (3 players send the same packets 3 times).
 - Mobile and low-end devices were not tested.
 - Smoothness was judged by per-frame speed statistics, not by eye. The owner should look at it in the M2 playtest.
+
+## M2 re-check, 2026-12-07
+
+Same method with the M2 code on (party camera, HP, contact damage, HUD). Contact damage was lowered temporarily in `Config.luau` so the player survived the 30 s FPS recording; the file was restored with git afterwards and the committed value is `ContactDps = 5`.
+
+| Metric | Pass | Measured | Result |
+|---|---|---|---|
+| Server tick | avg at most 2 ms, max at most 8 ms | avg 0.10 ms, max 0.18 ms | pass |
+| Client FPS, 30 s of walking (shorter than the 60 s of M1) | at least 55 | 59.96; 1% low 54.6; worst frame 40 ms | pass |
+| Payload received per client | at most 40 KB/s | 29.0 KB/s | pass |
+| Active enemies | 300 | 300 | pass |
+
+M2 behaviour checked in Studio Play through the MCP:
+
+- With the committed damage the player dies a few seconds after the horde arrives: the server prints `run ended: wiped`, the Run over overlay shows, `WalkSpeed` is 0, and the `[EnemyService]` lines stop.
+- With the damage lowered, the HP bar drained from 0.92 to 0.04 in about 10 s, then the overlay showed.
+- `JumpPower` is 0 and the character did not rise after Space was pressed.
+- W moves the character toward the top of the screen; the camera follows the player.
+
+Not done: a human look at the motion, and testing with more than one player.
