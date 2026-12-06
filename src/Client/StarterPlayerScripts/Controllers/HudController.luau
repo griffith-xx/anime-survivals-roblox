@@ -1,3 +1,4 @@
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
@@ -13,7 +14,9 @@ function HudController:OwlInit()
 	self.RunDirectorService = Owl.GetService("RunDirectorService")
 end
 
-function HudController:OwlOnLocalPlayerReady(plr: Player)
+-- Built in OwlStart, not OwlOnLocalPlayerReady: that hook can fire before OwlInit has set the proxies.
+function HudController:OwlStart()
+	local plr = Players.LocalPlayer
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Hud"
 	gui.ResetOnSpawn = false
