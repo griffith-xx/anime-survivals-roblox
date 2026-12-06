@@ -19,7 +19,7 @@ local LevelUpService = Owl.CreateService({
 	Dependencies = { "RunDirectorService", "PartyService", "LoadoutService" },
 	Middleware = {
 		Inbound = {
-			RateLimiter.strict(3, 1, "LevelUpService"),
+			RateLimiter.perPlayer(5, 1, "LevelUpService"),
 			TypeChecker.args("number"),
 		},
 	},
@@ -46,6 +46,9 @@ end
 function LevelUpService:OwlStart()
 	Owl.Util.Scheduler:Every(0.25, function()
 		local c = self._current
+		if c and self:_runOver() then
+			return
+		end
 		if c and os.clock() >= c.deadline then
 			self:_resolve(math.random(#c.offers))
 		end
@@ -61,6 +64,17 @@ function LevelUpService:Queue(count: number)
 	if self._current == nil then
 		self:_begin(nil)
 	end
+end
+
+-- The run ended while a choice was open (a wipe during the pause): drop it so nothing is granted.
+function LevelUpService:_runOver(): boolean
+	if self.RunDirector:IsRunning() then
+		return false
+	end
+	self._current = nil
+	self._pending = 0
+	self.Client.Choosing:Set(0)
+	return true
 end
 
 -- Opens the next level-up, or nothing when none is pending. `exclude` is a player who is leaving.
@@ -121,7 +135,7 @@ end
 -- Intent only: the index of the offer. Only the chooser may call it, and only while a choice is open.
 function LevelUpService.Client:Choose(plr: Player, index: number): boolean
 	local c = self._current
-	if c == nil or c.plr ~= plr then
+	if c == nil or c.plr ~= plr or self:_runOver() then
 		return false
 	end
 	if index ~= index or index % 1 ~= 0 or index < 1 or index > #c.offers then

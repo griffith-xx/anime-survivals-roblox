@@ -91,7 +91,15 @@ function LevelUpController:OwlStart()
 			b.Parent = panel
 			b.Activated:Connect(function()
 				panel.Visible = false
-				self.LevelUpService:Choose(i):catch(warn)
+				-- A refused call must not leave the chooser without a panel while everyone waits.
+				self.LevelUpService:Choose(i):andThen(function(ok)
+					if not ok and self._deadline > os.clock() then
+						panel.Visible = true
+					end
+				end, function(err)
+					warn(err)
+					panel.Visible = true
+				end)
 			end)
 			table.insert(self._buttons, b)
 		end
