@@ -2,16 +2,7 @@
 
 Roblox game. Code synced with [Rojo](https://rojo.space). Framework: [OwlKnit](https://github.com/avadakedavra6/owlknit) 1.1.2 (Knit-style): Services on the server, Controllers on the client.
 
-## Overview
-
-- Genre: survivor-like roguelite (like Vampire Survivors) with an anime theme.
-- Run: the player only moves. Skills fire automatically. Enemies swarm in waves; kills drop XP; each level-up offers a choice of 3 skills or upgrades. A run ends at a boss or a timer.
-- Skills: inspired by famous anime moves, with our own names and visuals. Never use real anime names, characters or assets.
-- Look: stud-style 3D voxel that reads like pixel art.
-- Input: movement only. No attack buttons.
-- Target: 1-3 player co-op on PC first. Mobile and controller support come later.
-- Player data: OwlData with `Backend = "ProfileStore"`.
-- Non-goals: manual aiming or attack buttons; real anime IP.
+Game design (genre, run loop, look, targets): [GAME_DESIGN.md](GAME_DESIGN.md).
 
 ## Setup
 
@@ -58,6 +49,7 @@ tests/                     Lune specs for pure modules in Shared
 - New Controller: a ModuleScript in `src/Client/StarterPlayerScripts/Controllers/`.
 - Both Mains load those folders automatically; no registration step.
 - Patterns for Services, Controllers, Signals, Properties, Middleware, OwlData: `.claude/skills/owlknit/SKILL.md`.
+- Player data: OwlData with `Backend = "ProfileStore"`.
 
 ### Luau
 

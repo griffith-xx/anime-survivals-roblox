@@ -6,7 +6,9 @@
 
 ## Project
 
-Setup, layout, coding rules, game design decisions and where to add code: @DEVELOPMENT.md
+Setup, layout, coding rules and where to add code: @DEVELOPMENT.md
+
+Game design decisions: @GAME_DESIGN.md
 
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
 
