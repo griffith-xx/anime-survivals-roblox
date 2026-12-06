@@ -1,0 +1,103 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Config = require(ReplicatedStorage.Shared.Config)
+local EnemyCodec = require(ReplicatedStorage.Shared.EnemyCodec)
+local SnapshotInterpolator = require(ReplicatedStorage.Shared.SnapshotInterpolator)
+
+local EnemyRenderController = Owl.CreateController({
+	Name = "EnemyRenderController",
+})
+
+function EnemyRenderController:OwlInit()
+	self.EnemyService = Owl.GetService("EnemyService")
+	self._interp = SnapshotInterpolator.new(Config.Net.StaleSeconds)
+	self._parts = {} -- id -> Part
+	self._pool = {} -- released Parts, reused before creating new ones
+	self._partList = {} -- reused every frame for BulkMoveTo
+	self._cfList = {}
+	self._listLen = 0
+	self._bytes = 0
+	self._packets = 0
+	local folder = Instance.new("Folder")
+	folder.Name = "Enemies"
+	folder.Parent = workspace
+	self._folder = folder
+end
+
+function EnemyRenderController:OwlStart()
+	local interp = self._interp
+	local function onEntry(id: number, kind: number, x: number, z: number, time: number)
+		SnapshotInterpolator.set(interp, id, kind, x, z, time, os.clock())
+	end
+	local function onStale(id: number)
+		self:_release(id)
+	end
+
+	self.EnemyService.Snapshot:Connect(function(b: buffer)
+		self._bytes += buffer.len(b)
+		self._packets += 1
+		EnemyCodec.decode(Config.Net, b, onEntry)
+	end)
+
+	-- OnRender is one-shot unless it has an Interval; 0 runs it every frame.
+	Owl.Util.Scheduler:OnRender(function()
+		SnapshotInterpolator.sweep(interp, os.clock(), onStale)
+		self:_render()
+	end, { Interval = 0 })
+end
+
+function EnemyRenderController:_acquire(id: number, kind: number): Part
+	local part = table.remove(self._pool)
+	if part == nil then
+		part = Instance.new("Part")
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Size = Config.Enemy.Size
+	end
+	part.Color = Config.Enemy.Colors[kind]
+	part.Parent = self._folder
+	self._parts[id] = part
+	return part
+end
+
+function EnemyRenderController:_release(id: number)
+	local part = self._parts[id]
+	self._parts[id] = nil
+	part.Parent = nil
+	table.insert(self._pool, part)
+end
+
+function EnemyRenderController:_render()
+	local interp = self._interp
+	local renderTime = workspace:GetServerTimeNow() - Config.Net.InterpDelay
+	local parts, cframes, y = self._partList, self._cfList, Config.Enemy.Y
+	local n = interp.count
+	for k = 1, n do
+		local id = interp.ids[k]
+		local part = self._parts[id] or self:_acquire(id, SnapshotInterpolator.kindOf(interp, id))
+		local x, z = SnapshotInterpolator.sample(interp, id, renderTime)
+		parts[k] = part
+		cframes[k] = CFrame.new(x, y, z)
+	end
+	for k = self._listLen, n + 1, -1 do
+		parts[k] = nil
+		cframes[k] = nil
+	end
+	self._listLen = n
+	if n > 0 then
+		workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
+-- Payload bytes and packets received since the last call, plus the active enemy count.
+function EnemyRenderController:TakeStats(): (number, number, number)
+	local bytes, packets = self._bytes, self._packets
+	self._bytes, self._packets = 0, 0
+	return bytes, packets, self._interp.count
+end
+
+return EnemyRenderController
