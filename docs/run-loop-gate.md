@@ -50,3 +50,34 @@ M2 behaviour checked in Studio Play through the MCP:
 - W moves the character toward the top of the screen; the camera follows the player.
 
 Not done: a human look at the motion, and testing with more than one player.
+
+## M3 check, 2026-12-07
+
+Measured in Studio Play (one local player) with the weapon, gems, XP, separation and top-up running. `Config.Enemy.ContactDps` was lowered to 0.2 for the run so the player survived 60 s, then restored with git; the committed value is `ContactDps = 1`. A client recorder (task.spawn) walked the character in circles for 60 s, then stood still for 20 s; the server `[EnemyService]` and `[GemService]` lines came from the console.
+
+| Metric | Pass | Measured | Result |
+|---|---|---|---|
+| Server tick (top-up, step, separation, weapon, gems, encode, fire), 300 enemies | avg at most 2 ms, max at most 8 ms | avg 0.64-0.77 ms, max 1.06 ms over 14 windows of 5 s | pass |
+| Client FPS, 60 s of walking | at least 55 | HUD showed 60 for the first 30 s and about 240 for the rest (Studio stopped capping); recorder average 146, p99 frame 18 ms, worst frame 77 ms | pass |
+| Payload received per client | at most 40 KB/s | 28.1-33.1 KB/s | pass |
+| Enemies | 300 on the server; client parts within 5 | 300 on the server in every window; client parts 299-300 | pass |
+| Spread, walking | at most 12 within 3 studs | `near` 0-9 | pass |
+| Spread, standing still 20 s | at most 12 within 3 studs | `near` 4-7 | pass |
+| Combat | kills grow; bolt visible; dead parts disappear | kills 7 to 263 in about 100 s (about 3 per second); up to 3 bolt lines alive at once; client enemy parts stayed at 300 while the server killed and refilled | pass |
+| XP | gems appear and vanish; level rises; bar fills | level 1 to 7; gem parts followed the server `gems=` value within a few (4/4, 12/12, 19/20, 23/23, 27/27, 33/32, 39/39); screenshot shows the bar part filled and blue gems | pass |
+| Motion | no stepping | tracked 25 enemies: p90 on-screen speed 9.88 studs/s against a sim speed of 10 (p50 2.5 because boxed-in enemies hold still on purpose) | pass, see limits |
+| Death path | weapon stops, overlay shows, Reset Character does not revive | `Humanoid.Health = 0`: `WalkSpeed` 0, `run ended: wiped`, overlay visible, no more `[EnemyService]` or `[GemService]` lines; `LoadCharacter()` gave `WalkSpeed` 0 | pass |
+
+## Finding: separation alone left a pile around the player
+
+The first M3 run failed the Spread row: `near=37` and the run was wiped within 15 s even at `ContactDps = 0.2`. `tests/CrowdSim.spec` reproduced it without Roblox (`near=31`, 789 overlapping pairs). Each tick `EnemySim.step` pulled every enemy 0.67 studs toward the player while separation pushed an overlapping pair apart by at most (2 - d) / 2 each, so the push balanced at a distance of about 0.67. Levers tried in Lune, one at a time: more neighbours (`near` 32), two passes (18, tick cost doubled), three passes (22), a larger stop radius (21). None reached 12. Fix: an enemy overlapped by `Config.Enemy.CrowdLimit = 2` or more others does not advance that tick. Result in Lune: `near=8`, no overlapping pairs, 0.57 ms; in Studio the table above.
+
+## Limits of this check
+
+- Studio ran at 60 FPS for the first half and about 240 for the second (the cap lifted when Studio changed focus), so the FPS row is not a clean 60 s at one rate. Mobile and low-end devices are untested.
+- One player only. Payload per client scales with the number of clients.
+- Smoothness is judged by speed percentiles of 25 tracked enemies, not by eye. p99 and max speed were not recorded, so a rare spike is not excluded. The owner should look at it.
+- Enemies boxed in by others hold still, so the mob does not flow around a crowd. Whether that reads well is a look-and-feel call for the owner.
+- A late-joining client does not see gems dropped before it joined.
+- Kill rate (about 3 per second against 300 enemies) and XP curve are untuned proposals.
+- The run was not played to the end with the committed `ContactDps = 1`; the first (failed) run at 0.2 shows the old pile killing the player in 15 s, and the fixed run kept the player alive for 100 s at 0.2.

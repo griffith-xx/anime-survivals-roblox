@@ -39,3 +39,11 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 
 - **What happened:** Four Lune specs passed while the interpolation and the HUD were broken in Studio.
 - **How to avoid:** Pure modules get specs, but a milestone is only done after a Studio playtest that checks the behaviour the milestone claims, with numbers. Write the check in the plan's gate task, not after the code.
+
+## 7. Separation that pushes less than the enemies walk leaves a pile
+
+- **What happened:** The first M3 Studio run killed the player in 15 s even at a fifth of the damage: 37 enemies were within 3 studs of the player (limit 12). Every Lune spec passed, including the spec of the separation itself.
+- **Why:** `EnemySim.step` moved every enemy 0.67 studs toward the player each tick, and `SpatialGrid.separate` pushed an overlapping pair apart by at most (2 - d) / 2 each. The two balance at a distance of about 0.67, so a crowd presses together. More passes or neighbours did not fix it.
+- **Fix:** `SpatialGrid.separate` records how many others overlap each enemy and `EnemySim.step` skips an enemy overlapped by `Config.Enemy.CrowdLimit` or more. `tests/CrowdSim.spec` runs step and separation together for 10 s and failed first.
+- **How to avoid:** Test two systems that act on the same value together (here walking and separating), not only each alone. A crowd needs a spec with the real counts (300 chasers around one target) and a bound on how many end up near the target.
+
