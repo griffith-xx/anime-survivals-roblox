@@ -17,6 +17,8 @@ function EnemyRenderController:OwlInit()
 	self._partList = {} -- reused every frame for BulkMoveTo
 	self._cfList = {}
 	self._listLen = 0
+	self._latestT = 0 -- server time of the newest packet and the local time it arrived
+	self._latestArrival = 0
 	self._bytes = 0
 	self._packets = 0
 	local folder = Instance.new("Folder")
@@ -28,7 +30,11 @@ end
 function EnemyRenderController:OwlStart()
 	local interp = self._interp
 	local function onEntry(id: number, kind: number, x: number, z: number, time: number)
-		SnapshotInterpolator.set(interp, id, kind, x, z, time, os.clock())
+		local now = os.clock()
+		if time > self._latestT then
+			self._latestT, self._latestArrival = time, now
+		end
+		SnapshotInterpolator.set(interp, id, kind, x, z, time, now)
 	end
 	local function onStale(id: number)
 		self:_release(id)
@@ -73,7 +79,8 @@ end
 
 function EnemyRenderController:_render()
 	local interp = self._interp
-	local renderTime = workspace:GetServerTimeNow() - Config.Net.InterpDelay
+	local renderTime =
+		SnapshotInterpolator.renderTime(self._latestT, self._latestArrival, os.clock(), 1 / Config.Net.TickRate)
 	local parts, cframes, y = self._partList, self._cfList, Config.Enemy.Y
 	local n = interp.count
 	for k = 1, n do

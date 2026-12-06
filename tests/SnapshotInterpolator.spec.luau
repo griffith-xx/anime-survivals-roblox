@@ -28,4 +28,9 @@ assert(#removed == 2 and i.count == 0)
 
 SI.set(i, 2, 1, 3, 4, 20, 20) -- an id can return after a sweep
 assert(SI.sample(i, 2, 20) == 3 and i.count == 1)
+-- render clock: starts one interval behind the newest packet and advances in real time,
+-- so it always sits between the two newest samples (a constant delay never can)
+assert(SI.renderTime(10, 100, 100, 0.1) == 9.9)
+assert(math.abs(SI.renderTime(10, 100, 100.05, 0.1) - 9.95) < 1e-9)
+assert(SI.renderTime(10, 100, 100.5, 0.1) == 10) -- packet is late: hold at newest
 print("SnapshotInterpolator ok")

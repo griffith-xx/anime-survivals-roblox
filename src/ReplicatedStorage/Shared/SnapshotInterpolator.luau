@@ -81,6 +81,17 @@ function SnapshotInterpolator.sample(i: Interp, id: number, renderTime: number):
 	return r.prevX + (r.nextX - r.prevX) * a, r.prevZ + (r.nextZ - r.prevZ) * a
 end
 
+-- Render clock: starts one interval behind the newest packet and advances in real time, so it
+-- sits between the two newest samples. Held at the newest when the next packet is late.
+function SnapshotInterpolator.renderTime(
+	latestServerTime: number,
+	latestArrival: number,
+	now: number,
+	interval: number
+): number
+	return math.min(latestServerTime, latestServerTime - interval + (now - latestArrival))
+end
+
 function SnapshotInterpolator.kindOf(i: Interp, id: number): number
 	local r = i.byId[id]
 	assert(r, "SnapshotInterpolator.kindOf: unknown id")

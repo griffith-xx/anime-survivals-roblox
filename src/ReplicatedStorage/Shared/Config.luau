@@ -6,7 +6,6 @@ Config.Net = {
 	PacketBytes = 800, -- UnreliableRemoteEvent drops payloads over 900 bytes
 	PosScale = 8, -- position quantum is 1 / PosScale studs
 	WorldHalfExtent = 4096,
-	InterpDelay = 0.15, -- client renders this many seconds behind server time
 	StaleSeconds = 1, -- an enemy unseen this long is removed on the client
 }
 
