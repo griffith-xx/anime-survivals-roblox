@@ -47,3 +47,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Fix:** `SpatialGrid.separate` records how many others overlap each enemy and `EnemySim.step` skips an enemy overlapped by `Config.Enemy.CrowdLimit` or more. `tests/CrowdSim.spec` runs step and separation together for 10 s and failed first.
 - **How to avoid:** Test two systems that act on the same value together (here walking and separating), not only each alone. A crowd needs a spec with the real counts (300 chasers around one target) and a bound on how many end up near the target.
 
+
+## 8. Pausing the run stopped the snapshots, so clients swept the whole horde
+
+- **What happened:** The first M4 Studio run measured a 50-stud jump of enemies when a level-up pause ended, and the pause measurement itself was invalid (the tracked enemy parts were gone).
+- **Why:** `EnemyService._tick` returned early while the run was paused, so no `Snapshot` was sent. After `StaleSeconds = 1` the client `sweep` removed every enemy as stale; on resume they all came back at once.
+- **Fix:** While paused `_tick` skips top-up, step, rebuild and separate, but still reads targets and sends the snapshot, so the client keeps seeing the same positions.
+- **How to avoid:** A pause that freezes the simulation must not freeze the replication. Check it by counting enemy parts on the client across a pause (stays 300, positions unchanged), not by following parts that may be unparented.

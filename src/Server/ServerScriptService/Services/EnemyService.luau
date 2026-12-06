@@ -105,7 +105,7 @@ function EnemyService:_tick()
 	local t0 = os.clock()
 	local dt = math.min(t0 - self._lastTick, MAX_DT)
 	self._lastTick = t0 -- updated while paused too, so a pause never becomes one huge dt
-	if not self.RunDirector:IsActive() then
+	if not self.RunDirector:IsRunning() then
 		return
 	end
 	local sim = self._sim
@@ -122,29 +122,32 @@ function EnemyService:_tick()
 		end
 	end
 
-	if n > 0 then
-		self:_topUp(tx[1], tz[1])
+	-- Paused: nothing moves, but snapshots keep flowing so clients do not sweep every enemy as stale.
+	if not self.RunDirector:IsPaused() then
+		if n > 0 then
+			self:_topUp(tx[1], tz[1])
+		end
+		EnemySim.step(
+			sim,
+			dt,
+			tx,
+			tz,
+			n,
+			Config.Enemy.Speeds,
+			Config.Enemy.StopRadius,
+			self._grid.crowd,
+			Config.Enemy.CrowdLimit
+		)
+		SpatialGrid.rebuild(self._grid, sim.count, sim.xs, sim.zs)
+		SpatialGrid.separate(
+			self._grid,
+			sim.count,
+			sim.xs,
+			sim.zs,
+			Config.Enemy.SeparationRadius,
+			Config.Enemy.SeparationMaxNeighbors
+		)
 	end
-	EnemySim.step(
-		sim,
-		dt,
-		tx,
-		tz,
-		n,
-		Config.Enemy.Speeds,
-		Config.Enemy.StopRadius,
-		self._grid.crowd,
-		Config.Enemy.CrowdLimit
-	)
-	SpatialGrid.rebuild(self._grid, sim.count, sim.xs, sim.zs)
-	SpatialGrid.separate(
-		self._grid,
-		sim.count,
-		sim.xs,
-		sim.zs,
-		Config.Enemy.SeparationRadius,
-		Config.Enemy.SeparationMaxNeighbors
-	)
 
 	local packets =
 		EnemyCodec.encode(Config.Net, workspace:GetServerTimeNow(), sim.count, sim.ids, sim.kinds, sim.xs, sim.zs)

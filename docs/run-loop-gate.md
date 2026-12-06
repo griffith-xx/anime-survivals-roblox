@@ -81,3 +81,29 @@ The first M3 run failed the Spread row: `near=37` and the run was wiped within 1
 - A late-joining client does not see gems dropped before it joined.
 - Kill rate (about 3 per second against 300 enemies) and XP curve are untuned proposals.
 - The run was not played to the end with the committed `ContactDps = 1`; the first (failed) run at 0.2 shows the old pile killing the player in 15 s, and the fixed run kept the player alive for 100 s at 0.2.
+
+## M4 check, 2026-12-07
+
+Measured in Studio Play (one local player). For the run `Config.Enemy.ContactDps` was 0.2, `Config.LevelUp.ChooseSeconds` 20, `Config.Xp` Base 2 / Step 2, so level-ups came fast and the player survived. All four were restored with git; the committed values are `ContactDps = 1`, `ChooseSeconds = 30`, Base 5, Step 10. A client recorder (RenderStepped, 50 s) and real mouse clicks (`user_mouse_input`) drove the check; the `Choose` remote was called directly from a Client script for the security rows.
+
+| Check | Pass | Measured | Result |
+|---|---|---|---|
+| Offers | 3 offers of one kind, new or upgrade | e.g. "Bolt Lv 2 / NEW Burst / NEW Lance" | pass |
+| Pause freezes the horde | enemy parts and positions unchanged for the whole panel | 300 parts at +0.3, +3 and +8 s, same position sum; player HP and position unchanged | pass (after fix, MISTAKE.md 8) |
+| Resume | no jump | max median enemy step after resume 0.21 stud/frame | pass |
+| Real click | panel closes, loadout changes | panels closed 1.3-2.1 s after the click; HUD went Bolt 1 to 5, then Might 1 to 2 | pass |
+| Timeout | random pick at `ChooseSeconds` | panel open 20.03 s, then Burst 1 added, HUD updated | pass |
+| Several level-ups in a row | next panel opens after each pick | 12 levels reached in one run, panels chained | pass |
+| `Choose` bad arguments | rejected, panel stays open | 0, 4, 1.5, -1, NaN, huge: returned false; "x", none, nil, table: refused by TypeChecker (`Expected number, got ...`) | pass |
+| `Choose` spam | rate limiter acts | 25 calls in a burst: 3 refused, then kicked, banned 60 s after 10 violations | pass |
+| Server tick, 300 enemies | avg at most 2 ms | avg 0.07-0.42 ms, max 1.01 ms | pass |
+| Payload per client | at most 40 KB/s | 2127 bytes/tick x 15 = 32 KB/s | pass |
+| Enemies | 300 | 300 in every window | pass |
+
+## Limits of the M4 check
+
+- One player only. The 3-player rotation, a wrong player calling `Choose`, and the chooser leaving mid-pause are covered by `tests/PartyRotation.spec` and by reading the code, not by a Studio run.
+- "No pending choice" was not called on its own: a level-up was pending in every call. The code path returns false when `_current` is nil.
+- Death or Reset Character with a queued level-up was not played in Studio.
+- FPS was not measured in this run (M3 measured 60+ with the same replication).
+- The spam test kicks the Studio player; it must be the last step of a run.
