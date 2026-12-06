@@ -107,3 +107,14 @@ Measured in Studio Play (one local player). For the run `Config.Enemy.ContactDps
 - Death or Reset Character with a queued level-up was not played in Studio.
 - FPS was not measured in this run (M3 measured 60+ with the same replication).
 - The spam test kicks the Studio player; it must be the last step of a run.
+
+## M4 final-review fixes, checked in Studio 2026-12-07
+
+Run with `ContactDps = 0.2`, `Xp` Base 2 / Step 2 and, for the first row only, the `Choose` limiter temporarily `perPlayer(1, 30)`; all restored with git.
+
+| Check | Measured | Result |
+|---|---|---|
+| A refused `Choose` brings the panel back | one remote call used the limit, then a real click on the first offer: server logged `hit rate limit on "LevelUpService"`, panel visible again with the same 3 offers | pass |
+| Run ends while a choice is open | `Humanoid.Health = 0` during the pause: server `run ended: wiped`, panel hidden, "Run over" overlay shown, no errors in the console | pass |
+
+Not run: the `Choose` call that is accepted after the run ended (covered by reading `_runOver`), and the deferred minors listed in the branch review.
