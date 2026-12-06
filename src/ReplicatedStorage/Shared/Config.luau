@@ -29,9 +29,64 @@ Config.Enemy = {
 	ContactDps = 1, -- damage per second to a player for each enemy touching them (proposal)
 }
 
--- Weapons fire on the server by themselves. All numbers are proposals.
+-- Temporary: removed when WeaponService and the HUD read Config.Weapons (M4 plan, Task 6).
 Config.Weapon = {
 	Bolt = { Name = "Bolt", Damage = 15, Cooldown = 0.5, Range = 30, Targets = 3, FxSeconds = 0.1 },
+}
+
+-- Weapons fire on the server by themselves. All hitscan: the nearest Targets enemies within Range.
+-- Each level adds PerLevel. All numbers and the list itself are builder proposals.
+Config.Weapons = {
+	Bolt = {
+		Name = "Bolt",
+		Damage = 15,
+		Cooldown = 0.5,
+		Range = 30,
+		Targets = 3,
+		PerLevel = { Damage = 5, Cooldown = -0.03 },
+	},
+	Lance = {
+		Name = "Lance",
+		Damage = 40,
+		Cooldown = 1.2,
+		Range = 45,
+		Targets = 1,
+		PerLevel = { Damage = 10, Cooldown = -0.08 },
+	},
+	Burst = {
+		Name = "Burst",
+		Damage = 8,
+		Cooldown = 0.7,
+		Range = 14,
+		Targets = 6,
+		PerLevel = { Damage = 2, Cooldown = -0.04 },
+	},
+}
+Config.WeaponFxSeconds = 0.1
+
+-- Passive items. Stat is one of damage, cooldown, pickup; each level adds PerLevel to a multiplier that starts at 1.
+Config.Items = {
+	Might = { Name = "Might", Stat = "damage", PerLevel = 0.15 },
+	Haste = { Name = "Haste", Stat = "cooldown", PerLevel = -0.08 },
+	Magnet = { Name = "Magnet", Stat = "pickup", PerLevel = 0.4 },
+}
+
+-- Up to WeaponSlots weapons and ItemSlots items at once (owner's decision: 6 and 6, separate slots).
+Config.Loadout = {
+	WeaponSlots = 6,
+	ItemSlots = 6,
+	MaxLevel = 5,
+	Start = { "Bolt" },
+}
+
+-- Stand-in for play-based unlocks (meta project): a weapon not listed here never appears in offers.
+Config.Unlocked = {
+	Weapons = { "Bolt", "Lance", "Burst" },
+}
+
+Config.LevelUp = {
+	Offers = 3,
+	ChooseSeconds = 30, -- owner's decision
 }
 
 Config.Gem = {

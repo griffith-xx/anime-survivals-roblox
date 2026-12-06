@@ -1,0 +1,85 @@
+--!strict
+
+-- What one player holds: weapons and items, each with a level. Pure rules, no Roblox.
+
+export type Entry = { id: string, level: number }
+export type Loadout = { weapons: { Entry }, items: { Entry } }
+export type Mods = { damage: number, cooldown: number, pickup: number }
+
+local MIN_COOLDOWN = 0.1
+
+local Loadout = {}
+
+function Loadout.new(startWeapons: { string }): Loadout
+	local weapons: { Entry } = {}
+	for _, id in startWeapons do
+		table.insert(weapons, { id = id, level = 1 })
+	end
+	return { weapons = weapons, items = {} }
+end
+
+local function listOf(l: Loadout, kind: string): { Entry }
+	return if kind == "weapon" then l.weapons else l.items
+end
+
+function Loadout.levelOf(l: Loadout, kind: string, id: string): number
+	for _, e in listOf(l, kind) do
+		if e.id == id then
+			return e.level
+		end
+	end
+	return 0
+end
+
+-- Levels up a held entry, or adds a new one at level 1 when a slot is free. False changes nothing.
+function Loadout.grant(l: Loadout, kind: string, id: string, slots: number, maxLevel: number): boolean
+	local list = listOf(l, kind)
+	for _, e in list do
+		if e.id == id then
+			if e.level >= maxLevel then
+				return false
+			end
+			e.level += 1
+			return true
+		end
+	end
+	if #list >= slots then
+		return false
+	end
+	table.insert(list, { id = id, level = 1 })
+	return true
+end
+
+-- Each stat is a multiplier: 1 plus PerLevel * level for every held item that has that Stat.
+function Loadout.mods(l: Loadout, items: { [string]: { Stat: string, PerLevel: number } }): Mods
+	local mods: Mods = { damage = 1, cooldown = 1, pickup = 1 }
+	for _, e in l.items do
+		local def = items[e.id]
+		if def then
+			(mods :: any)[def.Stat] += def.PerLevel * e.level
+		end
+	end
+	return mods
+end
+
+function Loadout.weaponStats(
+	def: {
+		Damage: number,
+		Cooldown: number,
+		Range: number,
+		Targets: number,
+		PerLevel: { Damage: number, Cooldown: number },
+	},
+	level: number,
+	mods: Mods
+): { Damage: number, Cooldown: number, Range: number, Targets: number }
+	local up = level - 1
+	return {
+		Damage = (def.Damage + def.PerLevel.Damage * up) * mods.damage,
+		Cooldown = math.max(MIN_COOLDOWN, (def.Cooldown + def.PerLevel.Cooldown * up) * mods.cooldown),
+		Range = def.Range,
+		Targets = def.Targets,
+	}
+end
+
+return Loadout
