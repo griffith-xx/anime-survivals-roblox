@@ -33,4 +33,23 @@ assert(SI.sample(i, 2, 20) == 3 and i.count == 1)
 assert(SI.renderTime(10, 100, 100, 0.1) == 9.9)
 assert(math.abs(SI.renderTime(10, 100, 100.05, 0.1) - 9.95) < 1e-9)
 assert(SI.renderTime(10, 100, 100.5, 0.1) == 10) -- packet is late: hold at newest
+
+-- remove, with a late snapshot of the dead enemy (Review Focus 1)
+local m = SI.new(1)
+for id = 1, 3 do
+	SI.set(m, id, 1, id, 0, 10, 0)
+end
+assert(SI.remove(m, 2, 0.5) == true)
+assert(m.count == 2 and m.ids[1] == 1 and m.ids[2] == 3 and m.byId[3].slot == 2 and m.byId[2] == nil)
+SI.set(m, 2, 1, 2, 0, 11, 1.0) -- late packet 0.5 s after the kill
+assert(m.count == 2 and m.byId[2] == nil)
+SI.set(m, 1, 1, 1, 0, 11, 2.0) -- keep the survivors fresh so the sweep only drops the tombstone
+SI.set(m, 3, 1, 3, 0, 11, 2.0)
+SI.sweep(m, 2.0, function() end) -- tombstone (0.5) is older than 1 s now
+assert(next(m.removed) == nil)
+SI.set(m, 2, 1, 2, 0, 12, 2.0)
+assert(m.count == 3 and m.byId[2] ~= nil) -- the id may be reused later
+assert(SI.remove(m, 99, 2.0) == false)
+SI.set(m, 99, 1, 0, 0, 13, 2.1)
+assert(m.byId[99] == nil) -- kill that arrived before the first snapshot
 print("SnapshotInterpolator ok")

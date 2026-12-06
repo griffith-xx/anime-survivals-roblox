@@ -21,12 +21,13 @@ export type Interp = {
 	count: number,
 	ids: { number }, -- dense: active ids are ids[1..count]
 	byId: { [number]: Rec },
+	removed: { [number]: number }, -- id -> time it was removed; late snapshots of it are ignored
 }
 
 local SnapshotInterpolator = {}
 
 function SnapshotInterpolator.new(staleSeconds: number): Interp
-	return { staleSeconds = staleSeconds, count = 0, ids = {}, byId = {} }
+	return { staleSeconds = staleSeconds, count = 0, ids = {}, byId = {}, removed = {} }
 end
 
 -- A serverTime not newer than the id's newest sample changes nothing.
@@ -41,6 +42,10 @@ function SnapshotInterpolator.set(
 )
 	local r = i.byId[id]
 	if r == nil then
+		local removedAt = i.removed[id]
+		if removedAt and now - removedAt <= i.staleSeconds then
+			return
+		end
 		local slot = i.count + 1
 		i.count = slot
 		i.ids[slot] = id
@@ -98,19 +103,42 @@ function SnapshotInterpolator.kindOf(i: Interp, id: number): number
 	return r.kind
 end
 
--- Removes ids not accepted for more than staleSeconds, keeping ids dense (swap-remove).
+-- Swap-remove of the id in `slot`, keeping ids dense.
+local function dropSlot(i: Interp, slot: number)
+	local id = i.ids[slot]
+	local lastId = i.ids[i.count]
+	i.ids[slot] = lastId
+	i.byId[lastId].slot = slot
+	i.ids[i.count] = nil :: any
+	i.count -= 1
+	i.byId[id] = nil
+end
+
+-- Removes an id the server says is gone. A snapshot of it that arrives later (the unreliable and the
+-- reliable remote are not ordered) is ignored for staleSeconds. Returns whether the id was present.
+function SnapshotInterpolator.remove(i: Interp, id: number, now: number): boolean
+	i.removed[id] = now
+	local r = i.byId[id]
+	if r == nil then
+		return false
+	end
+	dropSlot(i, r.slot)
+	return true
+end
+
+-- Removes ids not accepted for more than staleSeconds, keeping ids dense (swap-remove), and forgets
+-- old removals.
 function SnapshotInterpolator.sweep(i: Interp, now: number, onStale: (id: number) -> ())
 	for slot = i.count, 1, -1 do
 		local id = i.ids[slot]
-		local r = i.byId[id]
-		if now - r.seen > i.staleSeconds then
-			local lastId = i.ids[i.count]
-			i.ids[slot] = lastId
-			i.byId[lastId].slot = slot
-			i.ids[i.count] = nil :: any
-			i.count -= 1
-			i.byId[id] = nil
+		if now - i.byId[id].seen > i.staleSeconds then
+			dropSlot(i, slot)
 			onStale(id)
+		end
+	end
+	for id, at in i.removed do
+		if now - at > i.staleSeconds then
+			i.removed[id] = nil
 		end
 	end
 end
