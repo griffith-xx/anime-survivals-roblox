@@ -43,4 +43,10 @@ end
 local avgMs = os.clock() - t0 -- 1000 steps: seconds elapsed equals ms per step
 print(`EnemySim 300 enemies: {avgMs} ms/step`)
 assert(avgMs < 2)
+local near = EnemySim.new(4)
+EnemySim.spawn(near, 1, 0, 0)
+EnemySim.spawn(near, 1, 3, 0)
+EnemySim.spawn(near, 1, 3.01, 0)
+assert(EnemySim.countWithin(near, 0, 0, 3) == 2) -- boundary is inclusive
+assert(EnemySim.countWithin(near, 100, 100, 3) == 0)
 print("EnemySim ok")

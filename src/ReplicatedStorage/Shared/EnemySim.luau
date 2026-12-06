@@ -65,4 +65,18 @@ function EnemySim.step(
 	end
 end
 
+-- Enemies at distance <= radius from (x, z).
+function EnemySim.countWithin(sim: Sim, x: number, z: number, radius: number): number
+	local xs, zs = sim.xs, sim.zs
+	local radiusSq = radius * radius
+	local n = 0
+	for i = 1, sim.count do
+		local dx, dz = xs[i] - x, zs[i] - z
+		if dx * dx + dz * dz <= radiusSq then
+			n += 1
+		end
+	end
+	return n
+end
+
 return EnemySim
