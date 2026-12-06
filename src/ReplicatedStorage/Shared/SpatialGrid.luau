@@ -7,12 +7,13 @@ export type Grid = {
 	cells: { [number]: { number } },
 	dx: { number },
 	dz: { number },
+	crowd: { number }, -- per enemy: how many others overlapped it in the last separate pass
 }
 
 local SpatialGrid = {}
 
 function SpatialGrid.new(cellSize: number): Grid
-	return { cellSize = cellSize, cells = {}, dx = {}, dz = {} }
+	return { cellSize = cellSize, cells = {}, dx = {}, dz = {}, crowd = {} }
 end
 
 -- Key is unique while |cell z| < 32768.
@@ -47,7 +48,7 @@ function SpatialGrid.separate(
 	maxNeighbors: number
 )
 	assert(radius <= g.cellSize, "SpatialGrid.separate: radius must fit in one cell")
-	local cells, size, dxs, dzs = g.cells, g.cellSize, g.dx, g.dz
+	local cells, size, dxs, dzs, crowd = g.cells, g.cellSize, g.dx, g.dz, g.crowd
 	for i = 1, count do
 		local x, z = xs[i], zs[i]
 		local cx, cz = math.floor(x / size), math.floor(z / size)
@@ -79,6 +80,7 @@ function SpatialGrid.separate(
 			end
 		end
 		dxs[i], dzs[i] = pushX, pushZ
+		crowd[i] = seen
 	end
 	for i = 1, count do
 		xs[i] += dxs[i]

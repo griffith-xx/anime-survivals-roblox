@@ -125,7 +125,17 @@ function EnemyService:_tick()
 	if n > 0 then
 		self:_topUp(tx[1], tz[1])
 	end
-	EnemySim.step(sim, dt, tx, tz, n, Config.Enemy.Speeds, Config.Enemy.StopRadius)
+	EnemySim.step(
+		sim,
+		dt,
+		tx,
+		tz,
+		n,
+		Config.Enemy.Speeds,
+		Config.Enemy.StopRadius,
+		self._grid.crowd,
+		Config.Enemy.CrowdLimit
+	)
 	SpatialGrid.rebuild(self._grid, sim.count, sim.xs, sim.zs)
 	SpatialGrid.separate(
 		self._grid,

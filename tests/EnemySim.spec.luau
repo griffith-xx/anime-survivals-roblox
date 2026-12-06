@@ -98,4 +98,11 @@ assert(EnemySim.nearest(q, 0, 0, 10, 2, out) == 2 and out[1] == 2 and out[2] == 
 assert(EnemySim.nearest(q, 0, 0, 10, 9, out) == 3) -- k larger than what is in range
 assert(EnemySim.nearest(q, 0, 0, 3, 1, out) == 1 and out[1] == 2 and EnemySim.nearest(q, 999, 0, 10, 3, out) == 0)
 assert(EnemySim.nearest(EnemySim.new(1), 0, 0, 10, 3, out) == 0) -- empty sim
+
+-- an enemy overlapped by crowdLimit others cannot advance; a free one still does
+s = EnemySim.new(4)
+EnemySim.spawn(s, 1, 10, 0, 10)
+EnemySim.spawn(s, 1, 20, 0, 10)
+EnemySim.step(s, 0.5, { 0 }, { 0 }, 1, speeds, 0.5, { 2, 1 }, 2)
+assert(s.xs[1] == 10 and s.xs[2] == 18)
 print("EnemySim ok")

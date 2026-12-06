@@ -97,7 +97,9 @@ function EnemySim.step(
 	tz: { number },
 	targetCount: number,
 	speeds: { number },
-	stopRadius: number
+	stopRadius: number,
+	crowd: { number }?,
+	crowdLimit: number?
 )
 	if targetCount == 0 then
 		return
@@ -106,6 +108,9 @@ function EnemySim.step(
 	local stopSq = stopRadius * stopRadius
 	for i = 1, sim.count do
 		local x, z = xs[i], zs[i]
+		if crowd and (crowd[i] or 0) >= (crowdLimit :: number) then
+			continue -- boxed in by others: it cannot advance
+		end
 		local bestDx, bestDz, bestSq = 0, 0, math.huge
 		for t = 1, targetCount do
 			local dx, dz = tx[t] - x, tz[t] - z

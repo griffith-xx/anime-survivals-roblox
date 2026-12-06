@@ -24,6 +24,7 @@ Config.Enemy = {
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
 	SeparationRadius = 2, -- body width, Size.X
 	SeparationMaxNeighbors = 6,
+	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
 	TopUpPerTick = 30, -- prototype refill until the wave director in M5
 	ContactDps = 1, -- damage per second to a player for each enemy touching them (proposal)
 }
