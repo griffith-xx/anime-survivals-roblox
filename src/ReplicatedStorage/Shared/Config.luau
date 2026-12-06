@@ -29,11 +29,6 @@ Config.Enemy = {
 	ContactDps = 1, -- damage per second to a player for each enemy touching them (proposal)
 }
 
--- Temporary: removed when WeaponService and the HUD read Config.Weapons (M4 plan, Task 6).
-Config.Weapon = {
-	Bolt = { Name = "Bolt", Damage = 15, Cooldown = 0.5, Range = 30, Targets = 3, FxSeconds = 0.1 },
-}
-
 -- Weapons fire on the server by themselves. All hitscan: the nearest Targets enemies within Range.
 -- Each level adds PerLevel. All numbers and the list itself are builder proposals.
 Config.Weapons = {

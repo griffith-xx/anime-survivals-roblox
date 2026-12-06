@@ -13,6 +13,7 @@ function HudController:OwlInit()
 	self.PartyService = Owl.GetService("PartyService")
 	self.RunDirectorService = Owl.GetService("RunDirectorService")
 	self.XpService = Owl.GetService("XpService")
+	self.LoadoutService = Owl.GetService("LoadoutService")
 end
 
 -- Built in OwlStart, not OwlOnLocalPlayerReady: that hook can fire before OwlInit has set the proxies.
@@ -58,16 +59,31 @@ function HudController:OwlStart()
 	levelLabel.Text = "Lv 1"
 	levelLabel.Parent = xpBack
 
-	-- shortcut: one weapon, read from Config. M4 replaces this with the weapons the player holds.
-	local weaponLabel = Instance.new("TextLabel")
-	weaponLabel.AnchorPoint = Vector2.new(0, 1)
-	weaponLabel.Position = UDim2.new(0, 16, 1, -24)
-	weaponLabel.Size = UDim2.fromOffset(100, 28)
-	weaponLabel.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-	weaponLabel.TextColor3 = Color3.new(1, 1, 1)
-	weaponLabel.TextSize = 16
-	weaponLabel.Text = Config.Weapon.Bolt.Name
-	weaponLabel.Parent = gui
+	-- Held weapons and items, one line each, straight from the server's loadout.
+	local function heldLabel(offsetY: number): TextLabel
+		local label = Instance.new("TextLabel")
+		label.AnchorPoint = Vector2.new(0, 1)
+		label.Position = UDim2.new(0, 16, 1, offsetY)
+		label.Size = UDim2.fromOffset(320, 26)
+		label.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.TextSize = 16
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Text = ""
+		label.Parent = gui
+		return label
+	end
+	local weaponLabel = heldLabel(-24)
+	local itemLabel = heldLabel(-54)
+
+	-- The Property is a flat array: id, level, id, level, ...
+	local function describe(flat: { any }, defs: { [string]: { Name: string } }): string
+		local parts = {}
+		for k = 1, #flat, 2 do
+			table.insert(parts, `{defs[flat[k]].Name} {flat[k + 1]}`)
+		end
+		return table.concat(parts, "   ")
+	end
 
 	local overlay = Instance.new("TextLabel")
 	overlay.Size = UDim2.fromScale(1, 1)
@@ -87,6 +103,12 @@ function HudController:OwlStart()
 	end)
 	self.XpService.Level:Observe(function(level: number)
 		levelLabel.Text = `Lv {level}`
+	end)
+	self.LoadoutService.Weapons:Observe(function(flat: { any })
+		weaponLabel.Text = describe(flat, Config.Weapons)
+	end)
+	self.LoadoutService.Items:Observe(function(flat: { any })
+		itemLabel.Text = describe(flat, Config.Items)
 	end)
 	self.RunDirectorService.State:Observe(function(state: string)
 		overlay.Visible = state == "Ended"

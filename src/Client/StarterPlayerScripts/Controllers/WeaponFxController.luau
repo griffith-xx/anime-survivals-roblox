@@ -33,7 +33,7 @@ function WeaponFxController:OwlStart()
 			line.Size = Vector3.new(0.2, 0.2, (to - from).Magnitude)
 			line.CFrame = CFrame.lookAt((from + to) / 2, to)
 			line.Parent = folder
-			Debris:AddItem(line, Config.Weapon.Bolt.FxSeconds)
+			Debris:AddItem(line, Config.WeaponFxSeconds)
 		end
 	end)
 end
