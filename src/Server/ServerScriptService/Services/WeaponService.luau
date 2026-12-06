@@ -3,11 +3,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Loadout = require(ReplicatedStorage.Shared.Loadout)
 
--- Every living player fires the Bolt by itself. The client only draws the result; it sends nothing.
+-- Every living player fires every weapon they hold by itself. The client only draws the result; it sends nothing.
 local WeaponService = Owl.CreateService({
 	Name = "WeaponService",
-	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "GemService" },
+	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "GemService", "LoadoutService" },
 	Client = {
 		Fired = Owl.CreateSignal(), -- flat array: px, pz, then x, z of each target hit
 	},
@@ -18,7 +19,8 @@ function WeaponService:OwlInit()
 	self.EnemyService = Owl.GetService("EnemyService")
 	self.PartyService = Owl.GetService("PartyService")
 	self.GemService = Owl.GetService("GemService")
-	self._next = {} -- Player -> os.clock() time the weapon may fire again
+	self.LoadoutService = Owl.GetService("LoadoutService")
+	self._next = {} -- Player -> weapon id -> os.clock() time it may fire again
 	self._hitXZ = {}
 	self._deadXZ = {}
 end
@@ -37,25 +39,39 @@ function WeaponService:_tick()
 	if not self.RunDirector:IsActive() then
 		return
 	end
-	local bolt = Config.Weapon.Bolt
 	local now = os.clock()
 	for _, plr in Players:GetPlayers() do
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
-		if root and self.PartyService:IsAlive(plr) and now >= (self._next[plr] or 0) then
-			local px, pz = root.Position.X, root.Position.Z
-			local hitXZ, deadXZ = self._hitXZ, self._deadXZ
-			local hits, kills =
-				self.EnemyService:HitNearest(px, pz, bolt.Range, bolt.Targets, bolt.Damage, hitXZ, deadXZ)
-			for k = 1, kills do
-				self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
+		local loadout = self.LoadoutService:Get(plr)
+		if root and loadout and self.PartyService:IsAlive(plr) then
+			local mods = self.LoadoutService:Mods(plr)
+			local next = self._next[plr]
+			if next == nil then
+				next = {}
+				self._next[plr] = next
 			end
-			if hits > 0 then
-				self.Client.Fired:FireAll({ px, pz, table.unpack(hitXZ, 1, 2 * hits) })
-				-- shortcut: the cooldown is counted from this tick, so the real rate is rounded up to a whole tick.
-				self._next[plr] = now + bolt.Cooldown
+			for _, held in loadout.weapons do
+				if now >= (next[held.id] or 0) then
+					self:_fire(root.Position, held, mods, next, now)
+				end
 			end
 		end
+	end
+end
+
+function WeaponService:_fire(pos: Vector3, held, mods, next, now: number)
+	local stats = Loadout.weaponStats(Config.Weapons[held.id], held.level, mods)
+	local hitXZ, deadXZ = self._hitXZ, self._deadXZ
+	local px, pz = pos.X, pos.Z
+	local hits, kills = self.EnemyService:HitNearest(px, pz, stats.Range, stats.Targets, stats.Damage, hitXZ, deadXZ)
+	for k = 1, kills do
+		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
+	end
+	if hits > 0 then
+		self.Client.Fired:FireAll({ px, pz, table.unpack(hitXZ, 1, 2 * hits) })
+		-- shortcut: the cooldown is counted from this tick, so the real rate is rounded up to a whole tick.
+		next[held.id] = now + stats.Cooldown
 	end
 end
 

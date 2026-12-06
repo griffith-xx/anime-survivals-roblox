@@ -9,7 +9,7 @@ local GemField = require(ReplicatedStorage.Shared.GemField)
 -- snapshot stream.
 local GemService = Owl.CreateService({
 	Name = "GemService",
-	Dependencies = { "RunDirectorService", "PartyService", "XpService" },
+	Dependencies = { "RunDirectorService", "PartyService", "XpService", "LoadoutService" },
 	Client = {
 		Added = Owl.CreateSignal(), -- flat array: id, x, z, id, x, z, ...
 		Collected = Owl.CreateSignal(), -- flat array of ids
@@ -20,6 +20,7 @@ function GemService:OwlInit()
 	self.RunDirector = Owl.GetService("RunDirectorService")
 	self.PartyService = Owl.GetService("PartyService")
 	self.XpService = Owl.GetService("XpService")
+	self.LoadoutService = Owl.GetService("LoadoutService")
 	self._field = GemField.new(Config.Gem.Capacity)
 	self._added = {}
 	self._collected = {}
@@ -56,7 +57,8 @@ function GemService:_tick()
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if root and self.PartyService:IsAlive(plr) then
-			xp += GemField.collect(self._field, root.Position.X, root.Position.Z, Config.Gem.PickupRadius, onCollect)
+			local radius = Config.Gem.PickupRadius * self.LoadoutService:Mods(plr).pickup
+			xp += GemField.collect(self._field, root.Position.X, root.Position.Z, radius, onCollect)
 		end
 	end
 	if xp > 0 then

@@ -58,8 +58,13 @@ function LoadoutService:Grant(plr: Player, kind: string, id: string): boolean
 	return true
 end
 
+-- A player whose character has not been added yet has no loadout: neutral multipliers.
 function LoadoutService:Mods(plr: Player)
-	return Loadout.mods(loadouts[plr], Config.Items)
+	local l = loadouts[plr]
+	if l == nil then
+		return { damage = 1, cooldown = 1, pickup = 1 }
+	end
+	return Loadout.mods(l, Config.Items)
 end
 
 return LoadoutService
