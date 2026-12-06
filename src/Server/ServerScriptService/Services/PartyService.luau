@@ -20,6 +20,7 @@ function PartyService:OwlInit()
 	self._hp = {} -- Player -> exact HP
 	self._alive = {} -- Player -> boolean
 	self._shown = {} -- Player -> last whole HP sent to the client
+	self._order = {} -- Players in join order, for the level-up rotation
 	self._lastTick = os.clock()
 end
 
@@ -35,6 +36,7 @@ function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
 		self._hp[plr] = Config.Player.MaxHp
 		self._alive[plr] = true
 		self._shown[plr] = Config.Player.MaxHp
+		table.insert(self._order, plr)
 		self.Client.Hp:SetFor(plr, Config.Player.MaxHp)
 	end
 	local humanoid = char:WaitForChild("Humanoid")
@@ -47,6 +49,11 @@ function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
 	humanoid.Died:Connect(function()
 		self:_kill(plr)
 	end)
+end
+
+-- Players in the order they joined. The list is shared: do not change it.
+function PartyService:Roster(): { Player }
+	return self._order
 end
 
 function PartyService:IsAlive(plr: Player): boolean
@@ -70,6 +77,10 @@ end
 
 function PartyService:OwlOnPlayerRemoving(plr: Player)
 	self._hp[plr], self._alive[plr], self._shown[plr] = nil, nil, nil
+	local at = table.find(self._order, plr)
+	if at then
+		table.remove(self._order, at)
+	end
 	self:_checkWipe()
 end
 
@@ -88,12 +99,12 @@ function PartyService:_checkWipe()
 end
 
 function PartyService:_tick()
-	if not self.RunDirector:IsRunning() then
-		return
-	end
 	local now = os.clock()
 	local dt = math.min(now - self._lastTick, MAX_DT)
-	self._lastTick = now
+	self._lastTick = now -- updated while paused too, so a pause never becomes one huge dt
+	if not self.RunDirector:IsActive() then
+		return
+	end
 
 	for plr in self._alive do
 		local char = plr.Character

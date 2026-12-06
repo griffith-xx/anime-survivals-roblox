@@ -34,7 +34,7 @@ function WeaponService:OwlOnPlayerRemoving(plr: Player)
 end
 
 function WeaponService:_tick()
-	if not self.RunDirector:IsRunning() then
+	if not self.RunDirector:IsActive() then
 		return
 	end
 	local bolt = Config.Weapon.Bolt

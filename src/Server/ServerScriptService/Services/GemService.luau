@@ -44,7 +44,7 @@ function GemService:Drop(x: number, z: number)
 end
 
 function GemService:_tick()
-	if not self.RunDirector:IsRunning() then
+	if not self.RunDirector:IsActive() then
 		return
 	end
 	local collected = self._collected

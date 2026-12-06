@@ -102,12 +102,12 @@ function EnemyService:_topUp(ox: number, oz: number)
 end
 
 function EnemyService:_tick()
-	if not self.RunDirector:IsRunning() then
-		return
-	end
 	local t0 = os.clock()
 	local dt = math.min(t0 - self._lastTick, MAX_DT)
-	self._lastTick = t0
+	self._lastTick = t0 -- updated while paused too, so a pause never becomes one huge dt
+	if not self.RunDirector:IsActive() then
+		return
+	end
 	local sim = self._sim
 
 	-- Read every character fresh each tick so respawns and late joiners just work.
