@@ -9,27 +9,84 @@ export type Sim = {
 	kinds: { number },
 	xs: { number },
 	zs: { number },
+	hps: { number },
 	nextId: number,
+	used: { [number]: boolean },
 }
 
 local EnemySim = {}
 
 function EnemySim.new(capacity: number): Sim
 	assert(capacity <= 65535, "EnemySim capacity must fit a u16 id")
-	return { count = 0, capacity = capacity, ids = {}, kinds = {}, xs = {}, zs = {}, nextId = 1 }
+	return {
+		count = 0,
+		capacity = capacity,
+		ids = {},
+		kinds = {},
+		xs = {},
+		zs = {},
+		hps = {},
+		nextId = 1,
+		used = {},
+	}
 end
 
--- Returns the new enemy's id, or nil when the sim is full.
-function EnemySim.spawn(sim: Sim, kind: number, x: number, z: number): number?
+-- Returns the new enemy's id, or nil when the sim is full. Ids walk a ring 1..65535 and skip live
+-- ones, so a freed id comes back only after about 65000 other spawns.
+function EnemySim.spawn(sim: Sim, kind: number, x: number, z: number, hp: number): number?
 	if sim.count >= sim.capacity then
 		return nil
 	end
-	local i = sim.count + 1
 	local id = sim.nextId
+	while sim.used[id] do
+		id = id % 65535 + 1
+	end
+	sim.nextId = id % 65535 + 1
+	sim.used[id] = true
+	local i = sim.count + 1
 	sim.count = i
-	sim.nextId = id + 1
-	sim.ids[i], sim.kinds[i], sim.xs[i], sim.zs[i] = id, kind, x, z
+	sim.ids[i], sim.kinds[i], sim.xs[i], sim.zs[i], sim.hps[i] = id, kind, x, z, hp
 	return id
+end
+
+-- Swap-remove: the last enemy takes index i. Indices above i are not stable afterwards, so callers
+-- removing several enemies go from the highest index down.
+function EnemySim.remove(sim: Sim, i: number)
+	local last = sim.count
+	sim.used[sim.ids[i]] = nil
+	sim.ids[i], sim.kinds[i], sim.xs[i], sim.zs[i], sim.hps[i] =
+		sim.ids[last], sim.kinds[last], sim.xs[last], sim.zs[last], sim.hps[last]
+	sim.ids[last], sim.kinds[last], sim.xs[last], sim.zs[last], sim.hps[last] = nil, nil, nil, nil, nil
+	sim.count = last - 1
+end
+
+-- Lowers HP; true when the enemy is dead. Does not remove it.
+function EnemySim.damage(sim: Sim, i: number, amount: number): boolean
+	local hp = sim.hps[i] - amount
+	sim.hps[i] = hp
+	return hp <= 0
+end
+
+-- Writes up to k indices of enemies within range of (x, z), nearest first, into out. Returns how many.
+function EnemySim.nearest(sim: Sim, x: number, z: number, range: number, k: number, out: { number }): number
+	local xs, zs = sim.xs, sim.zs
+	local rangeSq = range * range
+	local best: { number } = {} -- squared distances, parallel to out
+	local n = 0
+	for i = 1, sim.count do
+		local dx, dz = xs[i] - x, zs[i] - z
+		local sq = dx * dx + dz * dz
+		if sq <= rangeSq and (n < k or sq < best[n]) then
+			local pos = if n < k then n + 1 else n
+			while pos > 1 and best[pos - 1] > sq do
+				best[pos], out[pos] = best[pos - 1], out[pos - 1]
+				pos -= 1
+			end
+			best[pos], out[pos] = sq, i
+			n = math.min(n + 1, k)
+		end
+	end
+	return n
 end
 
 -- Each enemy walks toward its nearest target and never ends closer than stopRadius.
