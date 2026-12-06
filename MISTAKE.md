@@ -1,0 +1,41 @@
+# Mistakes already made
+
+Mistakes that were found and fixed, so they are not made again. Read this before writing OwlKnit code, replication code or a playtest. When you fix a mistake, add an entry: what happened, why, the fix, and the check that would have caught it.
+
+## 1. A constant render delay behind server time made enemies step at 15 Hz
+
+- **What happened:** The client drew enemies at `GetServerTimeNow() - 0.15` and blended the two newest samples. Every gate number passed (60 FPS, 28 KB/s, 0.1 ms tick), yet enemies moved in one 0.67-stud step every fourth frame instead of gliding.
+- **Why:** Snapshots come every 1/15 s. A time that trails the clock by a constant is older than the second-newest sample for every packet phase, so the interpolator held that sample and jumped on each new packet. No constant delay fits between two samples. The clocks themselves agreed within 7 ms.
+- **Fix:** `SnapshotInterpolator.renderTime` anchors the render clock to the newest packet, one tick behind it, advancing in real time and held at the newest. Spec added first.
+- **How to avoid:** FPS and bandwidth do not show smoothness. Measure the on-screen speed of an enemy per frame (distance / dt). A smooth horde shows a speed close to the sim speed on nearly every frame. A stepped one shows a few fast frames among many still ones. If a design buffers only two samples, check that the render time can actually fall between them.
+
+## 2. `Scheduler:OnRender(fn)` ran once
+
+- **What happened:** Plan text said to run per-frame work with `Owl.Util.Scheduler:OnRender`. Without options the task is cancelled after its first run.
+- **Fix:** Every per-frame call passes `{ Interval = 0 }`.
+- **How to avoid:** Task functions in OwlScheduler are one-shot unless they have an `Interval`. `Every(n, fn)` and `Until(fn)` set one for you; `Add`, `NextFrame`, `OnRender` and `Defer` do not. Read `drainQueue` in `OwlScheduler.lua` when in doubt.
+
+## 3. OwlKnit player and character hooks run before `OwlInit`
+
+- **What happened:** `HudController:OwlOnLocalPlayerReady` read `self.PartyService`, set in `OwlInit`, and failed with "attempt to index nil". The server hooks (`OwlOnCharacterAdded`) are wired the same way.
+- **Fix:** The HUD is built in `OwlStart`, which runs after every module has been initialised.
+- **How to avoid:** In a hook, do not use anything `OwlInit` sets. Build UI and connect events in `OwlStart`, or create the state at module level. A render callback that reads the field later is safe.
+
+## 4. A respawn reset a player's HP and revived the dead
+
+- **What happened:** `OwlOnCharacterAdded` fires on every respawn and set HP to max and `alive = true`. Esc > Reset Character healed a player or brought back a downed one. A reviewer found it by reading; a live Studio run confirmed it (dead with `WalkSpeed` 0, then after Reset the bar was full and `WalkSpeed` 16).
+- **Fix:** HP is per run, not per character. It is set only the first time. A respawned downed player gets `WalkSpeed` 0 again. `Humanoid.Died` counts as HP 0.
+- **How to avoid:** Per-run state does not belong in a per-character hook. For every death or damage rule, test Reset Character and falling off the map.
+
+## 5. Driving a Studio playtest through the MCP
+
+- **Config changes from `execute_luau` do nothing.** The plugin's `require` cache is separate from the running game, so editing `Config` there does not change the game. To change a tunable for a test, edit the file, wait about 2 s for Rojo, then Play, and restore it with `git checkout -- <file>`. Never commit a test value.
+- **A recorder started by a later tool call starts late.** Tool calls are seconds apart, and a 300-enemy horde killed the player before the first recorder began. Start recorders from a Client `execute_luau` script with `task.spawn`, and drive input from inside it (`Humanoid:Move`) when timing matters.
+- **Reading a property default as a result.** The HP bar showed 0 both for "dead" and for "never received a value". Check that the start value is the expected one (full) before reading a later 0 as proof.
+- **`user_keyboard_input` waits at most 10 000 ms per step.** Use several steps.
+- **Registering the MCP server in Git Bash:** `claude mcp add-json` with a JSON string failed to parse. `MSYS_NO_PATHCONV=1 claude mcp add Roblox_Studio -- cmd.exe /c '...'` works; without that variable Git Bash rewrites `/c` into a path.
+
+## 6. Lune specs cannot see Roblox runtime behaviour
+
+- **What happened:** Four Lune specs passed while the interpolation and the HUD were broken in Studio.
+- **How to avoid:** Pure modules get specs, but a milestone is only done after a Studio playtest that checks the behaviour the milestone claims, with numbers. Write the check in the plan's gate task, not after the code.

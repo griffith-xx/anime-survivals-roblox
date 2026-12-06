@@ -10,6 +10,8 @@ Setup, layout, coding rules and where to add code: @DEVELOPMENT.md
 
 Game design decisions: @GAME_DESIGN.md
 
+Mistakes already made and how to avoid them (add an entry whenever a mistake is fixed): @MISTAKE.md
+
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
 
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
