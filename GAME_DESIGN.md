@@ -35,7 +35,7 @@ The owner wants the Vampire Survivors feeling: easy to pick up (walk, collect, c
 
 ## Look
 
-Fixed top-down camera above the player, not rotatable (Vampire Survivors style). Art style is stud voxel (blocky, studded bricks), like Steal a Brainrot (owner's decision), with an anime theme. The player uses the Roblox avatar; there are no custom playable character models (owner's decision, cheaper than modelling characters). Enemies, charms and names are original and only inspired by anime; real anime IP (names, items, likenesses) risks a takedown.
+Fixed top-down camera above the player, not rotatable (Vampire Survivors style). In a party the camera is shared: one frame that always holds all living players (owner's decision, see Co-op: death and revive). Art style is stud voxel (blocky, studded bricks), like Steal a Brainrot (owner's decision), with an anime theme. The player uses the Roblox avatar; there are no custom playable character models (owner's decision, cheaper than modelling characters). Enemies, charms and names are original and only inspired by anime (owner's decision); real anime IP (names, items, likenesses) risks a takedown. The owner's cursed-finger example is a design inspiration only: the shipped charm gets an original name and look.
 
 Input goes through named actions (OwlAction), per [DEVELOPMENT.md](DEVELOPMENT.md).
 
@@ -54,8 +54,9 @@ The only inputs are WASD for movement and Space (owner's decision). Space is use
 ## Weapons
 
 - Weapons fire automatically; there are many types (owner's decision), in the style of Vampire Survivors.
-- Weapons must be unlocked by playing (owner's decision). A weapon that is not unlocked never appears in a run, including level-up offers. Each weapon has an unlock condition based on play, such as killing a number of enemies or beating certain bosses (owner's examples are not given; the conditions are not decided). Unlocking weapons gives luck outside a run (see Meta progression).
-- The list of weapon types, their levels, their unlock conditions and how many a player can hold at once are not decided yet.
+- Weapons must be unlocked by playing (owner's decision). A weapon that is not unlocked never appears in a run, including level-up offers. Weapons are unlocked by clearing a map and by completing missions, in the style of achievements (owner's decision). The exact missions, and which weapon each one unlocks, are not decided. A new player starts with 2-3 weapons already unlocked and 1 free Basic charm, so the first run can start at once and the first free box has more than one charm to roll (owner's decision). Which weapons these are is left to the builder. Unlocking weapons gives luck outside a run (see Meta progression).
+- A player holds up to 6 weapons and up to 6 items at once, in separate slots (owner's decision). Items are passive pickups offered on level-up in the 3-item rounds.
+- The list of weapon types, the list of items, their levels and their unlock conditions are not decided yet.
 - A charm can only be rolled from a charm box after its starting weapon has been unlocked (owner's decision). So the set of charms a player can roll depends on the weapons they have unlocked.
 
 ## Run loop
@@ -108,7 +109,7 @@ Rules from the owner (owner's decision):
 - A solo run works the same way with a party of 1.
 
 - The game pauses for everyone while that player chooses (owner's decision). The pause has to be done on the server, because the server runs the enemies.
-- Whether the choice has a time limit, and what happens if the chosen player leaves the game during the pause, are not decided. A limit is a proposal so one idle player cannot freeze the party.
+- The choice has a time limit of 30 seconds (owner's decision). When it runs out, the server picks one of the 3 offers at random for that player (owner's decision). If the chosen player leaves the game during the pause, the choice goes to the next living player in the rotation (proposal, follows from the limit; not yet confirmed by the owner).
 
 ## Co-op: death and revive
 
@@ -117,17 +118,15 @@ Rules from the owner (owner's decision unless marked):
 - When a player dies in a party, the camera locks in place on the frame that holds the corpse. The dead player cannot move.
 - The living players can still walk, but the camera cannot follow them elsewhere, so every living player has to stay inside the locked frame until the dead player revives. This holds the party together.
 - A dead player becomes a coffin while waiting (owner's decision).
-- After a while the dead player comes back with half HP, with no action needed from teammates. The wait time and the revive position are not decided.
+- After 30 seconds the dead player comes back with half HP, at the position of the corpse, with no action needed from teammates (owner's decision).
 - Enemies near a corpse get stronger (more HP and damage), as if they eat the body.
 - A player can die and revive any number of times in a party.
 - A solo run (party of 1) ends when the player dies (owner's decision).
+- A party run ends the moment every player is dead at the same time (owner's decision).
 
-Proposals, not yet confirmed:
+If a second player dies while the camera is already locked on the first corpse, the camera stays locked on the first corpse (owner's decision). The second player becomes a coffin where they died. Because living players cannot leave the locked frame (see the shared camera rule below), the second player always dies inside the frame, so no special revive position is needed (owner's reasoning).
 
-- A party run ends when every player is dead at the same time.
-- A living player who walks to the edge of the locked frame is stopped there (they cannot leave it).
-
-Open: what happens when a second player dies while the camera is already locked on the first corpse, and what happens when a living player is outside the frame at the moment of the first death.
+All living players are always inside one shared camera frame, not only after a death (owner's decision). The camera is a shared party camera, like pulling one camera over the whole party, so players never walk freely apart. This means no player can be outside the frame at the moment of the first death: death only freezes a camera that already holds everyone. The shared camera follows the centre of the living players, the frame size is fixed (no zoom), and a player who reaches the frame edge cannot walk past it (owner's decision). A solo run uses the same camera, following the one player. The exact edge margin and how the centre is smoothed are left to the builder.
 
 ## Meta progression
 
@@ -136,8 +135,8 @@ Open: what happens when a second player dies while the camera is already locked 
   - **Luck in a run:** what it affects, such as drops and chest results, is a proposal. The Gold upgrade for luck gives this kind (proposal).
   - **Luck outside a run:** raises the chance of higher tiers in charm boxes (owner's decision). It comes only from unlock progress made by playing, never from Gold or Robux (owner's decision). The owner's examples: unlocking 3 maps gives some luck, unlocking 4 weapons gives some luck. The exact milestones and amounts are not decided.
   - The policy requires the effect of luck outside a run to be shown in numbers before a box is opened, and the displayed odds to update to match the player's luck (see docs/Clarifying Requirements for Paid Random Items.md). Because luck cannot be bought, Robux still never improves the odds.
-- **Charms (owner's decision):** instead of characters, the player unlocks charms and equips one before a run, like choosing a character. Each charm gives stats that apply for that run and sets the starting weapon (owner's decision). Example from the owner: a cursed-finger charm. How many charms can be equipped is a proposal: 1. Charms come in tiers: Basic, Gold, Rainbow and Secret (owner's decision). Charms are unlocked by purchase or gacha. Charms are where the game earns Robux (owner's decision), through charm boxes (see Gacha).
-- **Gacha (charm boxes):** the player opens charm boxes to get charms (owner's decision). Every box can roll any tier: Basic, Gold, Rainbow or Secret (owner's decision). Robux only buys boxes faster; it never gives a better chance or a tier that free players cannot get (owner's decision). A charm can only be rolled once its starting weapon is unlocked, so each player's box pool is different and grows as they unlock weapons. The odds shown must match that player's own pool, and must add up to 100% (see the policy summary). What happens when a tier has no charm the player can roll yet is not decided. The drop rates and what a box costs in game currency are not decided. Because boxes can be bought with Robux, the odds must be shown to the player. The policy summary and what it means for us are in [docs/Clarifying Requirements for Paid Random Items.md](<docs/Clarifying Requirements for Paid Random Items.md>); re-check the live policy when this stage starts. Players in regions where paid random items are restricted get charms from a free box that is earned only through play (for example when winning a run) and cannot be bought (owner's decision). How the free box is earned and whether it shares the paid box's odds are not decided. Charm boxes are different from the treasure chests that bosses drop.
+- **Charms (owner's decision):** instead of characters, the player unlocks charms and equips one before a run, like choosing a character. Each charm gives stats that apply for that run and sets the starting weapon (owner's decision). A charm is the starting weapon plus 1-2 clear stat bonuses, with no special rules (owner's decision). Higher tiers give bigger bonuses, for example +50% attack speed; a Basic charm may give no stat bonus and only carry its starting weapon (owner's decision). Whether a bonus can come with a drawback (for example faster but less HP) is not decided. Example from the owner: a cursed-finger charm. The player equips exactly 1 charm per run (owner's decision). Charms come in tiers: Basic, Gold, Rainbow and Secret (owner's decision). Charms are unlocked by purchase or gacha. Charms are where the game earns Robux (owner's decision), through charm boxes (see Gacha).
+- **Gacha (charm boxes):** the player opens charm boxes to get charms (owner's decision). Every box can roll any tier: Basic, Gold, Rainbow or Secret (owner's decision). Robux only buys boxes faster; it never gives a better chance or a tier that free players cannot get (owner's decision). A charm can only be rolled once its starting weapon is unlocked, so each player's box pool is different and grows as they unlock weapons. The odds shown must match that player's own pool, and must add up to 100% (see the policy summary). When a tier has no charm the player can roll yet, its share is moved to the tiers that do have one, in proportion to their shares, and the adjusted numbers are shown, adding up to 100% (owner's decision). The odds are recomputed whenever the player unlocks a weapon. The drop rates and what a box costs in game currency are not decided. Because boxes can be bought with Robux, the odds must be shown to the player. The policy summary and what it means for us are in [docs/Clarifying Requirements for Paid Random Items.md](<docs/Clarifying Requirements for Paid Random Items.md>); re-check the live policy when this stage starts. Players in regions where paid random items are restricted get charms from a free box that is earned only through play (for example when winning a run) and cannot be bought (owner's decision). How the free box is earned and whether it shares the paid box's odds are not decided. Charm boxes are different from the treasure chests that bosses drop.
 - All saves use OwlData with ProfileStore.
 
 ## Party and flow
