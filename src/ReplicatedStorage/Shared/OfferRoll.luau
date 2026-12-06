@@ -1,0 +1,81 @@
+--!strict
+
+-- What a level-up can offer. Pure: randomness comes in as `pick`, which returns an integer 1..n.
+
+export type Entry = { id: string, level: number }
+export type Offer = { kind: string, id: string, level: number } -- level is what the player has after taking it
+
+local OfferRoll = {}
+
+-- Held entries below maxLevel first (held order), then ids of the pool not held, while a slot is free.
+function OfferRoll.candidates(
+	kind: string,
+	held: { Entry },
+	pool: { string },
+	slots: number,
+	maxLevel: number
+): { Offer }
+	local out: { Offer } = {}
+	local owned: { [string]: boolean } = {}
+	for _, e in held do
+		owned[e.id] = true
+		if e.level < maxLevel then
+			table.insert(out, { kind = kind, id = e.id, level = e.level + 1 })
+		end
+	end
+	if #held < slots then
+		for _, id in pool do
+			if not owned[id] then
+				table.insert(out, { kind = kind, id = id, level = 1 })
+			end
+		end
+	end
+	return out
+end
+
+-- Up to `count` distinct candidates, by a partial shuffle.
+function OfferRoll.roll(
+	kind: string,
+	held: { Entry },
+	pool: { string },
+	slots: number,
+	maxLevel: number,
+	count: number,
+	pick: (n: number) -> number
+): { Offer }
+	local c = OfferRoll.candidates(kind, held, pool, slots, maxLevel)
+	local n = math.min(count, #c)
+	for i = 1, n do
+		local j = i - 1 + pick(#c - i + 1)
+		c[i], c[j] = c[j], c[i]
+	end
+	local out: { Offer } = {}
+	for i = 1, n do
+		out[i] = c[i]
+	end
+	return out
+end
+
+-- Weapon or item (a coin flip on pick(2)); the other kind when the first has nothing to offer.
+function OfferRoll.round(
+	loadout: { weapons: { Entry }, items: { Entry } },
+	weaponPool: { string },
+	itemPool: { string },
+	slots: number,
+	maxLevel: number,
+	count: number,
+	pick: (n: number) -> number
+): (string?, { Offer })
+	local kinds = if pick(2) == 1 then { "weapon", "item" } else { "item", "weapon" }
+	for _, kind in kinds do
+		local held = if kind == "weapon" then loadout.weapons else loadout.items
+		local pool = if kind == "weapon" then weaponPool else itemPool
+		local offers = OfferRoll.roll(kind, held, pool, slots, maxLevel, count, pick)
+		if #offers > 0 then
+			return kind, offers
+		end
+	end
+	return nil, {}
+end
+
+return OfferRoll
