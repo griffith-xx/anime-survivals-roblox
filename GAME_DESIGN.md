@@ -2,10 +2,182 @@
 
 ## Overview
 
-- Genre: survivor-like roguelite (like Vampire Survivors) with an anime theme.
-- Run: the player only moves. Skills fire automatically. Enemies swarm in waves; kills drop XP; each level-up offers a choice of 3 skills or upgrades. A run ends at a boss or a timer.
-- Skills: inspired by famous anime moves, with our own names and visuals. Never use real anime names, characters or assets.
-- Look: stud-style 3D voxel that reads like pixel art.
-- Input: movement only. No attack buttons.
-- Target: 1-3 player co-op on PC first. Mobile and controller support come later.
-- Non-goals: manual aiming or attack buttons; real anime IP.
+A short-run, survivors-like Roblox game with an anime look. The player walks, the character attacks on its own, enemies come in growing waves, the player collects XP and picks upgrades on level-up. Runs last 30 minutes. Between runs, a meta layer (charms, permanent upgrades, gacha) gives players a reason to come back.
+
+Solo play and co-op (up to 3 players: the host and 2 friends) use the same mode. A solo run is a party of 1.
+
+Status: design approved in conversation, pending approval of this document. Nothing is built yet.
+
+## Intent
+
+The owner wants the Vampire Survivors feeling: easy to pick up (walk, collect, choose), with depth from build choices, and a reason to return tomorrow through meta progression. Short runs suit mobile and quick sessions.
+
+## Goals
+
+- One-thumb control. Movement is the only input during a run.
+- 300+ enemies on screen without lag, server-authoritative.
+- Each level-up is a real choice that changes how the run plays.
+- Solo or co-op with the same rules.
+- Meta progression that makes the next run feel stronger and gives each charm a different play style.
+
+## Non-goals
+
+- No manual aiming, no dodge/dash button, no combo input.
+- No open-world, no PvP.
+- No more than 3 players per run.
+
+## Anti-goals (a failure even if it technically works)
+
+- Enemies are Humanoid Models and the game lags past about 50 enemies.
+- The client decides damage, rewards or currency.
+- Co-op needs a rewrite because the first version assumed solo.
+- Gacha or paid items that break Roblox policy (odds not shown).
+
+## Look
+
+Fixed top-down camera above the player, not rotatable (Vampire Survivors style). Art style is stud voxel (blocky, studded bricks), like Steal a Brainrot (owner's decision), with an anime theme. The player uses the Roblox avatar; there are no custom playable character models (owner's decision, cheaper than modelling characters). Enemies, charms and names are original and only inspired by anime; real anime IP (names, items, likenesses) risks a takedown.
+
+Input goes through named actions (OwlAction), per [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## HUD (in a run)
+
+The run screen shows these three things (owner's decision): an HP bar, an XP bar (one shared bar for the whole party, drawn at the top), and the weapons the player holds. The time until the next boss is not shown (owner's decision). Held items, teammate status and currency are not shown on the HUD for now. The level-up screen, chest screen and lobby screens are not designed yet.
+
+## Cutscenes
+
+Cutscenes exist only for opening a chest and for the gacha roll (owner's decision). Space skips them. There are no cutscenes for boss arrivals or map starts.
+
+## Input
+
+The only inputs are WASD for movement and Space (owner's decision). Space is used only to skip a cutscene and to open a chest. There is no attack, aim, dash or skill button. On mobile, a thumbstick and an on-screen button for the Space action are a proposal. The actions are named (for example Move and Confirm) so other devices can be added later.
+
+## Weapons
+
+- Weapons fire automatically; there are many types (owner's decision), in the style of Vampire Survivors.
+- Weapons must be unlocked by playing (owner's decision). A weapon that is not unlocked never appears in a run, including level-up offers. Each weapon has an unlock condition based on play, such as killing a number of enemies or beating certain bosses (owner's examples are not given; the conditions are not decided). Unlocking weapons gives luck outside a run (see Meta progression).
+- The list of weapon types, their levels, their unlock conditions and how many a player can hold at once are not decided yet.
+- A charm can only be rolled from a charm box after its starting weapon has been unlocked (owner's decision). So the set of charms a player can roll depends on the weapons they have unlocked.
+
+## Run loop
+
+Calls marked (proposal) are not yet confirmed by the owner and can change.
+
+- A run lasts 30 minutes. A boss spawns every 5 minutes (5:00, 10:00, 15:00, 20:00, 25:00, 30:00) (owner's decision).
+- The 30:00 boss is a very hard enemy that kills the player to force the run to end (owner's decision). It can only be beaten with evolved weapons. Evolution and beating this boss are not built yet (owner's decision); for now the 30:00 boss only ends the run.
+- Surviving until the 30:00 boss spawns counts as a win (owner's decision). The Gem reward for a win is a proposal.
+- Difficulty rises steadily through the whole run, and each boss (every 5 minutes) is a peak (owner's decision). The exact curve (spawn rate, enemy stats, enemy types over time) is not decided and is tuned after playtests.
+- The character attacks automatically with its weapons.
+- Defeated enemies drop XP gems. Collecting enough XP levels the player up.
+- On level-up the game randomly shows either 3 weapon offers or 3 item offers (owner's decision), and the player picks 1 of the 3. Offers can be a new weapon/item or an upgrade to one already owned. The weapon-or-item chance is left to tuning.
+- Weapons can evolve when their conditions are met (proposal).
+- Killing a boss drops a treasure chest (owner's decision). Opening it randomly upgrades 1 to 5 things the player already owns (owner's decision).
+- The run ends on death or at 30:00. Rewards are paid by the server.
+
+## Pacing targets (proposal)
+
+Starting numbers, not final. The owner approved writing them down as a starting point. Tune them after playtests, once we know how much Gold and how many Gems a run gives.
+
+| When | What the player should have |
+|---|---|
+| After the first run | Enough Gold for at least 1 permanent upgrade, and 1 free charm box (teaches the system) |
+| Day 1 (about 5-8 runs) | Map 2 unlocked, several permanent upgrade levels, 2-3 boxes opened |
+| Week 1 | Maps 3-4 unlocked, probably a Gold charm |
+| Month 1 | Permanent upgrades nearly full, a Rainbow charm if lucky |
+| Long term (months) | Secret charm as the last goal, very rare, free players can get it too |
+
+Starting box odds (placeholder): Basic 70%, Gold 25%, Rainbow 4.5%, Secret 0.5%. These must be shown to players before they open or buy a box.
+
+## Enemies
+
+Rules from the owner (owner's decision):
+
+- Each map has its own set of enemies (see Maps).
+- There are two kinds of enemy behavior. Most enemies are **chasers**: they walk toward the player and deal damage on contact. A smaller share are **shooters**: they fire projectiles in random directions, in a bullet-hell style.
+- Enemies of the same kind differ only in stats (HP, speed, damage) and look.
+- Bosses are chasers that are big, have a lot of HP and hit hard (owner's decision). They have no special moves, no projectiles and no minions. A boss spawns every 5 minutes; defeating one drops a treasure chest. The 30:00 boss is the exception: it is nearly unkillable and force-ends the run (see Run loop).
+
+Shooter projectiles are extra data the server must update and replicate, so the number of live enemy projectiles needs a limit. The exact limit and the shooter share per map are left to the builder and to tuning.
+
+## Co-op: shared XP and level-ups
+
+Rules from the owner (owner's decision):
+
+- The party has one shared XP bar, shown at the top. XP gems picked up by any player fill that same bar, so players do not compete for gems.
+- When the bar fills, the party levels up and one player at a time chooses the upgrade. The owner's example is a rotation: level 1 goes to player 1, level 2 to player 2, and so on in a loop. The owner also mentioned a random pick as a possible alternative; this document uses the rotation.
+- A dead player (a coffin) is skipped, and the choice goes to a living player.
+- A solo run works the same way with a party of 1.
+
+- The game pauses for everyone while that player chooses (owner's decision). The pause has to be done on the server, because the server runs the enemies.
+- Whether the choice has a time limit, and what happens if the chosen player leaves the game during the pause, are not decided. A limit is a proposal so one idle player cannot freeze the party.
+
+## Co-op: death and revive
+
+Rules from the owner (owner's decision unless marked):
+
+- When a player dies in a party, the camera locks in place on the frame that holds the corpse. The dead player cannot move.
+- The living players can still walk, but the camera cannot follow them elsewhere, so every living player has to stay inside the locked frame until the dead player revives. This holds the party together.
+- A dead player becomes a coffin while waiting (owner's decision).
+- After a while the dead player comes back with half HP, with no action needed from teammates. The wait time and the revive position are not decided.
+- Enemies near a corpse get stronger (more HP and damage), as if they eat the body.
+- A player can die and revive any number of times in a party.
+- A solo run (party of 1) ends when the player dies (owner's decision).
+
+Proposals, not yet confirmed:
+
+- A party run ends when every player is dead at the same time.
+- A living player who walks to the edge of the locked frame is stopped there (they cannot leave it).
+
+Open: what happens when a second player dies while the camera is already locked on the first corpse, and what happens when a living player is outside the frame at the moment of the first death.
+
+## Meta progression
+
+- **Currencies:** Gold (every run) and Gems (harder rewards, e.g. winning a run). Names and sources are a proposal.
+- **Permanent upgrades:** bought with Gold. They only add base stats (owner's decision): HP, damage, shorter cooldown, move speed, attack speed, more Gold earned, and luck. They do not unlock new abilities. The prices and the cap per upgrade are not decided. The game has two kinds of luck (owner's decision):
+  - **Luck in a run:** what it affects, such as drops and chest results, is a proposal. The Gold upgrade for luck gives this kind (proposal).
+  - **Luck outside a run:** raises the chance of higher tiers in charm boxes (owner's decision). It comes only from unlock progress made by playing, never from Gold or Robux (owner's decision). The owner's examples: unlocking 3 maps gives some luck, unlocking 4 weapons gives some luck. The exact milestones and amounts are not decided.
+  - The policy requires the effect of luck outside a run to be shown in numbers before a box is opened, and the displayed odds to update to match the player's luck (see docs/Clarifying Requirements for Paid Random Items.md). Because luck cannot be bought, Robux still never improves the odds.
+- **Charms (owner's decision):** instead of characters, the player unlocks charms and equips one before a run, like choosing a character. Each charm gives stats that apply for that run and sets the starting weapon (owner's decision). Example from the owner: a cursed-finger charm. How many charms can be equipped is a proposal: 1. Charms come in tiers: Basic, Gold, Rainbow and Secret (owner's decision). Charms are unlocked by purchase or gacha. Charms are where the game earns Robux (owner's decision), through charm boxes (see Gacha).
+- **Gacha (charm boxes):** the player opens charm boxes to get charms (owner's decision). Every box can roll any tier: Basic, Gold, Rainbow or Secret (owner's decision). Robux only buys boxes faster; it never gives a better chance or a tier that free players cannot get (owner's decision). A charm can only be rolled once its starting weapon is unlocked, so each player's box pool is different and grows as they unlock weapons. The odds shown must match that player's own pool, and must add up to 100% (see the policy summary). What happens when a tier has no charm the player can roll yet is not decided. The drop rates and what a box costs in game currency are not decided. Because boxes can be bought with Robux, the odds must be shown to the player. The policy summary and what it means for us are in [docs/Clarifying Requirements for Paid Random Items.md](<docs/Clarifying Requirements for Paid Random Items.md>); re-check the live policy when this stage starts. Players in regions where paid random items are restricted get charms from a free box that is earned only through play (for example when winning a run) and cannot be bought (owner's decision). How the free box is earned and whether it shares the paid box's odds are not decided. Charm boxes are different from the treasure chests that bosses drop.
+- All saves use OwlData with ProfileStore.
+
+## Party and flow
+
+- **Lobby:** a hub area the player can walk around (owner's decision), with NPCs or places to go to for buying permanent upgrades, buying Gems, and viewing what is unlocked (owner's decision). Where the player opens charm boxes, picks a charm and a map, and invites friends is not decided yet; the proposal is one place (NPC or station) for each. The hub is small: a player can walk to every point in about 10-15 seconds (owner's decision). Other players in the same lobby server can see each other. The camera and controls in the lobby are not decided. Before a run each player picks a charm, the party picks a map, then the run starts (owner's decision). In a party, the host picks the map, and it can be any map the host has unlocked, even if a friend has not unlocked it (owner's decision). A friend who survives 20 minutes there also unlocks that map's next map for themselves (owner's decision).
+- **Maps:** the game has multiple maps (owner's decision). The chosen map is sent to the reserved server when the party is teleported, and the server loads that map. Each map has its own set of enemies (owner's decision) and its own difficulty, and later maps are harder (owner's decision). Maps unlock one at a time in order (owner's decision). The main unlock condition is to survive 20 minutes on the previous map (owner's decision); e.g. surviving 20 minutes on map 1 unlocks map 2. Other conditions may be added later. Map layout, number of maps and rewards per map are not decided yet.
+- **Run:** the party is teleported to a reserved server that holds only that party (1-3 players).
+- One place, two modes: the server decides lobby or run by checking whether it is a reserved server.
+- After the run the players return to the lobby and the server writes the rewards.
+- How friends are invited (Roblox friend list, party code) is left to the lobby stage.
+
+## Architecture (chosen approach)
+
+Lobby plus a reserved server per run. Enemies are data on the server, not Models.
+
+- The server keeps enemy state (position, HP, type) in plain arrays and updates it in one loop. A spatial grid handles hit tests.
+- The server sends enemy state to clients in batches at a fixed rate. Clients interpolate and draw enemies from a part pool.
+- Weapons, hits, damage, XP, drops and rewards are computed on the server only. Clients send intent only (move, pick an upgrade).
+- Player movement stays with the Roblox character; the server checks it (speed and bounds). This is the builder's call to detail.
+- Every Client-callable method validates its arguments and is rate-limited, per the Security section of [DEVELOPMENT.md](DEVELOPMENT.md).
+
+## Approaches considered
+
+1. **Reserved server per run, enemies as data (chosen).** Scales to 300+ enemies, keeps the server authoritative, and co-op works from day one. The cost is a custom replication layer and a 5-15 second load when entering a run.
+2. **Reserved server, enemies as Humanoid Models.** The simplest to write, but it slows down at about 50-80 enemies. A real horde is not possible.
+3. **Client simulates everything, server takes the final result.** The fastest to feel good, but the server does not control rewards, which breaks the currency and gacha rules, and co-op would need a rewrite.
+
+## Build order
+
+The work is four independent projects. Design and build them one at a time.
+
+1. **Run loop**, starting with a small prototype that proves 300 enemies run smoothly through the replication layer, before other systems are built on it.
+2. **Lobby and party:** invites, teleport to the reserved server.
+3. **Meta progression:** data, currencies, permanent upgrades, charms.
+4. **Gacha and monetization:** last, because it needs charms and an economy that already work.
+
+## Left to the builder
+
+- Replication details: send rate, batching, interpolation, pool size.
+- Numbers: wave curve, XP curve, weapon stats, prices, drop rates.
+- Weapon and item list, evolution rules, boss design (one boss per 5 minutes).
+- Enemy and charm art, models, animations, effects, sound.
+- Lobby UI and invite flow.
