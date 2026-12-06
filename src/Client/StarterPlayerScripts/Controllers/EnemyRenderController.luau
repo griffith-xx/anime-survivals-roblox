@@ -46,6 +46,14 @@ function EnemyRenderController:OwlStart()
 		EnemyCodec.decode(Config.Net, b, onEntry)
 	end)
 
+	self.EnemyService.Killed:Connect(function(ids: { number })
+		local now = os.clock()
+		for _, id in ids do
+			SnapshotInterpolator.remove(interp, id, now)
+			self:_release(id)
+		end
+	end)
+
 	-- OnRender is one-shot unless it has an Interval; 0 runs it every frame.
 	Owl.Util.Scheduler:OnRender(function()
 		SnapshotInterpolator.sweep(interp, os.clock(), onStale)
@@ -72,6 +80,9 @@ end
 
 function EnemyRenderController:_release(id: number)
 	local part = self._parts[id]
+	if part == nil then
+		return -- a kill can arrive for an enemy that was never drawn
+	end
 	self._parts[id] = nil
 	part.Parent = nil
 	table.insert(self._pool, part)
