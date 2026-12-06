@@ -4,9 +4,14 @@ Roblox game. Code synced with [Rojo](https://rojo.space). Framework: [OwlKnit](h
 
 ## Overview
 
-- Game genre: action roguelite / roguelike.
+- Genre: survivor-like roguelite (like Vampire Survivors) with an anime theme.
+- Run: the player only moves. Skills fire automatically. Enemies swarm in waves; kills drop XP; each level-up offers a choice of 3 skills or upgrades. A run ends at a boss or a timer.
+- Skills: inspired by famous anime moves, with our own names and visuals. Never use real anime names, characters or assets.
+- Look: stud-style 3D voxel that reads like pixel art.
+- Input: movement only. No attack buttons.
 - Target: 1-3 player co-op on PC first. Mobile and controller support come later.
 - Player data: OwlData with `Backend = "ProfileStore"`.
+- Non-goals: manual aiming or attack buttons; real anime IP.
 
 ## Setup
 
@@ -41,7 +46,7 @@ src/
     Assets/                models, animations, effects, maps (Studio-added children are kept: $ignoreUnknownInstances)
   Workspace/
 Packages/                  wally install output
-ui/                        screen specs (*.json), theme.json, icons/ (see UI)
+ui/                        screen specs (*.json), theme.json, icons/
 tests/                     Lune specs for pure modules in Shared
 ```
 
@@ -68,12 +73,11 @@ Test through Roblox Studio MCP or a Luau script.
 
 #### Driving a playtest through MCP
 
-- Press real input first: `user_mouse_input` and `user_keyboard_input` (Client) work. Attacks are `MouseButton1` / `ButtonR2` and `MouseButton2` / `ButtonL2`, dash is `Space`, finisher is `LeftShift`.
-- When timing matters, send the whole sequence with its waits in one call: separate calls are seconds apart. `user_keyboard_input` alone can attack (`ButtonR2`, `ButtonL2`) and dash.
+- Press real input first: `user_mouse_input` and `user_keyboard_input` (Client) work.
+- When timing matters, send the whole sequence with its waits in one call: separate calls are seconds apart.
 - `execute_luau` cannot get a Service or Controller (`Owl.GetService` says it does not exist). It can require pure modules in `Shared`.
 - For what input cannot reach, call the remotes from a Client script: `ReplicatedStorage.OwlKnit.Comm.<Service>`, folders `Owl_RF` (Client methods), `Owl_RE` (Signals) and `Owl_RP` (Properties). Each remote is named by `OwlShared.HashName` of the method or signal name.
 - `screen_capture` shows ScreenGuis and particles but not BillboardGuis. Check those by their properties, or the user looks.
-- To look from anywhere in a playtest, set the camera's `DebugCFrame` attribute from a Client script (`workspace.CurrentCamera:SetAttribute("DebugCFrame", cframe)`), and set it to `nil` to return. Studio only.
 - A playtest reads and writes the user's real saved data.
 
 ### Input
@@ -82,14 +86,18 @@ Bind input through named actions, never hard-coded keys inside gameplay logic, s
 
 ## Skills
 
-Use these global skills when developing:
+Use all available skills as normal.
 
-- Domain skills (`roblox-luau-core`, `roblox-luau-patterns`, `roblox-gui`, `roblox-input`, `roblox-camera`, `roblox-performance`, and the other `roblox-*` topic skills): guidance for code in `src/`.
-- `roblox-map`: build and check rooms and maps before they go into `Assets/Maps`.
-- Asset skills (`roblox-3d-model`, `roblox-animation`, `roblox-vfx`, `roblox-sfx`, `roblox-texture-gen`): make assets as files. The user places them in `ReplicatedStorage.Assets`. Any change in Studio through MCP still follows the Testing rule.
-- `roblox-ui`: screens, as in the UI section.
+When a skill conflicts with this file (OwlKnit instead of plain Knit or RemoteEvents, scripts only in `src/`), this file wins.
 
-When a skill conflicts with this file (OwlKnit instead of plain Knit or RemoteEvents, no anti-exploit work, scripts only in `src/`), this file wins.
+## Security
+
+The server is authoritative: never trust the client. For every Client-callable method and Signal:
+
+- Validate argument types and ranges on the server. Use OwlKnit's type-checker middleware (`.claude/skills/owlknit/docs/security/type-checker.md`).
+- Rate-limit with OwlKnit's rate-limiter middleware (`.claude/skills/owlknit/docs/security/rate-limiter.md`).
+- Check ownership, cooldowns, distance and state on the server before acting. Damage, rewards, currency and stats are computed on the server only.
+- Never let the client send results (damage dealt, items earned, positions to teleport to); it sends intent only.
 
 ## Git
 
