@@ -11,7 +11,7 @@ A player arrives in a small walkable hub, forms a party of 1 to 3 by standing on
 ## Goals
 
 - Lobby to run to lobby works for 1, 2 and 3 players.
-- A player who drops from a party run can return with what they had.
+- A player who drops from a party run can return with what they had. (Deferred, see Rejoining.)
 - The run loop stays testable in Studio without publishing.
 
 ## Non-goals
@@ -76,6 +76,8 @@ A player arrives in a small walkable hub, forms a party of 1 to 3 by standing on
 
 ### Rejoining
 
+**Deferred by the owner on 2026-12-07: not built, and no longer part of this project.** What follows is kept for when it is.
+
 - A party member who drops can return to the same run with their HP, weapons and items. One who was dead waits out the revive time that was left. Nobody outside the party can join. A solo run cannot be rejoined, because its server closes. **(owner)**
 - A member who is away does not keep the run alive: if everyone present is down, the run ends. **(call)**
 - In the lobby, a player whose run is still going sees a "Rejoin run" button. Nobody is pulled back automatically. **(call)**
@@ -89,7 +91,7 @@ Screen text is English, like the current screens. **(call)**
 
 - Lune specs for the pure rules: pad membership and host order, who may rejoin.
 - Studio: the lobby has no enemies, the run behaves as before, pads with 2 and 3 players, and a teleport from a pad into run mode.
-- A published place with at least 2 accounts: lobby to run to lobby, and drop then rejoin. The project is not done without this.
+- A published place with at least 2 accounts: lobby to run to lobby. The project is not done without this. Passed on 2026-12-07 with three devices ([lobby checks](../../lobby-checks.md)). Drop then rejoin is checked when rejoining is built.
 
 ## Left to the builder
 
