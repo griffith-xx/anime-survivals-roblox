@@ -31,7 +31,7 @@ A player arrives in a small walkable hub, forms a party of 1 to 3 by standing on
 
 - One place. Each run has its own reserved server.
 - A reserved server is reached with `TeleportAsync` and `TeleportOptions.ReservedServerId` set to a GUID made on the server. `ReserveServerAsync` and access codes are deprecated. Reusing the ID reaches the same reserved server, and starts a new instance if the old one has closed. On arrival `game.PrivateServerId` equals the ID. ([docs](https://create.roblox.com/docs/projects/teleport-private-servers.md), read 2026-12-07)
-- Studio Test mode can run `TeleportAsync`, but `PrivateServerId` and `JobId` are empty there. ([docs](https://create.roblox.com/docs/projects/teleport.md), read 2026-12-07, not yet tried)
+- Studio Test mode can run `TeleportAsync`, but `PrivateServerId` and `JobId` are empty there ([docs](https://create.roblox.com/docs/projects/teleport.md)). Tried 2026-12-07 with one player: the test session ends and a new one starts in the same Studio window, and `player:GetJoinData()` there holds the `TeleportData` that was sent and `Members`, the users teleported together. Several players at once have not been tried.
 - The server is authoritative; Client methods are validated and rate-limited ([DEVELOPMENT.md](../../../DEVELOPMENT.md)).
 
 ## Approaches
@@ -62,13 +62,13 @@ A player arrives in a small walkable hub, forms a party of 1 to 3 by standing on
 - Stepping off leaves the party. If the host leaves, the next in arrival order is host. **(call)**
 - The server decides who is on a pad from character positions. **(call)**
 - The pad shows how many are on it. Only the host sees Start.
-- After Start the pad is locked. If the teleport (or writing the run record) fails, the party stays, sees a message and the host can press Start again. **(call)**
+- After Start the pad is locked. If the teleport fails, the party stays, sees a message and the host can press Start again. **(call)**
 
 ### Starting a run
 
-- The lobby writes a run record (the member list) and teleports all members in one call to a new reserved server ID.
-- The run waits until every member has a character, at most 30 seconds, then starts the clock, spawns and damage. **(call)** Without this the first player to arrive can die alone and end the run for the others.
-- A direct start in Studio, with no record, begins as it does today. **(call)**
+- The lobby teleports all members in one call to a new reserved server ID.
+- The run server reads who is coming from `GetJoinData().Members`. It waits until every member has a character, at most 30 seconds, then starts the clock, spawns and damage. **(call)** Without this the first player to arrive can die alone and end the run for the others.
+- A direct start in Studio, with no `Members`, begins as it does today. **(call)**
 
 ### End of a run
 
@@ -80,7 +80,7 @@ A player arrives in a small walkable hub, forms a party of 1 to 3 by standing on
 - A member who is away does not keep the run alive: if everyone present is down, the run ends. **(call)**
 - In the lobby, a player whose run is still going sees a "Rejoin run" button. Nobody is pulled back automatically. **(call)**
 - The run server keeps loadout, HP and revive time by `UserId`, sends the XP gems already on the ground, freezes a character that arrives during a pause, and places the player inside the party's camera frame. **(call)**
-- The run record lives in a memory store. The run server keeps it alive and removes it when the run ends or the server closes. A new server instance for a finished or expired run sends its players back to the lobby. **(call)**
+- The run record (the member list) lives in a memory store; the lobby writes it before the teleport. It is only needed for rejoining. The run server keeps it alive and removes it when the run ends or the server closes. A new server instance for a finished or expired run sends its players back to the lobby. **(call)**
 - If the memory store cannot be read, the run starts anyway and rejoining is not offered. **(call)**
 
 Screen text is English, like the current screens. **(call)**
