@@ -140,3 +140,27 @@ Measured in Studio Play (one local player standing still). For the run only: `Bo
 - One player, standing still.
 - The screen captures of this run showed the UI but not the 3D world. The camera was in place above the ground, so boss looks and motion still need a human look.
 - The Studio place had API access off, so nothing was saved.
+
+## M5b check, 2026-12-07
+
+Measured in Studio Play (one local player). Temporary values for the run only, all restored with git: `BossEvery = 20`, boss HP 100, `Shooter.From = 0`, low contact and bullet damage, `ChooseSeconds = 8`, `Chest.Seconds = 15`; the second Play also `StartCount = 300` and no level-ups.
+
+| Check | Measured | Result |
+|---|---|---|
+| Shooters | orange enemies present; live bullets at most 48 at 300 enemies (cap 120) | pass |
+| Hit | 2 bullets removed by a hit during one walk | pass |
+| Pause | 8 bullets at a level-up and 14 at a chest, none moved; largest step after resume 0.36 stud per frame | pass |
+| Chest, walking | not open at 22 studs; opened on walking into it; screen named the upgrade and the HUD matched | pass |
+| Skip | a real Space press closed the screen | pass |
+| Timeout | the screen closed by itself | pass |
+| No open during a level-up | player moved onto a chest mid level-up: closed until the level-up ended, then opened | pass |
+| Wipe while open | "Run over", no chest screen, no bullets left | pass |
+| Gate, 300 enemies | server tick avg at most 0.79 ms, max 1.01 ms; 2127 bytes/tick (32 KB/s) for enemies; 60 FPS | pass |
+
+## Limits of the M5b check
+
+- One player. Another player skipping, the opener leaving, and two chests side by side were checked by reading only.
+- "Nothing to upgrade" was not seen in Studio; the empty list is covered by `tests/Loadout.spec`.
+- Bullet payload was not measured; the 32 KB/s figure is enemy snapshots only.
+- The bullet cap was not reached in Studio; it is covered by `tests/Projectiles.spec`.
+- Numbers are untuned, and nobody has judged by eye how the bullets read.

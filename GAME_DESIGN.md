@@ -49,7 +49,7 @@ Cutscenes exist only for opening a chest and for the gacha roll (owner's decisio
 
 ## Input
 
-The only inputs are WASD for movement and Space (owner's decision). Space is used only to skip a cutscene and to open a chest. There is no attack, aim, dash or skill button. On mobile, a thumbstick and an on-screen button for the Space action are a proposal. The actions are named (for example Move and Confirm) so other devices can be added later.
+The only inputs are WASD for movement and Space (owner's decision). Space is used only to skip a cutscene. A chest opens when a player walks into it (owner's decision). There is no attack, aim, dash or skill button. On mobile, a thumbstick and an on-screen button for the Space action are a proposal. The actions are named (for example Move and Confirm) so other devices can be added later.
 
 ## Weapons
 
@@ -71,7 +71,7 @@ Calls marked (proposal) are not yet confirmed by the owner and can change.
 - Defeated enemies drop XP gems. Collecting enough XP levels the player up.
 - On level-up the game randomly shows either 3 weapon offers or 3 item offers (owner's decision), and the player picks 1 of the 3. Offers can be a new weapon/item or an upgrade to one already owned. The weapon-or-item chance is left to tuning.
 - Weapons can evolve when their conditions are met (proposal).
-- Killing a boss drops a treasure chest (owner's decision). Opening it randomly upgrades 1 to 5 things the player already owns (owner's decision).
+- Killing a boss drops a treasure chest (owner's decision). Any player can open it by walking into it. It randomly upgrades 1 to 6 things the opener already owns, depending on luck, and the whole party pauses while it is open (owner's decision). The first version always upgrades 1.
 - The run ends on death or at 30:00. Rewards are paid by the server.
 
 ## Pacing targets (proposal)
