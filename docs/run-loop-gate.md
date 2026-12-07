@@ -118,3 +118,25 @@ Run with `ContactDps = 0.2`, `Xp` Base 2 / Step 2 and, for the first row only, t
 | Run ends while a choice is open | `Humanoid.Health = 0` during the pause: server `run ended: wiped`, panel hidden, "Run over" overlay shown, no errors in the console | pass |
 
 Not run: the `Choose` call that is accepted after the run ended (covered by reading `_runOver`), and the deferred minors listed in the branch review.
+
+## M5a check, 2026-12-07
+
+Measured in Studio Play (one local player standing still). For the run only: `BossEvery = 20`, `EndAt = 90`, `PeakAt = 40`, `ContactDps = { 0.1, 1 }`, boss HP 300, `ChooseSeconds = 11`. All restored with git; the committed values are 300, 1800, 1200, `{ 1, 10 }`, 1500 and 30. A client recorder printed enemy parts every 4 s; level-ups resolved by timeout.
+
+| Check | Measured | Result |
+|---|---|---|
+| Waves | 65 parts at the start, 289 at about `elapsed=40`, 300 at `elapsed=42` | pass |
+| Boss | 4 bosses at the 20, 40, 60, 80 marks; each walked from about 60 studs to 2.4-2.6 studs through the horde | pass |
+| Boss size and pool | 0 parts whose size did not match their colour, in every sample, including after 3 bosses died | pass |
+| Pause | `elapsed=` stayed the same across stats lines while a level-up was open | pass |
+| Win | `run ended: won`, overlay "You win", 0 enemy parts 2 s later | pass |
+| Wipe (second Play) | `Humanoid.Health = 0` at about 6 s: `run ended: wiped`, "Run over", no boss line after 35 more seconds | pass |
+| Server tick, 300 enemies | avg at most 0.78 ms, max 1.59 ms | pass |
+| Payload per client | 2127 bytes/tick x 15 = 32 KB/s | pass |
+
+## Limits of the M5a check
+
+- Not played at the real values: the 30-minute curve, boss HP 1500 and boss damage are untuned.
+- One player, standing still.
+- The screen captures of this run showed the UI but not the 3D world. The camera was in place above the ground, so boss looks and motion still need a human look.
+- The Studio place had API access off, so nothing was saved.
