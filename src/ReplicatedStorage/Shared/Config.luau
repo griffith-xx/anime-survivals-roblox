@@ -55,6 +55,14 @@ Config.Shooter = {
 	Color = Color3.fromRGB(255, 220, 80),
 }
 
+-- A killed boss drops a chest; walking into it opens it (owner's decision). Numbers are proposals.
+Config.Chest = {
+	OpenRadius = 3,
+	Seconds = 5, -- the opening screen closes by itself
+	Size = Vector3.new(4, 3, 3),
+	Color = Color3.fromRGB(230, 190, 50),
+}
+
 -- Weapons fire on the server by themselves. All hitscan: the nearest Targets enemies within Range.
 -- Each level adds PerLevel. All numbers and the list itself are builder proposals.
 Config.Weapons = {

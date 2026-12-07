@@ -42,6 +42,7 @@ function EnemyService:OwlInit()
 	self._dead = {}
 	self._kills = 0
 	self._bosses = 0 -- spawned so far
+	self._bossDeaths = {} -- x, z pairs not yet taken by ChestService
 	self._bullets = Projectiles.new(Config.Shooter.Capacity)
 	self._bulletHits = {} -- scratch for TakeBulletHits
 	self._stats = newStats()
@@ -57,6 +58,15 @@ end
 function EnemyService:ContactDamage(x: number, z: number, radius: number): number
 	local _, _, damageMul = Timeline.at(Config.Timeline, self.RunDirector:Elapsed())
 	return EnemySim.sumWithin(self._sim, x, z, radius, Config.Enemy.ContactDps) * damageMul
+end
+
+-- x, z pairs of the bosses killed since the last call.
+function EnemyService:TakeBossDeaths(): { number }
+	local out = self._bossDeaths
+	if #out > 0 then
+		self._bossDeaths = {}
+	end
+	return out
 end
 
 -- Removes the bullets touching a player at (x, z) and returns the damage they deal.
@@ -103,6 +113,10 @@ function EnemyService:HitNearest(
 	for k, i in dead do
 		ids[k] = sim.ids[i]
 		deadXZ[2 * k - 1], deadXZ[2 * k] = sim.xs[i], sim.zs[i]
+		if sim.kinds[i] == 2 then
+			table.insert(self._bossDeaths, sim.xs[i])
+			table.insert(self._bossDeaths, sim.zs[i])
+		end
 		EnemySim.remove(sim, i)
 	end
 	self._kills += kills

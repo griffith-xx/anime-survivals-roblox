@@ -1,0 +1,131 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Loadout = require(ReplicatedStorage.Shared.Loadout)
+
+local RateLimiter = Owl.Util.RateLimiter
+
+-- A killed boss drops a chest. The first living player to walk into it gets one upgrade of something
+-- they already hold, and the whole party pauses while it is shown.
+local ChestService = Owl.CreateService({
+	Name = "ChestService",
+	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "LoadoutService" },
+	Middleware = {
+		Inbound = { RateLimiter.perPlayer(5, 1, "ChestService") },
+	},
+	Client = {
+		Chests = Owl.CreateProperty({}), -- flat array: id, x, z, ...
+		Opened = Owl.CreateSignal(), -- (userId, kind, id, level, seconds); "", "", 0 when nothing to upgrade
+		Closed = Owl.CreateSignal(),
+	},
+})
+
+function ChestService:OwlInit()
+	self.RunDirector = Owl.GetService("RunDirectorService")
+	self.EnemyService = Owl.GetService("EnemyService")
+	self.PartyService = Owl.GetService("PartyService")
+	self.LoadoutService = Owl.GetService("LoadoutService")
+	self._chests = {} -- { id, x, z }
+	self._nextId = 1
+	self._open = nil -- { plr, deadline } while a chest is being shown
+end
+
+function ChestService:OwlStart()
+	Owl.Util.Scheduler:Every(1 / Config.Net.TickRate, function()
+		self:_tick()
+	end, { BudgetCost = 0.2 })
+end
+
+function ChestService:_send()
+	local flat = {}
+	for _, c in self._chests do
+		table.insert(flat, c.id)
+		table.insert(flat, c.x)
+		table.insert(flat, c.z)
+	end
+	self.Client.Chests:Set(flat)
+end
+
+function ChestService:_tick()
+	local deaths = self.EnemyService:TakeBossDeaths()
+	for k = 1, #deaths, 2 do
+		table.insert(self._chests, { id = self._nextId, x = deaths[k], z = deaths[k + 1] })
+		self._nextId += 1
+	end
+	if #deaths > 0 then
+		self:_send()
+	end
+
+	if not self.RunDirector:IsRunning() then
+		self._open = nil -- EndRun already resumed; clients hide the screen from the run state
+		return
+	end
+	if self._open then
+		if os.clock() >= self._open.deadline then
+			self:_close()
+		end
+		return
+	end
+	if not self.RunDirector:IsActive() then
+		return
+	end
+	for index, chest in self._chests do
+		for _, plr in self.PartyService:Roster() do
+			local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			if root and self.PartyService:IsAlive(plr) then
+				local dx, dz = root.Position.X - chest.x, root.Position.Z - chest.z
+				if dx * dx + dz * dz <= Config.Chest.OpenRadius ^ 2 then
+					self:_openChest(index, plr)
+					return -- one at a time
+				end
+			end
+		end
+	end
+end
+
+function ChestService:_openChest(index: number, plr: Player)
+	table.remove(self._chests, index)
+	self:_send()
+
+	local kind, id, level = "", "", 0
+	local loadout = self.LoadoutService:Get(plr)
+	local choices = if loadout then Loadout.upgradable(loadout, Config.Loadout.MaxLevel) else {}
+	if #choices > 0 then
+		local choice = choices[math.random(#choices)]
+		if self.LoadoutService:Grant(plr, choice.kind, choice.id) then
+			kind, id = choice.kind, choice.id
+			level = Loadout.levelOf(loadout, kind, id)
+		end
+	end
+
+	local seconds = Config.Chest.Seconds
+	self._open = { plr = plr, deadline = os.clock() + seconds }
+	self.RunDirector:Pause()
+	self.Client.Opened:FireAll(plr.UserId, kind, id, level, seconds)
+end
+
+function ChestService:_close()
+	self._open = nil
+	self.RunDirector:Resume()
+	self.Client.Closed:FireAll()
+end
+
+-- Intent only. Only the player who opened the chest may skip its screen.
+function ChestService.Client:Skip(plr: Player): boolean
+	local open = self._open
+	if open == nil or open.plr ~= plr or not self.RunDirector:IsRunning() then
+		return false
+	end
+	self:_close()
+	return true
+end
+
+function ChestService:OwlOnPlayerRemoving(plr: Player)
+	local open = self._open
+	if open and open.plr == plr then
+		self:_close()
+	end
+end
+
+return ChestService
