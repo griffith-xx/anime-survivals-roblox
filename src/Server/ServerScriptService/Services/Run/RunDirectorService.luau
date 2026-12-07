@@ -3,19 +3,25 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
+local RunStart = require(ReplicatedStorage.Shared.RunStart)
 
 local MAX_DT = 0.25
+
+-- UserIds teleported here together. Module level: player hooks run before OwlInit (MISTAKE.md 3).
+local expected: { number } = {}
 
 local RunDirectorService = Owl.CreateService({
 	Name = "RunDirectorService",
 	Client = {
-		State = Owl.CreateProperty("Running"), -- "Running", "Ended" or "Won"
+		State = Owl.CreateProperty("Waiting"), -- "Waiting", "Running", "Ended" or "Won"
 		Paused = Owl.CreateProperty(false), -- clients freeze what they move themselves
 	},
 })
 
 function RunDirectorService:OwlInit()
 	self._running = true
+	self._started = false
+	self._firstArrival = nil
 	self._paused = false
 	self._elapsed = 0
 	self._lastTick = os.clock()
@@ -30,12 +36,42 @@ local function anyCharacter(): boolean
 	return false
 end
 
+function RunDirectorService:OwlOnPlayerAdded(plr: Player)
+	local members = plr:GetJoinData().Members
+	if members and #expected == 0 then
+		expected = members
+	end
+end
+
+-- Holds the run until the party has arrived: nothing spawns, fires or hurts before that.
+function RunDirectorService:_tryStart(now: number)
+	local arrived = {}
+	for _, plr in Players:GetPlayers() do
+		if plr.Character then
+			table.insert(arrived, plr.UserId)
+		end
+	end
+	if #arrived == 0 then
+		return
+	end
+	self._firstArrival = self._firstArrival or now
+	if RunStart.ready(expected, arrived, now - self._firstArrival, Config.Run.WaitSeconds) then
+		self._started = true
+		print(`[RunDirectorService] run started players={#arrived}`)
+		self.Client.State:Set("Running")
+	end
+end
+
 -- The run clock: it stands still while paused and before anyone has spawned.
 function RunDirectorService:OwlStart()
 	Owl.Util.Scheduler:Every(1 / Config.Net.TickRate, function()
 		local now = os.clock()
 		local dt = math.min(now - self._lastTick, MAX_DT)
 		self._lastTick = now -- updated while paused too, so a pause never counts
+		if not self._started then
+			self:_tryStart(now)
+			return
+		end
 		if not self:IsActive() or not anyCharacter() then
 			return
 		end
@@ -55,13 +91,18 @@ function RunDirectorService:IsRunning(): boolean
 	return self._running
 end
 
+function RunDirectorService:HasStarted(): boolean
+	return self._started == true
+end
+
+-- Frozen for a level-up or a chest, or not started yet.
 function RunDirectorService:IsPaused(): boolean
-	return self._paused
+	return self._paused or not self:HasStarted()
 end
 
 -- The run is going and nobody is choosing a level-up. Every gameplay tick checks this.
 function RunDirectorService:IsActive(): boolean
-	return self._running and not self._paused
+	return self._running and not self:IsPaused()
 end
 
 local function setAnchored(value: boolean)

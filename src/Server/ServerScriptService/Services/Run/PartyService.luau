@@ -235,8 +235,12 @@ function PartyService:OwlOnPlayerRemoving(plr: Player)
 	self:_checkWipe()
 end
 
--- The run ends when at least one player is tracked and none is alive.
+-- The run ends when at least one player is tracked and none is alive. Not while it waits for the party:
+-- the first arrival resetting must not end it for the others.
 function PartyService:_checkWipe()
+	if not self.RunDirector:HasStarted() then
+		return
+	end
 	local tracked = false
 	for _, alive in self._alive do
 		tracked = true

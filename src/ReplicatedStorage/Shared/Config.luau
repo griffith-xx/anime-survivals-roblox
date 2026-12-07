@@ -157,6 +157,13 @@ Config.Player = {
 	ContactRadius = 3,
 }
 
+-- The edges of a run: waiting for the party, then going home.
+Config.Run = {
+	WaitSeconds = 30, -- the longest the first arrival waits for the others
+	ReturnSeconds = 10, -- end screen before the teleport to the lobby
+	ReturnRetrySeconds = 10,
+}
+
 -- The lobby hub (proposal). The place's SpawnLocation is at the origin.
 Config.Lobby = {
 	Capacity = 3,

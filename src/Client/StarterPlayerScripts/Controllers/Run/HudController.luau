@@ -110,7 +110,10 @@ function HudController:OwlStart()
 		itemLabel.Text = describe(flat, Config.Items)
 	end)
 	self.RunDirectorService.State:Observe(function(state: string)
-		overlay.Text = if state == "Won" then "You win" else "Run over"
+		overlay.Text = if state == "Waiting"
+			then "Waiting for your party..."
+			elseif state == "Won" then "You win"
+			else "Run over"
 		overlay.Visible = state ~= "Running"
 	end)
 end
