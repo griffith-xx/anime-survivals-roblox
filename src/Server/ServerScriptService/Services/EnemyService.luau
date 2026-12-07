@@ -43,6 +43,7 @@ function EnemyService:OwlInit()
 	self._kills = 0
 	self._bosses = 0 -- spawned so far
 	self._bossDeaths = {} -- x, z pairs not yet taken by ChestService
+	self._corpses = {} -- x, z pairs of downed players
 	self._bullets = Projectiles.new(Config.Shooter.Capacity)
 	self._bulletHits = {} -- scratch for TakeBulletHits
 	self._stats = newStats()
@@ -57,7 +58,23 @@ end
 -- Damage per second from the enemies within radius of (x, z), grown by run time.
 function EnemyService:ContactDamage(x: number, z: number, radius: number): number
 	local _, _, damageMul = Timeline.at(Config.Timeline, self.RunDirector:Elapsed())
-	return EnemySim.sumWithin(self._sim, x, z, radius, Config.Enemy.ContactDps) * damageMul
+	local party = Config.Party
+	local dps = EnemySim.sumWithin(
+		self._sim,
+		x,
+		z,
+		radius,
+		Config.Enemy.ContactDps,
+		self._corpses,
+		party.CorpseRadius,
+		party.CorpseBuff
+	)
+	return dps * damageMul
+end
+
+-- Where the downed players lie: enemies near a corpse are stronger.
+function EnemyService:SetCorpses(flat: { number })
+	self._corpses = flat
 end
 
 -- x, z pairs of the bosses killed since the last call.
@@ -99,7 +116,11 @@ function EnemyService:HitNearest(
 	for k = 1, hits do
 		local i = idx[k]
 		hitXZ[2 * k - 1], hitXZ[2 * k] = sim.xs[i], sim.zs[i]
-		if EnemySim.damage(sim, i, damage) then
+		local dealt = damage
+		if EnemySim.nearAny(sim.xs[i], sim.zs[i], self._corpses, Config.Party.CorpseRadius) then
+			dealt /= Config.Party.CorpseBuff
+		end
+		if EnemySim.damage(sim, i, dealt) then
 			dead[#dead + 1] = i
 		end
 	end
@@ -183,7 +204,7 @@ function EnemyService:_tick()
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		local humanoid = char and char:FindFirstChildOfClass("Humanoid")
-		if root and humanoid and humanoid.Health > 0 then
+		if root and humanoid and humanoid.Health > 0 and not plr:GetAttribute("Down") then
 			n += 1
 			tx[n], tz[n] = root.Position.X, root.Position.Z
 		end

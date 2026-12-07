@@ -63,6 +63,19 @@ Config.Chest = {
 	Color = Color3.fromRGB(230, 190, 50),
 }
 
+-- Co-op death rules. ReviveSeconds and ReviveHp are the owner's; the rest are proposals.
+Config.Party = {
+	ReviveSeconds = 30,
+	ReviveHp = 0.5, -- share of MaxHp
+	FrameHalfX = 50, -- the shared frame no living player can leave
+	FrameHalfZ = 35,
+	FrameMargin = 10, -- how far past it the server tolerates before pulling a player back
+	CorpseRadius = 15,
+	CorpseBuff = 1.5, -- damage and toughness of enemies near a corpse
+	CoffinSize = Vector3.new(4.5, 7, 3),
+	CoffinColor = Color3.fromRGB(110, 70, 40),
+}
+
 -- Weapons fire on the server by themselves. All hitscan: the nearest Targets enemies within Range.
 -- Each level adds PerLevel. All numbers and the list itself are builder proposals.
 Config.Weapons = {

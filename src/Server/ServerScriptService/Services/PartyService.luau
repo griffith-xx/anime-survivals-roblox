@@ -1,7 +1,11 @@
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Coffins = require(ReplicatedStorage.Shared.Coffins)
 local Config = require(ReplicatedStorage.Shared.Config)
+local PartyCamera = require(ReplicatedStorage.Shared.PartyCamera)
 
 local MAX_DT = 0.25
 
@@ -11,6 +15,7 @@ local PartyService = Owl.CreateService({
 	Dependencies = { "EnemyService", "RunDirectorService" },
 	Client = {
 		Hp = Owl.CreateProperty(0),
+		CameraLock = Owl.CreateProperty({}), -- {} when free, { x, z } while anyone is down
 	},
 })
 
@@ -21,6 +26,11 @@ function PartyService:OwlInit()
 	self._alive = {} -- Player -> boolean
 	self._shown = {} -- Player -> last whole HP sent to the client
 	self._order = {} -- Players in join order, for the level-up rotation
+	self._coffins = Coffins.new()
+	self._boxes = {} -- Player -> coffin Part
+	self._standing = {} -- Player -> last position above ground, where a coffin goes
+	self._returnTo = {} -- Player -> corpse to go back to once the new character exists
+	self._lock = nil -- { x, z } of the frozen frame
 	self._lastTick = os.clock()
 end
 
@@ -49,6 +59,15 @@ function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
 	humanoid.Died:Connect(function()
 		self:_kill(plr)
 	end)
+	-- Reset or a fall while down (or just revived): the new character goes back to the corpse.
+	local coffin = Coffins.get(self._coffins, plr.UserId)
+	local back = if coffin then Vector3.new(coffin.x, coffin.y, coffin.z) else self._returnTo[plr]
+	if back then
+		self._returnTo[plr] = nil
+		task.delay(0.1, function() -- after Roblox has placed the character at a spawn
+			char:PivotTo(CFrame.new(back))
+		end)
+	end
 end
 
 -- Players in the order they joined. The list is shared: do not change it.
@@ -60,27 +79,130 @@ function PartyService:IsAlive(plr: Player): boolean
 	return self._alive[plr] == true
 end
 
+local function rootOf(plr: Player)
+	return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+end
+
+-- Mean position of the standing players, or nil when there is none.
+function PartyService:_center(): (number?, number?)
+	local xs, zs, n = {}, {}, 0
+	for plr, alive in self._alive do
+		local root = rootOf(plr)
+		local pos = if root then root.Position else self._standing[plr]
+		if alive and pos then
+			n += 1
+			xs[n], zs[n] = pos.X, pos.Z
+		end
+	end
+	return PartyCamera.center(xs, zs, n)
+end
+
+function PartyService:_coffinsChanged()
+	self.EnemyService:SetCorpses(Coffins.flat(self._coffins))
+	if Coffins.count(self._coffins) == 0 and self._lock then
+		self._lock = nil
+		self.Client.CameraLock:Set({})
+	end
+end
+
 function PartyService:_kill(plr: Player)
 	if not self._alive[plr] then
 		return
+	end
+	local root = rootOf(plr)
+	local pos = self._standing[plr] or (root and root.Position) or Vector3.new(0, 3, 0)
+	-- The frame freezes as it was at the first death, with the dying player still in it.
+	if self._lock == nil then
+		local x, z = self:_center()
+		self._lock = { x or pos.X, z or pos.Z }
+		self.Client.CameraLock:Set(self._lock)
 	end
 	self._hp[plr] = 0
 	self._alive[plr] = false
 	self._shown[plr] = 0
 	self.Client.Hp:SetFor(plr, 0)
+	plr:SetAttribute("Down", true)
 	local humanoid = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		humanoid.WalkSpeed = 0 -- the coffin and revive come in M6
+		humanoid.WalkSpeed = 0
 	end
+
+	Coffins.add(self._coffins, plr.UserId, pos.X, pos.Y, pos.Z, Config.Party.ReviveSeconds)
+	local box = Instance.new("Part")
+	box.Name = "Coffin"
+	box.Size = Config.Party.CoffinSize
+	box.Color = Config.Party.CoffinColor
+	box.Material = Enum.Material.Wood
+	box.Anchored = true
+	box.CanCollide = false
+	box.CanQuery = false
+	box.CanTouch = false
+	box.Position = Vector3.new(pos.X, Config.Party.CoffinSize.Y / 2, pos.Z)
+	box.Parent = workspace
+	self._boxes[plr] = box
+	self:_coffinsChanged()
 	self:_checkWipe()
 end
 
+function PartyService:_removeCoffin(plr: Player)
+	Coffins.remove(self._coffins, plr.UserId)
+	if self._boxes[plr] then
+		self._boxes[plr]:Destroy()
+		self._boxes[plr] = nil
+	end
+end
+
+function PartyService:_revive(plr: Player, corpse: Vector3)
+	self:_removeCoffin(plr)
+	local hp = Config.Player.MaxHp * Config.Party.ReviveHp
+	self._hp[plr] = hp
+	self._alive[plr] = true
+	self._shown[plr] = math.ceil(hp)
+	self.Client.Hp:SetFor(plr, math.ceil(hp))
+	plr:SetAttribute("Down", false)
+	local char = plr.Character
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health > 0 then
+		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed
+		char:PivotTo(CFrame.new(corpse))
+	else
+		self._returnTo[plr] = corpse -- respawning right now
+	end
+end
+
+-- The client stops itself at the frame edge; this pulls back whoever ignores that.
+function PartyService:_keepInFrame()
+	local cx, cz
+	if self._lock then
+		cx, cz = self._lock[1], self._lock[2]
+	else
+		cx, cz = self:_center()
+	end
+	if cx == nil then
+		return
+	end
+	local party = Config.Party
+	for plr, alive in self._alive do
+		local root = rootOf(plr)
+		if alive and root then
+			local pos = root.Position
+			local x, z = PartyCamera.clamp(pos.X, pos.Z, cx, cz, party.FrameHalfX, party.FrameHalfZ)
+			if math.abs(x - pos.X) > party.FrameMargin or math.abs(z - pos.Z) > party.FrameMargin then
+				plr.Character:PivotTo(root.CFrame + Vector3.new(x - pos.X, 0, z - pos.Z))
+			end
+		end
+	end
+end
+
 function PartyService:OwlOnPlayerRemoving(plr: Player)
+	self:_removeCoffin(plr)
 	self._hp[plr], self._alive[plr], self._shown[plr] = nil, nil, nil
+	self._standing[plr], self._returnTo[plr] = nil, nil
 	local at = table.find(self._order, plr)
 	if at then
 		table.remove(self._order, at)
 	end
+	self:_coffinsChanged()
 	self:_checkWipe()
 end
 
@@ -106,11 +228,25 @@ function PartyService:_tick()
 		return
 	end
 
+	local revived = Coffins.step(self._coffins, dt) -- dt is skipped while paused
+	for _, coffin in revived do
+		local plr = Players:GetPlayerByUserId(coffin.id)
+		if plr then
+			self:_revive(plr, Vector3.new(coffin.x, coffin.y, coffin.z))
+		end
+	end
+	if #revived > 0 then
+		self:_coffinsChanged()
+	end
+
 	for plr in self._alive do
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if self._alive[plr] and root then
 			local pos = root.Position
+			if pos.Y >= 2 then
+				self._standing[plr] = pos
+			end
 			local dps = self.EnemyService:ContactDamage(pos.X, pos.Z, Config.Player.ContactRadius)
 			local hits = self.EnemyService:TakeBulletHits(pos.X, pos.Z)
 			local hp = math.max(0, self._hp[plr] - dps * dt - hits)
@@ -125,6 +261,7 @@ function PartyService:_tick()
 			end
 		end
 	end
+	self:_keepInFrame()
 	self:_checkWipe()
 end
 
