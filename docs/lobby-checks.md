@@ -37,7 +37,7 @@ Measured in Studio, driven through MCP, solo. Temporary values (a forced `Run` m
 | Failure | wrong place ID: "Teleport failed. Try again." for 4 s, button back, label `1/3`, the reason in the log | pass |
 | Waiting | a missing member: "Waiting for your party...", `elapsed=0 enemies=0`, the run started after the wait | pass |
 | Reset while waiting | first measured: `run started`, then `run ended: wiped`. After the fix: full HP, no coffin, the run started and went on | pass |
-| Party of 3 | not run yet | open |
+| Party of 3 | a local server cannot teleport (`Cannot Teleport in the current Studio context`), so only the failure path ran: each press wrote one start and one failure line, all three saw the message, the pad stayed `3/3` and the host could press again | group teleport left to the published test |
 
 Two defects were found and fixed: OwlKnit did not start once the Studio server waited for a player (`MISTAKE.md` 11), and a Reset while waiting wiped the run as soon as it started (found by the branch review).
 
@@ -46,3 +46,4 @@ Two defects were found and fixed: OwlKnit did not start once the Studio server w
 - A Studio test teleport opens a copy of the place that can be minutes behind the editor, so a destination server was only used to check behaviour that did not change in between.
 - No reserved server has been made for real: `PrivateServerId` is empty in Studio. The published test with 2 accounts has not been done.
 - A teleport that succeeds but takes more than `StartTimeout` (15 s) would show the failure message; its real duration is unknown.
+- A party of 2 or 3 has never travelled together, so the wait for a real party has only `tests/RunStart.spec` and the solo "Waiting" check behind it.
