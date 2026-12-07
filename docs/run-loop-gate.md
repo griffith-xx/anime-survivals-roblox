@@ -164,3 +164,28 @@ Measured in Studio Play (one local player). Temporary values for the run only, a
 - Bullet payload was not measured; the 32 KB/s figure is enemy snapshots only.
 - The bullet cap was not reached in Studio; it is covered by `tests/Projectiles.spec`.
 - Numbers are untuned, and nobody has judged by eye how the bullets read.
+
+## M6 check, 2026-12-07
+
+Measured in a Studio local server with 3 players, driven through MCP. Temporary values for the run only, all restored with git: `ReviveSeconds = 12`, low contact and bullet damage, `ChooseSeconds = 4`, XP `Base = 40`.
+
+| Check | Measured | Result |
+|---|---|---|
+| Edge | walking apart on both axes, each player at most 51 studs (limit 50) and 38 studs (limit 35) from the middle, read on the server | pass |
+| Server frame check | a 400-stud teleport was pulled back to the frame plus margin | pass |
+| Coffin | coffin appeared, the downed player could not move; 0 enemies within 5 studs of it in 95 one-second samples | pass |
+| Lock | camera stayed; living players stopped at the locked edge | pass |
+| Revive | after the timer, 0.50 HP at the corpse, could walk; nobody else was teleported | pass |
+| Two down | the first revived, the camera stayed locked until the second did | pass |
+| Rotation | 90 s with Player2 kept down: no offer for Player2, the others got them | pass |
+| Leave | downed player kicked: coffin gone, camera free | pass |
+| Wipe | all down at once: "Run over" on the screens, server `run ended: wiped` | pass |
+| Late join | not run | - |
+| Solo death | not run with the M6 code | - |
+
+## Limits of the M6 check
+
+- Late join while locked and a solo death are not checked in Studio.
+- Coffin, lock, revive, two down, leave and wipe were run before the frame-edge fix of the same day; only the edge and server frame rows were repeated after it.
+- The server reads replicated positions, so a few studs over the frame is latency; the server pulls back only past the 10-stud margin.
+- Nobody has judged the shared camera by eye.
