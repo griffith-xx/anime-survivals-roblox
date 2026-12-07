@@ -1,0 +1,23 @@
+local Timeline = require("../src/ReplicatedStorage/Shared/Timeline")
+local cfg = {
+	StartCount = 60,
+	PeakCount = 300,
+	PeakAt = 1200,
+	HpPerSecond = 1 / 600,
+	DamagePerSecond = 1 / 900,
+	BossEvery = 300,
+	EndAt = 1800,
+}
+
+local count, hp, damage = Timeline.at(cfg, 0)
+assert(count == 60 and hp == 1 and damage == 1)
+assert(Timeline.at(cfg, 600) == 180) -- halfway to the peak
+assert(Timeline.at(cfg, 1200) == 300 and Timeline.at(cfg, 1800) == 300) -- capped
+count, hp, damage = Timeline.at(cfg, 1800)
+assert(math.abs(hp - 4) < 1e-9 and math.abs(damage - 3) < 1e-9)
+
+assert(Timeline.bossesDue(cfg, 299.9) == 0)
+assert(Timeline.bossesDue(cfg, 300) == 1)
+assert(Timeline.bossesDue(cfg, 1500) == 5)
+assert(Timeline.bossesDue(cfg, 1800) == 5 and Timeline.bossesDue(cfg, 9999) == 5) -- none at the end mark
+print("Timeline ok")

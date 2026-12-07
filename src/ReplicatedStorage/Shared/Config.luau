@@ -29,6 +29,18 @@ Config.Enemy = {
 	ContactDps = 1, -- damage per second to a player for each enemy touching them (proposal)
 }
 
+-- The run clock: waves grow to PeakCount, a boss every BossEvery, the run is won at EndAt.
+Config.Timeline = {
+	StartCount = 60,
+	PeakCount = 300, -- the count the gate has measured
+	PeakAt = 1200,
+	SpawnPerTick = 30,
+	HpPerSecond = 1 / 600,
+	DamagePerSecond = 1 / 900,
+	BossEvery = 300, -- owner's decision
+	EndAt = 1800, -- owner's decision
+}
+
 -- Weapons fire on the server by themselves. All hitscan: the nearest Targets enemies within Range.
 -- Each level adds PerLevel. All numbers and the list itself are builder proposals.
 Config.Weapons = {
