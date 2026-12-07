@@ -4,7 +4,7 @@
 
 A short-run, survivors-like Roblox game with an anime look. The player walks, the character attacks on its own, enemies come in growing waves, the player collects XP and picks upgrades on level-up. Runs last 30 minutes. Between runs, a meta layer (charms, permanent upgrades, gacha) gives players a reason to come back.
 
-Solo play and co-op (up to 3 players: the host and 2 friends) use the same mode. A solo run is a party of 1.
+Solo play and co-op (up to 3 players: a host and up to 2 others, friends or strangers) use the same mode. A solo run is a party of 1.
 
 Status: design approved in conversation, pending approval of this document. Nothing is built yet.
 
@@ -141,13 +141,13 @@ All living players are always inside one shared camera frame, not only after a d
 
 ## Party and flow
 
-- **Lobby:** a hub area the player can walk around (owner's decision), with NPCs or places to go to for buying permanent upgrades, buying Gems, and viewing what is unlocked (owner's decision). Where the player opens charm boxes, picks a charm and a map, and invites friends is not decided yet; the proposal is one place (NPC or station) for each. The hub is small: a player can walk to every point in about 10-15 seconds (owner's decision). Other players in the same lobby server can see each other. The camera and controls in the lobby are not decided. Before a run each player picks a charm, the party picks a map, then the run starts (owner's decision). In a party, the host picks the map, and it can be any map the host has unlocked, even if a friend has not unlocked it (owner's decision). A friend who survives 20 minutes there also unlocks that map's next map for themselves (owner's decision).
+- **Lobby:** a hub area the player can walk around (owner's decision), with NPCs or places to go to for buying permanent upgrades, buying Gems, and viewing what is unlocked (owner's decision). Where the player opens charm boxes and picks a charm and a map is not decided yet; the proposal is one place (NPC or station) for each. A party is formed on party pads (below). The hub is small: a player can walk to every point in about 10-15 seconds (owner's decision). Other players in the same lobby server can see each other. The lobby uses the normal Roblox camera and controls (proposal). Before a run each player picks a charm, the party picks a map, then the run starts (owner's decision). In a party, the host picks the map, and it can be any map the host has unlocked, even if a friend has not unlocked it (owner's decision). A friend who survives 20 minutes there also unlocks that map's next map for themselves (owner's decision). Whether this also applies to a stranger in the party is not decided; decide it with meta progression.
 - **Maps:** the game has multiple maps (owner's decision). The chosen map is sent to the reserved server when the party is teleported, and the server loads that map. Each map has its own set of enemies (owner's decision) and its own difficulty, and later maps are harder (owner's decision). Maps unlock one at a time in order (owner's decision). The main unlock condition is to survive 20 minutes on the previous map (owner's decision); e.g. surviving 20 minutes on map 1 unlocks map 2. Other conditions may be added later. Map layout, number of maps and rewards per map are not decided yet.
 - **Run:** the party is teleported to a reserved server that holds only that party (1-3 players).
-- **Rejoining a run (owner's decision):** a party member who drops can return to the same run with the HP, weapons and items they had. One who was dead waits out the revive time that was left. Nobody outside the party can join a run that has started. A solo run cannot be rejoined, because the server closes when its only player leaves. The returning player appears inside the party's camera frame (proposal).
+- **Rejoining a run (owner's decision):** a party member who drops can return to the same run with the HP, weapons and items they had. One who was dead waits out the revive time that was left. Nobody outside the party can join a run that has started. A solo run cannot be rejoined, because the server closes when its only player leaves. The returning player appears inside the party's camera frame (proposal). In the lobby they see a button to return (proposal).
 - One place, two modes: the server decides lobby or run by checking whether it is a reserved server.
 - After the run the players return to the lobby and the server writes the rewards.
-- How friends are invited (Roblox friend list, party code) is left to the lobby stage.
+- **Party pads (owner's decision):** the first player on a pad is the host, others walk onto the same pad (3 at most) and the host presses Start. Anyone can join: there is no friends filter and no kick; players avoid each other and find a pad themselves. Details: [lobby and party design](docs/superpowers/specs/2026-12-07-lobby-party-design.md).
 
 ## Architecture (chosen approach)
 
@@ -170,7 +170,7 @@ Lobby plus a reserved server per run. Enemies are data on the server, not Models
 The work is four independent projects. Design and build them one at a time.
 
 1. **Run loop**, starting with a small prototype that proves 300 enemies run smoothly through the replication layer, before other systems are built on it.
-2. **Lobby and party:** invites, teleport to the reserved server, and rejoining a run. For rejoining, the run server must keep each player's loadout, HP and revive time by `UserId`, send the XP gems already on the ground to the returning player, and freeze a character that arrives during a pause.
+2. **Lobby and party:** party pads, teleport to the reserved server, and rejoining a run. For rejoining, the run server must keep each player's loadout, HP and revive time by `UserId`, send the XP gems already on the ground to the returning player, and freeze a character that arrives during a pause.
 3. **Meta progression:** data, currencies, permanent upgrades, charms.
 4. **Gacha and monetization:** last, because it needs charms and an economy that already work.
 
@@ -180,4 +180,4 @@ The work is four independent projects. Design and build them one at a time.
 - Numbers: wave curve, XP curve, weapon stats, prices, drop rates.
 - Weapon and item list, evolution rules, boss design (one boss per 5 minutes).
 - Enemy and charm art, models, animations, effects, sound.
-- Lobby UI and invite flow.
+- Lobby UI.
