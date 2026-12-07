@@ -23,3 +23,26 @@ Measured in Studio, driven through MCP: one Play as the lobby, one with the Work
 - The count above a pad was read from its properties; nobody has looked at it on screen.
 - Touch and gamepad were not tried on the Start button.
 - Start only writes a log line until L2, so this build must not be published.
+
+## L2: teleport, 2026-12-07
+
+Measured in Studio, driven through MCP, solo. Temporary values (a forced `Run` mode, a missing party member, a wrong place ID, `EndAt = 8`) were removed afterwards.
+
+| Check | Measured | Result |
+|---|---|---|
+| Pad to run | a real click on Start: a new test server in mode `Run` with `Members` and `TeleportData`, `run started players=1`, 60 enemies | pass |
+| Back to lobby | a death: "Run over" counted down from 10, then a new test server in mode `Lobby` | pass |
+| Win | "You win / Back to lobby in 6", then a new test server in mode `Lobby` | pass |
+| One teleport | two remote calls of Start: `true` then `false`, one log line, no button, label `Starting...` | pass |
+| Failure | wrong place ID: "Teleport failed. Try again." for 4 s, button back, label `1/3`, the reason in the log | pass |
+| Waiting | a missing member: "Waiting for your party...", `elapsed=0 enemies=0`, the run started after the wait | pass |
+| Reset while waiting | first measured: `run started`, then `run ended: wiped`. After the fix: full HP, no coffin, the run started and went on | pass |
+| Party of 3 | not run yet | open |
+
+Two defects were found and fixed: OwlKnit did not start once the Studio server waited for a player (`MISTAKE.md` 11), and a Reset while waiting wiped the run as soon as it started (found by the branch review).
+
+## Limits of the L2 check
+
+- A Studio test teleport opens a copy of the place that can be minutes behind the editor, so a destination server was only used to check behaviour that did not change in between.
+- No reserved server has been made for real: `PrivateServerId` is empty in Studio. The published test with 2 accounts has not been done.
+- A teleport that succeeds but takes more than `StartTimeout` (15 s) would show the failure message; its real duration is unknown.

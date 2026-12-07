@@ -34,7 +34,7 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Reading a property default as a result.** The HP bar showed 0 both for "dead" and for "never received a value". Check that the start value is the expected one (full) before reading a later 0 as proof.
 - **A character that did not move reads like a rule that held it.** A `MoveTo` driver loop stopped moving the players (cause not found) and the positions looked like a frame limit. Drive with `Humanoid:Move` from `RenderStepped`, and check that a free character moves before reading a still one as blocked.
 - **`user_keyboard_input` waits at most 10 000 ms per step.** Use several steps.
-- **A teleport in a Studio test can open an older copy of the place.** Once the destination server ran scripts from before the last edit while the origin had the new ones (cause not found). Read a line of the destination's script `Source` before trusting what it does.
+- **A teleport in a Studio test can open an older copy of the place.** In three of four teleports the destination server ran scripts from before the latest edits, by up to a few minutes (it behaves like the last save of the place, not confirmed). Save the place before testing a teleport, and read a line of the destination's script `Source` before trusting what it does.
 - **Registering the MCP server in Git Bash:** `claude mcp add-json` with a JSON string failed to parse. `MSYS_NO_PATHCONV=1 claude mcp add Roblox_Studio -- cmd.exe /c '...'` works; without that variable Git Bash rewrites `/c` into a path.
 
 ## 6. Lune specs cannot see Roblox runtime behaviour
