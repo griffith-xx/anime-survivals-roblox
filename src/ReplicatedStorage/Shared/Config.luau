@@ -157,4 +157,13 @@ Config.Player = {
 	ContactRadius = 3,
 }
 
+-- The lobby hub (proposal). The place's SpawnLocation is at the origin.
+Config.Lobby = {
+	Capacity = 3,
+	PadHalf = 6,
+	TickSeconds = 0.25,
+	PadColor = Color3.fromRGB(80, 120, 220),
+	Pads = { Vector3.new(-20, 0, -28), Vector3.new(0, 0, -28), Vector3.new(20, 0, -28) },
+}
+
 return Config
