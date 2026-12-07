@@ -111,4 +111,8 @@ EnemySim.spawn(w2, 2, 3, 0, 10)
 EnemySim.spawn(w2, 2, 3.01, 0, 10)
 assert(EnemySim.sumWithin(w2, 0, 0, 3, { 1, 10 }) == 11)
 assert(EnemySim.sumWithin(w2, 100, 100, 3, { 1, 10 }) == 0)
+assert(EnemySim.nearAny(0, 0, { 100, 100, 3, 0 }, 3) and not EnemySim.nearAny(0, 0, { 4, 0 }, 3))
+assert(not EnemySim.nearAny(0, 0, {}, 3))
+-- w2: kind 1 at x=1, kind 2 at x=3
+assert(EnemySim.sumWithin(w2, 0, 0, 3, { 1, 10 }, { -2, 0 }, 3, 2) == 12) -- only the one at x=1 is buffed
 print("EnemySim ok")

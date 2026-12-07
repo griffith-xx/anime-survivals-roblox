@@ -141,15 +141,40 @@ function EnemySim.countWithin(sim: Sim, x: number, z: number, radius: number): n
 	return n
 end
 
--- Sum of weights[kind] over enemies at distance <= radius from (x, z).
-function EnemySim.sumWithin(sim: Sim, x: number, z: number, radius: number, weights: { number }): number
+-- True when (x, z) is within radius of any of the x, z pairs in points.
+function EnemySim.nearAny(x: number, z: number, points: { number }, radius: number): boolean
+	for k = 1, #points, 2 do
+		local dx, dz = points[k] - x, points[k + 1] - z
+		if dx * dx + dz * dz <= radius * radius then
+			return true
+		end
+	end
+	return false
+end
+
+-- Sum of weights[kind] over enemies at distance <= radius from (x, z). An enemy within pointRadius of
+-- one of points counts mul times.
+function EnemySim.sumWithin(
+	sim: Sim,
+	x: number,
+	z: number,
+	radius: number,
+	weights: { number },
+	points: { number }?,
+	pointRadius: number?,
+	mul: number?
+): number
 	local xs, zs, kinds = sim.xs, sim.zs, sim.kinds
 	local radiusSq = radius * radius
 	local sum = 0
 	for i = 1, sim.count do
 		local dx, dz = xs[i] - x, zs[i] - z
 		if dx * dx + dz * dz <= radiusSq then
-			sum += weights[kinds[i]]
+			local weight = weights[kinds[i]]
+			if points and EnemySim.nearAny(xs[i], zs[i], points, pointRadius :: number) then
+				weight *= mul :: number
+			end
+			sum += weight
 		end
 	end
 	return sum

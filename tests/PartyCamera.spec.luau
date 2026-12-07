@@ -5,4 +5,8 @@ cx, cz = PartyCamera.center({ 7 }, { -3 }, 1)
 assert(cx == 7 and cz == -3) -- party of 1
 cx, cz = PartyCamera.center({}, {}, 0)
 assert(cx == nil and cz == nil)
+local px, pz = PartyCamera.clamp(0, 0, 0, 0, 50, 35)
+assert(px == 0 and pz == 0)
+px, pz = PartyCamera.clamp(80, -80, 10, 5, 50, 35)
+assert(px == 60 and pz == -30)
 print("PartyCamera ok")

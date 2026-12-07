@@ -15,4 +15,9 @@ function PartyCamera.center(xs: { number }, zs: { number }, n: number): (number?
 	return sx / n, sz / n
 end
 
+-- (x, z) moved inside the frame of half size (halfX, halfZ) around (cx, cz).
+function PartyCamera.clamp(x: number, z: number, cx: number, cz: number, halfX: number, halfZ: number): (number, number)
+	return math.clamp(x, cx - halfX, cx + halfX), math.clamp(z, cz - halfZ, cz + halfZ)
+end
+
 return PartyCamera
