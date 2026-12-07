@@ -22,6 +22,10 @@ ReplicatedStorage:SetAttribute("Mode", mode) -- clients load the matching contro
 
 Owl.AddServices(script.Parent.Services:FindFirstChild(mode))
 
+-- OwlKnit 1.1.2 calls _GetPlrToken, which it never defines, for each player already in the server, and then
+-- does not start (MISTAKE.md 11). Remove once the package defines it.
+Owl._GetPlrToken = Owl.GetPlrToken
+
 Owl.Start({
 	GlobalMiddleware = {
 		Inbound = {

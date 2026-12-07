@@ -34,6 +34,7 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Reading a property default as a result.** The HP bar showed 0 both for "dead" and for "never received a value". Check that the start value is the expected one (full) before reading a later 0 as proof.
 - **A character that did not move reads like a rule that held it.** A `MoveTo` driver loop stopped moving the players (cause not found) and the positions looked like a frame limit. Drive with `Humanoid:Move` from `RenderStepped`, and check that a free character moves before reading a still one as blocked.
 - **`user_keyboard_input` waits at most 10 000 ms per step.** Use several steps.
+- **A teleport in a Studio test can open an older copy of the place.** Once the destination server ran scripts from before the last edit while the origin had the new ones (cause not found). Read a line of the destination's script `Source` before trusting what it does.
 - **Registering the MCP server in Git Bash:** `claude mcp add-json` with a JSON string failed to parse. `MSYS_NO_PATHCONV=1 claude mcp add Roblox_Studio -- cmd.exe /c '...'` works; without that variable Git Bash rewrites `/c` into a path.
 
 ## 6. Lune specs cannot see Roblox runtime behaviour
@@ -69,3 +70,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** The edge check asked only "is the mover inside the frame?". The camera follows the mean, so a move by one player can push another out. A 2-player party hides this, because both ends of the pair reach the limit together.
 - **Fix:** `PartyCamera.range` gives the positions where nobody, mover or others, ends up outside. `tests/PartyCamera.spec` walks three players for 20000 steps and checks everyone each step.
 - **How to avoid:** For a rule about the whole party, test the rule on every member after each move, with at least 3 players.
+
+## 11. OwlKnit does not start when a player is already in the server
+
+- **What happened:** The first L2 Studio Play had no pads and no HUD. The server log showed `OwlServer:195: attempt to call a nil value`.
+- **Why:** `setupPlrTokens` in OwlKnit 1.1.2 calls `owl._GetPlrToken`, which the package never defines. The line runs only for players who are in the server when `Owl.Start` is called. L2 made a Studio server wait for the first player before starting, so it always ran. The plan had checked that the player hooks handle such players, not the rest of `Start`.
+- **Fix:** `Main.server.luau` sets `Owl._GetPlrToken = Owl.GetPlrToken` before `Owl.Start`.
+- **How to avoid:** Anything that delays `Owl.Start` changes what the framework meets. Press Play and read the server console right after such a change, before building the next task on it.
