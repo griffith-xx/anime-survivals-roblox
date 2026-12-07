@@ -38,4 +38,14 @@ Loadout.grant(li, "item", "Haste", 6, 5)
 Loadout.grant(li, "item", "Unknown", 6, 5)
 m = Loadout.mods(li, items)
 assert(math.abs(m.damage - 1.3) < 1e-9 and math.abs(m.cooldown - 0.92) < 1e-9 and m.pickup == 1)
+local u = Loadout.new({ "Bolt" })
+Loadout.grant(u, "item", "Might", 6, 5)
+local list = Loadout.upgradable(u, 5)
+assert(#list == 2 and list[1].kind == "weapon" and list[1].id == "Bolt" and list[2].kind == "item")
+for _ = 1, 4 do
+	Loadout.grant(u, "weapon", "Bolt", 6, 5)
+end
+list = Loadout.upgradable(u, 5)
+assert(#list == 1 and list[1].id == "Might") -- maxed entries drop out
+assert(#Loadout.upgradable(u, 1) == 0) -- everything at max
 print("Loadout ok")

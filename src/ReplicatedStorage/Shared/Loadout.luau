@@ -50,6 +50,19 @@ function Loadout.grant(l: Loadout, kind: string, id: string, slots: number, maxL
 	return true
 end
 
+-- Every held entry below maxLevel, weapons first.
+function Loadout.upgradable(l: Loadout, maxLevel: number): { { kind: string, id: string } }
+	local out = {}
+	for _, kind in { "weapon", "item" } do
+		for _, e in listOf(l, kind) do
+			if e.level < maxLevel then
+				table.insert(out, { kind = kind, id = e.id })
+			end
+		end
+	end
+	return out
+end
+
 -- Each stat is a multiplier: 1 plus PerLevel * level for every held item that has that Stat.
 function Loadout.mods(l: Loadout, items: { [string]: { Stat: string, PerLevel: number } }): Mods
 	local mods: Mods = { damage = 1, cooldown = 1, pickup = 1 }
