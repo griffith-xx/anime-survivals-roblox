@@ -5,6 +5,7 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EnemyCodec = require(ReplicatedStorage.Shared.EnemyCodec)
 local EnemySim = require(ReplicatedStorage.Shared.EnemySim)
+local Projectiles = require(ReplicatedStorage.Shared.Projectiles)
 local SpatialGrid = require(ReplicatedStorage.Shared.SpatialGrid)
 local Timeline = require(ReplicatedStorage.Shared.Timeline)
 
@@ -16,6 +17,8 @@ local EnemyService = Owl.CreateService({
 	Client = {
 		Snapshot = Owl.CreateSignal({ unreliable = true }),
 		Killed = Owl.CreateSignal(), -- reliable: a flat array of enemy ids that just died
+		Bullets = Owl.CreateSignal(), -- flat array: id, x, z, vx, vz of each bullet just fired
+		BulletsGone = Owl.CreateSignal(), -- ids of bullets that hit a player
 	},
 })
 
@@ -39,6 +42,8 @@ function EnemyService:OwlInit()
 	self._dead = {}
 	self._kills = 0
 	self._bosses = 0 -- spawned so far
+	self._bullets = Projectiles.new(Config.Shooter.Capacity)
+	self._bulletHits = {} -- scratch for TakeBulletHits
 	self._stats = newStats()
 end
 
@@ -52,6 +57,18 @@ end
 function EnemyService:ContactDamage(x: number, z: number, radius: number): number
 	local _, _, damageMul = Timeline.at(Config.Timeline, self.RunDirector:Elapsed())
 	return EnemySim.sumWithin(self._sim, x, z, radius, Config.Enemy.ContactDps) * damageMul
+end
+
+-- Removes the bullets touching a player at (x, z) and returns the damage they deal.
+function EnemyService:TakeBulletHits(x: number, z: number): number
+	local out = self._bulletHits
+	local n = Projectiles.take(self._bullets, x, z, Config.Shooter.HitRadius, out)
+	if n == 0 then
+		return 0
+	end
+	self.Client.BulletsGone:FireAll(table.move(out, 1, n, 1, {}))
+	local _, _, damageMul = Timeline.at(Config.Timeline, self.RunDirector:Elapsed())
+	return n * Config.Shooter.Damage * damageMul
 end
 
 -- Damages the `count` nearest enemies within `range`. Writes the position of each enemy hit into hitXZ
@@ -105,12 +122,35 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 	local count, hpMul = Timeline.at(Config.Timeline, elapsed)
 	-- shortcut: a living boss takes one chaser slot; count by kind if that ever matters.
 	for _ = 1, math.min(Config.Timeline.SpawnPerTick, count - self._sim.count) do
-		self:_spawnAt(1, ox, oz, self._rng:NextNumber(cfg.SpawnRingMin, cfg.SpawnRingMax), hpMul)
+		local shooter = elapsed >= Config.Shooter.From and self._rng:NextNumber() < Config.Shooter.Share
+		local radius = self._rng:NextNumber(cfg.SpawnRingMin, cfg.SpawnRingMax)
+		self:_spawnAt(if shooter then 3 else 1, ox, oz, radius, hpMul)
 	end
 	while self._bosses < Timeline.bossesDue(Config.Timeline, elapsed) do
 		self._bosses += 1
 		self:_spawnAt(2, ox, oz, cfg.SpawnRingMax, hpMul)
 		print("[EnemyService] boss", self._bosses)
+	end
+end
+
+-- Bullets fly, then each shooter fires with probability dt / FireEvery, so no per-enemy cooldown.
+function EnemyService:_stepBullets(dt: number)
+	local sim, bullets, rng, cfg = self._sim, self._bullets, self._rng, Config.Shooter
+	Projectiles.step(bullets, dt)
+	local fired = {}
+	for i = 1, sim.count do
+		if sim.kinds[i] == 3 and rng:NextNumber() < dt / cfg.FireEvery then
+			local angle = rng:NextNumber(0, math.pi * 2)
+			local x, z = sim.xs[i], sim.zs[i]
+			local vx, vz = math.cos(angle) * cfg.Speed, math.sin(angle) * cfg.Speed
+			local id = Projectiles.fire(bullets, x, z, vx, vz, cfg.Life)
+			if id then
+				table.move({ id, x, z, vx, vz }, 1, 5, #fired + 1, fired)
+			end
+		end
+	end
+	if #fired > 0 then
+		self.Client.Bullets:FireAll(fired)
 	end
 end
 
@@ -162,6 +202,7 @@ function EnemyService:_tick()
 			sim.kinds,
 			Config.Enemy.Heavy
 		)
+		self:_stepBullets(dt)
 	end
 
 	local packets =
@@ -183,8 +224,9 @@ function EnemyService:_tick()
 		local near = if n > 0 then EnemySim.countWithin(sim, tx[1], tz[1], Config.Player.ContactRadius) else 0
 		print(
 			string.format(
-				"[EnemyService] elapsed=%.0f enemies=%d near=%d kills=%d packets/tick=%.1f bytes/tick=%.0f tickMs avg=%.3f max=%.3f",
+				"[EnemyService] elapsed=%.0f bullets=%d enemies=%d near=%d kills=%d packets/tick=%.1f bytes/tick=%.0f tickMs avg=%.3f max=%.3f",
 				self.RunDirector:Elapsed(),
+				self._bullets.count,
 				sim.count,
 				near,
 				self._kills,

@@ -112,7 +112,8 @@ function PartyService:_tick()
 		if self._alive[plr] and root then
 			local pos = root.Position
 			local dps = self.EnemyService:ContactDamage(pos.X, pos.Z, Config.Player.ContactRadius)
-			local hp = math.max(0, self._hp[plr] - dps * dt)
+			local hits = self.EnemyService:TakeBulletHits(pos.X, pos.Z)
+			local hp = math.max(0, self._hp[plr] - dps * dt - hits)
 			self._hp[plr] = hp
 			local shown = math.ceil(hp)
 			if shown ~= self._shown[plr] then

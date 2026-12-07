@@ -10,6 +10,7 @@ local RunDirectorService = Owl.CreateService({
 	Name = "RunDirectorService",
 	Client = {
 		State = Owl.CreateProperty("Running"), -- "Running", "Ended" or "Won"
+		Paused = Owl.CreateProperty(false), -- clients freeze what they move themselves
 	},
 })
 
@@ -79,6 +80,7 @@ function RunDirectorService:Pause()
 	end
 	self._paused = true
 	setAnchored(true)
+	self.Client.Paused:Set(true)
 end
 
 function RunDirectorService:Resume()
@@ -87,6 +89,7 @@ function RunDirectorService:Resume()
 	end
 	self._paused = false
 	setAnchored(false)
+	self.Client.Paused:Set(false)
 end
 
 -- Ends the run once; later calls do nothing.

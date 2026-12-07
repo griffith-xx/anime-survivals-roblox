@@ -9,23 +9,23 @@ Config.Net = {
 	StaleSeconds = 1, -- an enemy unseen this long is removed on the client
 }
 
--- Speeds, Colors, Sizes, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss.
+-- Speeds, Colors, Sizes, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss, 3 shooter.
 Config.Enemy = {
 	Capacity = 1024,
 	SpawnRingMin = 20,
 	SpawnRingMax = 70,
 	StopRadius = 2.5,
-	Speeds = { 10, 8 },
-	Colors = { Color3.fromRGB(200, 70, 70), Color3.fromRGB(120, 40, 160) },
-	Sizes = { Vector3.new(2, 3, 2), Vector3.new(6, 9, 6) },
+	Speeds = { 10, 8, 6 },
+	Colors = { Color3.fromRGB(200, 70, 70), Color3.fromRGB(120, 40, 160), Color3.fromRGB(230, 140, 40) },
+	Sizes = { Vector3.new(2, 3, 2), Vector3.new(6, 9, 6), Vector3.new(2, 3, 2) },
 	Y = 1.5, -- chaser centre height, used by weapon effects
-	Hp = { 20, 1500 }, -- at the start of the run (proposal)
+	Hp = { 20, 1500, 20 }, -- at the start of the run (proposal)
 	Heavy = { [2] = true }, -- not pushed or held back by the crowd
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
 	SeparationRadius = 2, -- chaser body width, Sizes[1].X
 	SeparationMaxNeighbors = 6,
 	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
-	ContactDps = { 1, 10 }, -- damage per second to a player for each enemy touching them (proposal)
+	ContactDps = { 1, 10, 1 }, -- damage per second to a player for each enemy touching them (proposal)
 }
 
 -- The run clock: waves grow to PeakCount, a boss every BossEvery, the run is won at EndAt.
@@ -38,6 +38,21 @@ Config.Timeline = {
 	DamagePerSecond = 1 / 900,
 	BossEvery = 300, -- owner's decision
 	EndAt = 1800, -- owner's decision
+}
+
+-- Shooters walk like chasers and also fire in random directions (proposals).
+Config.Shooter = {
+	Share = 0.1, -- of the enemies a wave spawns
+	From = 60, -- seconds before the first shooter
+	FireEvery = 3, -- average seconds between shots of one shooter
+	Speed = 20,
+	Life = 4,
+	Damage = 5, -- per bullet, grown by run time
+	HitRadius = 1.5,
+	Capacity = 120, -- live bullets
+	Size = 1.2,
+	Y = 1.5,
+	Color = Color3.fromRGB(255, 220, 80),
 }
 
 -- Weapons fire on the server by themselves. All hitscan: the nearest Targets enemies within Range.
