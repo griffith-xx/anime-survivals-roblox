@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeleportService = game:GetService("TeleportService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -133,6 +134,21 @@ function RunDirectorService:Resume()
 	self.Client.Paused:Set(false)
 end
 
+-- Takes everyone still here back to the lobby in one call, so a party lands together. It keeps trying:
+-- a player left on the end screen has no other way out.
+local function sendHome()
+	task.wait(Config.Run.ReturnSeconds)
+	while #Players:GetPlayers() > 0 do
+		local ok, err = pcall(function()
+			TeleportService:TeleportAsync(game.PlaceId, Players:GetPlayers())
+		end)
+		if not ok then
+			warn("[RunDirectorService] return teleport failed:", err)
+		end
+		task.wait(Config.Run.ReturnRetrySeconds)
+	end
+end
+
 -- Ends the run once; later calls do nothing.
 function RunDirectorService:EndRun(reason: string)
 	if not self._running then
@@ -142,6 +158,7 @@ function RunDirectorService:EndRun(reason: string)
 	self._running = false
 	print("[RunDirectorService] run ended:", reason)
 	self.Client.State:Set(if reason == "won" then "Won" else "Ended")
+	task.spawn(sendHome)
 end
 
 return RunDirectorService

@@ -110,11 +110,18 @@ function HudController:OwlStart()
 		itemLabel.Text = describe(flat, Config.Items)
 	end)
 	self.RunDirectorService.State:Observe(function(state: string)
-		overlay.Text = if state == "Waiting"
-			then "Waiting for your party..."
-			elseif state == "Won" then "You win"
-			else "Run over"
 		overlay.Visible = state ~= "Running"
+		if state == "Waiting" then
+			overlay.Text = "Waiting for your party..."
+		elseif state ~= "Running" then
+			local title = if state == "Won" then "You win" else "Run over"
+			task.spawn(function()
+				for left = Config.Run.ReturnSeconds, 0, -1 do
+					overlay.Text = `{title}\nBack to lobby in {left}`
+					task.wait(1)
+				end
+			end)
+		end
 	end)
 end
 
