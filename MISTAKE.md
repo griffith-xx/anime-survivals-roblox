@@ -61,3 +61,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** OwlKnit applies `Middleware.Inbound` of a service to every remote of that service. A client reads a Property by firing its remote with no arguments, so `TypeChecker.args("number")` dropped it.
 - **Fix:** `TypeChecker.args("number?")`, and `Choose` refuses `nil` itself.
 - **How to avoid:** In a service that has a Property or Signal beside a Client method, the type schema must also accept the empty call. Read the console of a clean Play: any warning at startup is a finding.
+
+## 10. A shared frame limited only the player who was moving
+
+- **What happened:** In a 3-player Studio test a player ended 67 studs from the middle of a frame that allows 50. Two others had walked the other way and the middle moved away from the first.
+- **Why:** The edge check asked only "is the mover inside the frame?". The camera follows the mean, so a move by one player can push another out. A 2-player party hides this, because both ends of the pair reach the limit together.
+- **Fix:** `PartyCamera.range` gives the positions where nobody, mover or others, ends up outside. `tests/PartyCamera.spec` walks three players for 20000 steps and checks everyone each step.
+- **How to avoid:** For a rule about the whole party, test the rule on every member after each move, with at least 3 players.

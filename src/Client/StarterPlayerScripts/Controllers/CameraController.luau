@@ -18,7 +18,7 @@ end
 -- Fixed top-down camera over the standing players: no zoom, no rotation. While anyone is down the
 -- server freezes it. The local character stops at the edge of the frame.
 function CameraController:OwlStart()
-	local xs, zs = {}, {}
+	local xs, zs = {}, {} -- the other standing players
 	local lastX, lastZ
 	local lock = {}
 	local releasedAt, fromX, fromZ -- set while the camera glides away from a released lock
@@ -31,34 +31,37 @@ function CameraController:OwlStart()
 	end)
 
 	Owl.Util.Scheduler:OnRender(function()
-		local cx, cz = lock[1], lock[2]
-		if cx == nil then
-			local n = 0
-			for _, plr in Players:GetPlayers() do
-				local char = plr.Character
-				local root = char and char:FindFirstChild("HumanoidRootPart")
-				local humanoid = char and char:FindFirstChildOfClass("Humanoid")
-				if root and humanoid and humanoid.Health > 0 and not plr:GetAttribute("Down") then
+		local me = Players.LocalPlayer
+		local n, myRoot = 0, nil
+		for _, plr in Players:GetPlayers() do
+			local char = plr.Character
+			local part = char and char:FindFirstChild("HumanoidRootPart")
+			local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+			if part and humanoid and humanoid.Health > 0 and not plr:GetAttribute("Down") then
+				if plr == me then
+					myRoot = part
+				else
 					n += 1
-					xs[n], zs[n] = root.Position.X, root.Position.Z
+					xs[n], zs[n] = part.Position.X, part.Position.Z
 				end
 			end
-			cx, cz = PartyCamera.center(xs, zs, n)
-		end
-		if cx and cz then
-			lastX, lastZ = cx, cz
-		end
-		if not lastX then
-			return
 		end
 
-		local me = Players.LocalPlayer
-		local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
-		if root and not me:GetAttribute("Down") then
+		-- Stop the local character first, then centre on where everyone really is.
+		local root = myRoot
+		if root then
 			local pos = root.Position
 			if root == prevRoot then
-				local x = PartyCamera.stop(pos.X, prevPos.X, lastX, Config.Party.FrameHalfX)
-				local z = PartyCamera.stop(pos.Z, prevPos.Z, lastZ, Config.Party.FrameHalfZ)
+				local halfX, halfZ = Config.Party.FrameHalfX, Config.Party.FrameHalfZ
+				local loX, hiX, loZ, hiZ
+				if lock[1] then
+					loX, hiX, loZ, hiZ = lock[1] - halfX, lock[1] + halfX, lock[2] - halfZ, lock[2] + halfZ
+				else
+					loX, hiX = PartyCamera.range(xs, n, halfX)
+					loZ, hiZ = PartyCamera.range(zs, n, halfZ)
+				end
+				local x = PartyCamera.stop(pos.X, prevPos.X, loX, hiX)
+				local z = PartyCamera.stop(pos.Z, prevPos.Z, loZ, hiZ)
 				if x ~= pos.X or z ~= pos.Z then
 					me.Character:PivotTo(root.CFrame + Vector3.new(x - pos.X, 0, z - pos.Z))
 					pos = Vector3.new(x, pos.Y, z)
@@ -67,6 +70,22 @@ function CameraController:OwlStart()
 			prevRoot, prevPos = root, pos
 		else
 			prevRoot = nil -- a new or revived character starts from wherever the server puts it
+		end
+
+		local cx, cz = lock[1], lock[2]
+		if cx == nil then
+			local count = n
+			if root then
+				count += 1
+				xs[count], zs[count] = prevPos.X, prevPos.Z
+			end
+			cx, cz = PartyCamera.center(xs, zs, count)
+		end
+		if cx and cz then
+			lastX, lastZ = cx, cz
+		end
+		if not lastX then
+			return
 		end
 
 		local viewX, viewZ = lastX, lastZ

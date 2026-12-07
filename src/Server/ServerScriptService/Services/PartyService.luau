@@ -184,23 +184,9 @@ function PartyService:_revive(plr: Player, corpse: Vector3)
 	end
 end
 
--- The client stops itself at the frame edge; this pulls back whoever ignores that. The centre comes from
--- the positions allowed last tick, so a teleport cannot move the frame it is judged against.
+-- The client stops itself at the frame edge; this pulls back whoever ignores that. It judges against the
+-- positions allowed last tick, so a teleport cannot move the frame it is judged against.
 function PartyService:_keepInFrame()
-	local cx, cz
-	if self._lock then
-		cx, cz = self._lock[1], self._lock[2]
-	else
-		local xs, zs, n = {}, {}, 0
-		for plr, alive in self._alive do
-			local pos = self._accepted[plr]
-			if alive and pos then
-				n += 1
-				xs[n], zs[n] = pos.X, pos.Z
-			end
-		end
-		cx, cz = PartyCamera.center(xs, zs, n)
-	end
 	local halfX = Config.Party.FrameHalfX + Config.Party.FrameMargin
 	local halfZ = Config.Party.FrameHalfZ + Config.Party.FrameMargin
 	for plr, alive in self._alive do
@@ -208,9 +194,25 @@ function PartyService:_keepInFrame()
 		if alive and root then
 			local pos = root.Position
 			local prev = self._accepted[plr]
-			if prev and cx then
-				local x = PartyCamera.stop(pos.X, prev.X, cx, halfX)
-				local z = PartyCamera.stop(pos.Z, prev.Z, cz, halfZ)
+			if prev then
+				local loX, hiX, loZ, hiZ
+				if self._lock then
+					loX, hiX = self._lock[1] - halfX, self._lock[1] + halfX
+					loZ, hiZ = self._lock[2] - halfZ, self._lock[2] + halfZ
+				else
+					local xs, zs, n = {}, {}, 0
+					for other, standing in self._alive do
+						local at = self._accepted[other]
+						if other ~= plr and standing and at then
+							n += 1
+							xs[n], zs[n] = at.X, at.Z
+						end
+					end
+					loX, hiX = PartyCamera.range(xs, n, halfX)
+					loZ, hiZ = PartyCamera.range(zs, n, halfZ)
+				end
+				local x = PartyCamera.stop(pos.X, prev.X, loX, hiX)
+				local z = PartyCamera.stop(pos.Z, prev.Z, loZ, hiZ)
 				if x ~= pos.X or z ~= pos.Z then
 					plr.Character:PivotTo(root.CFrame + Vector3.new(x - pos.X, 0, z - pos.Z))
 					pos = Vector3.new(x, pos.Y, z)
