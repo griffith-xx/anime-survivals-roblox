@@ -1,5 +1,7 @@
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeleportService = game:GetService("TeleportService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -11,7 +13,7 @@ local RateLimiter = Owl.Util.RateLimiter
 local sentHost: { [Player]: boolean } = {} -- last IsHost sent to each player
 
 -- Party pads: the server reads who stands on each one, and the first on a pad is its host
--- (GAME_DESIGN.md, Party and flow). Start only logs until the party can be teleported.
+-- (GAME_DESIGN.md, Party and flow). The host's Start takes the pad's party to a run server of its own.
 local LobbyService = Owl.CreateService({
 	Name = "LobbyService",
 	Middleware = {
@@ -20,11 +22,14 @@ local LobbyService = Owl.CreateService({
 	},
 	Client = {
 		IsHost = Owl.CreateProperty(false),
+		Notice = Owl.CreateSignal(), -- (text) to the party of a pad whose teleport failed
 	},
 })
 
 function LobbyService:OwlInit()
-	self._pads = {} -- { members = { UserId }, label = TextLabel }, one per Config.Lobby.Pads
+	-- One per Config.Lobby.Pads: { members = { UserId }, label = TextLabel, lockedUntil = number? }.
+	-- lockedUntil is set while the pad's party is being teleported.
+	self._pads = {}
 end
 
 local function buildPad(at: Vector3): TextLabel
@@ -55,10 +60,57 @@ local function buildPad(at: Vector3): TextLabel
 	return label
 end
 
+-- The members of a pad who are still in this server.
+local function playersOf(members: { number }): { Player }
+	local found = {}
+	for _, id in members do
+		local plr = Players:GetPlayerByUserId(id)
+		if plr then
+			table.insert(found, plr)
+		end
+	end
+	return found
+end
+
+-- A teleport that did not happen: the pad is usable again, and the next tick drops whoever stepped off.
+function LobbyService:_release(pad, reason: string)
+	pad.lockedUntil = nil
+	warn("[LobbyService] teleport failed:", reason)
+	self.Client.Notice:FireFor(playersOf(pad.members), "Teleport failed. Try again.")
+end
+
+-- Sends the pad's party to a new reserved server in one call. The pad stays locked until they are gone or
+-- the teleport fails.
+function LobbyService:_teleport(pad)
+	local lockedUntil = os.clock() + Config.Lobby.StartTimeout
+	pad.lockedUntil = lockedUntil
+	pad.label.Text = "Starting..."
+	local options = Instance.new("TeleportOptions")
+	options.ReservedServerId = HttpService:GenerateGUID(false) -- never sent to a client
+	options:SetTeleportData({ mode = "Run" }) -- read by Studio only (Main.server)
+	local party = playersOf(pad.members)
+	task.spawn(function()
+		local ok, err = pcall(function()
+			TeleportService:TeleportAsync(game.PlaceId, party, options)
+		end)
+		-- A late failure must not unlock a newer attempt.
+		if not ok and pad.lockedUntil == lockedUntil then
+			self:_release(pad, err)
+		end
+	end)
+end
+
 function LobbyService:OwlStart()
 	for i, at in Config.Lobby.Pads do
 		self._pads[i] = { members = {}, label = buildPad(at) }
 	end
+	TeleportService.TeleportInitFailed:Connect(function(plr, result, message)
+		for _, pad in self._pads do
+			if pad.lockedUntil and table.find(pad.members, plr.UserId) then
+				self:_release(pad, `{result.Name} {message}`)
+			end
+		end
+	end)
 	Owl.Util.Scheduler:Every(Config.Lobby.TickSeconds, function()
 		self:_tick()
 	end, { BudgetCost = 0.2 })
@@ -76,13 +128,35 @@ end
 
 function LobbyService:_tick()
 	local players = Players:GetPlayers()
+	local leaving = {} -- UserIds being teleported: they join no other pad meanwhile
+	for _, pad in self._pads do
+		if pad.lockedUntil then
+			if #playersOf(pad.members) == 0 then
+				pad.lockedUntil = nil -- everyone made it
+			elseif os.clock() >= pad.lockedUntil then
+				self:_release(pad, "timed out")
+			else
+				for _, id in pad.members do
+					leaving[id] = true
+				end
+			end
+		end
+	end
+
 	local hosts = {}
 	for i, pad in self._pads do
+		if pad.lockedUntil then
+			continue -- keeps its members and has no host
+		end
 		local at = Config.Lobby.Pads[i]
 		local standing = {}
 		for _, plr in players do
 			local root = rootOf(plr)
-			if root and PartyPads.inside(root.Position.X, root.Position.Z, at.X, at.Z, Config.Lobby.PadHalf) then
+			if
+				root
+				and not leaving[plr.UserId]
+				and PartyPads.inside(root.Position.X, root.Position.Z, at.X, at.Z, Config.Lobby.PadHalf)
+			then
 				table.insert(standing, plr.UserId)
 			end
 		end
@@ -106,11 +180,12 @@ function LobbyService:OwlOnPlayerRemoving(plr: Player)
 	sentHost[plr] = nil
 end
 
--- Intent only. True when the caller hosts a pad.
+-- Intent only. True when the caller hosts a pad that is not already starting.
 function LobbyService.Client:Start(plr: Player): boolean
 	for i, pad in self._pads do
-		if pad.members[1] == plr.UserId then
+		if pad.members[1] == plr.UserId and not pad.lockedUntil then
 			print(`[LobbyService] start pad={i} members={table.concat(pad.members, ",")}`)
+			self:_teleport(pad)
 			return true
 		end
 	end

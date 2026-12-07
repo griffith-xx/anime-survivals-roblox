@@ -169,6 +169,7 @@ Config.Lobby = {
 	Capacity = 3,
 	PadHalf = 6,
 	TickSeconds = 0.25,
+	StartTimeout = 15, -- a teleport that has not happened by now counts as failed
 	PadColor = Color3.fromRGB(80, 120, 220),
 	Pads = { Vector3.new(-20, 0, -28), Vector3.new(0, 0, -28), Vector3.new(20, 0, -28) },
 }

@@ -31,6 +31,29 @@ function LobbyController:OwlStart()
 	start.Visible = false
 	start.Parent = gui
 
+	local notice = Instance.new("TextLabel")
+	notice.Name = "Notice"
+	notice.AnchorPoint = Vector2.new(0.5, 1)
+	notice.Position = UDim2.new(0.5, 0, 1, -188)
+	notice.Size = UDim2.fromOffset(360, 36)
+	notice.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	notice.TextColor3 = Color3.new(1, 1, 1)
+	notice.TextSize = 20
+	notice.Visible = false
+	notice.Parent = gui
+
+	local latest = 0
+	self.LobbyService.Notice:Connect(function(text: string)
+		latest += 1
+		local mine = latest
+		notice.Text = text
+		notice.Visible = true
+		task.delay(4, function()
+			if mine == latest then
+				notice.Visible = false
+			end
+		end)
+	end)
 	self.LobbyService.IsHost:Observe(function(isHost: boolean)
 		start.Visible = isHost == true
 	end)
