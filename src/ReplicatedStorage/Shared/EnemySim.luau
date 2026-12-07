@@ -141,4 +141,18 @@ function EnemySim.countWithin(sim: Sim, x: number, z: number, radius: number): n
 	return n
 end
 
+-- Sum of weights[kind] over enemies at distance <= radius from (x, z).
+function EnemySim.sumWithin(sim: Sim, x: number, z: number, radius: number, weights: { number }): number
+	local xs, zs, kinds = sim.xs, sim.zs, sim.kinds
+	local radiusSq = radius * radius
+	local sum = 0
+	for i = 1, sim.count do
+		local dx, dz = xs[i] - x, zs[i] - z
+		if dx * dx + dz * dz <= radiusSq then
+			sum += weights[kinds[i]]
+		end
+	end
+	return sum
+end
+
 return EnemySim

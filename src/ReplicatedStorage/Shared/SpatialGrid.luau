@@ -39,13 +39,16 @@ end
 -- Each enemy is pushed (radius - d) / 2 away from up to maxNeighbors others closer than radius.
 -- Displacements come from the positions at the start of the pass and are applied afterwards, so the
 -- result does not depend on enemy order. Stacked enemies split along a golden-angle direction.
+-- A heavy kind is never pushed and never counts as crowded; others are still pushed away from it.
 function SpatialGrid.separate(
 	g: Grid,
 	count: number,
 	xs: { number },
 	zs: { number },
 	radius: number,
-	maxNeighbors: number
+	maxNeighbors: number,
+	kinds: { number }?,
+	heavy: { [number]: boolean }?
 )
 	assert(radius <= g.cellSize, "SpatialGrid.separate: radius must fit in one cell")
 	local cells, size, dxs, dzs, crowd = g.cells, g.cellSize, g.dx, g.dz, g.crowd
@@ -78,6 +81,9 @@ function SpatialGrid.separate(
 					end
 				end
 			end
+		end
+		if kinds and heavy and heavy[kinds[i]] then
+			pushX, pushZ, seen = 0, 0, 0
 		end
 		dxs[i], dzs[i] = pushX, pushZ
 		crowd[i] = seen
