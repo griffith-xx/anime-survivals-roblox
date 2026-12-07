@@ -91,7 +91,6 @@ function HudController:OwlStart()
 	overlay.BackgroundTransparency = 0.4
 	overlay.TextColor3 = Color3.new(1, 1, 1)
 	overlay.TextSize = 48
-	overlay.Text = "Run over"
 	overlay.Visible = false
 	overlay.Parent = gui
 
@@ -111,7 +110,8 @@ function HudController:OwlStart()
 		itemLabel.Text = describe(flat, Config.Items)
 	end)
 	self.RunDirectorService.State:Observe(function(state: string)
-		overlay.Visible = state == "Ended"
+		overlay.Text = if state == "Won" then "You win" else "Run over"
+		overlay.Visible = state ~= "Running"
 	end)
 end
 

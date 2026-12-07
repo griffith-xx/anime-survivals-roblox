@@ -70,8 +70,8 @@ function EnemyRenderController:_acquire(id: number, kind: number): Part
 		part.CanQuery = false
 		part.CanTouch = false
 		part.CastShadow = false
-		part.Size = Config.Enemy.Size
 	end
+	part.Size = Config.Enemy.Sizes[kind] -- every acquire: a pooled Part may have been a boss
 	part.Color = Config.Enemy.Colors[kind]
 	part.Parent = self._folder
 	self._parts[id] = part
@@ -92,14 +92,14 @@ function EnemyRenderController:_render()
 	local interp = self._interp
 	local renderTime =
 		SnapshotInterpolator.renderTime(self._latestT, self._latestArrival, os.clock(), 1 / Config.Net.TickRate)
-	local parts, cframes, y = self._partList, self._cfList, Config.Enemy.Y
+	local parts, cframes = self._partList, self._cfList
 	local n = interp.count
 	for k = 1, n do
 		local id = interp.ids[k]
 		local part = self._parts[id] or self:_acquire(id, SnapshotInterpolator.kindOf(interp, id))
 		local x, z = SnapshotInterpolator.sample(interp, id, renderTime)
 		parts[k] = part
-		cframes[k] = CFrame.new(x, y, z)
+		cframes[k] = CFrame.new(x, part.Size.Y / 2, z)
 	end
 	for k = self._listLen, n + 1, -1 do
 		parts[k] = nil
