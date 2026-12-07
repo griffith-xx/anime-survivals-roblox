@@ -119,7 +119,9 @@ function PartyService:_coffinsChanged()
 end
 
 function PartyService:_kill(plr: Player)
-	if not self._alive[plr] then
+	-- A Reset or a fall while the run waits for the party is not a death: a coffin there cannot count down,
+	-- and the run would be wiped as soon as it started.
+	if not self._alive[plr] or not self.RunDirector:HasStarted() then
 		return
 	end
 	local root = rootOf(plr)
@@ -235,12 +237,8 @@ function PartyService:OwlOnPlayerRemoving(plr: Player)
 	self:_checkWipe()
 end
 
--- The run ends when at least one player is tracked and none is alive. Not while it waits for the party:
--- the first arrival resetting must not end it for the others.
+-- The run ends when at least one player is tracked and none is alive.
 function PartyService:_checkWipe()
-	if not self.RunDirector:HasStarted() then
-		return
-	end
 	local tracked = false
 	for _, alive in self._alive do
 		tracked = true
