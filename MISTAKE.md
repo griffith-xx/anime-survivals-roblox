@@ -54,3 +54,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** `EnemyService._tick` returned early while the run was paused, so no `Snapshot` was sent. After `StaleSeconds = 1` the client `sweep` removed every enemy as stale; on resume they all came back at once.
 - **Fix:** While paused `_tick` skips top-up, step, rebuild and separate, but still reads targets and sends the snapshot, so the client keeps seeing the same positions.
 - **How to avoid:** A pause that freezes the simulation must not freeze the replication. Check it by counting enemy parts on the client across a pause (stays 300, positions unchanged), not by following parts that may be unparented.
+
+## 9. A service-level TypeChecker also rejected the client's property read
+
+- **What happened:** Every Play logged `Inbound validation failed ... Expected number, got nil`, and a client never received the starting value of `LevelUpService.Choosing`. The M4 check passed because later changes of the property still arrived.
+- **Why:** OwlKnit applies `Middleware.Inbound` of a service to every remote of that service. A client reads a Property by firing its remote with no arguments, so `TypeChecker.args("number")` dropped it.
+- **Fix:** `TypeChecker.args("number?")`, and `Choose` refuses `nil` itself.
+- **How to avoid:** In a service that has a Property or Signal beside a Client method, the type schema must also accept the empty call. Read the console of a clean Play: any warning at startup is a finding.

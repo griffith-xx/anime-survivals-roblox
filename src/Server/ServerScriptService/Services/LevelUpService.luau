@@ -20,7 +20,8 @@ local LevelUpService = Owl.CreateService({
 	Middleware = {
 		Inbound = {
 			RateLimiter.perPlayer(5, 1, "LevelUpService"),
-			TypeChecker.args("number"),
+			-- Optional: this also guards the empty request a client sends to read the Choosing property.
+			TypeChecker.args("number?"),
 		},
 	},
 	Client = {
@@ -133,9 +134,9 @@ function LevelUpService:_resolve(index: number)
 end
 
 -- Intent only: the index of the offer. Only the chooser may call it, and only while a choice is open.
-function LevelUpService.Client:Choose(plr: Player, index: number): boolean
+function LevelUpService.Client:Choose(plr: Player, index: number?): boolean
 	local c = self._current
-	if c == nil or c.plr ~= plr or self:_runOver() then
+	if index == nil or c == nil or c.plr ~= plr or self:_runOver() then
 		return false
 	end
 	if index ~= index or index % 1 ~= 0 or index < 1 or index > #c.offers then
