@@ -32,6 +32,7 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Config changes from `execute_luau` do nothing.** The plugin's `require` cache is separate from the running game, so editing `Config` there does not change the game. To change a tunable for a test, edit the file, wait about 2 s for Rojo, then Play, and restore it with `git checkout -- <file>`. Never commit a test value.
 - **A recorder started by a later tool call starts late.** Tool calls are seconds apart, and a 300-enemy horde killed the player before the first recorder began. Start recorders from a Client `execute_luau` script with `task.spawn`, and drive input from inside it (`Humanoid:Move`) when timing matters.
 - **Reading a property default as a result.** The HP bar showed 0 both for "dead" and for "never received a value". Check that the start value is the expected one (full) before reading a later 0 as proof.
+- **A character that did not move reads like a rule that held it.** A `MoveTo` driver loop stopped moving the players (cause not found) and the positions looked like a frame limit. Drive with `Humanoid:Move` from `RenderStepped`, and check that a free character moves before reading a still one as blocked.
 - **`user_keyboard_input` waits at most 10 000 ms per step.** Use several steps.
 - **Registering the MCP server in Git Bash:** `claude mcp add-json` with a JSON string failed to parse. `MSYS_NO_PATHCONV=1 claude mcp add Roblox_Studio -- cmd.exe /c '...'` works; without that variable Git Bash rewrites `/c` into a path.
 
