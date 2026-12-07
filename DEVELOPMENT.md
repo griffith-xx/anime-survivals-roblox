@@ -48,7 +48,8 @@ tests/                     Lune specs for pure modules in Shared
 - New Service: a ModuleScript in `src/Server/ServerScriptService/Services/Run/` or `Services/Lobby/`.
 - New Controller: a ModuleScript in `src/Client/StarterPlayerScripts/Controllers/Run/` or `Controllers/Lobby/`.
 - Each Main loads only the folder of the server's mode (`Shared/Mode`); no registration step.
-- In Studio, Play starts the lobby. To start a run, set the Workspace attribute `StudioMode` to `Run` (read in Studio only).
+- In Studio, Play starts the lobby, and Start on a pad teleports into a run in a new test server.
+- The Workspace attribute `StudioMode` (`Run` or `Lobby`, read in Studio only) forces every test server, including the one a teleport opens. Set it to `Run` to start straight in a run; remove it to test teleports.
 - Patterns for Services, Controllers, Signals, Properties, Middleware, OwlData: `.claude/skills/owlknit/SKILL.md`.
 - Player data: OwlData with `Backend = "ProfileStore"`.
 
