@@ -22,7 +22,7 @@ Config.Enemy = {
 	Hp = { 20, 1500 }, -- at the start of the run (proposal)
 	Heavy = { [2] = true }, -- not pushed or held back by the crowd
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
-	SeparationRadius = 2, -- body width, Size.X
+	SeparationRadius = 2, -- chaser body width, Sizes[1].X
 	SeparationMaxNeighbors = 6,
 	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
 	ContactDps = { 1, 10 }, -- damage per second to a player for each enemy touching them (proposal)

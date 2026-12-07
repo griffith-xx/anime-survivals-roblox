@@ -155,7 +155,7 @@ assert(EnemySim.sumWithin(w2, 100, 100, 3, { 1, 10 }) == 0)
 | Boss | one at 20, 40, 60, 80 s; drawn 6 x 9 x 6; reaches a standing player |
 | Pool | after a boss dies, no chaser Part has the boss size |
 | Pause | `elapsed=` does not move while a level-up panel is open |
-| Win | at 90 s: State `"Won"`, overlay "You win", enemies stop |
+| Win | at 90 s: State `"Won"`, overlay "You win", enemies freeze and vanish about 1 s later (snapshots stop) |
 | Wipe (second Play) | `Humanoid.Health = 0`: overlay "Run over", no boss line afterwards |
 | Gate at 300 | server tick avg at most 2 ms; payload at most 40 KB/s |
 
