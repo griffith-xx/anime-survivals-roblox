@@ -144,6 +144,7 @@ All living players are always inside one shared camera frame, not only after a d
 - **Lobby:** a hub area the player can walk around (owner's decision), with NPCs or places to go to for buying permanent upgrades, buying Gems, and viewing what is unlocked (owner's decision). Where the player opens charm boxes, picks a charm and a map, and invites friends is not decided yet; the proposal is one place (NPC or station) for each. The hub is small: a player can walk to every point in about 10-15 seconds (owner's decision). Other players in the same lobby server can see each other. The camera and controls in the lobby are not decided. Before a run each player picks a charm, the party picks a map, then the run starts (owner's decision). In a party, the host picks the map, and it can be any map the host has unlocked, even if a friend has not unlocked it (owner's decision). A friend who survives 20 minutes there also unlocks that map's next map for themselves (owner's decision).
 - **Maps:** the game has multiple maps (owner's decision). The chosen map is sent to the reserved server when the party is teleported, and the server loads that map. Each map has its own set of enemies (owner's decision) and its own difficulty, and later maps are harder (owner's decision). Maps unlock one at a time in order (owner's decision). The main unlock condition is to survive 20 minutes on the previous map (owner's decision); e.g. surviving 20 minutes on map 1 unlocks map 2. Other conditions may be added later. Map layout, number of maps and rewards per map are not decided yet.
 - **Run:** the party is teleported to a reserved server that holds only that party (1-3 players).
+- **Rejoining a run (owner's decision):** a party member who drops can return to the same run with the HP, weapons and items they had. One who was dead waits out the revive time that was left. Nobody outside the party can join a run that has started. A solo run cannot be rejoined, because the server closes when its only player leaves. The returning player appears inside the party's camera frame (proposal).
 - One place, two modes: the server decides lobby or run by checking whether it is a reserved server.
 - After the run the players return to the lobby and the server writes the rewards.
 - How friends are invited (Roblox friend list, party code) is left to the lobby stage.
@@ -169,7 +170,7 @@ Lobby plus a reserved server per run. Enemies are data on the server, not Models
 The work is four independent projects. Design and build them one at a time.
 
 1. **Run loop**, starting with a small prototype that proves 300 enemies run smoothly through the replication layer, before other systems are built on it.
-2. **Lobby and party:** invites, teleport to the reserved server.
+2. **Lobby and party:** invites, teleport to the reserved server, and rejoining a run. For rejoining, the run server must keep each player's loadout, HP and revive time by `UserId`, send the XP gems already on the ground to the returning player, and freeze a character that arrives during a pause.
 3. **Meta progression:** data, currencies, permanent upgrades, charms.
 4. **Gacha and monetization:** last, because it needs charms and an economy that already work.
 

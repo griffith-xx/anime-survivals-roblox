@@ -181,11 +181,11 @@ Measured in a Studio local server with 3 players, driven through MCP. Temporary 
 | Leave | downed player kicked: coffin gone, camera free | pass |
 | Wipe | all down at once: "Run over" on the screens, server `run ended: wiped` | pass |
 | Late join | not run | - |
-| Solo death | not run with the M6 code | - |
+| Solo death | one player, `Health = 0`: "Run over", server `run ended: wiped`, no revive after 36 s | pass |
 
 ## Limits of the M6 check
 
-- Late join while locked and a solo death are not checked in Studio.
+- Late join while locked is not checked in Studio.
 - Coffin, lock, revive, two down, leave and wipe were run before the frame-edge fix of the same day; only the edge and server frame rows were repeated after it.
 - The server reads replicated positions, so a few studs over the frame is latency; the server pulls back only past the 10-stud margin.
 - Nobody has judged the shared camera by eye.
