@@ -41,9 +41,19 @@ Measured in Studio, driven through MCP, solo. Temporary values (a forced `Run` m
 
 Two defects were found and fixed: OwlKnit did not start once the Studio server waited for a player (`MISTAKE.md` 11), and a Reset while waiting wiped the run as soon as it started (found by the branch review).
 
+## Published test, 2026-12-07
+
+Reported by the owner, three devices on the published place. The server log was not read.
+
+| Check | Reported | Result |
+|---|---|---|
+| Party to run | teleported from the lobby, no errors, the run was playable | pass |
+| The run waited for all three | not checked (`run started players=3` in the server log would show it) | open |
+| Back to lobby | the run was not played to its end | open |
+
 ## Limits of the L2 check
 
 - A Studio test teleport opens a copy of the place that can be minutes behind the editor, so a destination server was only used to check behaviour that did not change in between.
-- No reserved server has been made for real: `PrivateServerId` is empty in Studio. The published test with 2 accounts has not been done.
+- Studio has no reserved server (`PrivateServerId` is empty there); only the published test reaches one.
 - A teleport that succeeds but takes more than `StartTimeout` (15 s) would show the failure message; its real duration is unknown.
-- A party of 2 or 3 has never travelled together, so the wait for a real party has only `tests/RunStart.spec` and the solo "Waiting" check behind it.
+- The wait for a real party has only `tests/RunStart.spec` and the solo "Waiting" check behind it until the server log of a published run is read.
