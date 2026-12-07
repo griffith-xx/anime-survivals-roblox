@@ -111,8 +111,8 @@ function PartyService:_tick()
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if self._alive[plr] and root then
 			local pos = root.Position
-			local touching = self.EnemyService:CountNear(pos.X, pos.Z, Config.Player.ContactRadius)
-			local hp = math.max(0, self._hp[plr] - touching * Config.Enemy.ContactDps * dt)
+			local dps = self.EnemyService:ContactDamage(pos.X, pos.Z, Config.Player.ContactRadius)
+			local hp = math.max(0, self._hp[plr] - dps * dt)
 			self._hp[plr] = hp
 			local shown = math.ceil(hp)
 			if shown ~= self._shown[plr] then

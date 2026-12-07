@@ -9,24 +9,23 @@ Config.Net = {
 	StaleSeconds = 1, -- an enemy unseen this long is removed on the client
 }
 
--- Speeds and Colors are indexed by enemy kind.
+-- Speeds, Colors, Sizes, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss.
 Config.Enemy = {
 	Capacity = 1024,
-	PrototypeCount = 300,
 	SpawnRingMin = 20,
 	SpawnRingMax = 70,
 	StopRadius = 2.5,
-	Speeds = { 10 },
-	Colors = { Color3.fromRGB(200, 70, 70) },
-	Size = Vector3.new(2, 3, 2),
-	Y = 1.5,
-	Hp = { 20 }, -- by kind (proposal)
+	Speeds = { 10, 8 },
+	Colors = { Color3.fromRGB(200, 70, 70), Color3.fromRGB(120, 40, 160) },
+	Sizes = { Vector3.new(2, 3, 2), Vector3.new(6, 9, 6) },
+	Y = 1.5, -- chaser centre height, used by weapon effects
+	Hp = { 20, 1500 }, -- at the start of the run (proposal)
+	Heavy = { [2] = true }, -- not pushed or held back by the crowd
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
 	SeparationRadius = 2, -- body width, Size.X
 	SeparationMaxNeighbors = 6,
 	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
-	TopUpPerTick = 30, -- prototype refill until the wave director in M5
-	ContactDps = 1, -- damage per second to a player for each enemy touching them (proposal)
+	ContactDps = { 1, 10 }, -- damage per second to a player for each enemy touching them (proposal)
 }
 
 -- The run clock: waves grow to PeakCount, a boss every BossEvery, the run is won at EndAt.

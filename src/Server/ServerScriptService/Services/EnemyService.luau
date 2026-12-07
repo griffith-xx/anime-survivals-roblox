@@ -6,6 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local EnemyCodec = require(ReplicatedStorage.Shared.EnemyCodec)
 local EnemySim = require(ReplicatedStorage.Shared.EnemySim)
 local SpatialGrid = require(ReplicatedStorage.Shared.SpatialGrid)
+local Timeline = require(ReplicatedStorage.Shared.Timeline)
 
 local MAX_DT = 0.25 -- a stalled tick must not teleport enemies
 
@@ -37,6 +38,7 @@ function EnemyService:OwlInit()
 	self._hitIdx = {} -- scratch for HitNearest
 	self._dead = {}
 	self._kills = 0
+	self._bosses = 0 -- spawned so far
 	self._stats = newStats()
 end
 
@@ -46,9 +48,10 @@ function EnemyService:OwlStart()
 	end, { BudgetCost = 1 })
 end
 
--- Enemies within radius of (x, z).
-function EnemyService:CountNear(x: number, z: number, radius: number): number
-	return EnemySim.countWithin(self._sim, x, z, radius)
+-- Damage per second from the enemies within radius of (x, z), grown by run time.
+function EnemyService:ContactDamage(x: number, z: number, radius: number): number
+	local _, _, damageMul = Timeline.at(Config.Timeline, self.RunDirector:Elapsed())
+	return EnemySim.sumWithin(self._sim, x, z, radius, Config.Enemy.ContactDps) * damageMul
 end
 
 -- Damages the `count` nearest enemies within `range`. Writes the position of each enemy hit into hitXZ
@@ -90,14 +93,24 @@ function EnemyService:HitNearest(
 	return hits, kills
 end
 
--- Prototype refill: keeps PrototypeCount enemies alive around the first target. The wave director
--- replaces this in M5.
-function EnemyService:_topUp(ox: number, oz: number)
-	local sim, rng, cfg = self._sim, self._rng, Config.Enemy
-	for _ = 1, math.min(cfg.TopUpPerTick, cfg.PrototypeCount - sim.count) do
-		local angle = rng:NextNumber(0, math.pi * 2)
-		local radius = rng:NextNumber(cfg.SpawnRingMin, cfg.SpawnRingMax)
-		EnemySim.spawn(sim, 1, ox + math.cos(angle) * radius, oz + math.sin(angle) * radius, cfg.Hp[1])
+function EnemyService:_spawnAt(kind: number, ox: number, oz: number, radius: number, hpMul: number)
+	local angle = self._rng:NextNumber(0, math.pi * 2)
+	local x, z = ox + math.cos(angle) * radius, oz + math.sin(angle) * radius
+	return EnemySim.spawn(self._sim, kind, x, z, Config.Enemy.Hp[kind] * hpMul)
+end
+
+-- Fills toward the wave size around the first target and spawns any boss that is due.
+function EnemyService:_spawnWave(ox: number, oz: number)
+	local cfg, elapsed = Config.Enemy, self.RunDirector:Elapsed()
+	local count, hpMul = Timeline.at(Config.Timeline, elapsed)
+	-- shortcut: a living boss takes one chaser slot; count by kind if that ever matters.
+	for _ = 1, math.min(Config.Timeline.SpawnPerTick, count - self._sim.count) do
+		self:_spawnAt(1, ox, oz, self._rng:NextNumber(cfg.SpawnRingMin, cfg.SpawnRingMax), hpMul)
+	end
+	while self._bosses < Timeline.bossesDue(Config.Timeline, elapsed) do
+		self._bosses += 1
+		self:_spawnAt(2, ox, oz, cfg.SpawnRingMax, hpMul)
+		print("[EnemyService] boss", self._bosses)
 	end
 end
 
@@ -125,7 +138,7 @@ function EnemyService:_tick()
 	-- Paused: nothing moves, but snapshots keep flowing so clients do not sweep every enemy as stale.
 	if not self.RunDirector:IsPaused() then
 		if n > 0 then
-			self:_topUp(tx[1], tz[1])
+			self:_spawnWave(tx[1], tz[1])
 		end
 		EnemySim.step(
 			sim,
@@ -145,7 +158,9 @@ function EnemyService:_tick()
 			sim.xs,
 			sim.zs,
 			Config.Enemy.SeparationRadius,
-			Config.Enemy.SeparationMaxNeighbors
+			Config.Enemy.SeparationMaxNeighbors,
+			sim.kinds,
+			Config.Enemy.Heavy
 		)
 	end
 
@@ -168,7 +183,8 @@ function EnemyService:_tick()
 		local near = if n > 0 then EnemySim.countWithin(sim, tx[1], tz[1], Config.Player.ContactRadius) else 0
 		print(
 			string.format(
-				"[EnemyService] enemies=%d near=%d kills=%d packets/tick=%.1f bytes/tick=%.0f tickMs avg=%.3f max=%.3f",
+				"[EnemyService] elapsed=%.0f enemies=%d near=%d kills=%d packets/tick=%.1f bytes/tick=%.0f tickMs avg=%.3f max=%.3f",
+				self.RunDirector:Elapsed(),
 				sim.count,
 				near,
 				self._kills,
