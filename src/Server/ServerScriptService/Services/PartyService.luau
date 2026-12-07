@@ -30,6 +30,7 @@ function PartyService:OwlInit()
 	self._boxes = {} -- Player -> coffin Part
 	self._standing = {} -- Player -> last position above ground, where a coffin goes
 	self._returnTo = {} -- Player -> corpse to go back to once the new character exists
+	self._accepted = {} -- Player -> last position the frame check allowed
 	self._lock = nil -- { x, z } of the frozen frame
 	self._lastTick = os.clock()
 end
@@ -41,8 +42,20 @@ function PartyService:OwlStart()
 end
 
 function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
+	self._accepted[plr] = nil
+	local joinAt = nil
 	-- HP is per run, not per character: a respawn (Reset, falling off the map) must not heal or revive.
 	if self._hp[plr] == nil then
+		-- A late joiner starts inside the party's frame, so the spawn point never drags the party to it.
+		local x, z
+		if self._lock then
+			x, z = self._lock[1], self._lock[2]
+		else
+			x, z = self:_center()
+		end
+		if x then
+			joinAt = Vector3.new(x, 3.5, z) -- shortcut: flat ground at y = 0, as for coffins
+		end
 		self._hp[plr] = Config.Player.MaxHp
 		self._alive[plr] = true
 		self._shown[plr] = Config.Player.MaxHp
@@ -59,9 +72,9 @@ function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
 	humanoid.Died:Connect(function()
 		self:_kill(plr)
 	end)
-	-- Reset or a fall while down (or just revived): the new character goes back to the corpse.
+	-- Reset or a fall while down (or just revived) goes back to the corpse; a late joiner goes to the party.
 	local coffin = Coffins.get(self._coffins, plr.UserId)
-	local back = if coffin then Vector3.new(coffin.x, coffin.y, coffin.z) else self._returnTo[plr]
+	local back = if coffin then Vector3.new(coffin.x, coffin.y, coffin.z) else self._returnTo[plr] or joinAt
 	if back then
 		self._returnTo[plr] = nil
 		task.delay(0.1, function() -- after Roblox has placed the character at a spawn
@@ -160,6 +173,7 @@ function PartyService:_revive(plr: Player, corpse: Vector3)
 	self._shown[plr] = math.ceil(hp)
 	self.Client.Hp:SetFor(plr, math.ceil(hp))
 	plr:SetAttribute("Down", false)
+	self._accepted[plr] = corpse
 	local char = plr.Character
 	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
 	if humanoid and humanoid.Health > 0 then
@@ -170,26 +184,39 @@ function PartyService:_revive(plr: Player, corpse: Vector3)
 	end
 end
 
--- The client stops itself at the frame edge; this pulls back whoever ignores that.
+-- The client stops itself at the frame edge; this pulls back whoever ignores that. The centre comes from
+-- the positions allowed last tick, so a teleport cannot move the frame it is judged against.
 function PartyService:_keepInFrame()
 	local cx, cz
 	if self._lock then
 		cx, cz = self._lock[1], self._lock[2]
 	else
-		cx, cz = self:_center()
+		local xs, zs, n = {}, {}, 0
+		for plr, alive in self._alive do
+			local pos = self._accepted[plr]
+			if alive and pos then
+				n += 1
+				xs[n], zs[n] = pos.X, pos.Z
+			end
+		end
+		cx, cz = PartyCamera.center(xs, zs, n)
 	end
-	if cx == nil then
-		return
-	end
-	local party = Config.Party
+	local halfX = Config.Party.FrameHalfX + Config.Party.FrameMargin
+	local halfZ = Config.Party.FrameHalfZ + Config.Party.FrameMargin
 	for plr, alive in self._alive do
 		local root = rootOf(plr)
 		if alive and root then
 			local pos = root.Position
-			local x, z = PartyCamera.clamp(pos.X, pos.Z, cx, cz, party.FrameHalfX, party.FrameHalfZ)
-			if math.abs(x - pos.X) > party.FrameMargin or math.abs(z - pos.Z) > party.FrameMargin then
-				plr.Character:PivotTo(root.CFrame + Vector3.new(x - pos.X, 0, z - pos.Z))
+			local prev = self._accepted[plr]
+			if prev and cx then
+				local x = PartyCamera.stop(pos.X, prev.X, cx, halfX)
+				local z = PartyCamera.stop(pos.Z, prev.Z, cz, halfZ)
+				if x ~= pos.X or z ~= pos.Z then
+					plr.Character:PivotTo(root.CFrame + Vector3.new(x - pos.X, 0, z - pos.Z))
+					pos = Vector3.new(x, pos.Y, z)
+				end
 			end
+			self._accepted[plr] = pos
 		end
 	end
 end
@@ -197,7 +224,7 @@ end
 function PartyService:OwlOnPlayerRemoving(plr: Player)
 	self:_removeCoffin(plr)
 	self._hp[plr], self._alive[plr], self._shown[plr] = nil, nil, nil
-	self._standing[plr], self._returnTo[plr] = nil, nil
+	self._standing[plr], self._returnTo[plr], self._accepted[plr] = nil, nil, nil
 	local at = table.find(self._order, plr)
 	if at then
 		table.remove(self._order, at)

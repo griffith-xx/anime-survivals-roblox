@@ -15,9 +15,11 @@ function PartyCamera.center(xs: { number }, zs: { number }, n: number): (number?
 	return sx / n, sz / n
 end
 
--- (x, z) moved inside the frame of half size (halfX, halfZ) around (cx, cz).
-function PartyCamera.clamp(x: number, z: number, cx: number, cz: number, halfX: number, halfZ: number): (number, number)
-	return math.clamp(x, cx - halfX, cx + halfX), math.clamp(z, cz - halfZ, cz + halfZ)
+-- Frame edge on one axis. v may not go further from center than half, or than prev already was: a player
+-- the frame moved away from is never snapped back, only kept from walking further out.
+function PartyCamera.stop(v: number, prev: number, center: number, half: number): number
+	local allowed = math.max(half, math.abs(prev - center))
+	return math.clamp(v, center - allowed, center + allowed)
 end
 
 return PartyCamera
