@@ -50,6 +50,7 @@ tests/                     Lune specs for pure modules in Shared
 - Each Main loads only the folder of the server's mode (`Shared/Mode`); no registration step.
 - In Studio, Play starts the lobby, and Start on a pad teleports into a run in a new test server.
 - The Workspace attribute `StudioMode` (`Run` or `Lobby`, read in Studio only) forces every test server, including the one a teleport opens. Set it to `Run` to start straight in a run; remove it to test teleports.
+- **Current default (owner, 2026-12-08):** `StudioMode` stays `Run`. Do not remove it, also not after a playtest, until the owner says so. While it is set, teleports from the lobby cannot be tested.
 - Patterns for Services, Controllers, Signals, Properties, Middleware, OwlData: `.claude/skills/owlknit/SKILL.md`.
 - Player data: OwlData with `Backend = "ProfileStore"`.
 
