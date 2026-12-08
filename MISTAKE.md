@@ -77,3 +77,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** `setupPlrTokens` in OwlKnit 1.1.2 calls `owl._GetPlrToken`, which the package never defines. The line runs only for players who are in the server when `Owl.Start` is called. L2 made a Studio server wait for the first player before starting, so it always ran. The plan had checked that the player hooks handle such players, not the rest of `Start`.
 - **Fix:** `Main.server.luau` sets `Owl._GetPlrToken = Owl.GetPlrToken` before `Owl.Start`.
 - **How to avoid:** Anything that delays `Owl.Start` changes what the framework meets. Press Play and read the server console right after such a change, before building the next task on it.
+
+## 12. Studio's default Baseplate stayed under the repo's Ground
+
+- **What happened:** `Workspace` held both the Studio default `Baseplate` and `Ground` from `src/Workspace`, with both top faces at y = 0, so the two surfaces overlapped.
+- **Why:** `Workspace` has `$ignoreUnknownInstances`, so Rojo adds `Ground` and keeps whatever the place already holds. The Baseplate is not in the repo, so no diff or search of `src/` shows it.
+- **Fix:** Removed `Workspace.Baseplate` in Studio. The place has to be saved for the removal to last.
+- **How to avoid:** Before changing map geometry, list the children of `Workspace` in Studio, not only the files in `src/Workspace`.
