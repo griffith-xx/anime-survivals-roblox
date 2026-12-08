@@ -21,6 +21,8 @@ Config.Enemy = {
 	Y = 1.5, -- chaser centre height, used by weapon effects
 	Looks = { "Goblin", "CaveBat", "RockBeetle" }, -- chaser models in Assets/Enemies
 	ModelScale = 0.5, -- the models are about twice the size of a chaser
+	ModelBoxes = 20, -- parts drawn per model, biggest first (the data has 53 to 69)
+	AnimatedModels = 60, -- only the models nearest a player walk; the others hold a pose
 	Hp = { 20, 1500, 20 }, -- at the start of the run (proposal)
 	Heavy = { [2] = true }, -- not pushed or held back by the crowd
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius

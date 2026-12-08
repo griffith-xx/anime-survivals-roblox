@@ -1,0 +1,46 @@
+--!strict
+
+-- Chooses which boxes of a model to build. A box is { bone, name, size, ... } as in the <Name>Data modules.
+-- Every bone keeps its biggest box, so no limb disappears; the biggest of the rest fill up to maxCount.
+local BoxPick = {}
+
+local function volume(box: any): number
+	local size = box[3]
+	return size.X * size.Y * size.Z
+end
+
+function BoxPick.pick(boxes: { any }, maxCount: number): { any }
+	local bySize = table.clone(boxes)
+	table.sort(bySize, function(a, b)
+		return volume(a) > volume(b)
+	end)
+
+	local keep: { [any]: boolean } = {}
+	local boned: { [string]: boolean } = {}
+	local count = 0
+	for _, box in bySize do
+		if not boned[box[1]] then
+			boned[box[1]], keep[box] = true, true
+			count += 1
+		end
+	end
+	for _, box in bySize do
+		if count >= maxCount then
+			break
+		end
+		if not keep[box] then
+			keep[box] = true
+			count += 1
+		end
+	end
+
+	local picked = {}
+	for _, box in boxes do
+		if keep[box] then
+			table.insert(picked, box)
+		end
+	end
+	return picked
+end
+
+return BoxPick

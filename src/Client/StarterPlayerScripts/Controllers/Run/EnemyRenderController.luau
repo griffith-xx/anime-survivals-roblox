@@ -8,12 +8,15 @@ local EnemyCodec = require(ReplicatedStorage.Shared.EnemyCodec)
 local SnapshotInterpolator = require(ReplicatedStorage.Shared.SnapshotInterpolator)
 local ModelAnimator = require(ReplicatedStorage.Shared.ModelAnimator)
 local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
+local BoxPick = require(ReplicatedStorage.Shared.BoxPick)
 
 local CHASER = 1 -- the only kind drawn as a model; the others are blocks
+local REPICK_SECONDS = 0.25 -- how often the animated models are chosen again
 
 local function buildLook(name: string)
 	local folder = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Enemies"):WaitForChild(name)
-	local data = require(folder:WaitForChild(name .. "Data"))
+	local data = table.clone(require(folder:WaitForChild(name .. "Data")))
+	data.Boxes = BoxPick.pick(data.Boxes, Config.Enemy.ModelBoxes)
 	data.NoStud = { EY = true, IR = true, TH = true, MO = true } -- eyes, mouth and teeth are smooth
 	local template = ModelBuild(data, CFrame.identity, name)
 	template:ScaleTo(Config.Enemy.ModelScale)
@@ -59,11 +62,27 @@ function EnemyRenderController:OwlStart()
 	Owl.GetService("RunDirectorService").Paused:Observe(function(value: boolean)
 		paused = value
 	end)
+	local walking, order, sincePick = {}, {}, REPICK_SECONDS
+	local function byDistance(a, b)
+		return a.distance < b.distance
+	end
 	RunService.PreSimulation:Connect(function(dt: number)
-		if not paused then
+		if paused then
+			return
+		end
+		sincePick += dt
+		if sincePick >= REPICK_SECONDS then
+			sincePick = 0
+			table.clear(order)
 			for _, rig in self._rigs do
-				rig.animator:Step(dt)
+				table.insert(order, rig)
 			end
+			table.sort(order, byDistance)
+			table.clear(walking)
+			table.move(order, 1, math.min(#order, Config.Enemy.AnimatedModels), 1, walking)
+		end
+		for _, rig in walking do
+			rig.animator:Step(dt)
 		end
 	end)
 	local function onEntry(id: number, kind: number, x: number, z: number, time: number)
@@ -104,7 +123,7 @@ function EnemyRenderController:_acquireRig(id: number): Part
 	if rig == nil then
 		local model = look.template:Clone()
 		local animator = ModelAnimator.new(model, look.data, look.clips)
-		rig = { model = model, animator = animator, look = look }
+		rig = { model = model, animator = animator, look = look, distance = math.huge }
 		rig.duration = animator:Play("Walk", true, 0)
 	end
 	rig.animator.Time = math.random() * rig.duration -- a horde must not step in unison
@@ -170,7 +189,8 @@ function EnemyRenderController:_render()
 		local part = self._parts[id] or self:_acquire(id, SnapshotInterpolator.kindOf(interp, id))
 		local x, z = SnapshotInterpolator.sample(interp, id, renderTime)
 		parts[k] = part
-		if self._rigs[part] then
+		local rig = self._rigs[part]
+		if rig then
 			-- The model's origin is on the ground and its front is -Z.
 			local at = Vector3.new(x, 0, z)
 			local facing, best = nil, math.huge
@@ -180,6 +200,7 @@ function EnemyRenderController:_render()
 					facing, best = offset, offset.Magnitude
 				end
 			end
+			rig.distance = best
 			cframes[k] = if facing and best > 0.1 then CFrame.lookAt(at, at + facing) else CFrame.new(at)
 		else
 			cframes[k] = CFrame.new(x, part.Size.Y / 2, z)

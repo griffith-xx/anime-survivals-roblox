@@ -98,3 +98,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** The orb was destroyed on the frame its time ran out, so the frame at the target was never drawn. An easing that accelerates covers much of the distance in that last frame. The Studio gate recorded the last distance (1.6 of 8.6 studs) and it was accepted as arrival.
 - **Fix:** `GemController` draws the frame at progress 1 and destroys the orb on the next one.
 - **How to avoid:** For something that must arrive, check that the last drawn distance to the target is close to 0, not only that it shrank.
+
+## 15. Part-built enemy models halved the frame rate with a full horde
+
+- **What happened:** Chasers drawn with `ModelBuild` (53 to 69 boxes each) and all animated gave 31 FPS with 300 enemies on a desktop that drew the old blocks far above 60.
+- **Why:** 21,000 parts, plus a `ModelAnimator:Step` for every enemy every frame. With animation off it still gave only 51 FPS, so both mattered.
+- **Fix:** `BoxPick` builds the biggest `Config.Enemy.ModelBoxes` boxes (at least one per bone), and only the `Config.Enemy.AnimatedModels` models nearest a player are stepped. 300 enemies: 67 FPS.
+- **How to avoid:** Before using a new enemy model, count its parts times the peak enemy count, and measure FPS at that count.
