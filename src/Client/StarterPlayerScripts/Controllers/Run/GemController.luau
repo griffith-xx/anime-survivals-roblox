@@ -11,6 +11,38 @@ local GemController = Owl.CreateController({
 	Name = "GemController",
 })
 
+local function ball(name: string, size: Vector3, transparency: number): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Shape = Enum.PartType.Ball
+	part.Material = Enum.Material.Neon
+	part.Color = Config.Gem.Color
+	part.Size = size
+	part.Transparency = transparency
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	return part
+end
+
+-- Only flying orbs get a trail: hundreds can lie on the ground.
+local function addTrail(part: BasePart)
+	local left, right = Instance.new("Attachment"), Instance.new("Attachment")
+	left.Position = Vector3.new(-Config.Gem.Size.X / 2, 0, 0)
+	right.Position = -left.Position
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = left, right
+	trail.Color = ColorSequence.new(Config.Gem.Color)
+	trail.Transparency = NumberSequence.new(0, 1)
+	trail.Lifetime = Config.Gem.TrailSeconds
+	trail.LightEmission = 0.5
+	trail.LightInfluence = 0
+	trail.FaceCamera = true
+	left.Parent, right.Parent, trail.Parent = part, part, part
+end
+
 function GemController:OwlInit()
 	self.GemService = Owl.GetService("GemService")
 	self._parts = {} -- id -> Part
@@ -22,17 +54,13 @@ function GemController:OwlStart()
 	folder.Name = "Gems"
 	folder.Parent = workspace
 
+	local template = ball("Orb", Config.Gem.Size, 0)
+	ball("Halo", Config.Gem.HaloSize, Config.Gem.HaloTransparency).Parent = template
+
 	self.GemService.Added:Connect(function(flat: { number })
 		for k = 1, #flat, 3 do
-			local part = Instance.new("Part")
-			part.Anchored = true
-			part.CanCollide = false
-			part.CanQuery = false
-			part.CanTouch = false
-			part.CastShadow = false
-			part.Size = Config.Gem.Size
-			part.Color = Config.Gem.Color
-			part.Position = Vector3.new(flat[k + 1], Config.Gem.Y, flat[k + 2])
+			local part = template:Clone()
+			part:PivotTo(CFrame.new(flat[k + 1], Config.Gem.Y, flat[k + 2]))
 			part.Parent = folder
 			self._parts[flat[k]] = part
 		end
@@ -43,6 +71,7 @@ function GemController:OwlStart()
 			local part = self._parts[id]
 			if part then
 				self._parts[id] = nil
+				addTrail(part)
 				table.insert(self._flying, { part = part, userId = flat[k + 1], from = part.Position, t = 0 })
 			end
 		end

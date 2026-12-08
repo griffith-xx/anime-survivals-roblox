@@ -136,9 +136,12 @@ Config.Gem = {
 	PickupRadius = 10, -- owner's decision
 	FlySeconds = 0.3, -- a collected orb's flight into the player
 	Xp = 1,
-	Y = 0.5,
-	Size = Vector3.new(1, 1, 1),
-	Color = Color3.fromRGB(80, 200, 255),
+	Y = 0.9,
+	Size = Vector3.new(0.9, 0.9, 0.9),
+	Color = Color3.fromRGB(40, 130, 255), -- saturated: a pale Neon blooms to white
+	HaloSize = Vector3.new(1.7, 1.7, 1.7),
+	HaloTransparency = 0.75,
+	TrailSeconds = 0.12,
 }
 
 -- XP needed for a level is Base + Step * (level - 1) (proposal).
