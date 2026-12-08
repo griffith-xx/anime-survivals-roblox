@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
@@ -54,6 +55,13 @@ function GemController:OwlStart()
 	folder.Name = "Gems"
 	folder.Parent = workspace
 
+	-- One Sound: orbs that arrive together restart it instead of stacking up.
+	local pickupSound = Instance.new("Sound")
+	pickupSound.SoundId = Config.Sound.XpPickup
+	pickupSound.Volume = Config.Sound.Volume
+	pickupSound.Parent = SoundService
+	self._pickupSound = pickupSound
+
 	local template = ball("Orb", Config.Gem.Size, 0)
 	ball("Halo", Config.Gem.HaloSize, Config.Gem.HaloTransparency).Parent = template
 
@@ -100,6 +108,9 @@ function GemController:_fly(dt: number)
 			local alpha = TweenService:GetValue(progress, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 			orb.part:PivotTo(CFrame.new(orb.from:Lerp(root.Position, alpha)))
 		else
+			if plr == Players.LocalPlayer then
+				self._pickupSound:Play()
+			end
 			orb.part:Destroy()
 			flying[i] = flying[#flying]
 			flying[#flying] = nil

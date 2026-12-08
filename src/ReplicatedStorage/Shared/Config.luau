@@ -145,6 +145,13 @@ Config.Gem = {
 	TrailColor = Color3.fromRGB(190, 230, 255),
 }
 
+-- 2D sounds: parented to SoundService, heard by one client only.
+Config.Sound = {
+	XpPickup = "rbxassetid://96927706790266", -- a player hears only their own pickups
+	LevelUp = "rbxassetid://92293504545017", -- the party levels together, so everyone hears it
+	Volume = 0.5,
+}
+
 -- XP needed for a level is Base + Step * (level - 1) (proposal).
 Config.Xp = {
 	Base = 5,

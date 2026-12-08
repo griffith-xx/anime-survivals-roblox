@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -100,8 +101,18 @@ function HudController:OwlStart()
 	self.XpService.Progress:Observe(function(progress: number)
 		xpFill.Size = UDim2.fromScale(math.clamp(progress, 0, 1), 1)
 	end)
+	local levelSound = Instance.new("Sound")
+	levelSound.SoundId = Config.Sound.LevelUp
+	levelSound.Volume = Config.Sound.Volume
+	levelSound.Parent = SoundService
+
+	local shownLevel: number? -- nil until the first value, which is not a level-up
 	self.XpService.Level:Observe(function(level: number)
 		levelLabel.Text = `Lv {level}`
+		if shownLevel and level > shownLevel then
+			levelSound:Play()
+		end
+		shownLevel = level
 	end)
 	self.LoadoutService.Weapons:Observe(function(flat: { any })
 		weaponLabel.Text = describe(flat, Config.Weapons)
