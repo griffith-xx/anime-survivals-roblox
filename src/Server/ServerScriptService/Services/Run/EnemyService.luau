@@ -107,7 +107,7 @@ function EnemyService:HitNearest(
 	range: number,
 	count: number,
 	damage: number,
-	hitXZ: { number },
+	struck: { number }, -- filled with id, x, z, damage dealt of each target
 	deadXZ: { number }
 ): (number, number)
 	local sim, idx, dead = self._sim, self._hitIdx, self._dead
@@ -115,11 +115,12 @@ function EnemyService:HitNearest(
 	table.clear(dead)
 	for k = 1, hits do
 		local i = idx[k]
-		hitXZ[2 * k - 1], hitXZ[2 * k] = sim.xs[i], sim.zs[i]
 		local dealt = damage
 		if EnemySim.nearAny(sim.xs[i], sim.zs[i], self._corpses, Config.Party.CorpseRadius) then
 			dealt /= Config.Party.CorpseBuff
 		end
+		local at = 4 * (k - 1)
+		struck[at + 1], struck[at + 2], struck[at + 3], struck[at + 4] = sim.ids[i], sim.xs[i], sim.zs[i], dealt
 		if EnemySim.damage(sim, i, dealt) then
 			dead[#dead + 1] = i
 		end

@@ -19,9 +19,9 @@ function WeaponFxController:OwlStart()
 	folder.Parent = workspace
 
 	self.WeaponService.Fired:Connect(function(flat: { number })
-		local from = Vector3.new(flat[1], Config.Enemy.Y, flat[2])
-		for k = 3, #flat, 2 do
-			local to = Vector3.new(flat[k], Config.Enemy.Y, flat[k + 1])
+		local from = Vector3.new(flat[2], Config.Enemy.Y, flat[3])
+		for k = 4, #flat, 4 do
+			local to = Vector3.new(flat[k + 1], Config.Enemy.Y, flat[k + 2])
 			local line = Instance.new("Part")
 			line.Anchored = true
 			line.CanCollide = false

@@ -110,6 +110,16 @@ Config.Weapons = {
 }
 Config.WeaponFxSeconds = 0.1
 
+-- Shown on a hit (proposals). Numbers are only for the player who dealt them (owner, 2026-12-08).
+Config.HitFx = {
+	FlashSeconds = 0.1,
+	FlashColor = Color3.new(1, 1, 1),
+	NumberSeconds = 0.6,
+	NumberRise = 2, -- studs up the screen
+	NumberJitter = 1, -- studs left or right, so numbers do not stack
+	NumberMax = 60, -- on screen at once; past it the oldest is reused
+}
+
 -- Passive items. Stat is one of damage, cooldown, pickup; each level adds PerLevel to a multiplier that starts at 1.
 Config.Items = {
 	Might = { Name = "Might", Stat = "damage", PerLevel = 0.15 },

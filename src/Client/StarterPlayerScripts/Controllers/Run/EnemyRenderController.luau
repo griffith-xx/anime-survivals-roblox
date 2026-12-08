@@ -34,11 +34,14 @@ local EnemyRenderController = Owl.CreateController({
 
 function EnemyRenderController:OwlInit()
 	self.EnemyService = Owl.GetService("EnemyService")
+	self.WeaponService = Owl.GetService("WeaponService")
 	self._interp = SnapshotInterpolator.new(Config.Net.StaleSeconds)
 	self._parts = {} -- id -> the Part that is moved: a model's root, or a block
 	self._pool = {} -- released blocks, reused before creating new ones
 	self._rigs = {} -- model root -> rig, for the models in use
 	self._looks = {}
+	self._skins = {} -- moved Part -> { parts, colors } that a hit paints white
+	self._flashEnds = {} -- moved Part -> os.clock() its colours come back
 	self._partList = {} -- reused every frame for BulkMoveTo
 	self._cfList = {}
 	self._listLen = 0
@@ -106,13 +109,28 @@ function EnemyRenderController:OwlStart()
 		local now = os.clock()
 		for _, id in ids do
 			SnapshotInterpolator.remove(interp, id, now)
-			self:_release(id)
+			-- stays where it died for one flash, or a killing hit would never be seen
+			self:_flash(id)
+			task.delay(Config.HitFx.FlashSeconds, self._release, self, id)
+		end
+	end)
+
+	self.WeaponService.Fired:Connect(function(flat: { number })
+		for k = 4, #flat, 4 do
+			self:_flash(flat[k])
 		end
 	end)
 
 	-- OnRender is one-shot unless it has an Interval; 0 runs it every frame.
 	Owl.Util.Scheduler:OnRender(function()
-		SnapshotInterpolator.sweep(interp, os.clock(), onStale)
+		local now = os.clock()
+		for root, ends in self._flashEnds do
+			if now >= ends then
+				self._flashEnds[root] = nil
+				self:_paint(root, false)
+			end
+		end
+		SnapshotInterpolator.sweep(interp, now, onStale)
 		self:_render()
 	end, { Interval = 0 })
 end
@@ -125,11 +143,19 @@ function EnemyRenderController:_acquireRig(id: number): Part
 		local animator = ModelAnimator.new(model, look.data, look.clips)
 		rig = { model = model, animator = animator, look = look, distance = math.huge }
 		rig.duration = animator:Play("Walk", true, 0)
+		rig.skin = { parts = {}, colors = {} }
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") and part.Transparency < 1 then
+				table.insert(rig.skin.parts, part)
+				table.insert(rig.skin.colors, part.Color)
+			end
+		end
 	end
 	rig.animator.Time = math.random() * rig.duration -- a horde must not step in unison
 	rig.model.Parent = self._folder
 	local root = rig.model.PrimaryPart
 	self._rigs[root] = rig
+	self._skins[root] = rig.skin
 	self._parts[id] = root
 	return root
 end
@@ -150,8 +176,24 @@ function EnemyRenderController:_acquire(id: number, kind: number): Part
 	part.Size = Config.Enemy.Sizes[kind] -- every acquire: a pooled Part may have been a boss
 	part.Color = Config.Enemy.Colors[kind]
 	part.Parent = self._folder
+	self._skins[part] = { parts = { part }, colors = { Config.Enemy.Colors[kind] } }
 	self._parts[id] = part
 	return part
+end
+
+function EnemyRenderController:_paint(root: Part, white: boolean)
+	local skin = self._skins[root]
+	for i, part in skin.parts do
+		part.Color = if white then Config.HitFx.FlashColor else skin.colors[i]
+	end
+end
+
+function EnemyRenderController:_flash(id: number)
+	local root = self._parts[id]
+	if root then
+		self:_paint(root, true)
+		self._flashEnds[root] = os.clock() + Config.HitFx.FlashSeconds
+	end
 end
 
 function EnemyRenderController:_release(id: number)
@@ -160,6 +202,10 @@ function EnemyRenderController:_release(id: number)
 		return -- a kill can arrive for an enemy that was never drawn
 	end
 	self._parts[id] = nil
+	if self._flashEnds[part] then -- a pooled Part must not come back white
+		self._flashEnds[part] = nil
+		self:_paint(part, false)
+	end
 	local rig = self._rigs[part]
 	if rig then
 		self._rigs[part] = nil

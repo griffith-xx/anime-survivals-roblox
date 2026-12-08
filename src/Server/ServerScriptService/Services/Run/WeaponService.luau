@@ -10,7 +10,7 @@ local WeaponService = Owl.CreateService({
 	Name = "WeaponService",
 	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "GemService", "LoadoutService" },
 	Client = {
-		Fired = Owl.CreateSignal(), -- flat array: px, pz, then x, z of each target hit
+		Fired = Owl.CreateSignal(), -- flat array: shooter UserId, px, pz, then id, x, z, damage of each target hit
 	},
 })
 
@@ -21,7 +21,7 @@ function WeaponService:OwlInit()
 	self.GemService = Owl.GetService("GemService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self._next = {} -- Player -> weapon id -> os.clock() time it may fire again
-	self._hitXZ = {}
+	self._struck = {}
 	self._deadXZ = {}
 end
 
@@ -53,23 +53,23 @@ function WeaponService:_tick()
 			end
 			for _, held in loadout.weapons do
 				if now >= (next[held.id] or 0) then
-					self:_fire(root.Position, held, mods, next, now)
+					self:_fire(plr.UserId, root.Position, held, mods, next, now)
 				end
 			end
 		end
 	end
 end
 
-function WeaponService:_fire(pos: Vector3, held, mods, next, now: number)
+function WeaponService:_fire(userId: number, pos: Vector3, held, mods, next, now: number)
 	local stats = Loadout.weaponStats(Config.Weapons[held.id], held.level, mods)
-	local hitXZ, deadXZ = self._hitXZ, self._deadXZ
+	local struck, deadXZ = self._struck, self._deadXZ
 	local px, pz = pos.X, pos.Z
-	local hits, kills = self.EnemyService:HitNearest(px, pz, stats.Range, stats.Targets, stats.Damage, hitXZ, deadXZ)
+	local hits, kills = self.EnemyService:HitNearest(px, pz, stats.Range, stats.Targets, stats.Damage, struck, deadXZ)
 	for k = 1, kills do
 		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
 	end
 	if hits > 0 then
-		self.Client.Fired:FireAll({ px, pz, table.unpack(hitXZ, 1, 2 * hits) })
+		self.Client.Fired:FireAll({ userId, px, pz, table.unpack(struck, 1, 4 * hits) })
 		-- shortcut: the cooldown is counted from this tick, so the real rate is rounded up to a whole tick.
 		next[held.id] = now + stats.Cooldown
 	end
