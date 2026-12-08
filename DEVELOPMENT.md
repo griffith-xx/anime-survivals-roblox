@@ -54,6 +54,22 @@ tests/                     Lune specs for pure modules in Shared
 - Patterns for Services, Controllers, Signals, Properties, Middleware, OwlData: `.claude/skills/owlknit/SKILL.md`.
 - Player data: OwlData with `Backend = "ProfileStore"`.
 
+### Enemy models and animation
+
+Minions and bosses are built and animated in different ways. Both are drawn on the client only, by `EnemyRenderController`. Only a `Walk` clip is used, and a paused run stops it.
+
+| | Minions | Bosses |
+|---|---|---|
+| Folder | `Assets/Enemies/Minions/<Name>/` | `Assets/Enemies/Bosses/<Name>/` |
+| Files | `<Name>Data.luau`, `<Name>Clips.luau` | `<Name>.rbxm`, `<Name>Clips.luau` |
+| Model | built from boxes by `Shared/ModelBuild` | MeshParts held by `Motor6D` |
+| Animation | `Shared/ModelAnimator` | `Shared/BossAnimator` |
+| Config | `Config.Enemy.Looks`, `ModelScale`, `ModelBoxes` | `Config.Enemy.BossLook`, `BossScale` |
+
+- **New boss:** the model generator (`D:\CLAUDE\lihfolk-stud-voxel`) writes `<Name>_rig_srgb.glb` with every build. Use that file, not `<Name>_rig.glb` (it stores linear vertex colours and Studio shows them as they are, so the model comes out dark). In Studio use Import 3D on it (unit Stud, keep the pieces separate), then Save to File as `<Name>.rbxm` into the boss folder and delete the imported copy from Workspace. A `.obj` has no rig and Rojo does not sync it.
+- **Boss animation:** a generated boss `<Name>Clips.luau` also has `Clips.Play(model, "Walk", speed)`, which returns `stop()`. It drives `Bone` objects. The Importer turns a rig with one piece per bone into `Motor6D` joints without those Bones, so the game does not call it. Use `BossAnimator.new(model, Clips.Walk, scale)` and call `:Step(dt)` each frame.
+- A piece named `<bone>_glow<n>` is made Neon and moved onto `<bone>`, because the Importer hangs it on the root.
+
 ### Luau
 
 - Use `--!strict` only in files that are pure Luau and do not use OwlKnit. OwlKnit ships no type declarations, so strict mode does not work in files that require it.

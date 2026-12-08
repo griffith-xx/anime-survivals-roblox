@@ -9,12 +9,14 @@ local SnapshotInterpolator = require(ReplicatedStorage.Shared.SnapshotInterpolat
 local ModelAnimator = require(ReplicatedStorage.Shared.ModelAnimator)
 local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 local BoxPick = require(ReplicatedStorage.Shared.BoxPick)
+local BossAnimator = require(ReplicatedStorage.Shared.BossAnimator)
 
-local CHASER = 1 -- the only kind drawn as a model; the others are blocks
+local CHASER, BOSS = 1, 2 -- drawn as models; the other kinds are blocks
 local REPICK_SECONDS = 0.25 -- how often the animated models are chosen again
 
 local function buildLook(name: string)
-	local folder = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Enemies"):WaitForChild(name)
+	local folder =
+		ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Enemies"):WaitForChild("Minions"):WaitForChild(name)
 	local data = table.clone(require(folder:WaitForChild(name .. "Data")))
 	data.Boxes = BoxPick.pick(data.Boxes, Config.Enemy.ModelBoxes)
 	data.NoStud = { EY = true, IR = true, TH = true, MO = true } -- eyes, mouth and teeth are smooth
@@ -26,6 +28,33 @@ local function buildLook(name: string)
 		end
 	end
 	return { template = template, data = data, clips = require(folder:WaitForChild(name .. "Clips")), pool = {} }
+end
+
+local function buildBoss(name: string)
+	local folder =
+		ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Enemies"):WaitForChild("Bosses"):WaitForChild(name)
+	local template = folder:WaitForChild(name):Clone()
+	template.PrimaryPart = template:WaitForChild("RootPart") -- a live Rojo sync of the .rbxm can lose it
+	for _, part in template:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = part == template.PrimaryPart -- an anchored limb would not follow its joint
+			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+			part.CastShadow = false
+			part.Massless = true
+			local bone = string.match(part.Name, "^(.-)_glow%d*$")
+			if bone then
+				-- the importer hangs a glow piece on the root, so it would not follow its bone
+				local joint = part:FindFirstChildOfClass("Motor6D")
+				local holder = template:FindFirstChild(bone)
+				joint.Part0 = holder
+				joint.C0 = holder.CFrame:ToObjectSpace(part.CFrame)
+				joint.C1 = CFrame.identity
+				part.Material = Enum.Material.Neon
+			end
+		end
+	end
+	template:ScaleTo(Config.Enemy.BossScale)
+	return { template = template, clips = require(folder:WaitForChild(name .. "Clips")), pool = {} }
 end
 
 local EnemyRenderController = Owl.CreateController({
@@ -60,6 +89,7 @@ function EnemyRenderController:OwlStart()
 	for i, name in Config.Enemy.Looks do
 		self._looks[i] = buildLook(name)
 	end
+	self._boss = buildBoss(Config.Enemy.BossLook)
 
 	local paused = false
 	Owl.GetService("RunDirectorService").Paused:Observe(function(value: boolean)
@@ -157,6 +187,34 @@ function EnemyRenderController:_acquireRig(id: number): Part
 		end
 	end
 	rig.animator.Time = math.random() * rig.duration -- a horde must not step in unison
+	return self:_show(id, rig)
+end
+
+function EnemyRenderController:_acquireBoss(id: number): Part
+	local look = self._boss
+	local rig = table.remove(look.pool)
+	if rig == nil then
+		local model = look.template:Clone()
+		-- A textured MeshPart ignores Color, so a boss flashes with a Highlight. Bosses are few.
+		local flash = Instance.new("Highlight")
+		flash.FillColor = Config.HitFx.FlashColor
+		flash.FillTransparency = 0
+		flash.OutlineTransparency = 1
+		flash.DepthMode = Enum.HighlightDepthMode.Occluded
+		flash.Enabled = false
+		flash.Parent = model
+		rig = {
+			model = model,
+			animator = BossAnimator.new(model, look.clips.Walk, Config.Enemy.BossScale),
+			look = look,
+			distance = math.huge,
+			skin = { parts = {}, colors = {}, highlight = flash },
+		}
+	end
+	return self:_show(id, rig)
+end
+
+function EnemyRenderController:_show(id: number, rig): Part
 	rig.model.Parent = self._folder
 	local root = rig.model.PrimaryPart
 	self._rigs[root] = rig
@@ -168,6 +226,8 @@ end
 function EnemyRenderController:_acquire(id: number, kind: number): Part
 	if kind == CHASER then
 		return self:_acquireRig(id)
+	elseif kind == BOSS then
+		return self:_acquireBoss(id)
 	end
 	local part = table.remove(self._pool)
 	if part == nil then
@@ -178,7 +238,7 @@ function EnemyRenderController:_acquire(id: number, kind: number): Part
 		part.CanTouch = false
 		part.CastShadow = false
 	end
-	part.Size = Config.Enemy.Sizes[kind] -- every acquire: a pooled Part may have been a boss
+	part.Size = Config.Enemy.Sizes[kind]
 	part.Color = Config.Enemy.Colors[kind]
 	part.Parent = self._folder
 	self._skins[part] = { parts = { part }, colors = { Config.Enemy.Colors[kind] } }
@@ -188,6 +248,9 @@ end
 
 function EnemyRenderController:_paint(root: Part, white: boolean)
 	local skin = self._skins[root]
+	if skin.highlight then
+		skin.highlight.Enabled = white
+	end
 	for i, part in skin.parts do
 		part.Color = if white then Config.HitFx.FlashColor else skin.colors[i]
 	end

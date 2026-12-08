@@ -107,3 +107,17 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** 21,000 parts, plus a `ModelAnimator:Step` for every enemy every frame. With animation off it still gave only 51 FPS, so both mattered.
 - **Fix:** `BoxPick` builds the biggest `Config.Enemy.ModelBoxes` boxes (at least one per bone), and only the `Config.Enemy.AnimatedModels` models nearest a player are stepped. 300 enemies: 67 FPS.
 - **How to avoid:** Before using a new enemy model, count its parts times the peak enemy count, and measure FPS at that count.
+
+## 16. A re-saved boss model lost its PrimaryPart and the client errored every frame
+
+- **What happened:** After `GoblinKing.rbxm` was saved over while `rojo serve` ran, the boss spawn raised `table index is nil` in `EnemyRenderController` every frame and cloned a new boss each time.
+- **Why:** The file had `PrimaryPart = RootPart`, but the instance in Studio had none (a reference lost in the live sync, inferred). The code used `model.PrimaryPart` as a table key without checking it.
+- **Fix:** `buildBoss` sets `PrimaryPart` to `RootPart` itself.
+- **How to avoid:** Do not rely on a reference property of a synced `.rbxm`; find the instance by name. After replacing a model file, play it and read the client console before judging how it looks.
+
+## 17. The imported boss came out dark
+
+- **What happened:** Goblin King was drawn much darker than its Blender render: green pixels on screen had a median of (39, 99, 39).
+- **Why:** glTF stores vertex colours as linear values and the Importer keeps the numbers as they are, which Roblox reads as sRGB. The file held (31, 92, 5) for a green meant to show as (98, 162, 38).
+- **Fix:** `lihfolk-stud-voxel/scripts/glb_srgb.py` (in the model generator folder `D:\CLAUDE\lihfolk-stud-voxel`) converts the colours before the import. Median on screen after: (91, 156, 58).
+- **How to avoid:** Run the script on every rigged `.glb` before Import 3D. Compare an imported model with its render in game before accepting it.
