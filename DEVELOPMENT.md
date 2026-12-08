@@ -19,6 +19,12 @@ lune run tests/<name>.spec   # run one Shared spec (see Testing)
 
 The user runs `rojo serve` themselves. Claude never starts it.
 
+Register the Roblox Studio MCP server once per machine, in Git Bash:
+
+```sh
+MSYS_NO_PATHCONV=1 claude mcp add Roblox_Studio -- cmd.exe /c 'cd /d %LOCALAPPDATA%\Roblox && .\mcp.bat'
+```
+
 ## Layout
 
 DataModel mapping lives in `default.project.json`.
@@ -117,6 +123,7 @@ The server is authoritative: never trust the client. For every Client-callable m
 - Merge without switching branches: `git fetch . develop:main` (fast-forward only), then `git push origin main`.
 - `develop`: integration branch.
 - Work happens on a branch per task or plan, cut from `develop` in the same folder: `git checkout -b feature/<name> develop`. There are no worktrees and no second copy of the project, so `rojo serve` always runs from this one folder.
+- Small tasks need no branch: change them directly on `develop` (owner, 2026-12-08). Commit and push still only when the user asks.
 - Switching branches while `rojo serve` runs can leave scripts missing in Studio. Before any `git checkout` Claude asks the user to stop `rojo serve`, and after it asks them to start it again and reconnect Studio. Claude never starts it.
 - Claude merges `feature/<name>` into `develop` (`git checkout develop`, then `git merge feature/<name>`, with `rojo serve` stopped) only when the user asks for it, then deletes the branch with `git branch -d feature/<name>`.
 - Claude writes the commit messages.
