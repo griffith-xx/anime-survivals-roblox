@@ -2,3 +2,5 @@
 src/ReplicatedStorage/Shared/ModelBuild.luau
 src/ReplicatedStorage/Shared/ModelAnimator.luau
 src/ReplicatedStorage/Assets/Models/Enemy/
+# generated enemy model data and clips
+src/ReplicatedStorage/Assets/Enemies/

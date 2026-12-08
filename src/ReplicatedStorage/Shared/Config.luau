@@ -19,6 +19,8 @@ Config.Enemy = {
 	Colors = { Color3.fromRGB(200, 70, 70), Color3.fromRGB(120, 40, 160), Color3.fromRGB(230, 140, 40) },
 	Sizes = { Vector3.new(2, 3, 2), Vector3.new(6, 9, 6), Vector3.new(2, 3, 2) },
 	Y = 1.5, -- chaser centre height, used by weapon effects
+	Looks = { "Goblin", "CaveBat", "RockBeetle" }, -- chaser models in Assets/Enemies
+	ModelScale = 0.5, -- the models are about twice the size of a chaser
 	Hp = { 20, 1500, 20 }, -- at the start of the run (proposal)
 	Heavy = { [2] = true }, -- not pushed or held back by the crowd
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
@@ -42,7 +44,7 @@ Config.Timeline = {
 
 -- Shooters walk like chasers and also fire in random directions (proposals).
 Config.Shooter = {
-	Share = 0.1, -- of the enemies a wave spawns
+	Share = 0, -- of the enemies a wave spawns. 0 while the chaser models are tested; was 0.1
 	From = 60, -- seconds before the first shooter
 	FireEvery = 3, -- average seconds between shots of one shooter
 	Speed = 20,

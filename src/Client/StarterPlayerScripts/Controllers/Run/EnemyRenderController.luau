@@ -1,9 +1,29 @@
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
 local EnemyCodec = require(ReplicatedStorage.Shared.EnemyCodec)
 local SnapshotInterpolator = require(ReplicatedStorage.Shared.SnapshotInterpolator)
+local ModelAnimator = require(ReplicatedStorage.Shared.ModelAnimator)
+local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
+
+local CHASER = 1 -- the only kind drawn as a model; the others are blocks
+
+local function buildLook(name: string)
+	local folder = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Enemies"):WaitForChild(name)
+	local data = require(folder:WaitForChild(name .. "Data"))
+	data.NoStud = { EY = true, IR = true, TH = true, MO = true } -- eyes, mouth and teeth are smooth
+	local template = ModelBuild(data, CFrame.identity, name)
+	template:ScaleTo(Config.Enemy.ModelScale)
+	for _, part in template:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CastShadow = false
+		end
+	end
+	return { template = template, data = data, clips = require(folder:WaitForChild(name .. "Clips")), pool = {} }
+end
 
 local EnemyRenderController = Owl.CreateController({
 	Name = "EnemyRenderController",
@@ -12,8 +32,10 @@ local EnemyRenderController = Owl.CreateController({
 function EnemyRenderController:OwlInit()
 	self.EnemyService = Owl.GetService("EnemyService")
 	self._interp = SnapshotInterpolator.new(Config.Net.StaleSeconds)
-	self._parts = {} -- id -> Part
-	self._pool = {} -- released Parts, reused before creating new ones
+	self._parts = {} -- id -> the Part that is moved: a model's root, or a block
+	self._pool = {} -- released blocks, reused before creating new ones
+	self._rigs = {} -- model root -> rig, for the models in use
+	self._looks = {}
 	self._partList = {} -- reused every frame for BulkMoveTo
 	self._cfList = {}
 	self._listLen = 0
@@ -29,6 +51,21 @@ end
 
 function EnemyRenderController:OwlStart()
 	local interp = self._interp
+	for i, name in Config.Enemy.Looks do
+		self._looks[i] = buildLook(name)
+	end
+
+	local paused = false
+	Owl.GetService("RunDirectorService").Paused:Observe(function(value: boolean)
+		paused = value
+	end)
+	RunService.PreSimulation:Connect(function(dt: number)
+		if not paused then
+			for _, rig in self._rigs do
+				rig.animator:Step(dt)
+			end
+		end
+	end)
 	local function onEntry(id: number, kind: number, x: number, z: number, time: number)
 		local now = os.clock()
 		if time > self._latestT then
@@ -61,7 +98,27 @@ function EnemyRenderController:OwlStart()
 	end, { Interval = 0 })
 end
 
+function EnemyRenderController:_acquireRig(id: number): Part
+	local look = self._looks[id % #self._looks + 1]
+	local rig = table.remove(look.pool)
+	if rig == nil then
+		local model = look.template:Clone()
+		local animator = ModelAnimator.new(model, look.data, look.clips)
+		rig = { model = model, animator = animator, look = look }
+		rig.duration = animator:Play("Walk", true, 0)
+	end
+	rig.animator.Time = math.random() * rig.duration -- a horde must not step in unison
+	rig.model.Parent = self._folder
+	local root = rig.model.PrimaryPart
+	self._rigs[root] = rig
+	self._parts[id] = root
+	return root
+end
+
 function EnemyRenderController:_acquire(id: number, kind: number): Part
+	if kind == CHASER then
+		return self:_acquireRig(id)
+	end
 	local part = table.remove(self._pool)
 	if part == nil then
 		part = Instance.new("Part")
@@ -84,8 +141,15 @@ function EnemyRenderController:_release(id: number)
 		return -- a kill can arrive for an enemy that was never drawn
 	end
 	self._parts[id] = nil
-	part.Parent = nil
-	table.insert(self._pool, part)
+	local rig = self._rigs[part]
+	if rig then
+		self._rigs[part] = nil
+		rig.model.Parent = nil
+		table.insert(rig.look.pool, rig)
+	else
+		part.Parent = nil
+		table.insert(self._pool, part)
+	end
 end
 
 function EnemyRenderController:_render()
@@ -94,12 +158,32 @@ function EnemyRenderController:_render()
 		SnapshotInterpolator.renderTime(self._latestT, self._latestArrival, os.clock(), 1 / Config.Net.TickRate)
 	local parts, cframes = self._partList, self._cfList
 	local n = interp.count
+	local targets = {} -- where models look: the players
+	for _, plr in Players:GetPlayers() do
+		local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			table.insert(targets, root.Position)
+		end
+	end
 	for k = 1, n do
 		local id = interp.ids[k]
 		local part = self._parts[id] or self:_acquire(id, SnapshotInterpolator.kindOf(interp, id))
 		local x, z = SnapshotInterpolator.sample(interp, id, renderTime)
 		parts[k] = part
-		cframes[k] = CFrame.new(x, part.Size.Y / 2, z)
+		if self._rigs[part] then
+			-- The model's origin is on the ground and its front is -Z.
+			local at = Vector3.new(x, 0, z)
+			local facing, best = nil, math.huge
+			for _, target in targets do
+				local offset = Vector3.new(target.X - x, 0, target.Z - z)
+				if offset.Magnitude < best then
+					facing, best = offset, offset.Magnitude
+				end
+			end
+			cframes[k] = if facing and best > 0.1 then CFrame.lookAt(at, at + facing) else CFrame.new(at)
+		else
+			cframes[k] = CFrame.new(x, part.Size.Y / 2, z)
+		end
 	end
 	for k = self._listLen, n + 1, -1 do
 		parts[k] = nil
