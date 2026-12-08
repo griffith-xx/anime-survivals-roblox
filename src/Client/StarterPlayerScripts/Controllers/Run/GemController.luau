@@ -34,7 +34,7 @@ local function addTrail(part: BasePart)
 	right.Position = -left.Position
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = left, right
-	trail.Color = ColorSequence.new(Config.Gem.Color)
+	trail.Color = ColorSequence.new(Config.Gem.TrailColor)
 	trail.Transparency = NumberSequence.new(0, 1)
 	trail.Lifetime = Config.Gem.TrailSeconds
 	trail.LightEmission = 0.5

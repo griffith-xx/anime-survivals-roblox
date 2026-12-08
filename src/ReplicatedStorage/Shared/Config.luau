@@ -142,6 +142,7 @@ Config.Gem = {
 	HaloSize = Vector3.new(1.7, 1.7, 1.7),
 	HaloTransparency = 0.75,
 	TrailSeconds = 0.12,
+	TrailColor = Color3.fromRGB(190, 230, 255),
 }
 
 -- XP needed for a level is Base + Step * (level - 1) (proposal).
