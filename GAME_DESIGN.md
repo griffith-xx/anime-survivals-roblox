@@ -35,7 +35,7 @@ The owner wants the Vampire Survivors feeling: easy to pick up (walk, collect, c
 
 ## Look
 
-Fixed top-down camera above the player, not rotatable (Vampire Survivors style). In a party the camera is shared: one frame that always holds all living players (owner's decision, see Co-op: death and revive). Art style is stud voxel (blocky, studded bricks), like Steal a Brainrot (owner's decision), with an anime theme. The player uses the Roblox avatar; there are no custom playable character models (owner's decision, cheaper than modelling characters). Enemies, charms and names are original and only inspired by anime (owner's decision); real anime IP (names, items, likenesses) risks a takedown. The owner's cursed-finger example is a design inspiration only: the shipped charm gets an original name and look.
+Fixed top-down camera above the player, not rotatable (Vampire Survivors style), tilted about 35 degrees from straight down so the 3D shapes show (owner's decision, 2026-12-08). In a party the camera is shared: one frame that always holds all living players (owner's decision, see Co-op: death and revive). Art style is stud voxel (blocky, studded bricks), like Steal a Brainrot (owner's decision), with an anime theme. The player uses the Roblox avatar; there are no custom playable character models (owner's decision, cheaper than modelling characters). Enemies, charms and names are original and only inspired by anime (owner's decision); real anime IP (names, items, likenesses) risks a takedown. The owner's cursed-finger example is a design inspiration only: the shipped charm gets an original name and look.
 
 Input goes through named actions (OwlAction), per [DEVELOPMENT.md](DEVELOPMENT.md).
 

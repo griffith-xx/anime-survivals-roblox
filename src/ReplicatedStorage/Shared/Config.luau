@@ -160,10 +160,11 @@ Config.Xp = {
 	Step = 10,
 }
 
--- A small Back keeps the view just off vertical so default controls still move W to screen-up.
+-- Back tilts the view away from straight down (about 35 degrees here); W still moves to screen-up.
+-- Keep Back above 0, or default controls lose their screen-up direction.
 Config.Camera = {
-	Height = 80,
-	Back = 12,
+	Height = 65,
+	Back = 45,
 }
 
 Config.Player = {
