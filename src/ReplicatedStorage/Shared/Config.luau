@@ -46,7 +46,7 @@ Config.Timeline = {
 
 -- Shooters walk like chasers and also fire in random directions (proposals).
 Config.Shooter = {
-	Share = 0, -- of the enemies a wave spawns. 0 while the chaser models are tested; was 0.1
+	Share = 0, -- of the enemies a wave spawns. Off until shooters have a model (owner, 2026-12-08); was 0.1
 	From = 60, -- seconds before the first shooter
 	FireEvery = 3, -- average seconds between shots of one shooter
 	Speed = 20,
