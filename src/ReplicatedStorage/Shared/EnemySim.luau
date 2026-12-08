@@ -10,6 +10,8 @@ export type Sim = {
 	xs: { number },
 	zs: { number },
 	hps: { number },
+	holds: { number }, -- seconds an attacking enemy still stands
+	aims: { number }, -- the angle that attack shoots at
 	nextId: number,
 	used: { [number]: boolean },
 }
@@ -26,6 +28,8 @@ function EnemySim.new(capacity: number): Sim
 		xs = {},
 		zs = {},
 		hps = {},
+		holds = {},
+		aims = {},
 		nextId = 1,
 		used = {},
 	}
@@ -46,6 +50,7 @@ function EnemySim.spawn(sim: Sim, kind: number, x: number, z: number, hp: number
 	local i = sim.count + 1
 	sim.count = i
 	sim.ids[i], sim.kinds[i], sim.xs[i], sim.zs[i], sim.hps[i] = id, kind, x, z, hp
+	sim.holds[i], sim.aims[i] = 0, 0
 	return id
 end
 
@@ -57,6 +62,8 @@ function EnemySim.remove(sim: Sim, i: number)
 	sim.ids[i], sim.kinds[i], sim.xs[i], sim.zs[i], sim.hps[i] =
 		sim.ids[last], sim.kinds[last], sim.xs[last], sim.zs[last], sim.hps[last]
 	sim.ids[last], sim.kinds[last], sim.xs[last], sim.zs[last], sim.hps[last] = nil, nil, nil, nil, nil
+	sim.holds[i], sim.aims[i] = sim.holds[last], sim.aims[last]
+	sim.holds[last], sim.aims[last] = nil, nil
 	sim.count = last - 1
 end
 
@@ -89,7 +96,7 @@ function EnemySim.nearest(sim: Sim, x: number, z: number, range: number, k: numb
 	return n
 end
 
--- Each enemy walks toward its nearest target and never ends closer than stopRadius.
+-- Each enemy walks toward its nearest target and never ends closer than stopRadius. An attacking one stands.
 function EnemySim.step(
 	sim: Sim,
 	dt: number,
@@ -108,6 +115,9 @@ function EnemySim.step(
 	local stopSq = stopRadius * stopRadius
 	for i = 1, sim.count do
 		local x, z = xs[i], zs[i]
+		if sim.holds[i] > 0 then
+			continue
+		end
 		if crowd and (crowd[i] or 0) >= (crowdLimit :: number) then
 			continue -- boxed in by others: it cannot advance
 		end
@@ -125,6 +135,43 @@ function EnemySim.step(
 			xs[i], zs[i] = x + bestDx / dist * travel, z + bestDz / dist * travel
 		end
 	end
+end
+
+-- Moves the attacks of one kind on by dt. A free one starts with probability `chance`: it stands for
+-- `seconds` and shoots `release` seconds in. `random` returns [0, 1). Returns the attacks just started as
+-- id, angle pairs, and the arrows let go as x, z, angle triples.
+function EnemySim.attack(
+	sim: Sim,
+	kind: number,
+	dt: number,
+	chance: number,
+	seconds: number,
+	release: number,
+	random: () -> number
+): ({ number }, { number })
+	local started: { number }, shots: { number } = {}, {}
+	local holds, aims = sim.holds, sim.aims
+	local atRelease = seconds - release -- what is left of the attack when the arrow leaves
+	for i = 1, sim.count do
+		if sim.kinds[i] ~= kind then
+			continue
+		end
+		local left = holds[i]
+		if left > 0 then
+			holds[i] = left - dt
+			if left > atRelease and left - dt <= atRelease then
+				table.insert(shots, sim.xs[i])
+				table.insert(shots, sim.zs[i])
+				table.insert(shots, aims[i])
+			end
+		elseif random() < chance then
+			holds[i] = seconds
+			aims[i] = random() * math.pi * 2
+			table.insert(started, sim.ids[i])
+			table.insert(started, aims[i])
+		end
+	end
+	return started, shots
 end
 
 -- Enemies at distance <= radius from (x, z).

@@ -105,7 +105,7 @@ Starting box odds (placeholder): Basic 70%, Gold 25%, Rainbow 4.5%, Secret 0.5%.
 Rules from the owner (owner's decision):
 
 - Each map has its own set of enemies (see Maps).
-- There are two kinds of enemy behavior. Most enemies are **chasers**: they walk toward the player and deal damage on contact. A smaller share are **shooters**: they fire projectiles in random directions, in a bullet-hell style.
+- There are two kinds of enemy behavior. Most enemies are **chasers**: they walk toward the player and deal damage on contact. A smaller share are **shooters**: they fire projectiles in random directions, in a bullet-hell style. A shooter stops while it draws and shoots (owner's decision, 2026-12-08).
 - Enemies of the same kind differ only in stats (HP, speed, damage) and look.
 - Bosses are chasers that are big, have a lot of HP and hit hard (owner's decision). They have no special moves, no projectiles and no minions. A boss spawns every 5 minutes; defeating one drops a treasure chest. The 30:00 boss is the exception: it is nearly unkillable and force-ends the run (see Run loop).
 

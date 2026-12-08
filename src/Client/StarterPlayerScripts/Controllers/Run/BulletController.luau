@@ -2,8 +2,43 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
+local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 
 local MAX_DT = 0.25
+
+-- The arrow is the "arrow" bone of the shooter's model, moved so its shaft is at the origin and its tip at -Z.
+local function buildArrow(): Model
+	local name = Config.Enemy.ShooterLook
+	local folder =
+		ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Enemies"):WaitForChild("Minions"):WaitForChild(name)
+	local data = require(folder:WaitForChild(name .. "Data"))
+	local boxes, shaft = {}, nil
+	for _, box in data.Boxes do
+		if box[1] == "arrow" then
+			shaft = shaft or box[4]
+			local copy = table.clone(box)
+			copy[4] -= shaft
+			table.insert(boxes, copy)
+		end
+	end
+	local template = ModelBuild(
+		{ Bones = { { "arrow", nil, Vector3.zero } }, Boxes = boxes, Colors = data.Colors, Glow = {} },
+		CFrame.identity,
+		"Arrow"
+	)
+	template:ScaleTo(Config.Shooter.ArrowScale)
+	for _, part in template:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CastShadow = false
+		end
+	end
+	return template
+end
+
+local function heading(x: number, z: number, vx: number, vz: number): CFrame
+	local at = Vector3.new(x, Config.Shooter.Y, z)
+	return CFrame.lookAt(at, at + Vector3.new(vx, 0, vz))
+end
 
 -- Draws enemy bullets. They fly straight, so the server sends each once and this moves them; only the
 -- server decides hits.
@@ -15,7 +50,7 @@ local BulletController = Owl.CreateController({
 function BulletController:OwlInit()
 	self.EnemyService = Owl.GetService("EnemyService")
 	self.RunDirectorService = Owl.GetService("RunDirectorService")
-	self._bullets = {} -- id -> { part, x, z, vx, vz, life }
+	self._bullets = {} -- id -> { model, x, z, vx, vz, life }
 	self._pool = {}
 	self._paused = false
 	self._last = os.clock()
@@ -25,42 +60,24 @@ function BulletController:_release(id: number)
 	local b = self._bullets[id]
 	if b then
 		self._bullets[id] = nil
-		b.part.Parent = nil
-		table.insert(self._pool, b.part)
+		b.model.Parent = nil
+		table.insert(self._pool, b.model)
 	end
-end
-
-function BulletController:_acquire(): Part
-	local part = table.remove(self._pool)
-	if part == nil then
-		local cfg = Config.Shooter
-		part = Instance.new("Part")
-		part.Shape = Enum.PartType.Ball
-		part.Size = Vector3.one * cfg.Size
-		part.Color = cfg.Color
-		part.Material = Enum.Material.Neon
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.CastShadow = false
-	end
-	return part
 end
 
 function BulletController:OwlStart()
 	local folder = Instance.new("Folder")
 	folder.Name = "Bullets"
 	folder.Parent = workspace
+	local arrow = buildArrow()
 
 	self.EnemyService.Bullets:Connect(function(flat: { number })
 		for k = 1, #flat, 5 do
-			local part = self:_acquire()
-			local x, z = flat[k + 1], flat[k + 2]
-			part.Position = Vector3.new(x, Config.Shooter.Y, z)
-			part.Parent = folder
-			self._bullets[flat[k]] =
-				{ part = part, x = x, z = z, vx = flat[k + 3], vz = flat[k + 4], life = Config.Shooter.Life }
+			local model = table.remove(self._pool) or arrow:Clone()
+			local x, z, vx, vz = flat[k + 1], flat[k + 2], flat[k + 3], flat[k + 4]
+			model:PivotTo(heading(x, z, vx, vz))
+			model.Parent = folder
+			self._bullets[flat[k]] = { model = model, x = x, z = z, vx = vx, vz = vz, life = Config.Shooter.Life }
 		end
 	end)
 	self.EnemyService.BulletsGone:Connect(function(ids: { number })
@@ -97,8 +114,8 @@ function BulletController:OwlStart()
 			end
 			b.x += b.vx * dt
 			b.z += b.vz * dt
-			table.insert(parts, b.part)
-			table.insert(cframes, CFrame.new(b.x, Config.Shooter.Y, b.z))
+			table.insert(parts, b.model.PrimaryPart)
+			table.insert(cframes, heading(b.x, b.z, b.vx, b.vz))
 		end
 		if #parts > 0 then
 			workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)

@@ -17,6 +17,7 @@ local EnemyService = Owl.CreateService({
 	Client = {
 		Snapshot = Owl.CreateSignal({ unreliable = true }),
 		Killed = Owl.CreateSignal(), -- reliable: a flat array of enemy ids that just died
+		Shooting = Owl.CreateSignal(), -- flat array: enemy id, angle of each attack just started
 		Bullets = Owl.CreateSignal(), -- flat array: id, x, z, vx, vz of each bullet just fired
 		BulletsGone = Owl.CreateSignal(), -- ids of bullets that hit a player
 	},
@@ -35,6 +36,9 @@ function EnemyService:OwlInit()
 	self._sim = EnemySim.new(Config.Enemy.Capacity)
 	self._grid = SpatialGrid.new(Config.Enemy.GridCell)
 	self._rng = Random.new(1)
+	self._random = function(): number
+		return self._rng:NextNumber()
+	end
 	self._lastTick = os.clock()
 	self._tx = {}
 	self._tz = {}
@@ -169,20 +173,25 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 	end
 end
 
--- Bullets fly, then each shooter fires with probability dt / FireEvery, so no per-enemy cooldown.
+-- Bullets fly, then the shooters move their attacks on. One that attacks stands, and its arrow leaves in a
+-- random direction partway through; clients hear of the start to play it.
 function EnemyService:_stepBullets(dt: number)
-	local sim, bullets, rng, cfg = self._sim, self._bullets, self._rng, Config.Shooter
+	local bullets, cfg = self._bullets, Config.Shooter
 	Projectiles.step(bullets, dt)
+	-- FireEvery counts from shot to shot, so the wait for the next attack is what the attack leaves of it.
+	local chance = dt / math.max(cfg.FireEvery - cfg.AttackSeconds, dt)
+	local started, shots =
+		EnemySim.attack(self._sim, 3, dt, chance, cfg.AttackSeconds, cfg.ReleaseSeconds, self._random)
+	if #started > 0 then
+		self.Client.Shooting:FireAll(started)
+	end
 	local fired = {}
-	for i = 1, sim.count do
-		if sim.kinds[i] == 3 and rng:NextNumber() < dt / cfg.FireEvery then
-			local angle = rng:NextNumber(0, math.pi * 2)
-			local x, z = sim.xs[i], sim.zs[i]
-			local vx, vz = math.cos(angle) * cfg.Speed, math.sin(angle) * cfg.Speed
-			local id = Projectiles.fire(bullets, x, z, vx, vz, cfg.Life)
-			if id then
-				table.move({ id, x, z, vx, vz }, 1, 5, #fired + 1, fired)
-			end
+	for k = 1, #shots, 3 do
+		local x, z, angle = shots[k], shots[k + 1], shots[k + 2]
+		local vx, vz = math.cos(angle) * cfg.Speed, math.sin(angle) * cfg.Speed
+		local id = Projectiles.fire(bullets, x, z, vx, vz, cfg.Life)
+		if id then
+			table.move({ id, x, z, vx, vz }, 1, 5, #fired + 1, fired)
 		end
 	end
 	if #fired > 0 then

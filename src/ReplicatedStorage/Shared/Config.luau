@@ -9,17 +9,18 @@ Config.Net = {
 	StaleSeconds = 1, -- an enemy unseen this long is removed on the client
 }
 
--- Speeds, Colors, Sizes, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss, 3 shooter.
+-- Speeds, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss, 3 shooter.
 Config.Enemy = {
 	Capacity = 1024,
 	SpawnRingMin = 20,
 	SpawnRingMax = 70,
 	StopRadius = 2.5,
 	Speeds = { 10, 8, 6 },
-	Colors = { Color3.fromRGB(200, 70, 70), Color3.fromRGB(120, 40, 160), Color3.fromRGB(230, 140, 40) },
-	Sizes = { Vector3.new(2, 3, 2), Vector3.new(6, 9, 6), Vector3.new(2, 3, 2) },
 	Y = 1.5, -- chaser centre height, used by weapon effects
 	Looks = { "Goblin", "CaveBat", "RockBeetle" }, -- chaser models in Assets/Enemies/Minions
+	ShooterLook = "GoblinArcher", -- shooter model, also in Minions
+	ShooterBoxes = 60, -- its ModelBoxes: more, since the bow is kept whole and at 40 the top of the head was lost
+	ShooterWholeBones = { bow = true, arrow = true },
 	ModelScale = 0.5, -- the models are about twice the size of a chaser
 	BossLook = "GoblinKing", -- boss model in Assets/Enemies/Bosses, used by every boss
 	BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
@@ -29,7 +30,7 @@ Config.Enemy = {
 	Hp = { 20, 1500, 20 }, -- at the start of the run (proposal)
 	Heavy = { [2] = true }, -- not pushed or held back by the crowd
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
-	SeparationRadius = 2, -- chaser body width, Sizes[1].X
+	SeparationRadius = 2, -- chaser body width
 	SeparationMaxNeighbors = 6,
 	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
 	ContactDps = { 1, 10, 1 }, -- damage per second to a player for each enemy touching them (proposal)
@@ -47,19 +48,20 @@ Config.Timeline = {
 	EndAt = 1800, -- owner's decision
 }
 
--- Shooters walk like chasers and also fire in random directions (proposals).
+-- Shooters walk like chasers, and now and then stop to shoot an arrow in a random direction (proposals).
 Config.Shooter = {
-	Share = 0, -- of the enemies a wave spawns. Off until shooters have a model (owner, 2026-12-08); was 0.1
+	Share = 0.1, -- of the enemies a wave spawns
 	From = 60, -- seconds before the first shooter
 	FireEvery = 3, -- average seconds between shots of one shooter
+	AttackSeconds = 1.6, -- it stands this long: the length of the model's Attack clip
+	ReleaseSeconds = 1.1, -- when in the attack the arrow leaves, as in that clip
 	Speed = 20,
 	Life = 4,
 	Damage = 5, -- per bullet, grown by run time
 	HitRadius = 1.5,
 	Capacity = 120, -- live bullets
-	Size = 1.2,
+	ArrowScale = 1, -- of the arrow in the shooter's model data; at the model's own scale it is too thin to see
 	Y = 1.5,
-	Color = Color3.fromRGB(255, 220, 80),
 }
 
 -- A killed boss drops a chest; walking into it opens it (owner's decision). Numbers are proposals.

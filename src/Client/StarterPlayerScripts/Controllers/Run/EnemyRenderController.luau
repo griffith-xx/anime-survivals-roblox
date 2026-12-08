@@ -11,14 +11,14 @@ local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 local BoxPick = require(ReplicatedStorage.Shared.BoxPick)
 local BossAnimator = require(ReplicatedStorage.Shared.BossAnimator)
 
-local CHASER, BOSS = 1, 2 -- drawn as models; the other kinds are blocks
+local BOSS, SHOOTER = 2, 3 -- the other kind, 1, is a chaser
 local REPICK_SECONDS = 0.25 -- how often the animated models are chosen again
 
-local function buildLook(name: string)
+local function buildLook(name: string, boxes: number, whole: { [string]: boolean }?)
 	local folder =
 		ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Enemies"):WaitForChild("Minions"):WaitForChild(name)
 	local data = table.clone(require(folder:WaitForChild(name .. "Data")))
-	data.Boxes = BoxPick.pick(data.Boxes, Config.Enemy.ModelBoxes)
+	data.Boxes = BoxPick.pick(data.Boxes, boxes, whole)
 	data.NoStud = { EY = true, IR = true, TH = true, MO = true } -- eyes, mouth and teeth are smooth
 	local template = ModelBuild(data, CFrame.identity, name)
 	template:ScaleTo(Config.Enemy.ModelScale)
@@ -65,8 +65,7 @@ function EnemyRenderController:OwlInit()
 	self.EnemyService = Owl.GetService("EnemyService")
 	self.WeaponService = Owl.GetService("WeaponService")
 	self._interp = SnapshotInterpolator.new(Config.Net.StaleSeconds)
-	self._parts = {} -- id -> the Part that is moved: a model's root, or a block
-	self._pool = {} -- released blocks, reused before creating new ones
+	self._parts = {} -- id -> the Part that is moved: a model's root
 	self._rigs = {} -- model root -> rig, for the models in use
 	self._looks = {}
 	self._skins = {} -- moved Part -> { parts, colors } that a hit paints white
@@ -87,8 +86,9 @@ end
 function EnemyRenderController:OwlStart()
 	local interp = self._interp
 	for i, name in Config.Enemy.Looks do
-		self._looks[i] = buildLook(name)
+		self._looks[i] = buildLook(name, Config.Enemy.ModelBoxes)
 	end
+	self._shooter = buildLook(Config.Enemy.ShooterLook, Config.Enemy.ShooterBoxes, Config.Enemy.ShooterWholeBones)
 	self._boss = buildBoss(Config.Enemy.BossLook)
 
 	local paused = false
@@ -117,9 +117,9 @@ function EnemyRenderController:OwlStart()
 		local near, every = Config.Enemy.AnimatedModels, Config.Enemy.FarAnimationEvery
 		for i, rig in order do
 			if i <= near then
-				rig.animator:Step(dt)
+				self:_animate(rig, dt)
 			elseif i % every == frame % every then
-				rig.animator:Step(dt * every)
+				self:_animate(rig, dt * every)
 			end
 		end
 	end)
@@ -150,6 +150,12 @@ function EnemyRenderController:OwlStart()
 		end
 	end)
 
+	self.EnemyService.Shooting:Connect(function(flat: { number })
+		for k = 1, #flat, 2 do
+			self:_attack(flat[k], flat[k + 1])
+		end
+	end)
+
 	self.WeaponService.Fired:Connect(function(flat: { number })
 		for k = 4, #flat, 4 do
 			self:_flash(flat[k])
@@ -170,8 +176,32 @@ function EnemyRenderController:OwlStart()
 	end, { Interval = 0 })
 end
 
-function EnemyRenderController:_acquireRig(id: number): Part
-	local look = self._looks[id % #self._looks + 1]
+-- A shooter turns to where its arrow will go and plays Attack, then walks on.
+function EnemyRenderController:_attack(id: number, angle: number)
+	local root = self._parts[id]
+	local rig = root and self._rigs[root]
+	if rig then
+		rig.aim = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		rig.attackLeft = rig.animator:Play("Attack", false, 0.1)
+	end
+end
+
+function EnemyRenderController:_walk(rig, fade: number)
+	rig.aim, rig.attackLeft = nil, nil
+	rig.animator:Play("Walk", true, fade)
+end
+
+function EnemyRenderController:_animate(rig, dt: number)
+	rig.animator:Step(dt)
+	if rig.attackLeft then
+		rig.attackLeft -= dt
+		if rig.attackLeft <= 0 then
+			self:_walk(rig, 0.1)
+		end
+	end
+end
+
+function EnemyRenderController:_acquireRig(id: number, look): Part
 	local rig = table.remove(look.pool)
 	if rig == nil then
 		local model = look.template:Clone()
@@ -224,26 +254,11 @@ function EnemyRenderController:_show(id: number, rig): Part
 end
 
 function EnemyRenderController:_acquire(id: number, kind: number): Part
-	if kind == CHASER then
-		return self:_acquireRig(id)
-	elseif kind == BOSS then
+	if kind == BOSS then
 		return self:_acquireBoss(id)
 	end
-	local part = table.remove(self._pool)
-	if part == nil then
-		part = Instance.new("Part")
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.CastShadow = false
-	end
-	part.Size = Config.Enemy.Sizes[kind]
-	part.Color = Config.Enemy.Colors[kind]
-	part.Parent = self._folder
-	self._skins[part] = { parts = { part }, colors = { Config.Enemy.Colors[kind] } }
-	self._parts[id] = part
-	return part
+	local look = if kind == SHOOTER then self._shooter else self._looks[id % #self._looks + 1]
+	return self:_acquireRig(id, look)
 end
 
 function EnemyRenderController:_paint(root: Part, white: boolean)
@@ -275,14 +290,12 @@ function EnemyRenderController:_release(id: number)
 		self:_paint(part, false)
 	end
 	local rig = self._rigs[part]
-	if rig then
-		self._rigs[part] = nil
-		rig.model.Parent = nil
-		table.insert(rig.look.pool, rig)
-	else
-		part.Parent = nil
-		table.insert(self._pool, part)
+	self._rigs[part] = nil
+	if rig.attackLeft then
+		self:_walk(rig, 0) -- the next enemy to use it starts walking
 	end
+	rig.model.Parent = nil
+	table.insert(rig.look.pool, rig)
 end
 
 function EnemyRenderController:_render()
@@ -303,22 +316,19 @@ function EnemyRenderController:_render()
 		local part = self._parts[id] or self:_acquire(id, SnapshotInterpolator.kindOf(interp, id))
 		local x, z = SnapshotInterpolator.sample(interp, id, renderTime)
 		parts[k] = part
-		local rig = self._rigs[part]
-		if rig then
-			-- The model's origin is on the ground and its front is -Z.
-			local at = Vector3.new(x, 0, z)
-			local facing, best = nil, math.huge
-			for _, target in targets do
-				local offset = Vector3.new(target.X - x, 0, target.Z - z)
-				if offset.Magnitude < best then
-					facing, best = offset, offset.Magnitude
-				end
+		-- The model's origin is on the ground and its front is -Z.
+		local at = Vector3.new(x, 0, z)
+		local facing, best = nil, math.huge
+		for _, target in targets do
+			local offset = Vector3.new(target.X - x, 0, target.Z - z)
+			if offset.Magnitude < best then
+				facing, best = offset, offset.Magnitude
 			end
-			rig.distance = best
-			cframes[k] = if facing and best > 0.1 then CFrame.lookAt(at, at + facing) else CFrame.new(at)
-		else
-			cframes[k] = CFrame.new(x, part.Size.Y / 2, z)
 		end
+		local rig = self._rigs[part]
+		rig.distance = best
+		local toward = rig.aim or (if best > 0.1 then facing else nil)
+		cframes[k] = if toward then CFrame.lookAt(at, at + toward) else CFrame.new(at)
 	end
 	for k = self._listLen, n + 1, -1 do
 		parts[k] = nil

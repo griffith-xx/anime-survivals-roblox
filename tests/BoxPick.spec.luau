@@ -28,4 +28,18 @@ assert(names(BoxPick.pick(boxes, 1)) == "torso skull tip", names(BoxPick.pick(bo
 assert(names(BoxPick.pick(boxes, 99)) == "torso belt button skull tip")
 assert(#boxes == 5)
 
+-- a bone kept whole keeps every box, and they count toward the limit
+assert(
+	names(BoxPick.pick(boxes, 1, { body = true })) == "torso belt button skull tip",
+	"a whole bone must keep all its boxes"
+)
+assert(
+	names(BoxPick.pick(boxes, 4, { body = true })) == "torso belt button skull tip",
+	"a whole bone must not be cut to fit the limit"
+)
+assert(
+	names(BoxPick.pick(boxes, 4, { head = true })) == "torso belt skull tip",
+	"a whole bone must not change how the rest fills up"
+)
+
 print("BoxPick ok")

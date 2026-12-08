@@ -115,4 +115,40 @@ assert(EnemySim.nearAny(0, 0, { 100, 100, 3, 0 }, 3) and not EnemySim.nearAny(0,
 assert(not EnemySim.nearAny(0, 0, {}, 3))
 -- w2: kind 1 at x=1, kind 2 at x=3
 assert(EnemySim.sumWithin(w2, 0, 0, 3, { 1, 10 }, { -2, 0 }, 3, 2) == 12) -- only the one at x=1 is buffed
+-- a shooter stands still for the whole attack and lets go of its arrow once, at the release time
+local sh = EnemySim.new(4)
+EnemySim.spawn(sh, 3, 10, 0, 10)
+EnemySim.spawn(sh, 1, 10, 5, 10)
+local rolls = { 0, 0.25 } -- start, then aim a quarter turn
+local function random(): number
+	return table.remove(rolls, 1) or 1
+end
+local started, shots = EnemySim.attack(sh, 3, 0.1, 0.5, 1.6, 1.1, random)
+assert(#started == 2 and started[1] == sh.ids[1], "only the shooter starts an attack")
+assert(math.abs(started[2] - math.pi / 2) < 1e-9 and #shots == 0, "it aims first and does not shoot yet")
+EnemySim.step(sh, 0.5, { 0 }, { 0 }, 1, { 4, 4, 4 }, 0.5)
+assert(sh.xs[1] == 10 and sh.xs[2] < 10, "an attacking shooter stands still while a chaser walks")
+
+local count, firedAt = 0, 0
+for tick = 1, 20 do
+	local _, arrows = EnemySim.attack(sh, 3, 0.1, 0.5, 1.6, 1.1, random)
+	if #arrows > 0 then
+		count += 1
+		firedAt = tick
+		assert(
+			arrows[1] == 10 and arrows[2] == 0 and arrows[3] == started[2],
+			"the arrow leaves where and how it aimed"
+		)
+	end
+end
+assert(count == 1 and (firedAt == 11 or firedAt == 12), "one arrow, 1.1 s into the attack")
+EnemySim.step(sh, 0.5, { 0 }, { 0 }, 1, { 4, 4, 4 }, 0.5)
+assert(sh.xs[1] < 10, "it walks again after the attack")
+
+local mv = EnemySim.new(4)
+EnemySim.spawn(mv, 3, 0, 0, 1)
+EnemySim.spawn(mv, 3, 5, 0, 1)
+mv.holds[2], mv.aims[2] = 1, 2
+EnemySim.remove(mv, 1)
+assert(mv.holds[1] == 1 and mv.aims[1] == 2, "swap-remove moves the attack with its enemy")
 print("EnemySim ok")

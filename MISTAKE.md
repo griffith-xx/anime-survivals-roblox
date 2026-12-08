@@ -36,6 +36,7 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **A probe left connected spoils the FPS number.** A `Color` listener on every enemy part stayed connected after its check and read as 55 FPS; the same scene without it was 117, with the effects on or off. Measure FPS in its own Play with only the frame counter, and compare on and off with the same script.
 - **Other GPU work on the PC halves Studio FPS.** Three 5 s windows of one Play read 108, 105 and 58 because the owner was running ComfyUI at the same time. Measure several windows.
 - **`user_keyboard_input` waits at most 10 000 ms per step.** Use several steps.
+- **A pooled model can be reused while it is being measured.** Arrows read as 126 degrees off their flight direction because some had been released and fired again before the second sample; the real error was 0. Count the removals of each instance and drop the samples that were reused.
 - **A teleport in a Studio test can open an older copy of the place.** In three of four teleports the destination server ran scripts from before the latest edits, by up to a few minutes (it behaves like the last save of the place, not confirmed). Save the place before testing a teleport, and read a line of the destination's script `Source` before trusting what it does.
 - **Registering the MCP server in Git Bash:** `claude mcp add-json` with a JSON string failed to parse. `MSYS_NO_PATHCONV=1 claude mcp add Roblox_Studio -- cmd.exe /c '...'` works; without that variable Git Bash rewrites `/c` into a path.
 
@@ -121,3 +122,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** glTF stores vertex colours as linear values and the Importer keeps the numbers as they are, which Roblox reads as sRGB. The file held (31, 92, 5) for a green meant to show as (98, 162, 38).
 - **Fix:** `lihfolk-stud-voxel/scripts/glb_srgb.py` (in the model generator folder `D:\CLAUDE\lihfolk-stud-voxel`) converts the colours before the import. Median on screen after: (91, 156, 58).
 - **How to avoid:** Run the script on every rigged `.glb` before Import 3D. Compare an imported model with its render in game before accepting it.
+
+## 18. Clip scale did not know the model had been scaled
+
+- **What happened:** The first shooter model has scale keys in its clips (the arrow is hidden while it walks). `ModelAnimator` rewrites part sizes and offsets from the `Base*` attributes when a scale changes, so a model drawn at 0.5 would have grown back to full size. Found by reading, before it ran.
+- **Why:** `Model:ScaleTo` does not change attributes. No earlier model had scale keys, so that path had never run on a scaled model.
+- **Fix:** `ModelAnimator` multiplies by `model:GetScale()`.
+- **How to avoid:** A model that uses something no other model uses (scale keys, a second clip) runs code that has never run. Check its drawn size in Studio against its data size.

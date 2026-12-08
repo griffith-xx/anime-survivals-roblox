@@ -62,7 +62,7 @@ tests/                     Lune specs for pure modules in Shared
 
 ### Enemy models and animation
 
-Minions and bosses are built and animated in different ways. Both are drawn on the client only, by `EnemyRenderController`. Only a `Walk` clip is used, and a paused run stops it.
+Minions and bosses are built and animated in different ways. Both are drawn on the client only, by `EnemyRenderController`. They play a `Walk` clip, the shooter also an `Attack` clip, and a paused run stops them.
 
 | | Minions | Bosses |
 |---|---|---|
@@ -70,7 +70,7 @@ Minions and bosses are built and animated in different ways. Both are drawn on t
 | Files | `<Name>Data.luau`, `<Name>Clips.luau` | `<Name>.rbxm`, `<Name>Clips.luau` |
 | Model | built from boxes by `Shared/ModelBuild` | MeshParts held by `Motor6D` |
 | Animation | `Shared/ModelAnimator` | `Shared/BossAnimator` |
-| Config | `Config.Enemy.Looks`, `ModelScale`, `ModelBoxes` | `Config.Enemy.BossLook`, `BossScale` |
+| Config | `Config.Enemy.Looks`, `ModelScale`, `ModelBoxes`; shooter: `ShooterLook`, `ShooterBoxes`, `ShooterWholeBones` | `Config.Enemy.BossLook`, `BossScale` |
 
 - **New boss:** the model generator (`D:\CLAUDE\lihfolk-stud-voxel`) writes `<Name>_rig_srgb.glb` with every build. Use that file, not `<Name>_rig.glb` (it stores linear vertex colours and Studio shows them as they are, so the model comes out dark). In Studio use Import 3D on it (unit Stud, keep the pieces separate), then Save to File as `<Name>.rbxm` into the boss folder and delete the imported copy from Workspace. A `.obj` has no rig and Rojo does not sync it.
 - **Boss animation:** a generated boss `<Name>Clips.luau` also has `Clips.Play(model, "Walk", speed)`, which returns `stop()`. It drives `Bone` objects. The Importer turns a rig with one piece per bone into `Motor6D` joints without those Bones, so the game does not call it. Use `BossAnimator.new(model, Clips.Walk, scale)` and call `:Step(dt)` each frame.

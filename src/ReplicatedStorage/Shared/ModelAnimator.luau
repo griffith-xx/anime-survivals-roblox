@@ -8,6 +8,7 @@ Animator.__index = Animator
 function Animator.new(model: Model, data, clips)
 	local self = setmetatable({}, Animator)
 	self.Fps = data.Fps or 30
+	self.ModelScale = model:GetScale() -- ScaleTo does not reach the Base attributes that clip scale starts from
 	self.Motors, self.Parent, self.Welds = {}, {}, {}
 	for _, m in model:WaitForChild("Joints"):GetChildren() do
 		self.Motors[m.Name] = m
@@ -90,11 +91,11 @@ function Animator:_applyScale()
 		if not last or (last - acc[bone]).Magnitude > 1e-3 then
 			self.Applied[bone] = acc[bone]
 			local m = self.Motors[bone]
-			m.C0 = CFrame.new(m:GetAttribute("BaseC0") * pacc)
+			m.C0 = CFrame.new(m:GetAttribute("BaseC0") * pacc * self.ModelScale)
 			for _, w in self.Welds[bone] or {} do
 				local p = w.Part1
-				w.C0 = CFrame.new(w:GetAttribute("BaseOffset") * acc[bone]) * w.C0.Rotation
-				p.Size = p:GetAttribute("BaseSize") * acc[bone] -- exact for uniform scale (all clips use uniform or axis-aligned)
+				w.C0 = CFrame.new(w:GetAttribute("BaseOffset") * acc[bone] * self.ModelScale) * w.C0.Rotation
+				p.Size = p:GetAttribute("BaseSize") * acc[bone] * self.ModelScale -- exact for uniform scale (all clips use uniform or axis-aligned)
 			end
 		end
 	end
