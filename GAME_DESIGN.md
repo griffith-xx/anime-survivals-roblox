@@ -83,7 +83,7 @@ Calls marked (proposal) are not yet confirmed by the owner and can change.
 - Defeated enemies drop XP gems. Collecting enough XP levels the player up.
 - On level-up the game randomly shows either 3 weapon offers or 3 item offers (owner's decision), and the player picks 1 of the 3. Offers can be a new weapon/item or an upgrade to one already owned. The weapon-or-item chance is left to tuning.
 - Weapons can evolve when their conditions are met (proposal).
-- Killing a boss drops a treasure chest (owner's decision). Any player can open it by walking into it. It randomly upgrades 1 to 6 things the opener already owns, depending on luck, and the whole party pauses while it is open (owner's decision). The first version always upgrades 1.
+- Killing a boss drops a treasure chest (owner's decision). Any player can open it by walking into it. It randomly upgrades 1 to 6 things the opener already owns, depending on luck, and the whole party pauses while it is open (owner's decision). Luck is not built yet, so the count is drawn from fixed odds: 1 thing 50%, 2 25%, 3 12%, 4 7%, 5 4%, 6 2% (owner approved, 2026-12-08). Each thing gains one level and none is picked twice in one chest; with fewer upgradable things than the count, all of them gain a level.
 - The run ends on death or at 30:00. Rewards are paid by the server.
 
 ## Pacing targets (proposal)

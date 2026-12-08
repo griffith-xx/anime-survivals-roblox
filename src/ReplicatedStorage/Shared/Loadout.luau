@@ -63,6 +63,37 @@ function Loadout.upgradable(l: Loadout, maxLevel: number): { { kind: string, id:
 	return out
 end
 
+-- How many upgrades a chest gives. odds[n] is the weight of n; r is in [0, 1).
+function Loadout.chestCount(odds: { number }, r: number): number
+	local total = 0
+	for _, weight in odds do
+		total += weight
+	end
+	local left = r * total
+	for count, weight in odds do
+		left -= weight
+		if left < 0 then
+			return count
+		end
+	end
+	return #odds
+end
+
+-- Up to `count` different upgradable entries. `pick` returns an integer 1..n.
+function Loadout.chestRoll(
+	l: Loadout,
+	maxLevel: number,
+	count: number,
+	pick: (n: number) -> number
+): { { kind: string, id: string } }
+	local choices = Loadout.upgradable(l, maxLevel)
+	local out = {}
+	while #out < count and #choices > 0 do
+		table.insert(out, table.remove(choices, pick(#choices)) :: { kind: string, id: string })
+	end
+	return out
+end
+
 -- Each stat is a multiplier: 1 plus PerLevel * level for every held item that has that Stat.
 function Loadout.mods(l: Loadout, items: { [string]: { Stat: string, PerLevel: number } }): Mods
 	local mods: Mods = { damage = 1, cooldown = 1, pickup = 1 }

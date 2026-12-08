@@ -48,4 +48,24 @@ end
 list = Loadout.upgradable(u, 5)
 assert(#list == 1 and list[1].id == "Might") -- maxed entries drop out
 assert(#Loadout.upgradable(u, 1) == 0) -- everything at max
+local odds = { 50, 25, 12, 7, 4, 2 }
+assert(Loadout.chestCount(odds, 0) == 1 and Loadout.chestCount(odds, 0.4999) == 1)
+assert(Loadout.chestCount(odds, 0.5) == 2 and Loadout.chestCount(odds, 0.75) == 3)
+assert(Loadout.chestCount(odds, 0.98) == 6 and Loadout.chestCount(odds, 0.9999) == 6)
+
+local c = Loadout.new({ "Bolt", "Lance" })
+Loadout.grant(c, "item", "Might", 6, 5)
+local function first(): number
+	return 1
+end
+local got = Loadout.chestRoll(c, 5, 6, first) -- 6 rolled, only 3 held: 3, each once
+assert(#got == 3)
+local seen = {}
+for _, g in got do
+	assert(not seen[g.id])
+	seen[g.id] = true
+end
+assert(#Loadout.chestRoll(c, 5, 2, first) == 2)
+assert(#Loadout.chestRoll(c, 1, 6, first) == 0) -- everything at max
+assert(Loadout.levelOf(c, "weapon", "Bolt") == 1) -- rolling grants nothing
 print("Loadout ok")

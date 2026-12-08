@@ -6,8 +6,8 @@ local Loadout = require(ReplicatedStorage.Shared.Loadout)
 
 local RateLimiter = Owl.Util.RateLimiter
 
--- A killed boss drops a chest. The first living player to walk into it gets one upgrade of something
--- they already hold, and the whole party pauses while it is shown.
+-- A killed boss drops a chest. The first living player to walk into it gets upgrades of things they
+-- already hold, and the whole party pauses while they are shown.
 local ChestService = Owl.CreateService({
 	Name = "ChestService",
 	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "LoadoutService" },
@@ -16,7 +16,7 @@ local ChestService = Owl.CreateService({
 	},
 	Client = {
 		Chests = Owl.CreateProperty({}), -- flat array: id, x, z, ...
-		Opened = Owl.CreateSignal(), -- (userId, kind, id, level, seconds); "", "", 0 when nothing to upgrade
+		Opened = Owl.CreateSignal(), -- (userId, chestId, { { kind, id, level } }, seconds); empty when nothing to upgrade
 		Closed = Owl.CreateSignal(),
 	},
 })
@@ -28,7 +28,7 @@ function ChestService:OwlInit()
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self._chests = {} -- { id, x, z }
 	self._nextId = 1
-	self._open = nil -- { plr, deadline } while a chest is being shown
+	self._open = nil -- { plr, chest, deadline } while a chest is being shown
 end
 
 function ChestService:OwlStart()
@@ -70,13 +70,13 @@ function ChestService:_tick()
 	if not self.RunDirector:IsActive() then
 		return
 	end
-	for index, chest in self._chests do
+	for _, chest in self._chests do
 		for _, plr in self.PartyService:Roster() do
 			local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 			if root and self.PartyService:IsAlive(plr) then
 				local dx, dz = root.Position.X - chest.x, root.Position.Z - chest.z
 				if dx * dx + dz * dz <= Config.Chest.OpenRadius ^ 2 then
-					self:_openChest(index, plr)
+					self:_openChest(chest, plr)
 					return -- one at a time
 				end
 			end
@@ -84,28 +84,29 @@ function ChestService:_tick()
 	end
 end
 
-function ChestService:_openChest(index: number, plr: Player)
-	table.remove(self._chests, index)
-	self:_send()
-
-	local kind, id, level = "", "", 0
+function ChestService:_openChest(chest, plr: Player)
+	local upgrades = {}
 	local loadout = self.LoadoutService:Get(plr)
-	local choices = if loadout then Loadout.upgradable(loadout, Config.Loadout.MaxLevel) else {}
-	if #choices > 0 then
-		local choice = choices[math.random(#choices)]
-		if self.LoadoutService:Grant(plr, choice.kind, choice.id) then
-			kind, id = choice.kind, choice.id
-			level = Loadout.levelOf(loadout, kind, id)
+	if loadout then
+		local count = Loadout.chestCount(Config.Chest.Odds, math.random())
+		for _, choice in Loadout.chestRoll(loadout, Config.Loadout.MaxLevel, count, math.random) do
+			if self.LoadoutService:Grant(plr, choice.kind, choice.id) then
+				local level = Loadout.levelOf(loadout, choice.kind, choice.id)
+				table.insert(upgrades, { kind = choice.kind, id = choice.id, level = level })
+			end
 		end
 	end
 
 	local seconds = Config.Chest.Seconds
-	self._open = { plr = plr, deadline = os.clock() + seconds }
+	self._open = { plr = plr, chest = chest, deadline = os.clock() + seconds }
 	self.RunDirector:Pause()
-	self.Client.Opened:FireAll(plr.UserId, kind, id, level, seconds)
+	self.Client.Opened:FireAll(plr.UserId, chest.id, upgrades, seconds)
 end
 
+-- The chest stays on the ground until here, so clients can play its lid.
 function ChestService:_close()
+	table.remove(self._chests, table.find(self._chests, self._open.chest))
+	self:_send()
 	self._open = nil
 	self.RunDirector:Resume()
 	self.Client.Closed:FireAll()

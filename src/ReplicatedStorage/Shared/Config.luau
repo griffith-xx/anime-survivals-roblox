@@ -66,8 +66,8 @@ Config.Shooter = {
 Config.Chest = {
 	OpenRadius = 3,
 	Seconds = 5, -- the opening screen closes by itself
-	Size = Vector3.new(4, 3, 3),
-	Color = Color3.fromRGB(230, 190, 50),
+	Odds = { 50, 25, 12, 7, 4, 2 }, -- weight of getting 1, 2, ... 6 upgrades (owner approved, 2026-12-08)
+	ModelScale = 0.8, -- 6.5 studs wide in the data
 }
 
 -- Co-op death rules. ReviveSeconds and ReviveHp are the owner's; the rest are proposals.
