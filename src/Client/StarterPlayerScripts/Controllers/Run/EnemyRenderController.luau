@@ -65,7 +65,7 @@ function EnemyRenderController:OwlStart()
 	Owl.GetService("RunDirectorService").Paused:Observe(function(value: boolean)
 		paused = value
 	end)
-	local walking, order, sincePick = {}, {}, REPICK_SECONDS
+	local order, sincePick, frame = {}, REPICK_SECONDS, 0
 	local function byDistance(a, b)
 		return a.distance < b.distance
 	end
@@ -81,11 +81,16 @@ function EnemyRenderController:OwlStart()
 				table.insert(order, rig)
 			end
 			table.sort(order, byDistance)
-			table.clear(walking)
-			table.move(order, 1, math.min(#order, Config.Enemy.AnimatedModels), 1, walking)
 		end
-		for _, rig in walking do
-			rig.animator:Step(dt)
+		-- Far models take turns, so each frame steps only a share of them, by the time they missed.
+		frame += 1
+		local near, every = Config.Enemy.AnimatedModels, Config.Enemy.FarAnimationEvery
+		for i, rig in order do
+			if i <= near then
+				rig.animator:Step(dt)
+			elseif i % every == frame % every then
+				rig.animator:Step(dt * every)
+			end
 		end
 	end)
 	local function onEntry(id: number, kind: number, x: number, z: number, time: number)

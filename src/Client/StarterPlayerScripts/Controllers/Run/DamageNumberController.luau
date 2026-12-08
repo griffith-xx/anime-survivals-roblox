@@ -20,7 +20,7 @@ local function newNumber()
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromScale(1, 1)
 	label.Font = Enum.Font.GothamBlack
-	label.TextSize = 20
+	label.TextSize = Config.HitFx.NumberTextSize
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeColor3 = Color3.new(0, 0, 0)
 	label.Parent = gui

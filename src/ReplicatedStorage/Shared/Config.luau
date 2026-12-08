@@ -22,7 +22,8 @@ Config.Enemy = {
 	Looks = { "Goblin", "CaveBat", "RockBeetle" }, -- chaser models in Assets/Enemies
 	ModelScale = 0.5, -- the models are about twice the size of a chaser
 	ModelBoxes = 20, -- parts drawn per model, biggest first (the data has 53 to 69)
-	AnimatedModels = 60, -- only the models nearest a player walk; the others hold a pose
+	AnimatedModels = 60, -- the models nearest a player move every frame
+	FarAnimationEvery = 4, -- the others move once in this many frames
 	Hp = { 20, 1500, 20 }, -- at the start of the run (proposal)
 	Heavy = { [2] = true }, -- not pushed or held back by the crowd
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
@@ -114,6 +115,7 @@ Config.WeaponFxSeconds = 0.1
 Config.HitFx = {
 	FlashSeconds = 0.1,
 	FlashColor = Color3.new(1, 1, 1),
+	NumberTextSize = 15,
 	NumberSeconds = 0.6,
 	NumberRise = 2, -- studs up the screen
 	NumberJitter = 1, -- studs left or right, so numbers do not stack
@@ -166,7 +168,7 @@ Config.Sound = {
 	LevelUp = "rbxassetid://92293504545017", -- the party levels together, so everyone hears it
 	Volume = 0.5,
 	XpPitchSpread = 0.1, -- each pickup plays at 1 plus or minus this PlaybackSpeed
-	Music = "rbxassetid://140505599836512", -- loops while a run is running
+	Music = "rbxassetid://125402627978877", -- loops while a run is running
 	MusicVolume = 0.3, -- under the effects
 }
 
