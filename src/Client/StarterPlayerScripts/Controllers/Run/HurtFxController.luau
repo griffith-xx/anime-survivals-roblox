@@ -1,6 +1,7 @@
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -34,8 +35,17 @@ function HurtFxController:OwlStart()
 	folder.Parent = workspace
 	local ring, at = {}, 0 -- a fixed set of drops, reused
 
+	local sound = Instance.new("Sound")
+	sound.SoundId = Config.Sound.Hurt
+	sound.Volume = Config.Sound.HurtVolume
+	sound.Parent = SoundService
+
 	self.PartyService.Hurt:Connect(function(userId: number)
 		local plr = Players:GetPlayerByUserId(userId)
+		if plr == Players.LocalPlayer then
+			sound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * Config.Sound.HurtPitchSpread
+			sound:Play()
+		end
 		local char = plr and plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if not root then

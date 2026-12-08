@@ -172,6 +172,9 @@ Config.Sound = {
 	XpPitchSpread = 0.1, -- each pickup plays at 1 plus or minus this PlaybackSpeed
 	Music = "rbxassetid://125402627978877", -- loops while a run is running
 	MusicVolume = 0.3, -- under the effects
+	Hurt = "rbxassetid://92966987619241", -- a player hears only their own hurt
+	HurtVolume = 0.3, -- quieter than Volume: it repeats while damage goes on
+	HurtPitchSpread = 0.1, -- each hit plays at 1 plus or minus this PlaybackSpeed
 }
 
 -- XP needed for a level is Base + Step * (level - 1) (proposal).

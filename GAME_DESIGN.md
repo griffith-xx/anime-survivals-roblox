@@ -53,6 +53,8 @@ A hit enemy flashes white, also on the hit that kills it, and a damage number fl
 
 A player taking damage flashes white and throws small red voxel cubes, with no damage number (owner's decision, 2026-12-08). Everyone in the party sees it. Contact damage is continuous, so the effect repeats every 0.5 s while it goes on (proposal). Blood has to be declared in Roblox's Maturity & Compliance questionnaire before publishing.
 
+The hurt player also hears a hurt sound, at a slightly random pitch and not loud (owner's decision, 2026-12-08). Only that player hears it, as with XP pickups (proposal).
+
 ## Cutscenes
 
 Cutscenes exist only for opening a chest and for the gacha roll (owner's decision). Space skips them. There are no cutscenes for boss arrivals or map starts.
