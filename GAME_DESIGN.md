@@ -15,7 +15,7 @@ The owner wants the Vampire Survivors feeling: easy to pick up (walk, collect, c
 ## Goals
 
 - One-thumb control. Movement is the only input during a run.
-- 300+ enemies on screen without lag, server-authoritative.
+- Up to 200 enemies on screen without lag, server-authoritative (owner's decision, 2026-12-08; it was 300+).
 - Each level-up is a real choice that changes how the run plays.
 - Solo or co-op with the same rules.
 - Meta progression that makes the next run feel stronger and gives each charm a different play style.
@@ -161,7 +161,7 @@ Lobby plus a reserved server per run. Enemies are data on the server, not Models
 
 ## Approaches considered
 
-1. **Reserved server per run, enemies as data (chosen).** Scales to 300+ enemies, keeps the server authoritative, and co-op works from day one. The cost is a custom replication layer and a 5-15 second load when entering a run.
+1. **Reserved server per run, enemies as data (chosen).** Scales to hundreds of enemies, keeps the server authoritative, and co-op works from day one. The cost is a custom replication layer and a 5-15 second load when entering a run.
 2. **Reserved server, enemies as Humanoid Models.** The simplest to write, but it slows down at about 50-80 enemies. A real horde is not possible.
 3. **Client simulates everything, server takes the final result.** The fastest to feel good, but the server does not control rewards, which breaks the currency and gacha rules, and co-op would need a rewrite.
 
@@ -169,7 +169,7 @@ Lobby plus a reserved server per run. Enemies are data on the server, not Models
 
 The work is four independent projects. Design and build them one at a time.
 
-1. **Run loop**, starting with a small prototype that proves 300 enemies run smoothly through the replication layer, before other systems are built on it.
+1. **Run loop**, starting with a small prototype that proves a full horde (200 enemies) runs smoothly through the replication layer, before other systems are built on it.
 2. **Lobby and party:** party pads and teleport to the reserved server (built). Rejoining a run is deferred (owner, 2026-12-07); to build it, the run server must keep each player's loadout, HP and revive time by `UserId`, send the XP gems already on the ground to the returning player, and freeze a character that arrives during a pause.
 3. **Meta progression:** data, currencies, permanent upgrades, charms.
 4. **Gacha and monetization:** last, because it needs charms and an economy that already work.

@@ -1,7 +1,7 @@
 local Timeline = require("../src/ReplicatedStorage/Shared/Timeline")
 local cfg = {
 	StartCount = 60,
-	PeakCount = 300,
+	PeakCount = 200,
 	PeakAt = 1200,
 	HpPerSecond = 1 / 600,
 	DamagePerSecond = 1 / 900,
@@ -11,8 +11,8 @@ local cfg = {
 
 local count, hp, damage = Timeline.at(cfg, 0)
 assert(count == 60 and hp == 1 and damage == 1)
-assert(Timeline.at(cfg, 600) == 180) -- halfway to the peak
-assert(Timeline.at(cfg, 1200) == 300 and Timeline.at(cfg, 1800) == 300) -- capped
+assert(Timeline.at(cfg, 600) == 130) -- halfway to the peak
+assert(Timeline.at(cfg, 1200) == 200 and Timeline.at(cfg, 1800) == 200) -- capped
 count, hp, damage = Timeline.at(cfg, 1800)
 assert(math.abs(hp - 4) < 1e-9 and math.abs(damage - 3) < 1e-9)
 

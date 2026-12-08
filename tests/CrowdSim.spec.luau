@@ -7,7 +7,7 @@ local STOP, SEP, MAXN, CELL, SPEED, DT, CROWD = 2.5, 2, 6, 4, 10, 1 / 15, 2
 local function run(seconds: number, boss: boolean): (number, number, number, number)
 	local sim = EnemySim.new(1024)
 	math.randomseed(1)
-	for _ = 1, 300 do
+	for _ = 1, 200 do
 		local a, r = math.random() * math.pi * 2, 20 + math.random() * 50
 		EnemySim.spawn(sim, 1, math.cos(a) * r, math.sin(a) * r, 20)
 	end
@@ -42,7 +42,7 @@ local function run(seconds: number, boss: boolean): (number, number, number, num
 end
 
 local near, overlapping, msMax = run(10, false)
-print(`CrowdSim 300 chasers, 10 s: near={near} overlapping pairs={overlapping} tick max={msMax} ms`)
+print(`CrowdSim 200 chasers, 10 s: near={near} overlapping pairs={overlapping} tick max={msMax} ms`)
 assert(near <= 12, `{near} enemies within 3 studs of the target`)
 assert(overlapping == 0, `{overlapping} pairs closer than half a body`)
 assert(msMax < 2, `tick took {msMax} ms`)

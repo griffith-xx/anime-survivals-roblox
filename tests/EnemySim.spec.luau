@@ -32,8 +32,8 @@ s = one(0, 0)
 EnemySim.step(s, 1, { 0 }, { 0 }, 1, speeds, 0.5)
 assert(s.xs[1] == 0 and s.zs[1] == 0) -- standing on the target: no NaN
 
-local big = EnemySim.new(300)
-for i = 1, 300 do
+local big = EnemySim.new(200)
+for i = 1, 200 do
 	EnemySim.spawn(big, 1, i, -i, 10)
 end
 local t0 = os.clock()
@@ -41,7 +41,7 @@ for _ = 1, 1000 do
 	EnemySim.step(big, 1 / 15, { 0, 50, -50 }, { 0, 0, 0 }, 3, speeds, 2.5)
 end
 local avgMs = os.clock() - t0 -- 1000 steps: seconds elapsed equals ms per step
-print(`EnemySim 300 enemies: {avgMs} ms/step`)
+print(`EnemySim 200 enemies: {avgMs} ms/step`)
 assert(avgMs < 2)
 local near = EnemySim.new(4)
 EnemySim.spawn(near, 1, 0, 0, 10)
