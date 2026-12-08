@@ -93,10 +93,11 @@ function GemController:_fly(dt: number)
 		local plr = Players:GetPlayerByUserId(orb.userId)
 		local char = plr and plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
-		if root and orb.t < Config.Gem.FlySeconds then
+		-- The previous t, so the frame that reaches the player is drawn before the orb goes.
+		if root and orb.t - dt < Config.Gem.FlySeconds then
 			-- Back/In dips below 0 first, so the orb pops away and then rushes in.
-			local alpha =
-				TweenService:GetValue(orb.t / Config.Gem.FlySeconds, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+			local progress = math.min(orb.t / Config.Gem.FlySeconds, 1)
+			local alpha = TweenService:GetValue(progress, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 			orb.part:PivotTo(CFrame.new(orb.from:Lerp(root.Position, alpha)))
 		else
 			orb.part:Destroy()

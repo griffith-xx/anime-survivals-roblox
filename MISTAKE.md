@@ -91,3 +91,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** `Neon` brightens and blooms the colour, so the value in `Config` is not what is seen.
 - **Fix:** `Config.Gem.Color = (0, 80, 255)`, picked from three orbs side by side under the game camera.
 - **How to avoid:** Judge a Neon colour on screen from the game camera, not from its numbers. Compare a few values next to each other in one capture.
+
+## 14. A pulled orb vanished before it reached the player
+
+- **What happened:** Collected XP orbs disappeared about a quarter of the way short of the player, more at a low frame rate.
+- **Why:** The orb was destroyed on the frame its time ran out, so the frame at the target was never drawn. An easing that accelerates covers much of the distance in that last frame. The Studio gate recorded the last distance (1.6 of 8.6 studs) and it was accepted as arrival.
+- **Fix:** `GemController` draws the frame at progress 1 and destroys the orb on the next one.
+- **How to avoid:** For something that must arrive, check that the last drawn distance to the target is close to 0, not only that it shrank.
