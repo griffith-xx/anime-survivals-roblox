@@ -109,6 +109,7 @@ function GemController:_fly(dt: number)
 			orb.part:PivotTo(CFrame.new(orb.from:Lerp(root.Position, alpha)))
 		else
 			if plr == Players.LocalPlayer then
+				self._pickupSound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * Config.Sound.XpPitchSpread
 				self._pickupSound:Play()
 			end
 			orb.part:Destroy()
