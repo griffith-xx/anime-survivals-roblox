@@ -43,7 +43,8 @@ src/
     Assets/                models, animations, effects, maps (Studio-added children are kept: $ignoreUnknownInstances)
   Workspace/
 Packages/                  wally install output
-ui/                        screen specs (*.json), theme.json, icons/
+ui/                        screen specs (*.json), theme.json, icons/ (icon source PNGs)
+scripts/                   upload_asset.py (Open Cloud upload), ASSETS.md (every uploaded asset id)
 tests/                     Lune specs for pure modules in Shared
 ```
 
@@ -75,6 +76,16 @@ Minions and bosses are built and animated in different ways. Both are drawn on t
 - **New boss:** the model generator (`D:\CLAUDE\lihfolk-stud-voxel`) writes `<Name>_rig_srgb.glb` with every build. Use that file, not `<Name>_rig.glb` (it stores linear vertex colours and Studio shows them as they are, so the model comes out dark). In Studio use Import 3D on it (unit Stud, keep the pieces separate), then Save to File as `<Name>.rbxm` into the boss folder and delete the imported copy from Workspace. A `.obj` has no rig and Rojo does not sync it.
 - **Boss animation:** a generated boss `<Name>Clips.luau` also has `Clips.Play(model, "Walk", speed)`, which returns `stop()`. It drives `Bone` objects. The Importer turns a rig with one piece per bone into `Motor6D` joints without those Bones, so the game does not call it. Use `BossAnimator.new(model, Clips.Walk, scale)` and call `:Step(dt)` each frame.
 - A piece named `<bone>_glow<n>` is made Neon and moved onto `<bone>`, because the Importer hangs it on the root.
+
+### Weapons
+
+- A weapon is an entry in `Config.Weapons`. With `Arc` it hits every enemy in an arc; without it, the nearest `Targets` enemies.
+- Model: `Assets/Weapons/<Name>/<Name>.rbxm`. The Katana is one MeshPart with the tip on +Y, the flat facing Z and the edge on +X. `WeaponFxController` draws it for every weapon with `Arc`, so a second one needs its own look.
+- Icon: `ui/icons/<Name>_icon.png`. Rojo does not sync a `.png`: upload it as `Image` with `scripts/upload_asset.py` and put the id in the weapon's `Icon`.
+
+### Uploaded assets
+
+Record every asset uploaded to Roblox in [scripts/ASSETS.md](scripts/ASSETS.md).
 
 ### Luau
 

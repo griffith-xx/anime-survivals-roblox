@@ -96,6 +96,33 @@ function EnemySim.nearest(sim: Sim, x: number, z: number, range: number, k: numb
 	return n
 end
 
+-- Writes the indices of enemies within range of (x, z) and within halfAngle radians of angle into out, lowest
+-- first. Returns how many.
+function EnemySim.inArc(
+	sim: Sim,
+	x: number,
+	z: number,
+	range: number,
+	angle: number,
+	halfAngle: number,
+	out: { number }
+): number
+	local xs, zs = sim.xs, sim.zs
+	local rangeSq = range * range
+	local ax, az = math.cos(angle), math.sin(angle)
+	local minCos = math.cos(halfAngle)
+	local n = 0
+	for i = 1, sim.count do
+		local dx, dz = xs[i] - x, zs[i] - z
+		local sq = dx * dx + dz * dz
+		if sq <= rangeSq and dx * ax + dz * az >= minCos * math.sqrt(sq) then
+			n += 1
+			out[n] = i
+		end
+	end
+	return n
+end
+
 -- Each enemy walks toward its nearest target and never ends closer than stopRadius. An attacking one stands.
 function EnemySim.step(
 	sim: Sim,

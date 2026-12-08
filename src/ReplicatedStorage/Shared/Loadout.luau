@@ -111,18 +111,20 @@ function Loadout.weaponStats(
 		Damage: number,
 		Cooldown: number,
 		Range: number,
-		Targets: number,
-		PerLevel: { Damage: number, Cooldown: number },
+		Targets: number?,
+		Arc: number?,
+		PerLevel: { Damage: number, Cooldown: number, Range: number?, Arc: number? },
 	},
 	level: number,
 	mods: Mods
-): { Damage: number, Cooldown: number, Range: number, Targets: number }
+): { Damage: number, Cooldown: number, Range: number, Targets: number?, Arc: number? }
 	local up = level - 1
 	return {
 		Damage = (def.Damage + def.PerLevel.Damage * up) * mods.damage,
 		Cooldown = math.max(MIN_COOLDOWN, (def.Cooldown + def.PerLevel.Cooldown * up) * mods.cooldown),
-		Range = def.Range,
+		Range = def.Range + (def.PerLevel.Range or 0) * up,
 		Targets = def.Targets,
+		Arc = if def.Arc then def.Arc + (def.PerLevel.Arc or 0) * up else nil,
 	}
 end
 

@@ -24,6 +24,19 @@ s = Loadout.weaponStats(def, 3, { damage = 2, cooldown = 0.5, pickup = 1 })
 assert(s.Damage == 50 and math.abs(s.Cooldown - 0.15) < 1e-9) -- (15 + 10) * 2 and (0.5 - 0.2) * 0.5
 assert(Loadout.weaponStats(def, 5, { damage = 1, cooldown = 0.01, pickup = 1 }).Cooldown == 0.1) -- floor
 
+local blade = {
+	Damage = 20,
+	Cooldown = 0.9,
+	Range = 9,
+	Arc = 120,
+	PerLevel = { Damage = 5, Cooldown = -0.05, Range = 1, Arc = 20 },
+}
+s = Loadout.weaponStats(blade, 1, one)
+assert(s.Range == 9 and s.Arc == 120, "level 1 has the base range and arc")
+s = Loadout.weaponStats(blade, 5, one)
+assert(s.Range == 13 and s.Arc == 200, "each level makes the swing longer and wider")
+assert(Loadout.weaponStats(def, 5, one).Arc == nil, "a weapon without an arc gets none")
+
 local items = {
 	Might = { Stat = "damage", PerLevel = 0.15 },
 	Haste = { Stat = "cooldown", PerLevel = -0.08 },

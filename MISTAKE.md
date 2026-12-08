@@ -129,3 +129,17 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** `Model:ScaleTo` does not change attributes. No earlier model had scale keys, so that path had never run on a scaled model.
 - **Fix:** `ModelAnimator` multiplies by `model:GetScale()`.
 - **How to avoid:** A model that uses something no other model uses (scale keys, a second clip) runs code that has never run. Check its drawn size in Studio against its data size.
+
+## 19. A command waited for input that never came
+
+- **What happened:** Twice a Bash command hung until the timeout: once `cat > file` with nothing to read, once `python - <<'EOF' < /dev/null`, which started an interactive Python prompt.
+- **Why:** The last redirect of stdin wins, so `< /dev/null` replaced the heredoc.
+- **Fix:** The task was stopped and the script written to a file with the Write tool.
+- **How to avoid:** Redirect `< /dev/null` only on a command that has no heredoc or pipe. Write a script to a file first, then run the file.
+
+## 20. The "Level up" title sat under the offers
+
+- **What happened:** The level-up panel showed the three offers first and the title below them. It had been like that since the panel was built.
+- **Why:** A `UIListLayout` made with `Instance.new` sorts by `Name`, so `LayoutOrder` was ignored and `TextButton` came before `TextLabel`.
+- **Fix:** `layout.SortOrder = Enum.SortOrder.LayoutOrder`.
+- **How to avoid:** Set `SortOrder` on every list layout built in code, and look at a new screen once before calling it done.

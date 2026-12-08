@@ -151,4 +151,18 @@ EnemySim.spawn(mv, 3, 5, 0, 1)
 mv.holds[2], mv.aims[2] = 1, 2
 EnemySim.remove(mv, 1)
 assert(mv.holds[1] == 1 and mv.aims[1] == 2, "swap-remove moves the attack with its enemy")
+
+-- a swing hits everything in range inside the arc, centred on its angle
+local arc = EnemySim.new(8)
+for _, p in { { 5, 0 }, { 0, 5 }, { -5, 0 }, { 4, 3 }, { 20, 0 }, { 0, -5 } } do
+	EnemySim.spawn(arc, 1, p[1], p[2], 10)
+end
+local function inArc(angle: number, degrees: number): string
+	local found = {}
+	local n = EnemySim.inArc(arc, 0, 0, 10, angle, math.rad(degrees) / 2, found)
+	return table.concat(found, " ", 1, n)
+end
+assert(inArc(0, 120) == "1 4", "only the enemies ahead and in range, none behind or to the side")
+assert(inArc(0, 200) == "1 2 4 6", "an arc past 180 degrees reaches a little behind the sides")
+assert(inArc(math.pi, 120) == "3", "the arc turns with the angle, also across -pi and pi")
 print("EnemySim ok")

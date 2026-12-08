@@ -102,20 +102,51 @@ function EnemyService:TakeBulletHits(x: number, z: number): number
 	return n * Config.Shooter.Damage * damageMul
 end
 
--- Damages the `count` nearest enemies within `range`. Writes the position of each enemy hit into hitXZ
--- and of each kill into deadXZ as x, z pairs, and returns (hits, kills). Killed enemies are removed
--- here and their ids sent to clients. The caller owns and reuses both tables.
+-- Damages the `count` nearest enemies within `range`. See _strike for what is written and returned.
 function EnemyService:HitNearest(
 	x: number,
 	z: number,
 	range: number,
 	count: number,
 	damage: number,
+	struck: { number },
+	deadXZ: { number }
+): (number, number)
+	local hits = EnemySim.nearest(self._sim, x, z, range, count, self._hitIdx)
+	return self:_strike(hits, damage, struck, deadXZ)
+end
+
+-- Damages every enemy within `range` inside an arc of `arc` degrees aimed at the nearest one.
+-- Returns (hits, kills, aim angle in radians).
+function EnemyService:HitArc(
+	x: number,
+	z: number,
+	range: number,
+	arc: number,
+	damage: number,
+	struck: { number },
+	deadXZ: { number }
+): (number, number, number)
+	local sim, idx = self._sim, self._hitIdx
+	if EnemySim.nearest(sim, x, z, range, 1, idx) == 0 then
+		return 0, 0, 0
+	end
+	local angle = math.atan2(sim.zs[idx[1]] - z, sim.xs[idx[1]] - x)
+	local count = EnemySim.inArc(sim, x, z, range, angle, math.rad(arc) / 2, idx)
+	local hits, kills = self:_strike(count, damage, struck, deadXZ)
+	return hits, kills, angle
+end
+
+-- Damages the first `hits` enemies indexed in _hitIdx. Writes each target into struck and the position of each
+-- kill into deadXZ as x, z pairs, and returns (hits, kills). Killed enemies are removed here and their ids
+-- sent to clients. The caller owns and reuses both tables.
+function EnemyService:_strike(
+	hits: number,
+	damage: number,
 	struck: { number }, -- filled with id, x, z, damage dealt of each target
 	deadXZ: { number }
 ): (number, number)
 	local sim, idx, dead = self._sim, self._hitIdx, self._dead
-	local hits = EnemySim.nearest(sim, x, z, range, count, idx)
 	table.clear(dead)
 	for k = 1, hits do
 		local i = idx[k]

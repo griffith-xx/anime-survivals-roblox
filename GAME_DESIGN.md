@@ -68,7 +68,8 @@ The only inputs are WASD for movement and Space (owner's decision). Space is use
 - Weapons fire automatically; there are many types (owner's decision), in the style of Vampire Survivors.
 - Weapons must be unlocked by playing (owner's decision). A weapon that is not unlocked never appears in a run, including level-up offers. Weapons are unlocked by clearing a map and by completing missions, in the style of achievements (owner's decision). The exact missions, and which weapon each one unlocks, are not decided. A new player starts with 2-3 weapons already unlocked and 1 free Basic charm, so the first run can start at once and the first free box has more than one charm to roll (owner's decision). Which weapons these are is left to the builder. Unlocking weapons gives luck outside a run (see Meta progression).
 - A player holds up to 6 weapons and up to 6 items at once, in separate slots (owner's decision). Items are passive pickups offered on level-up in the 3-item rounds.
-- The list of weapon types, the list of items, their levels and their unlock conditions are not decided yet.
+- One of the weapons is a Katana (owner's decision, 2026-12-08). It swings toward the nearest enemy by itself, hits every enemy in an arc, and swings left and right in turn. Between swings the blade stays out: it floats up and down where the last swing ended and follows the player, and each swing is drawn as a rising diagonal, a falling one or a level one, while the area it hits stays the same (owner's decision, 2026-12-09). Each level makes it longer and wider. Design: [katana weapon design](docs/superpowers/specs/2026-12-08-katana-weapon-design.md).
+- The rest of the weapon types, the list of items, their levels and their unlock conditions are not decided yet.
 - A charm can only be rolled from a charm box after its starting weapon has been unlocked (owner's decision). So the set of charms a player can roll depends on the weapons they have unlocked.
 
 ## Run loop

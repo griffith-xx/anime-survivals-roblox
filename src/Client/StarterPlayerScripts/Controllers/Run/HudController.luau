@@ -60,22 +60,50 @@ function HudController:OwlStart()
 	levelLabel.Text = "Lv 1"
 	levelLabel.Parent = xpBack
 
-	-- Held weapons and items, one line each, straight from the server's loadout.
-	local function heldLabel(offsetY: number): TextLabel
+	-- Held weapons as one slot each and items as one line, straight from the server's loadout.
+	local weaponRow = Instance.new("Frame")
+	weaponRow.AnchorPoint = Vector2.new(0, 1)
+	weaponRow.Position = UDim2.new(0, 16, 1, -24)
+	weaponRow.Size = UDim2.fromOffset(320, 44)
+	weaponRow.BackgroundTransparency = 1
+	weaponRow.Parent = gui
+	local rowLayout = Instance.new("UIListLayout")
+	rowLayout.FillDirection = Enum.FillDirection.Horizontal
+	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	rowLayout.Padding = UDim.new(0, 4)
+	rowLayout.Parent = weaponRow
+
+	-- A weapon with an icon shows it with its level; one without shows its name.
+	local function weaponSlot(order: number, id: string, level: number)
+		local def = Config.Weapons[id]
+		local slot = Instance.new("ImageLabel")
+		slot.LayoutOrder = order
+		slot.Size = UDim2.fromOffset(44, 44)
+		slot.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+		slot.Image = def.Icon or ""
 		local label = Instance.new("TextLabel")
-		label.AnchorPoint = Vector2.new(0, 1)
-		label.Position = UDim2.new(0, 16, 1, offsetY)
-		label.Size = UDim2.fromOffset(320, 26)
-		label.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
 		label.TextColor3 = Color3.new(1, 1, 1)
-		label.TextSize = 16
-		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.Text = ""
-		label.Parent = gui
-		return label
+		label.TextStrokeTransparency = 0
+		label.TextSize = 12
+		label.TextXAlignment = if def.Icon then Enum.TextXAlignment.Right else Enum.TextXAlignment.Center
+		label.TextYAlignment = if def.Icon then Enum.TextYAlignment.Bottom else Enum.TextYAlignment.Center
+		label.Text = if def.Icon then tostring(level) else `{def.Name}\n{level}`
+		label.Parent = slot
+		slot.Parent = weaponRow
 	end
-	local weaponLabel = heldLabel(-24)
-	local itemLabel = heldLabel(-54)
+
+	local itemLabel = Instance.new("TextLabel")
+	itemLabel.AnchorPoint = Vector2.new(0, 1)
+	itemLabel.Position = UDim2.new(0, 16, 1, -72)
+	itemLabel.Size = UDim2.fromOffset(320, 26)
+	itemLabel.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	itemLabel.TextColor3 = Color3.new(1, 1, 1)
+	itemLabel.TextSize = 16
+	itemLabel.TextXAlignment = Enum.TextXAlignment.Left
+	itemLabel.Text = ""
+	itemLabel.Parent = gui
 
 	-- The Property is a flat array: id, level, id, level, ...
 	local function describe(flat: { any }, defs: { [string]: { Name: string } }): string
@@ -115,7 +143,14 @@ function HudController:OwlStart()
 		shownLevel = level
 	end)
 	self.LoadoutService.Weapons:Observe(function(flat: { any })
-		weaponLabel.Text = describe(flat, Config.Weapons)
+		for _, child in weaponRow:GetChildren() do
+			if child:IsA("ImageLabel") then
+				child:Destroy()
+			end
+		end
+		for k = 1, #flat, 2 do
+			weaponSlot(k, flat[k], flat[k + 1])
+		end
 	end)
 	self.LoadoutService.Items:Observe(function(flat: { any })
 		itemLabel.Text = describe(flat, Config.Items)

@@ -10,7 +10,9 @@ local WeaponService = Owl.CreateService({
 	Name = "WeaponService",
 	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "GemService", "LoadoutService" },
 	Client = {
-		Fired = Owl.CreateSignal(), -- flat array: shooter UserId, px, pz, then id, x, z, damage of each target hit
+		-- flat array: shooter UserId, px, pz, then id, x, z, damage of each target hit.
+		-- A swing also sends { aim angle, range, arc in degrees }.
+		Fired = Owl.CreateSignal(),
 	},
 })
 
@@ -64,12 +66,19 @@ function WeaponService:_fire(userId: number, pos: Vector3, held, mods, next, now
 	local stats = Loadout.weaponStats(Config.Weapons[held.id], held.level, mods)
 	local struck, deadXZ = self._struck, self._deadXZ
 	local px, pz = pos.X, pos.Z
-	local hits, kills = self.EnemyService:HitNearest(px, pz, stats.Range, stats.Targets, stats.Damage, struck, deadXZ)
+	local hits, kills, swing
+	if stats.Arc then
+		local angle
+		hits, kills, angle = self.EnemyService:HitArc(px, pz, stats.Range, stats.Arc, stats.Damage, struck, deadXZ)
+		swing = { angle, stats.Range, stats.Arc }
+	else
+		hits, kills = self.EnemyService:HitNearest(px, pz, stats.Range, stats.Targets, stats.Damage, struck, deadXZ)
+	end
 	for k = 1, kills do
 		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
 	end
 	if hits > 0 then
-		self.Client.Fired:FireAll({ userId, px, pz, table.unpack(struck, 1, 4 * hits) })
+		self.Client.Fired:FireAll({ userId, px, pz, table.unpack(struck, 1, 4 * hits) }, swing)
 		-- shortcut: the cooldown is counted from this tick, so the real rate is rounded up to a whole tick.
 		next[held.id] = now + stats.Cooldown
 	end

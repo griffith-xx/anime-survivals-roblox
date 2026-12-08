@@ -85,8 +85,8 @@ Config.Party = {
 	CoffinColor = Color3.fromRGB(110, 70, 40),
 }
 
--- Weapons fire on the server by themselves. All hitscan: the nearest Targets enemies within Range.
--- Each level adds PerLevel. All numbers and the list itself are builder proposals.
+-- Weapons fire on the server by themselves. All hitscan: the nearest Targets enemies within Range, or, for a
+-- weapon with Arc (degrees), every enemy within Range inside that arc. Each level adds PerLevel. All numbers and the list itself are builder proposals.
 Config.Weapons = {
 	Bolt = {
 		Name = "Bolt",
@@ -104,16 +104,33 @@ Config.Weapons = {
 		Targets = 1,
 		PerLevel = { Damage = 10, Cooldown = -0.08 },
 	},
-	Burst = {
-		Name = "Burst",
-		Damage = 8,
-		Cooldown = 0.7,
-		Range = 14,
-		Targets = 6,
-		PerLevel = { Damage = 2, Cooldown = -0.04 },
+	Katana = {
+		Name = "Katana",
+		Icon = "rbxassetid://90483375700866", -- ids: scripts/ASSETS.md
+		Damage = 12,
+		Cooldown = 0.9,
+		Range = 10.5,
+		Arc = 120,
+		PerLevel = { Damage = 5, Cooldown = -0.05, Range = 1, Arc = 20 },
 	},
 }
 Config.WeaponFxSeconds = 0.1
+
+-- How a weapon with Arc is drawn: it floats by its player, glides to one end of the arc, sweeps, and floats at
+-- the other end until the next swing (owner's decision to keep it out, 2026-12-09; numbers are proposals).
+Config.Swing = {
+	WindUp = 0.06, -- seconds from where it floats to the start of the sweep
+	Seconds = 0.2, -- the sweep
+	TrailSeconds = 0.15,
+	BladeShare = 0.6, -- the blade's length as a share of the way from grip to hit range; the trail covers the rest
+	Sway = 10, -- degrees it drifts to each side while it floats
+	Bob = 1.2, -- studs up and down while it floats
+	BobSeconds = 1.4, -- one full drift
+	BankMin = 20, -- degrees: a rising or falling cut leans between these (a third of the cuts are level)
+	BankMax = 40,
+	OvershootMin = 10, -- degrees each cut starts and ends outside the arc; at least this, so a leaning cut
+	OvershootMax = 30, -- seen from above still covers it
+}
 
 -- Shown on a hit (proposals). Numbers are only for the player who dealt them (owner, 2026-12-08).
 Config.HitFx = {
@@ -138,12 +155,12 @@ Config.Loadout = {
 	WeaponSlots = 6,
 	ItemSlots = 6,
 	MaxLevel = 5,
-	Start = { "Bolt" },
+	Start = { "Katana" }, -- until a charm picks it (owner, 2026-12-09)
 }
 
 -- Stand-in for play-based unlocks (meta project): a weapon not listed here never appears in offers.
 Config.Unlocked = {
-	Weapons = { "Bolt", "Lance", "Burst" },
+	Weapons = { "Bolt", "Lance", "Katana" },
 }
 
 Config.LevelUp = {

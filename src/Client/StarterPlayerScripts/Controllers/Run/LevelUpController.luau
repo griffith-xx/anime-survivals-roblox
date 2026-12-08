@@ -41,6 +41,7 @@ function LevelUpController:OwlStart()
 	panel.Parent = gui
 
 	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0, 8)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.Parent = panel
@@ -89,6 +90,15 @@ function LevelUpController:OwlStart()
 			b.TextSize = 20
 			b.Text = describe(offer)
 			b.Parent = panel
+			local weapon = offer.kind == "weapon" and Config.Weapons[offer.id]
+			if weapon and weapon.Icon then
+				local icon = Instance.new("ImageLabel")
+				icon.Position = UDim2.fromOffset(4, 4)
+				icon.Size = UDim2.fromOffset(44, 44)
+				icon.BackgroundTransparency = 1
+				icon.Image = weapon.Icon
+				icon.Parent = b
+			end
 			b.Activated:Connect(function()
 				panel.Visible = false
 				-- A refused call must not leave the chooser without a panel while everyone waits.
