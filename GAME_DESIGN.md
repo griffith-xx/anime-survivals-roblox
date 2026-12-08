@@ -41,7 +41,7 @@ Input goes through named actions (OwlAction), per [DEVELOPMENT.md](DEVELOPMENT.m
 
 ## HUD (in a run)
 
-The run screen shows these three things (owner's decision): an HP bar, an XP bar (one shared bar for the whole party, drawn at the top), and the weapons the player holds. The time until the next boss is not shown (owner's decision). Held items, teammate status and currency are not shown on the HUD for now. The level-up screen, chest screen and lobby screens are not designed yet.
+The run screen shows these three things (owner's decision): an HP bar, an XP bar (one shared bar for the whole party, across the full width at the bottom of the screen; owner's decision, 2026-12-08, it was at the top), and the weapons the player holds. The time until the next boss is not shown (owner's decision). Held items, teammate status and currency are not shown on the HUD for now. The level-up screen, chest screen and lobby screens are not designed yet.
 
 ## Music
 
@@ -115,7 +115,7 @@ Shooter projectiles are extra data the server must update and replicate, so the 
 
 Rules from the owner (owner's decision):
 
-- The party has one shared XP bar, shown at the top. XP gems picked up by any player fill that same bar, so players do not compete for gems.
+- The party has one shared XP bar, shown at the bottom of the screen. XP gems picked up by any player fill that same bar, so players do not compete for gems.
 - When the bar fills, the party levels up and one player at a time chooses the upgrade. The owner's example is a rotation: level 1 goes to player 1, level 2 to player 2, and so on in a loop. The owner also mentioned a random pick as a possible alternative; this document uses the rotation.
 - A dead player (a coffin) is skipped, and the choice goes to a living player.
 - A solo run works the same way with a party of 1.

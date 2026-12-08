@@ -38,11 +38,11 @@ function HudController:OwlStart()
 	fill.BorderSizePixel = 0
 	fill.Parent = back
 
-	-- One XP bar for the whole party, at the top (GAME_DESIGN.md, HUD).
+	-- One XP bar for the whole party, across the bottom of the screen (GAME_DESIGN.md, HUD).
 	local xpBack = Instance.new("Frame")
-	xpBack.AnchorPoint = Vector2.new(0.5, 0)
-	xpBack.Position = UDim2.new(0.5, 0, 0, 12)
-	xpBack.Size = UDim2.fromOffset(400, 18)
+	xpBack.AnchorPoint = Vector2.new(0, 1)
+	xpBack.Position = UDim2.fromScale(0, 1)
+	xpBack.Size = UDim2.new(1, 0, 0, 18)
 	xpBack.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 	xpBack.Parent = gui
 
