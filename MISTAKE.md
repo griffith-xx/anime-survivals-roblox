@@ -36,6 +36,7 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **A probe left connected spoils the FPS number.** A `Color` listener on every enemy part stayed connected after its check and read as 55 FPS; the same scene without it was 117, with the effects on or off. Measure FPS in its own Play with only the frame counter, and compare on and off with the same script.
 - **Other GPU work on the PC halves Studio FPS.** Three 5 s windows of one Play read 108, 105 and 58 because the owner was running ComfyUI at the same time. Measure several windows.
 - **`user_keyboard_input` waits at most 10 000 ms per step.** Use several steps.
+- **The character spawns on a pad that is 1 stud above the ground.** Heights measured there read 1 stud high: a lean limit worked out from them was 6 degrees too steep. Walk off the `SpawnLocation` before measuring heights.
 - **A pooled model can be reused while it is being measured.** Arrows read as 126 degrees off their flight direction because some had been released and fired again before the second sample; the real error was 0. Count the removals of each instance and drop the samples that were reused.
 - **A teleport in a Studio test can open an older copy of the place.** In three of four teleports the destination server ran scripts from before the latest edits, by up to a few minutes (it behaves like the last save of the place, not confirmed). Save the place before testing a teleport, and read a line of the destination's script `Source` before trusting what it does.
 - **Registering the MCP server in Git Bash:** `claude mcp add-json` with a JSON string failed to parse. `MSYS_NO_PATHCONV=1 claude mcp add Roblox_Studio -- cmd.exe /c '...'` works; without that variable Git Bash rewrites `/c` into a path.
@@ -143,3 +144,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** A `UIListLayout` made with `Instance.new` sorts by `Name`, so `LayoutOrder` was ignored and `TextButton` came before `TextLabel`.
 - **Fix:** `layout.SortOrder = Enum.SortOrder.LayoutOrder`.
 - **How to avoid:** Set `SortOrder` on every list layout built in code, and look at a new screen once before calling it done.
+
+## 21. The katana's slash was shorter than what it hit
+
+- **What happened:** At about 60 FPS up to 25 degrees of the arc had no slash at the start of a cut. At the level 5 reach a falling cut put the trail's tip under the ground for half of its frames, leaving 7 of 14.5 studs visible.
+- **Why:** The `Trail` starts where it is switched on, and the first frame of a cut was drawn a frame into the sweep, which is fastest at its start. The leaning plane had no limit for the reach.
+- **Fix:** The first frame of a cut is drawn at its very start, and `SwingPose.tilt` limits the lean by the height above the ground and the reach.
+- **How to avoid:** For a trail or other effect that stands for a hit area, measure what is drawn against the area at about 60 FPS and at the biggest level, not only the first one.

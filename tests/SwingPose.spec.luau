@@ -68,4 +68,9 @@ assert(near(angle, 1.4) and near(bank, 0.8), "it ends past the arc, still leanin
 _, _, _, bank = SwingPose.at(cfg, lean, 2.75)
 assert(near(bank, 0), "after a moment it floats level again")
 
+-- a leaning cut must not sink its slash into the ground: 5 studs up, reaching 10, it may lean 30 degrees
+assert(near(SwingPose.tilt(math.rad(40), 5, 10), math.rad(30)), "a long reach leans less")
+assert(near(SwingPose.tilt(math.rad(20), 5, 10), math.rad(20)), "a lean that clears the ground is kept")
+assert(near(SwingPose.tilt(math.rad(40), 12, 10), math.rad(40)), "high enough above the ground, any lean is kept")
+
 print("SwingPose ok")

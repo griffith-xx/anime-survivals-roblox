@@ -27,6 +27,11 @@ function SwingPose.rollFor(side: number): number
 	return if side < 0 then math.pi else 0
 end
 
+-- The lean a cut can have: the low side of a plane that high up, reaching that far, must not go under the ground.
+function SwingPose.tilt(wanted: number, height: number, reach: number): number
+	return math.min(wanted, math.asin(math.min(1, height / reach)))
+end
+
 -- Returns the angle round the player, the blade's roll, the height above rest, the lean of the plane the angle
 -- is in, and whether it is sweeping.
 function SwingPose.at(cfg: Config, swing: Swing, now: number): (number, number, number, number, boolean)

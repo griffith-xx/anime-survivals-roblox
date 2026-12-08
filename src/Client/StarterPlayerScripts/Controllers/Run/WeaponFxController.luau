@@ -10,7 +10,7 @@ local SwingPose = require(ReplicatedStorage.Shared.SwingPose)
 local KATANA = ReplicatedStorage.Assets.Weapons.Katana.Katana:FindFirstChildWhichIsA("MeshPart")
 local LAY_FLAT = CFrame.Angles(-math.pi / 2, 0, 0) -- tip forward, flat to the camera above
 local HILT_GAP = 3 -- studs from the middle of the player to the end of the grip
-local HOVER = 1 -- studs above the middle of the player, so a leaning cut stays mostly above the ground
+local HOVER = 2 -- studs above the middle of the player, to give a leaning cut room above the ground
 local RANDOM = Random.new() -- only how a cut looks: what it hits is the server's
 
 -- Placeholder look: one thin neon line from the player to each target. A weapon with an arc is a katana instead,
@@ -102,7 +102,8 @@ end
 -- shortcut: the katana is the only weapon with an arc, send the weapon id once there is a second one.
 function WeaponFxController:_swing(userId: number, aim: number, range: number, arc: number)
 	local player = Players:GetPlayerByUserId(userId)
-	if not player then
+	local body = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not body then
 		return
 	end
 	local half = math.rad(arc) / 2
@@ -118,7 +119,9 @@ function WeaponFxController:_swing(userId: number, aim: number, range: number, a
 	-- Never the same kind of cut twice in a row: lean - 1 is -1 falling, 0 level or 1 rising.
 	katana.lean = (katana.lean + RANDOM:NextInteger(1, 2)) % 3
 	local cfg = Config.Swing
-	local tilt = math.rad(RANDOM:NextNumber(cfg.BankMin, cfg.BankMax))
+	-- The ground's top is at y = 0, as the enemy and gem heights assume.
+	local wanted = math.rad(RANDOM:NextNumber(cfg.BankMin, cfg.BankMax))
+	local tilt = SwingPose.tilt(wanted, body.Position.Y + HOVER, range)
 	katana.swing = {
 		born = os.clock(),
 		from = katana.angle,
@@ -143,6 +146,12 @@ function WeaponFxController:_pose(folder: Folder, player: Player, katana, now: n
 		return
 	end
 	local angle, roll, lift, bank, sweeping = SwingPose.at(Config.Swing, katana.swing, now)
+	if sweeping and not katana.trail.Enabled then
+		-- The slash starts where the trail is switched on, so the first frame of a cut is drawn at its very start,
+		-- however late that frame is.
+		katana.swing.born = now - Config.Swing.WindUp
+		angle, roll, lift, bank = SwingPose.at(Config.Swing, katana.swing, now)
+	end
 	katana.angle, katana.roll, katana.lift, katana.bank = angle, roll, lift, bank
 	local aim = katana.swing.aim
 	local at = body.Position + Vector3.new(0, HOVER + lift, 0)

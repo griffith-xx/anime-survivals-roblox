@@ -126,8 +126,8 @@ Config.Swing = {
 	Sway = 10, -- degrees it drifts to each side while it floats
 	Bob = 1.2, -- studs up and down while it floats
 	BobSeconds = 1.4, -- one full drift
-	BankMin = 20, -- degrees: a rising or falling cut leans between these (a third of the cuts are level)
-	BankMax = 40,
+	BankMin = 20, -- degrees: a rising or falling cut leans between these (a third of the cuts are level), but
+	BankMax = 40, -- never so far that the slash goes into the ground: a longer reach leans less
 	OvershootMin = 10, -- degrees each cut starts and ends outside the arc; at least this, so a leaning cut
 	OvershootMax = 30, -- seen from above still covers it
 }
