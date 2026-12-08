@@ -143,6 +143,7 @@ Config.Gem = {
 	HaloTransparency = 0.75,
 	TrailSeconds = 0.12,
 	TrailColor = Color3.fromRGB(190, 230, 255),
+	TrailTransparency = 0.7, -- at the orb; the tail fades to 1
 }
 
 -- 2D sounds: parented to SoundService, heard by one client only.
