@@ -15,6 +15,7 @@ local PartyService = Owl.CreateService({
 	Dependencies = { "EnemyService", "RunDirectorService" },
 	Client = {
 		Hp = Owl.CreateProperty(0),
+		Hurt = Owl.CreateSignal(), -- UserId of a player taking damage, at most once every Config.Hurt.Every
 		CameraLock = Owl.CreateProperty({}), -- {} when free, { x, z } while anyone is down
 	},
 })
@@ -25,6 +26,7 @@ function PartyService:OwlInit()
 	self._hp = {} -- Player -> exact HP
 	self._alive = {} -- Player -> boolean
 	self._shown = {} -- Player -> last whole HP sent to the client
+	self._hurtAt = {} -- Player -> os.clock() of the last Hurt sent
 	self._order = {} -- Players in join order, for the level-up rotation
 	self._coffins = Coffins.new()
 	self._boxes = {} -- Player -> coffin Part
@@ -228,6 +230,7 @@ end
 function PartyService:OwlOnPlayerRemoving(plr: Player)
 	self:_removeCoffin(plr)
 	self._hp[plr], self._alive[plr], self._shown[plr] = nil, nil, nil
+	self._hurtAt[plr] = nil
 	self._standing[plr], self._returnTo[plr], self._accepted[plr] = nil, nil, nil
 	local at = table.find(self._order, plr)
 	if at then
@@ -282,6 +285,11 @@ function PartyService:_tick()
 			local hits = self.EnemyService:TakeBulletHits(pos.X, pos.Z)
 			local hp = math.max(0, self._hp[plr] - dps * dt - hits)
 			self._hp[plr] = hp
+			-- contact damage lands every tick, so the effect is spaced out here
+			if (dps > 0 or hits > 0) and now - (self._hurtAt[plr] or 0) >= Config.Hurt.Every then
+				self._hurtAt[plr] = now
+				self.Client.Hurt:FireAll(plr.UserId)
+			end
 			local shown = math.ceil(hp)
 			if shown ~= self._shown[plr] then
 				self._shown[plr] = shown

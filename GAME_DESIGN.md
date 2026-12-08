@@ -51,6 +51,8 @@ One OST track loops during a run (owner's decision, 2026-12-08). It starts when 
 
 A hit enemy flashes white, also on the hit that kills it, and a damage number floats up from it (owner's decision, 2026-12-08). Every player sees the flashes; a player sees only their own numbers (owner's decision). There are no critical hits, per-weapon colours or a setting to hide numbers.
 
+A player taking damage flashes white and throws small red voxel cubes, with no damage number (owner's decision, 2026-12-08). Everyone in the party sees it. Contact damage is continuous, so the effect repeats every 0.5 s while it goes on (proposal). Blood has to be declared in Roblox's Maturity & Compliance questionnaire before publishing.
+
 ## Cutscenes
 
 Cutscenes exist only for opening a chest and for the gacha roll (owner's decision). Space skips them. There are no cutscenes for boss arrivals or map starts.
