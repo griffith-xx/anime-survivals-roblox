@@ -43,6 +43,10 @@ Input goes through named actions (OwlAction), per [DEVELOPMENT.md](DEVELOPMENT.m
 
 The run screen shows these three things (owner's decision): an HP bar, an XP bar (one shared bar for the whole party, drawn at the top), and the weapons the player holds. The time until the next boss is not shown (owner's decision). Held items, teammate status and currency are not shown on the HUD for now. The level-up screen, chest screen and lobby screens are not designed yet.
 
+## Music
+
+One OST track loops during a run (owner's decision, 2026-12-08). It starts when the run starts, keeps playing while a level-up or chest pauses the game, and stops when the run is won or lost. The lobby has no music yet, and there is no mute button.
+
 ## Cutscenes
 
 Cutscenes exist only for opening a chest and for the gacha roll (owner's decision). Space skips them. There are no cutscenes for boss arrivals or map starts.

@@ -156,6 +156,8 @@ Config.Sound = {
 	LevelUp = "rbxassetid://92293504545017", -- the party levels together, so everyone hears it
 	Volume = 0.5,
 	XpPitchSpread = 0.1, -- each pickup plays at 1 plus or minus this PlaybackSpeed
+	Music = "rbxassetid://140505599836512", -- loops while a run is running
+	MusicVolume = 0.3, -- under the effects
 }
 
 -- XP needed for a level is Base + Step * (level - 1) (proposal).
