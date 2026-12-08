@@ -84,3 +84,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** `Workspace` has `$ignoreUnknownInstances`, so Rojo adds `Ground` and keeps whatever the place already holds. The Baseplate is not in the repo, so no diff or search of `src/` shows it.
 - **Fix:** Removed `Workspace.Baseplate` in Studio. The place has to be saved for the removal to last.
 - **How to avoid:** Before changing map geometry, list the children of `Workspace` in Studio, not only the files in `src/Workspace`.
+
+## 13. A Neon part looked much paler than its Color
+
+- **What happened:** The XP orbs were set to `(40, 130, 255)` for a blue orb and read as cyan in the game.
+- **Why:** `Neon` brightens and blooms the colour, so the value in `Config` is not what is seen.
+- **Fix:** `Config.Gem.Color = (0, 80, 255)`, picked from three orbs side by side under the game camera.
+- **How to avoid:** Judge a Neon colour on screen from the game camera, not from its numbers. Compare a few values next to each other in one capture.
