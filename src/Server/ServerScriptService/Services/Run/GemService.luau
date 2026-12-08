@@ -12,7 +12,7 @@ local GemService = Owl.CreateService({
 	Dependencies = { "RunDirectorService", "PartyService", "XpService", "LoadoutService" },
 	Client = {
 		Added = Owl.CreateSignal(), -- flat array: id, x, z, id, x, z, ...
-		Collected = Owl.CreateSignal(), -- flat array of ids
+		Collected = Owl.CreateSignal(), -- flat array: id, collector's userId, id, userId, ...
 	},
 })
 
@@ -49,11 +49,11 @@ function GemService:_tick()
 		return
 	end
 	local collected = self._collected
-	local function onCollect(id: number)
-		collected[#collected + 1] = id
-	end
 	local xp = 0
 	for _, plr in Players:GetPlayers() do
+		local function onCollect(id: number)
+			collected[#collected + 1], collected[#collected + 2] = id, plr.UserId
+		end
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if root and self.PartyService:IsAlive(plr) then
@@ -70,7 +70,7 @@ function GemService:_tick()
 		self._added = {}
 	end
 	if #collected > 0 then
-		self._collectedTotal += #collected
+		self._collectedTotal += #collected / 2
 		self.Client.Collected:FireAll(collected)
 		self._collected = {}
 	end

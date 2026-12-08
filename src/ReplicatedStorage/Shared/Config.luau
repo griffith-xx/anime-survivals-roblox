@@ -133,7 +133,8 @@ Config.LevelUp = {
 
 Config.Gem = {
 	Capacity = 512,
-	PickupRadius = 4,
+	PickupRadius = 10, -- owner's decision
+	FlySeconds = 0.3, -- a collected orb's flight into the player
 	Xp = 1,
 	Y = 0.5,
 	Size = Vector3.new(1, 1, 1),
