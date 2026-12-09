@@ -10,6 +10,7 @@ local SpatialGrid = require(ReplicatedStorage.Shared.SpatialGrid)
 local Timeline = require(ReplicatedStorage.Shared.Timeline)
 
 local MAX_DT = 0.25 -- a stalled tick must not teleport enemies
+local BOSS_KIND = 2 -- a boss takes damage but is never pushed
 
 local EnemyService = Owl.CreateService({
 	Name = "EnemyService",
@@ -134,6 +135,24 @@ function EnemyService:HitNearest(
 		hits = EnemySim.addInCircle(sim, sim.xs[primary[k]], sim.zs[primary[k]], splash, idx, hits, seen)
 	end
 	return self:_strike(hits, damage, struck, deadXZ)
+end
+
+-- Damages everyone within `radius` of (x, z) and pushes each one that is not a boss `knockback` studs away from it.
+-- The push comes first: _strike removes the dead by swap, which would leave the indices stale.
+function EnemyService:HitCircle(
+	x: number,
+	z: number,
+	radius: number,
+	damage: number,
+	knockback: number,
+	struck: { number },
+	deadXZ: { number }
+): (number, number)
+	local sim, idx, seen = self._sim, self._hitIdx, self._seen
+	table.clear(seen)
+	local n = EnemySim.addInCircle(sim, x, z, radius, idx, 0, seen)
+	EnemySim.knockAway(sim, idx, n, x, z, knockback, Config.Knockback.Seconds, BOSS_KIND)
+	return self:_strike(n, damage, struck, deadXZ)
 end
 
 -- Damages every enemy within `range` inside an arc of `arc` degrees aimed at the nearest one.

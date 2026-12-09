@@ -115,6 +115,15 @@ Config.Weapons = {
 		Targets = 1,
 		PerLevel = { Damage = 3, Cooldown = -0.03 },
 	},
+	Blue = {
+		Name = "Blue",
+		Damage = 10,
+		Cooldown = 3,
+		Range = 0, -- not used: Blue hits everything within Radius of the player
+		Radius = 8, -- studs; the Reach item enlarges it
+		Knockback = 6, -- studs a hit enemy slides away, in Config.Knockback.Seconds
+		PerLevel = { Damage = 5, Cooldown = -0.25, Radius = 1 },
+	},
 	Katana = {
 		Name = "Katana",
 		Icon = "rbxassetid://90483375700866", -- ids: scripts/ASSETS.md
@@ -214,7 +223,11 @@ Config.Loadout = {
 
 -- Stand-in for play-based unlocks (meta project): a weapon not listed here never appears in offers.
 Config.Unlocked = {
-	Weapons = { "Bolt", "Lance", "Pistol", "Katana" },
+	Weapons = { "Bolt", "Lance", "Pistol", "Katana", "Blue" },
+}
+
+Config.Knockback = {
+	Seconds = 0.25, -- how long a push takes; the speed falls evenly to 0 over it
 }
 
 -- How the Pistol is drawn: a gun of boxes floats beside its player and each shot is a bullet that flies to the target.
