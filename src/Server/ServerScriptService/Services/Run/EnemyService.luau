@@ -155,6 +155,27 @@ function EnemyService:HitCircle(
 	return self:_strike(n, damage, struck, deadXZ)
 end
 
+-- Damages every enemy in a lane from (x, z) along the unit vector (dx, dz), `length` long and 2 * halfWidth wide,
+-- and pushes the ones that are not bosses along it. Returns (hits, kills).
+function EnemyService:HitLane(
+	x: number,
+	z: number,
+	dx: number,
+	dz: number,
+	length: number,
+	halfWidth: number,
+	damage: number,
+	knockback: number,
+	struck: { number },
+	deadXZ: { number }
+): (number, number)
+	local sim, idx, seen = self._sim, self._hitIdx, self._seen
+	table.clear(seen)
+	local n = EnemySim.addInLane(sim, x, z, dx, dz, length, halfWidth, idx, 0, seen)
+	EnemySim.knockAlong(sim, idx, n, dx, dz, knockback, Config.Knockback.Seconds, BOSS_KIND)
+	return self:_strike(n, damage, struck, deadXZ)
+end
+
 -- Damages every enemy within `range` inside an arc of `arc` degrees aimed at the nearest one.
 -- Returns (hits, kills, aim angle in radians).
 function EnemyService:HitArc(

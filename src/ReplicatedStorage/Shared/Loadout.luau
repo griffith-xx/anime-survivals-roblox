@@ -134,6 +134,7 @@ function Loadout.weaponStats(
 		Arc: number?,
 		Splash: number?,
 		Radius: number?, -- hits everything within it of the player
+		Width: number?, -- with Range as its length, a lane in front of the player
 		Knockback: number?, -- studs a hit enemy is pushed away
 		ReachScale: number?,
 		PerLevel: { Damage: number, Cooldown: number, Range: number?, Arc: number?, Radius: number? },
@@ -148,14 +149,17 @@ function Loadout.weaponStats(
 	Arc: number?,
 	Splash: number?,
 	Radius: number?,
+	Width: number?,
 	Knockback: number?,
 }
 	local up = level - 1
 	local range = def.Range + (def.PerLevel.Range or 0) * up
 	local arc = if def.Arc then def.Arc + (def.PerLevel.Arc or 0) * up else nil
 	local grow = 1 + (mods.size - 1) * (def.ReachScale or 1)
-	if arc then
+	if arc or def.Width then
 		range *= grow
+	end
+	if arc then
 		arc = math.min(360, arc * grow)
 	end
 	return {
@@ -166,6 +170,7 @@ function Loadout.weaponStats(
 		Arc = arc,
 		Splash = if def.Splash then def.Splash * grow else nil,
 		Radius = if def.Radius then (def.Radius + (def.PerLevel.Radius or 0) * up) * grow else nil,
+		Width = if def.Width then def.Width * grow else nil,
 		Knockback = def.Knockback,
 	}
 end

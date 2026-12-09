@@ -11,7 +11,7 @@ local WeaponService = Owl.CreateService({
 	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "GemService", "LoadoutService" },
 	Client = {
 		-- flat array: shooter UserId, px, pz, then id, x, z, damage of each target hit.
-		-- A swing also sends { aim angle, range, arc in degrees }. Then the weapon id, the splash or pulse radius (nil without one)
+		-- A swing also sends { aim angle, range, arc in degrees }; a lane weapon sends { dx, dz, length } of its shot. Then the weapon id, the splash or pulse radius (nil without one)
 		-- and true for a later round of a pulse.
 		Fired = Owl.CreateSignal(),
 	},
@@ -56,7 +56,7 @@ function WeaponService:_tick()
 			end
 			for _, held in loadout.weapons do
 				if now >= (next[held.id] or 0) then
-					self:_fire(plr.UserId, root.Position, held, mods, next, now)
+					self:_fire(plr.UserId, root.CFrame, held, mods, next, now)
 				end
 			end
 		end
@@ -83,10 +83,10 @@ function WeaponService:_again(userId: number, stats, id: string)
 	end
 end
 
-function WeaponService:_fire(userId: number, pos: Vector3, held, mods, next, now: number)
+function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: number)
 	local stats = Loadout.weaponStats(Config.Weapons[held.id], held.level, mods)
 	local struck, deadXZ = self._struck, self._deadXZ
-	local px, pz = pos.X, pos.Z
+	local px, pz = cf.Position.X, cf.Position.Z
 	local hits, kills, swing
 	if stats.Arc then
 		local angle
@@ -102,6 +102,28 @@ function WeaponService:_fire(userId: number, pos: Vector3, held, mods, next, now
 					self:_again(userId, stats, held.id)
 				end)
 			end
+		end
+	elseif stats.Width then
+		-- A lane in front: the way the character faces now (flat), sent as { dx, dz, length } in the swing slot.
+		local lx, lz = cf.LookVector.X, cf.LookVector.Z
+		local len = math.sqrt(lx * lx + lz * lz)
+		if len > 1e-3 then
+			lx, lz = lx / len, lz / len
+			hits, kills = self.EnemyService:HitLane(
+				px,
+				pz,
+				lx,
+				lz,
+				stats.Range,
+				stats.Width / 2,
+				stats.Damage,
+				stats.Knockback or 0,
+				struck,
+				deadXZ
+			)
+			swing = { lx, lz, stats.Range }
+		else
+			hits, kills = 0, 0
 		end
 	else
 		hits, kills =

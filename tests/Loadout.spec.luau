@@ -125,7 +125,6 @@ end
 assert(#Loadout.chestRoll(c, 5, 2, first) == 2)
 assert(#Loadout.chestRoll(c, 1, 6, first) == 0) -- everything at max
 assert(Loadout.levelOf(c, "weapon", "Bolt") == 1) -- rolling grants nothing
-print("Loadout ok")
 
 -- a max level can differ per id
 local caps = function(id: string): number
@@ -166,3 +165,22 @@ s = Loadout.weaponStats(around, 1, { damage = 1, cooldown = 1, pickup = 1, speed
 assert(math.abs(s.Radius - 14.4) < 1e-9, "ReachScale 2 doubles what Reach adds to the radius")
 s = Loadout.weaponStats(def, 1, one)
 assert(s.Radius == nil and s.Knockback == nil, "a weapon without them returns none")
+
+-- a weapon that fires along a lane: Range is its length, Width its width; Reach grows both, levels grow the length
+local lane = {
+	Damage = 8,
+	Cooldown = 2,
+	Range = 14,
+	Width = 4,
+	Knockback = 5,
+	PerLevel = { Damage = 4, Cooldown = -0.2, Range = 1.5 },
+}
+s = Loadout.weaponStats(lane, 1, one)
+assert(s.Range == 14 and s.Width == 4 and s.Knockback == 5, "level 1: the base length, width and knockback")
+s = Loadout.weaponStats(lane, 5, one)
+assert(s.Range == 20 and s.Width == 4, "level 5: 6 studs longer, as wide")
+s = Loadout.weaponStats(lane, 1, { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1.5, armor = 1 })
+assert(math.abs(s.Range - 21) < 1e-9 and math.abs(s.Width - 6) < 1e-9, "Reach 1.5 lengthens and widens it by half")
+assert(Loadout.weaponStats(def, 1, one).Width == nil, "a weapon without a Width returns none")
+
+print("Loadout ok")

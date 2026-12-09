@@ -13,6 +13,7 @@ Every asset uploaded to Roblox for this game. Add a row for each new upload, als
 | Reach_icon | `97090207090859` | `Config.Items.Reach.Icon` | 2026-12-09 |
 | Guard_icon | `130180744541179` | `Config.Items.Guard.Icon` | 2026-12-09 |
 | Blue_icon | `134144631887709` | `Config.Weapons.Blue.Icon`, from `ui/icons/Blue_icon.png` | 2026-12-09 |
+| Red_icon | `125193042584683` | `Config.Weapons.Red.Icon`, from `ui/icons/Red_icon.png` | 2026-12-10 |
 | Pistol_icon | `140650649143220` | `Config.Weapons.Pistol.Icon`, from `ui/icons/Pistol_icon.png` | 2026-12-09 |
 | Katana_icon_256 | `90483375700866` | `Config.Weapons.Katana.Icon`, from `ui/icons/Katana_icon_256.png` | 2026-12-08 |
 | Katana_icon | `138681531552696` | Not used (the 1024 version, replaced by Katana_icon_256) | 2026-12-08 |

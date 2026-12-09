@@ -129,6 +129,33 @@ function EnemySim.addInCircle(
 	return n
 end
 
+-- Like addInCircle for a lane: enemies from (x, z) forward along the unit vector (dx, dz) up to `length`, and no
+-- more than `halfWidth` off its line.
+function EnemySim.addInLane(
+	sim: Sim,
+	x: number,
+	z: number,
+	dx: number,
+	dz: number,
+	length: number,
+	halfWidth: number,
+	out: { number },
+	n: number,
+	seen: { [number]: boolean }
+): number
+	local xs, zs = sim.xs, sim.zs
+	for i = 1, sim.count do
+		local rx, rz = xs[i] - x, zs[i] - z
+		local along, side = rx * dx + rz * dz, rx * dz - rz * dx
+		if along >= 0 and along <= length and math.abs(side) <= halfWidth and not seen[i] then
+			seen[i] = true
+			n += 1
+			out[n] = i
+		end
+	end
+	return n
+end
+
 -- Writes the indices of enemies within range of (x, z) and within halfAngle radians of angle into out, lowest
 -- first. Returns how many.
 function EnemySim.inArc(
@@ -188,6 +215,25 @@ function EnemySim.knockAway(
 			else
 				EnemySim.knock(sim, i, 1, 0, distance, seconds)
 			end
+		end
+	end
+end
+
+-- Pushes the first n enemies of idx that are not of immuneKind along the unit vector (ux, uz).
+function EnemySim.knockAlong(
+	sim: Sim,
+	idx: { number },
+	n: number,
+	ux: number,
+	uz: number,
+	distance: number,
+	seconds: number,
+	immuneKind: number
+)
+	for k = 1, n do
+		local i = idx[k]
+		if sim.kinds[i] ~= immuneKind then
+			EnemySim.knock(sim, i, ux, uz, distance, seconds)
 		end
 	end
 end

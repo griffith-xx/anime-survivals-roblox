@@ -127,6 +127,16 @@ Config.Weapons = {
 		RoundGap = 0.25,
 		PerLevel = { Damage = 2, Cooldown = -0.25, Radius = 1 },
 	},
+	Red = {
+		Name = "Red",
+		Icon = "rbxassetid://125193042584683", -- ids: scripts/ASSETS.md
+		Damage = 8,
+		Cooldown = 2,
+		Range = 14, -- studs: how far in front of the player the bolt reaches; the Reach item lengthens it
+		Width = 4, -- studs across; the Reach item widens it
+		Knockback = 5, -- studs a hit enemy slides along the shot, in Config.Knockback.Seconds
+		PerLevel = { Damage = 4, Cooldown = -0.2, Range = 1.5 },
+	},
 	Katana = {
 		Name = "Katana",
 		Icon = "rbxassetid://90483375700866", -- ids: scripts/ASSETS.md
@@ -226,7 +236,7 @@ Config.Loadout = {
 
 -- Stand-in for play-based unlocks (meta project): a weapon not listed here never appears in offers.
 Config.Unlocked = {
-	Weapons = { "Bolt", "Lance", "Pistol", "Katana", "Blue" },
+	Weapons = { "Bolt", "Lance", "Pistol", "Katana", "Blue", "Red" },
 }
 
 Config.Knockback = {
@@ -248,6 +258,20 @@ Config.Gun = {
 	TurnSpeed = 8, -- per second: the share of the way to the target it turns each second (higher is snappier)
 }
 
+-- How Red's bolt is drawn: the same orb as Blue's (a PointLight and two emitters, see WeaponFxController), smaller and
+-- red, flying from the player along the shot at Speed studs a second.
+Config.BoltFx = {
+	Speed = 90,
+	CoreColor = Color3.fromRGB(255, 90, 90),
+	TrailColor = Color3.fromRGB(255, 0, 0),
+	LightEmission = 0.3, -- 1 turned red into cream over the green ground, which adds red and green to yellow
+	CoreSize = 1.6, -- studs
+	TrailSize = 1,
+	TrailRate = 200, -- per second; at 90 studs a second that leaves a particle every half stud
+	LightRange = 8, -- studs
+	LightBrightness = 2,
+}
+
 -- How Blue's pulse is drawn: Count glowing orbs (particle emitters) turn Turns times around the player at the edge of
 -- the radius for Seconds. Rounds of damage are set on the weapon, so Seconds should cover them.
 Config.PulseFx = {
@@ -256,6 +280,7 @@ Config.PulseFx = {
 	Turns = 1,
 	CoreColor = Color3.fromRGB(200, 240, 255),
 	TrailColor = Color3.fromRGB(40, 110, 255),
+	LightEmission = 1, -- 1 adds the particles' light to what is behind them, 0 is plain colour
 	CoreSize = 3.2, -- studs
 	TrailSize = 2,
 	TrailRate = 200, -- per second per orb; the orb moves about 100 studs a second, so less leaves gaps
@@ -299,6 +324,8 @@ Config.Sound = {
 	PistolHit = "rbxassetid://134433784971088", -- once per shot, only for the pistol's owner
 	BlueHit = "rbxassetid://114282486144860", -- once per pulse, only for Blue's owner
 	BluePitchSpread = 0.1, -- each pulse plays at 1 plus or minus this PlaybackSpeed
+	RedHit = "rbxassetid://76669810270235", -- once per bolt, only for Red's owner
+	RedPitchSpread = 0.1, -- each bolt plays at 1 plus or minus this PlaybackSpeed
 	PistolPitchSpread = 0.1, -- each shot plays at 1 plus or minus this PlaybackSpeed
 }
 

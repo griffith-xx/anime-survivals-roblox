@@ -31,6 +31,7 @@ function WeaponFxController:OwlInit()
 	self._katanas = {} -- Player -> its katana, from the first swing on
 	self._guns = {} -- Player -> its pistol, from the first shot on
 	self._pulses = {} -- Blue pulses still turning
+	self._bolts = {} -- Red bolts still flying
 	self._running = false
 end
 
@@ -52,9 +53,19 @@ function WeaponFxController:OwlStart()
 	blueSound.SoundId = Config.Sound.BlueHit
 	blueSound.Parent = SoundService
 	self._blueSound = blueSound
+	local redSound = hitSound:Clone()
+	redSound.SoundId = Config.Sound.RedHit
+	redSound.Parent = SoundService
+	self._redSound = redSound
 
 	self.WeaponService.Fired:Connect(
 		function(flat: { number }, swing: { number }?, weaponId: string, area: number?, again: boolean?)
+			if weaponId == "Red" then
+				if swing then
+					self:_bolt(folder, flat, swing)
+				end
+				return
+			end
 			if swing then
 				self:_swing(flat[1], swing[1], swing[2], swing[3])
 				return
@@ -112,6 +123,7 @@ function WeaponFxController:OwlStart()
 			end
 		end
 		self:_spin(now)
+		self:_fly(now)
 	end, { Interval = 0 })
 end
 
@@ -225,9 +237,8 @@ local function newGun(dir: Vector3)
 	return { model = part, dir = dir, view = dir }
 end
 
--- One orb of Blue: an invisible part with two emitters, a bright core and a trail the part leaves behind as it turns, and a light.
-local function newOrb(position: Vector3): Part
-	local cfg = Config.PulseFx
+-- One orb (Blue's, or Red's with the settings of Config.BoltFx): an invisible part with two emitters, a bright core and a trail the part leaves behind as it turns, and a light.
+local function newOrb(position: Vector3, cfg): Part
 	local orb = Instance.new("Part")
 	orb.Anchored = true
 	orb.Transparency = 1
@@ -236,7 +247,7 @@ local function newOrb(position: Vector3): Part
 	orb.Position = position
 	local function emitter(props: { [string]: any })
 		local e = Instance.new("ParticleEmitter")
-		e.LightEmission = 1
+		e.LightEmission = cfg.LightEmission
 		e.Speed = NumberRange.new(0)
 		e.Rotation = NumberRange.new(0, 360)
 		e.RotSpeed = NumberRange.new(-90, 90)
@@ -268,6 +279,14 @@ local function newOrb(position: Vector3): Part
 	return orb
 end
 
+-- Stops an orb's emitters and light and lets the last particles fade before it goes.
+local function stopOrb(orb: Part)
+	for _, child in orb:GetChildren() do
+		(child :: ParticleEmitter | PointLight).Enabled = false
+	end
+	Debris:AddItem(orb, 1)
+end
+
 -- Blue is a few glowing orbs turning around the player at the edge of the radius for PulseFx.Seconds. It is a look
 -- only: the server hits everyone within the radius every round while it turns, and an orb does not hit what it passes.
 -- The owner hears the pulse, once.
@@ -276,8 +295,10 @@ function WeaponFxController:_pulse(folder: Folder, flat: { number }, radius: num
 	local orbs = table.create(cfg.Count)
 	for i = 1, cfg.Count do
 		local angle = 2 * math.pi * i / cfg.Count
-		local orb =
-			newOrb(Vector3.new(flat[2] + math.cos(angle) * radius, Config.Enemy.Y, flat[3] + math.sin(angle) * radius))
+		local orb = newOrb(
+			Vector3.new(flat[2] + math.cos(angle) * radius, Config.Enemy.Y, flat[3] + math.sin(angle) * radius),
+			cfg
+		)
 		orb.Parent = folder
 		orbs[i] = orb
 	end
@@ -295,6 +316,41 @@ function WeaponFxController:_pulse(folder: Folder, flat: { number }, radius: num
 	end
 end
 
+-- Red is one orb of the same kind, smaller, flying from the player along the shot ({ dx, dz, length } in the swing
+-- slot) to its end. It is a look only: the server already hit everything in the lane. The owner hears the bolt, once.
+function WeaponFxController:_bolt(folder: Folder, flat: { number }, shot: { number })
+	local cfg = Config.BoltFx
+	local orb = newOrb(Vector3.new(flat[2], Config.Enemy.Y, flat[3]), cfg)
+	orb.Parent = folder
+	table.insert(self._bolts, {
+		orb = orb,
+		x = flat[2],
+		z = flat[3],
+		dx = shot[1],
+		dz = shot[2],
+		length = shot[3],
+		born = os.clock(),
+	})
+	if flat[1] == Players.LocalPlayer.UserId then
+		self._redSound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * Config.Sound.RedPitchSpread
+		self._redSound:Play()
+	end
+end
+
+-- Moves each bolt on; at the end of its lane it stops.
+function WeaponFxController:_fly(now: number)
+	local speed = Config.BoltFx.Speed
+	for n = #self._bolts, 1, -1 do
+		local bolt = self._bolts[n]
+		local travelled = math.min((now - bolt.born) * speed, bolt.length)
+		bolt.orb.Position = Vector3.new(bolt.x + bolt.dx * travelled, Config.Enemy.Y, bolt.z + bolt.dz * travelled)
+		if travelled >= bolt.length then
+			stopOrb(bolt.orb)
+			table.remove(self._bolts, n)
+		end
+	end
+end
+
 -- Turns each pulse's orbs around its player. When time is up the emitters stop and the last particles fade.
 function WeaponFxController:_spin(now: number)
 	local cfg = Config.PulseFx
@@ -303,10 +359,7 @@ function WeaponFxController:_spin(now: number)
 		local t = (now - pulse.born) / cfg.Seconds
 		if t >= 1 then
 			for _, orb in pulse.orbs do
-				for _, child in orb:GetChildren() do
-					(child :: ParticleEmitter | PointLight).Enabled = false
-				end
-				Debris:AddItem(orb, 1)
+				stopOrb(orb)
 			end
 			table.remove(self._pulses, n)
 		else
