@@ -151,3 +151,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** The `Trail` starts where it is switched on, and the first frame of a cut was drawn a frame into the sweep, which is fastest at its start. The leaning plane had no limit for the reach.
 - **Fix:** The first frame of a cut is drawn at its very start, and `SwingPose.tilt` limits the lean by the height above the ground and the reach.
 - **How to avoid:** For a trail or other effect that stands for a hit area, measure what is drawn against the area at about 60 FPS and at the biggest level, not only the first one.
+
+## 22. Red particles with LightEmission 1 looked orange over the green ground
+
+- **What happened:** Red's bolt was set to red colours, (255, 220, 200) fading to (255, 50, 40), and still came out orange to cream in the game. Making the colours redder, (255, 90, 90) to (255, 0, 0), changed nothing the owner could see.
+- **Why:** `ParticleEmitter.LightEmission = 1` adds the particle's colour to what is behind it. Red added to the green ground (red plus green) is yellow, so the colour on screen depends on the ground and not only on the value in `Config`. Blue suffered too: its core came out white. The first fix only changed the numbers, so it looked at the wrong cause.
+- **Fix:** `LightEmission` is now a setting of each effect (`Config.PulseFx`, `Config.BoltFx`), 1 for Blue and 0.3 for Red. It was picked from a row of orbs with 0.15, 0.3 and 0.6 placed side by side in the lobby (0.15 and 0.3 read as red, 0.6 as salmon).
+- **How to avoid:** Judge the colour of an additive effect on the real ground, in the game camera, not from its RGB. Place the variants side by side in the Workspace in Edit mode (the emitters draw there), set the Studio camera with `workspace.CurrentCamera.CFrame` and compare in one capture. When a colour looks wrong, test `LightEmission` first, then the RGB. See also entry 13 (Neon colours).
