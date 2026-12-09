@@ -246,11 +246,13 @@ Config.Gun = {
 	TurnSpeed = 8, -- per second: the share of the way to the target it turns each second (higher is snappier)
 }
 
--- How Blue's pulse is drawn: its model grows from StartScale of the radius to the whole radius while it fades out.
+-- How Blue's pulse is drawn: Count of its model, OrbSize studs wide, turn Turns times around the player at the edge
+-- of the radius for Seconds.
 Config.PulseFx = {
-	Seconds = 0.35,
-	StartScale = 0.1,
-	StartTransparency = 0.4,
+	Seconds = 1,
+	Count = 3,
+	Turns = 1.5,
+	OrbSize = 2.5,
 }
 
 Config.LevelUp = {

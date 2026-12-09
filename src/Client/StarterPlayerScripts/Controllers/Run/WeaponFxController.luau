@@ -31,6 +31,7 @@ function WeaponFxController:OwlInit()
 	self.RunDirectorService = Owl.GetService("RunDirectorService")
 	self._katanas = {} -- Player -> its katana, from the first swing on
 	self._guns = {} -- Player -> its pistol, from the first shot on
+	self._pulses = {} -- Blue pulses still turning
 	self._running = false
 end
 
@@ -107,6 +108,7 @@ function WeaponFxController:OwlStart()
 				self._guns[player] = nil
 			end
 		end
+		self:_spin(now)
 	end, { Interval = 0 })
 end
 
@@ -220,27 +222,65 @@ local function newGun(dir: Vector3)
 	return { model = part, dir = dir, view = dir }
 end
 
--- Blue is the model grown from a small ball at the player to the full radius while it fades out. It is a look only:
--- the server already hit everyone within the radius. The owner hears the pulse, once.
+-- Blue is a few of its model, grown at the edge of the radius and turning around the player for PulseFx.Seconds,
+-- then shrunk away. It is a look only: the server already hit everyone within the radius, so what an orb passes
+-- is not what it hits. The owner hears the pulse, once.
 function WeaponFxController:_pulse(folder: Folder, flat: { number }, radius: number)
 	local cfg = Config.PulseFx
-	local orb = BLUE:Clone()
-	orb.Anchored = true
-	orb.CanCollide, orb.CanQuery, orb.CanTouch, orb.CastShadow = false, false, false, false
-	local size = orb.Size
-	local full = size * (2 * radius / math.max(size.X, size.Y, size.Z))
-	orb.Size = full * cfg.StartScale
-	orb.CFrame = CFrame.new(flat[2], Config.Enemy.Y, flat[3])
-	orb.Transparency = cfg.StartTransparency
-	orb.Parent = folder
-	TweenService:Create(orb, TweenInfo.new(cfg.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = full,
-		Transparency = 1,
-	}):Play()
-	Debris:AddItem(orb, cfg.Seconds)
+	local base = BLUE.Size * (cfg.OrbSize / math.max(BLUE.Size.X, BLUE.Size.Y, BLUE.Size.Z))
+	local orbs = table.create(cfg.Count)
+	for i = 1, cfg.Count do
+		local orb = BLUE:Clone()
+		orb.Anchored = true
+		orb.CanCollide, orb.CanQuery, orb.CanTouch, orb.CastShadow = false, false, false, false
+		orb.Size = base * 0.01
+		orb.Parent = folder
+		orbs[i] = orb
+	end
+	table.insert(self._pulses, {
+		player = Players:GetPlayerByUserId(flat[1]),
+		orbs = orbs,
+		base = base,
+		radius = radius,
+		born = os.clock(),
+		x = flat[2],
+		z = flat[3],
+	})
 	if flat[1] == Players.LocalPlayer.UserId then
 		self._blueSound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * Config.Sound.BluePitchSpread
 		self._blueSound:Play()
+	end
+end
+
+-- Turns each pulse's orbs around its player; the pulse ends when its time is up.
+function WeaponFxController:_spin(now: number)
+	local cfg = Config.PulseFx
+	for n = #self._pulses, 1, -1 do
+		local pulse = self._pulses[n]
+		local t = (now - pulse.born) / cfg.Seconds
+		if t >= 1 then
+			for _, orb in pulse.orbs do
+				orb:Destroy()
+			end
+			table.remove(self._pulses, n)
+		else
+			local root = pulse.player
+				and pulse.player.Character
+				and pulse.player.Character:FindFirstChild("HumanoidRootPart")
+			if root then
+				pulse.x, pulse.z = root.Position.X, root.Position.Z
+			end
+			local grow = math.max(math.min(1, t * 6, (1 - t) * 6), 0.01)
+			for i, orb in pulse.orbs do
+				local angle = 2 * math.pi * (cfg.Turns * t + i / #pulse.orbs)
+				orb.Size = pulse.base * grow
+				orb.Position = Vector3.new(
+					pulse.x + math.cos(angle) * pulse.radius,
+					Config.Enemy.Y,
+					pulse.z + math.sin(angle) * pulse.radius
+				)
+			end
+		end
 	end
 end
 
