@@ -157,8 +157,12 @@ function EnemySim.inArc(
 end
 
 -- Pushes enemy i along the unit vector (ux, uz): it slides `distance` studs in `seconds`, its speed falling evenly
--- to 0, so it starts at 2 * distance / seconds. EnemySim.step does the sliding.
+-- to 0, so it starts at 2 * distance / seconds. EnemySim.step does the sliding. No distance, no push (it would only
+-- hold the enemy still for `seconds`).
 function EnemySim.knock(sim: Sim, i: number, ux: number, uz: number, distance: number, seconds: number)
+	if distance <= 0 then
+		return
+	end
 	local speed = 2 * distance / seconds
 	sim.kvx[i], sim.kvz[i], sim.kbs[i] = ux * speed, uz * speed, seconds
 end

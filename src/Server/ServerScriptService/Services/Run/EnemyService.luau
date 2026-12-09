@@ -209,7 +209,7 @@ function EnemyService:_strike(
 	for k, i in dead do
 		ids[k] = sim.ids[i]
 		deadXZ[2 * k - 1], deadXZ[2 * k] = sim.xs[i], sim.zs[i]
-		if sim.kinds[i] == 2 then
+		if sim.kinds[i] == BOSS_KIND then
 			table.insert(self._bossDeaths, sim.xs[i])
 			table.insert(self._bossDeaths, sim.zs[i])
 		end

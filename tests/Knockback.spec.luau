@@ -64,6 +64,30 @@ EnemySim.step(sim, 0.25, { 100 }, { 100 }, 1, speeds, 0.5)
 assert(sim.xs[1] == sim.xs[1] and sim.zs[1] == sim.zs[1], "no NaN")
 assert(math.abs(sim.xs[1] - 7) < 1e-9 and sim.zs[1] == 2, "an enemy on the point goes along +x")
 
+-- A push of no distance changes nothing: the enemy keeps walking, it is not held for the push time.
+sim = field({ 1, 10, 0 })
+EnemySim.knock(sim, 1, 1, 0, 0, 0.25)
+assert(sim.kbs[1] == 0, "knock with distance 0 starts no push")
+EnemySim.knockAway(sim, { 1 }, 1, 0, 0, 0, 0.25, 2)
+assert(sim.kbs[1] == 0, "knockAway with distance 0 starts no push")
+run(sim, 0.25, 0.05)
+assert(sim.xs[1] < 10, "so the enemy walks toward the target at once")
+
+-- With no target the sim stands still, a push included: a paused run does not slide (MISTAKE.md 8).
+sim = field({ 1, 10, 0 })
+EnemySim.knock(sim, 1, 1, 0, 6, 0.25)
+EnemySim.step(sim, 0.1, {}, {}, 0, speeds, 0.5)
+assert(sim.xs[1] == 10 and sim.kbs[1] == 0.25, "no target: neither position nor push time moves")
+
+-- A push beats an attack stand and a crowd hold: a shooter in its attack or a boxed-in enemy still slides.
+sim = field({ 1, 10, 0 }, { 3, 20, 0 })
+sim.holds[2] = 1
+EnemySim.knock(sim, 1, 1, 0, 6, 0.25)
+EnemySim.knock(sim, 2, 1, 0, 6, 0.25)
+EnemySim.step(sim, 0.25, { 0 }, { 0 }, 1, speeds, 0.5, { 5, 0 }, 3)
+assert(math.abs(sim.xs[1] - 16) < 1e-9, "a boxed-in enemy slides the whole distance")
+assert(math.abs(sim.xs[2] - 26) < 1e-9 and sim.holds[2] == 1, "an attacking one slides too and keeps its stand time")
+
 -- remove carries the push, spawn starts without one.
 sim = field({ 1, 10, 0 }, { 1, 20, 0 })
 EnemySim.knock(sim, 2, 1, 0, 6, 0.25)
