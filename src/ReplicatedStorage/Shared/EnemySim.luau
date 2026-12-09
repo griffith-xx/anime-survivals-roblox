@@ -12,6 +12,9 @@ export type Sim = {
 	hps: { number },
 	holds: { number }, -- seconds an attacking enemy still stands
 	aims: { number }, -- the angle that attack shoots at
+	kvx: { number }, -- push velocity now, studs per second; the push fades to 0 as kbs runs out
+	kvz: { number },
+	kbs: { number }, -- seconds of push left, 0 for none
 	nextId: number,
 	used: { [number]: boolean },
 }
@@ -30,6 +33,9 @@ function EnemySim.new(capacity: number): Sim
 		hps = {},
 		holds = {},
 		aims = {},
+		kvx = {},
+		kvz = {},
+		kbs = {},
 		nextId = 1,
 		used = {},
 	}
@@ -51,6 +57,7 @@ function EnemySim.spawn(sim: Sim, kind: number, x: number, z: number, hp: number
 	sim.count = i
 	sim.ids[i], sim.kinds[i], sim.xs[i], sim.zs[i], sim.hps[i] = id, kind, x, z, hp
 	sim.holds[i], sim.aims[i] = 0, 0
+	sim.kvx[i], sim.kvz[i], sim.kbs[i] = 0, 0, 0
 	return id
 end
 
@@ -64,6 +71,8 @@ function EnemySim.remove(sim: Sim, i: number)
 	sim.ids[last], sim.kinds[last], sim.xs[last], sim.zs[last], sim.hps[last] = nil, nil, nil, nil, nil
 	sim.holds[i], sim.aims[i] = sim.holds[last], sim.aims[last]
 	sim.holds[last], sim.aims[last] = nil, nil
+	sim.kvx[i], sim.kvz[i], sim.kbs[i] = sim.kvx[last], sim.kvz[last], sim.kbs[last]
+	sim.kvx[last], sim.kvz[last], sim.kbs[last] = nil, nil, nil
 	sim.count = last - 1
 end
 
@@ -147,7 +156,40 @@ function EnemySim.inArc(
 	return n
 end
 
+-- Pushes enemy i along the unit vector (ux, uz): it slides `distance` studs in `seconds`, its speed falling evenly
+-- to 0, so it starts at 2 * distance / seconds. EnemySim.step does the sliding.
+function EnemySim.knock(sim: Sim, i: number, ux: number, uz: number, distance: number, seconds: number)
+	local speed = 2 * distance / seconds
+	sim.kvx[i], sim.kvz[i], sim.kbs[i] = ux * speed, uz * speed, seconds
+end
+
+-- Pushes the first n enemies of idx that are not of immuneKind away from (x, z). One on the point itself goes along +x.
+function EnemySim.knockAway(
+	sim: Sim,
+	idx: { number },
+	n: number,
+	x: number,
+	z: number,
+	distance: number,
+	seconds: number,
+	immuneKind: number
+)
+	for k = 1, n do
+		local i = idx[k]
+		if sim.kinds[i] ~= immuneKind then
+			local dx, dz = sim.xs[i] - x, sim.zs[i] - z
+			local len = math.sqrt(dx * dx + dz * dz)
+			if len > 0 then
+				EnemySim.knock(sim, i, dx / len, dz / len, distance, seconds)
+			else
+				EnemySim.knock(sim, i, 1, 0, distance, seconds)
+			end
+		end
+	end
+end
+
 -- Each enemy walks toward its nearest target and never ends closer than stopRadius. An attacking one stands.
+-- A pushed one slides instead of walking until the push is over.
 function EnemySim.step(
 	sim: Sim,
 	dt: number,
@@ -166,6 +208,16 @@ function EnemySim.step(
 	local stopSq = stopRadius * stopRadius
 	for i = 1, sim.count do
 		local x, z = xs[i], zs[i]
+		local push = sim.kbs[i]
+		if push > 0 then
+			-- The speed falls linearly to 0 at the end of the push, so the average over this step is exact.
+			local d = math.min(dt, push)
+			local vx, vz = sim.kvx[i], sim.kvz[i]
+			local k = (push - d) / push
+			xs[i], zs[i] = x + (vx + vx * k) / 2 * d, z + (vz + vz * k) / 2 * d
+			sim.kvx[i], sim.kvz[i], sim.kbs[i] = vx * k, vz * k, push - d
+			continue
+		end
 		if sim.holds[i] > 0 then
 			continue
 		end
