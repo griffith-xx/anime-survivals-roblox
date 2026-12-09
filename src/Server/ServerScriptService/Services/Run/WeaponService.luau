@@ -11,7 +11,8 @@ local WeaponService = Owl.CreateService({
 	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "GemService", "LoadoutService" },
 	Client = {
 		-- flat array: shooter UserId, px, pz, then id, x, z, damage of each target hit.
-		-- A swing also sends { aim angle, range, arc in degrees }. Then the weapon id and the splash or pulse radius (nil without one).
+		-- A swing also sends { aim angle, range, arc in degrees }. Then the weapon id, the splash or pulse radius (nil without one)
+		-- and true for a later round of a pulse.
 		Fired = Owl.CreateSignal(),
 	},
 })
@@ -62,6 +63,26 @@ function WeaponService:_tick()
 	end
 end
 
+-- A later round of a circle weapon, from where its player stands now. The client draws nothing new for it (the
+-- last argument), but still shows the hit numbers and flashes.
+function WeaponService:_again(userId: number, stats, id: string)
+	local plr = Players:GetPlayerByUserId(userId)
+	local root = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not (root and self.RunDirector:IsActive() and self.PartyService:IsAlive(plr)) then
+		return
+	end
+	local struck, deadXZ = self._struck, self._deadXZ
+	local px, pz = root.Position.X, root.Position.Z
+	local hits, kills =
+		self.EnemyService:HitCircle(px, pz, stats.Radius, stats.Damage, stats.Knockback or 0, struck, deadXZ)
+	for k = 1, kills do
+		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
+	end
+	if hits > 0 then
+		self.Client.Fired:FireAll({ userId, px, pz, table.unpack(struck, 1, 4 * hits) }, nil, id, stats.Radius, true)
+	end
+end
+
 function WeaponService:_fire(userId: number, pos: Vector3, held, mods, next, now: number)
 	local stats = Loadout.weaponStats(Config.Weapons[held.id], held.level, mods)
 	local struck, deadXZ = self._struck, self._deadXZ
@@ -74,6 +95,14 @@ function WeaponService:_fire(userId: number, pos: Vector3, held, mods, next, now
 	elseif stats.Radius then
 		hits, kills =
 			self.EnemyService:HitCircle(px, pz, stats.Radius, stats.Damage, stats.Knockback or 0, struck, deadXZ)
+		local def = Config.Weapons[held.id]
+		if hits > 0 and def.Rounds then
+			for round = 1, def.Rounds - 1 do
+				task.delay(round * def.RoundGap, function()
+					self:_again(userId, stats, held.id)
+				end)
+			end
+		end
 	else
 		hits, kills =
 			self.EnemyService:HitNearest(px, pz, stats.Range, stats.Targets, stats.Damage, struck, deadXZ, stats.Splash)

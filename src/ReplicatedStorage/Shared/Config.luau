@@ -118,12 +118,14 @@ Config.Weapons = {
 	Blue = {
 		Name = "Blue",
 		Icon = "rbxassetid://134144631887709", -- ids: scripts/ASSETS.md
-		Damage = 10,
+		Damage = 4, -- per round
 		Cooldown = 3,
 		Range = 0, -- not used: Blue hits everything within Radius of the player
 		Radius = 8, -- studs; the Reach item enlarges it
-		Knockback = 6, -- studs a hit enemy slides away, in Config.Knockback.Seconds
-		PerLevel = { Damage = 5, Cooldown = -0.25, Radius = 1 },
+		Knockback = 2, -- studs a hit enemy slides away per round, in Config.Knockback.Seconds
+		Rounds = 4, -- hits and pushes in one pulse, RoundGap seconds apart, while the orbs turn
+		RoundGap = 0.25,
+		PerLevel = { Damage = 2, Cooldown = -0.25, Radius = 1 },
 	},
 	Katana = {
 		Name = "Katana",
@@ -246,13 +248,17 @@ Config.Gun = {
 	TurnSpeed = 8, -- per second: the share of the way to the target it turns each second (higher is snappier)
 }
 
--- How Blue's pulse is drawn: Count of its model, OrbSize studs wide, turn Turns times around the player at the edge
--- of the radius for Seconds.
+-- How Blue's pulse is drawn: Count glowing orbs (particle emitters) turn Turns times around the player at the edge of
+-- the radius for Seconds. Rounds of damage are set on the weapon, so Seconds should cover them.
 Config.PulseFx = {
 	Seconds = 1,
 	Count = 3,
-	Turns = 1.5,
-	OrbSize = 2.5,
+	Turns = 1,
+	CoreColor = Color3.fromRGB(200, 240, 255),
+	TrailColor = Color3.fromRGB(40, 110, 255),
+	CoreSize = 3.2, -- studs
+	TrailSize = 2,
+	TrailRate = 200, -- per second per orb; the orb moves about 100 studs a second, so less leaves gaps
 }
 
 Config.LevelUp = {

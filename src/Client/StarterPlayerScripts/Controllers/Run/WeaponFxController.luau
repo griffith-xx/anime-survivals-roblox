@@ -13,7 +13,6 @@ local PISTOL = ReplicatedStorage.Assets.Weapons.Pistol.Pistol:FindFirstChildWhic
 -- The mesh is 7.2 long (Y), 5.2 high (X) and 1.7 thick (Z), so the barrel is taken to lie along +Y and the grip
 -- to hang toward +X. Mapped to: barrel to -Z (forward), grip to -Y (down), thickness to +X.
 local GUN_FIX = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), Vector3.new(1, 0, 0))
-local BLUE = ReplicatedStorage.Assets.Weapons.Blue.Blue:FindFirstChildWhichIsA("MeshPart")
 local KATANA = ReplicatedStorage.Assets.Weapons.Katana.Katana:FindFirstChildWhichIsA("MeshPart")
 local LAY_FLAT = CFrame.Angles(-math.pi / 2, 0, 0) -- tip forward, flat to the camera above
 local HILT_GAP = 3 -- studs from the middle of the player to the end of the grip
@@ -54,36 +53,40 @@ function WeaponFxController:OwlStart()
 	blueSound.Parent = SoundService
 	self._blueSound = blueSound
 
-	self.WeaponService.Fired:Connect(function(flat: { number }, swing: { number }?, weaponId: string, area: number?)
-		if swing then
-			self:_swing(flat[1], swing[1], swing[2], swing[3])
-			return
+	self.WeaponService.Fired:Connect(
+		function(flat: { number }, swing: { number }?, weaponId: string, area: number?, again: boolean?)
+			if swing then
+				self:_swing(flat[1], swing[1], swing[2], swing[3])
+				return
+			end
+			if weaponId == "Pistol" then
+				self:_shoot(folder, flat, area or 0)
+				return
+			end
+			if weaponId == "Blue" then
+				if not again then
+					self:_pulse(folder, flat, area or 0)
+				end
+				return
+			end
+			local from = Vector3.new(flat[2], Config.Enemy.Y, flat[3])
+			for k = 4, #flat, 4 do
+				local to = Vector3.new(flat[k + 1], Config.Enemy.Y, flat[k + 2])
+				local line = Instance.new("Part")
+				line.Anchored = true
+				line.CanCollide = false
+				line.CanQuery = false
+				line.CanTouch = false
+				line.CastShadow = false
+				line.Material = Enum.Material.Neon
+				line.Color = Color3.fromRGB(255, 240, 120)
+				line.Size = Vector3.new(0.2, 0.2, (to - from).Magnitude)
+				line.CFrame = CFrame.lookAt((from + to) / 2, to)
+				line.Parent = folder
+				Debris:AddItem(line, Config.WeaponFxSeconds)
+			end
 		end
-		if weaponId == "Pistol" then
-			self:_shoot(folder, flat, area or 0)
-			return
-		end
-		if weaponId == "Blue" then
-			self:_pulse(folder, flat, area or 0)
-			return
-		end
-		local from = Vector3.new(flat[2], Config.Enemy.Y, flat[3])
-		for k = 4, #flat, 4 do
-			local to = Vector3.new(flat[k + 1], Config.Enemy.Y, flat[k + 2])
-			local line = Instance.new("Part")
-			line.Anchored = true
-			line.CanCollide = false
-			line.CanQuery = false
-			line.CanTouch = false
-			line.CastShadow = false
-			line.Material = Enum.Material.Neon
-			line.Color = Color3.fromRGB(255, 240, 120)
-			line.Size = Vector3.new(0.2, 0.2, (to - from).Magnitude)
-			line.CFrame = CFrame.lookAt((from + to) / 2, to)
-			line.Parent = folder
-			Debris:AddItem(line, Config.WeaponFxSeconds)
-		end
-	end)
+	)
 
 	self.RunDirectorService.State:Observe(function(state: string)
 		self._running = state == "Running"
@@ -222,25 +225,59 @@ local function newGun(dir: Vector3)
 	return { model = part, dir = dir, view = dir }
 end
 
--- Blue is a few of its model, grown at the edge of the radius and turning around the player for PulseFx.Seconds,
--- then shrunk away. It is a look only: the server already hit everyone within the radius, so what an orb passes
--- is not what it hits. The owner hears the pulse, once.
+-- One orb of Blue: an invisible part with two emitters, a bright core and a trail the part leaves behind as it turns.
+local function newOrb(position: Vector3): Part
+	local cfg = Config.PulseFx
+	local orb = Instance.new("Part")
+	orb.Anchored = true
+	orb.Transparency = 1
+	orb.Size = Vector3.one
+	orb.CanCollide, orb.CanQuery, orb.CanTouch, orb.CastShadow = false, false, false, false
+	orb.Position = position
+	local function emitter(props: { [string]: any })
+		local e = Instance.new("ParticleEmitter")
+		e.LightEmission = 1
+		e.Speed = NumberRange.new(0)
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-90, 90)
+		for k, v in props do
+			(e :: any)[k] = v
+		end
+		e.Parent = orb
+	end
+	emitter({
+		Color = ColorSequence.new(cfg.CoreColor, cfg.TrailColor),
+		Size = NumberSequence.new(cfg.CoreSize, 0),
+		Transparency = NumberSequence.new(0, 1),
+		Lifetime = NumberRange.new(0.12, 0.2),
+		Rate = 40,
+	})
+	emitter({
+		Color = ColorSequence.new(cfg.CoreColor, cfg.TrailColor),
+		Size = NumberSequence.new(cfg.TrailSize, 0),
+		Transparency = NumberSequence.new(0.1, 1),
+		Lifetime = NumberRange.new(0.3, 0.5),
+		Rate = cfg.TrailRate,
+	})
+	return orb
+end
+
+-- Blue is a few glowing orbs turning around the player at the edge of the radius for PulseFx.Seconds. It is a look
+-- only: the server hits everyone within the radius every round while it turns, and an orb does not hit what it passes.
+-- The owner hears the pulse, once.
 function WeaponFxController:_pulse(folder: Folder, flat: { number }, radius: number)
 	local cfg = Config.PulseFx
-	local base = BLUE.Size * (cfg.OrbSize / math.max(BLUE.Size.X, BLUE.Size.Y, BLUE.Size.Z))
 	local orbs = table.create(cfg.Count)
 	for i = 1, cfg.Count do
-		local orb = BLUE:Clone()
-		orb.Anchored = true
-		orb.CanCollide, orb.CanQuery, orb.CanTouch, orb.CastShadow = false, false, false, false
-		orb.Size = base * 0.01
+		local angle = 2 * math.pi * i / cfg.Count
+		local orb =
+			newOrb(Vector3.new(flat[2] + math.cos(angle) * radius, Config.Enemy.Y, flat[3] + math.sin(angle) * radius))
 		orb.Parent = folder
 		orbs[i] = orb
 	end
 	table.insert(self._pulses, {
 		player = Players:GetPlayerByUserId(flat[1]),
 		orbs = orbs,
-		base = base,
 		radius = radius,
 		born = os.clock(),
 		x = flat[2],
@@ -252,7 +289,7 @@ function WeaponFxController:_pulse(folder: Folder, flat: { number }, radius: num
 	end
 end
 
--- Turns each pulse's orbs around its player; the pulse ends when its time is up.
+-- Turns each pulse's orbs around its player. When time is up the emitters stop and the last particles fade.
 function WeaponFxController:_spin(now: number)
 	local cfg = Config.PulseFx
 	for n = #self._pulses, 1, -1 do
@@ -260,7 +297,10 @@ function WeaponFxController:_spin(now: number)
 		local t = (now - pulse.born) / cfg.Seconds
 		if t >= 1 then
 			for _, orb in pulse.orbs do
-				orb:Destroy()
+				for _, child in orb:GetChildren() do
+					(child :: ParticleEmitter).Enabled = false
+				end
+				Debris:AddItem(orb, 1)
 			end
 			table.remove(self._pulses, n)
 		else
@@ -270,10 +310,8 @@ function WeaponFxController:_spin(now: number)
 			if root then
 				pulse.x, pulse.z = root.Position.X, root.Position.Z
 			end
-			local grow = math.max(math.min(1, t * 6, (1 - t) * 6), 0.01)
 			for i, orb in pulse.orbs do
 				local angle = 2 * math.pi * (cfg.Turns * t + i / #pulse.orbs)
-				orb.Size = pulse.base * grow
 				orb.Position = Vector3.new(
 					pulse.x + math.cos(angle) * pulse.radius,
 					Config.Enemy.Y,
