@@ -38,6 +38,16 @@ s = Loadout.weaponStats(
 	{ damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1.4, armor = 1 }
 )
 assert(math.abs(s.Splash - 2.8) < 1e-9 and s.Range == 32, "size grows the splash circle, not the range")
+s = Loadout.weaponStats({
+	Damage = 8,
+	Cooldown = 0.4,
+	Range = 32,
+	Targets = 1,
+	Splash = 2,
+	ReachScale = 2,
+	PerLevel = { Damage = 3, Cooldown = -0.03 },
+}, 1, { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1.4, armor = 1 })
+assert(math.abs(s.Splash - 3.6) < 1e-9, "ReachScale 2 doubles what the item adds: 1 + 0.4 * 2 = 1.8 times 2")
 
 local blade = {
 	Damage = 20,

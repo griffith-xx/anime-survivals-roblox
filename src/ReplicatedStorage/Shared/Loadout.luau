@@ -123,7 +123,8 @@ function Loadout.mods(l: Loadout, items: { [string]: { Stat: string, PerLevel: n
 end
 
 -- size grows the hit area: a swing with an arc gets longer and wider (the arc stops at a full circle), and a
--- weapon with a Splash hurts a bigger circle around its target. Other weapons keep their range.
+-- weapon with a Splash hurts a bigger circle around its target. Other weapons keep their range. A weapon's
+-- ReachScale says how strongly the Reach item acts on it: 1 (the default) is the item's own percentage, 2 doubles it.
 function Loadout.weaponStats(
 	def: {
 		Damage: number,
@@ -132,6 +133,7 @@ function Loadout.weaponStats(
 		Targets: number?,
 		Arc: number?,
 		Splash: number?,
+		ReachScale: number?,
 		PerLevel: { Damage: number, Cooldown: number, Range: number?, Arc: number? },
 	},
 	level: number,
@@ -147,9 +149,10 @@ function Loadout.weaponStats(
 	local up = level - 1
 	local range = def.Range + (def.PerLevel.Range or 0) * up
 	local arc = if def.Arc then def.Arc + (def.PerLevel.Arc or 0) * up else nil
+	local grow = 1 + (mods.size - 1) * (def.ReachScale or 1)
 	if arc then
-		range *= mods.size
-		arc = math.min(360, arc * mods.size)
+		range *= grow
+		arc = math.min(360, arc * grow)
 	end
 	return {
 		Damage = (def.Damage + def.PerLevel.Damage * up) * mods.damage,
@@ -157,7 +160,7 @@ function Loadout.weaponStats(
 		Range = range,
 		Targets = def.Targets,
 		Arc = arc,
-		Splash = if def.Splash then def.Splash * mods.size else nil,
+		Splash = if def.Splash then def.Splash * grow else nil,
 	}
 end
 
