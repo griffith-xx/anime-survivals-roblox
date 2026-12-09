@@ -13,6 +13,7 @@ local PISTOL = ReplicatedStorage.Assets.Weapons.Pistol.Pistol:FindFirstChildWhic
 -- The mesh is 7.2 long (Y), 5.2 high (X) and 1.7 thick (Z), so the barrel is taken to lie along +Y and the grip
 -- to hang toward +X. Mapped to: barrel to -Z (forward), grip to -Y (down), thickness to +X.
 local GUN_FIX = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), Vector3.new(1, 0, 0))
+local BLUE = ReplicatedStorage.Assets.Weapons.Blue.Blue:FindFirstChildWhichIsA("MeshPart")
 local KATANA = ReplicatedStorage.Assets.Weapons.Katana.Katana:FindFirstChildWhichIsA("MeshPart")
 local LAY_FLAT = CFrame.Angles(-math.pi / 2, 0, 0) -- tip forward, flat to the camera above
 local HILT_GAP = 3 -- studs from the middle of the player to the end of the grip
@@ -47,14 +48,22 @@ function WeaponFxController:OwlStart()
 	shotSound.SoundId = Config.Sound.PistolHit
 	shotSound.Parent = SoundService
 	self._shotSound = shotSound
+	local blueSound = hitSound:Clone()
+	blueSound.SoundId = Config.Sound.BlueHit
+	blueSound.Parent = SoundService
+	self._blueSound = blueSound
 
-	self.WeaponService.Fired:Connect(function(flat: { number }, swing: { number }?, weaponId: string, splash: number?)
+	self.WeaponService.Fired:Connect(function(flat: { number }, swing: { number }?, weaponId: string, area: number?)
 		if swing then
 			self:_swing(flat[1], swing[1], swing[2], swing[3])
 			return
 		end
 		if weaponId == "Pistol" then
-			self:_shoot(folder, flat, splash or 0)
+			self:_shoot(folder, flat, area or 0)
+			return
+		end
+		if weaponId == "Blue" then
+			self:_pulse(folder, flat, area or 0)
 			return
 		end
 		local from = Vector3.new(flat[2], Config.Enemy.Y, flat[3])
@@ -209,6 +218,30 @@ local function newGun(dir: Vector3)
 	part.Size = size * (Config.Gun.Length / math.max(size.X, size.Y, size.Z))
 	-- dir is where the last shot went; view is where the gun points now and turns toward dir a little each frame.
 	return { model = part, dir = dir, view = dir }
+end
+
+-- Blue is the model grown from a small ball at the player to the full radius while it fades out. It is a look only:
+-- the server already hit everyone within the radius. The owner hears the pulse, once.
+function WeaponFxController:_pulse(folder: Folder, flat: { number }, radius: number)
+	local cfg = Config.PulseFx
+	local orb = BLUE:Clone()
+	orb.Anchored = true
+	orb.CanCollide, orb.CanQuery, orb.CanTouch, orb.CastShadow = false, false, false, false
+	local size = orb.Size
+	local full = size * (2 * radius / math.max(size.X, size.Y, size.Z))
+	orb.Size = full * cfg.StartScale
+	orb.CFrame = CFrame.new(flat[2], Config.Enemy.Y, flat[3])
+	orb.Transparency = cfg.StartTransparency
+	orb.Parent = folder
+	TweenService:Create(orb, TweenInfo.new(cfg.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = full,
+		Transparency = 1,
+	}):Play()
+	Debris:AddItem(orb, cfg.Seconds)
+	if flat[1] == Players.LocalPlayer.UserId then
+		self._blueSound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * Config.Sound.BluePitchSpread
+		self._blueSound:Play()
+	end
 end
 
 -- A gun floats at its player's right, turned toward the last target, and each shot is a bullet flying to it.

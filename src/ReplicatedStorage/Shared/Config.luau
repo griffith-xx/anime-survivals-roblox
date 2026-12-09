@@ -117,6 +117,7 @@ Config.Weapons = {
 	},
 	Blue = {
 		Name = "Blue",
+		Icon = "rbxassetid://134144631887709", -- ids: scripts/ASSETS.md
 		Damage = 10,
 		Cooldown = 3,
 		Range = 0, -- not used: Blue hits everything within Radius of the player
@@ -245,6 +246,13 @@ Config.Gun = {
 	TurnSpeed = 8, -- per second: the share of the way to the target it turns each second (higher is snappier)
 }
 
+-- How Blue's pulse is drawn: its model grows from StartScale of the radius to the whole radius while it fades out.
+Config.PulseFx = {
+	Seconds = 0.35,
+	StartScale = 0.1,
+	StartTransparency = 0.4,
+}
+
 Config.LevelUp = {
 	Offers = 3,
 	ChooseSeconds = 30, -- owner's decision
@@ -279,6 +287,8 @@ Config.Sound = {
 	KatanaHit = "rbxassetid://134645482510411", -- once per swing, only for the katana's owner
 	KatanaPitchSpread = 0.1, -- each hit plays at 1 plus or minus this PlaybackSpeed
 	PistolHit = "rbxassetid://134433784971088", -- once per shot, only for the pistol's owner
+	BlueHit = "rbxassetid://131906053933233", -- once per pulse, only for Blue's owner
+	BluePitchSpread = 0.1, -- each pulse plays at 1 plus or minus this PlaybackSpeed
 	PistolPitchSpread = 0.1, -- each shot plays at 1 plus or minus this PlaybackSpeed
 }
 
