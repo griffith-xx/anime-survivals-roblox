@@ -185,15 +185,17 @@ Config.Gem = {
 
 -- 2D sounds: parented to SoundService, heard by one client only.
 Config.Sound = {
-	XpPickup = "rbxassetid://96927706790266", -- a player hears only their own pickups
-	LevelUp = "rbxassetid://92293504545017", -- the party levels together, so everyone hears it
+	XpPickup = "rbxassetid://126178956649038", -- a player hears only their own pickups
+	LevelUp = "rbxassetid://112449095891156", -- the party levels together, so everyone hears it
 	Volume = 0.5,
 	XpPitchSpread = 0.1, -- each pickup plays at 1 plus or minus this PlaybackSpeed
-	Music = "rbxassetid://125402627978877", -- loops while a run is running
-	MusicVolume = 0.3, -- under the effects
-	Hurt = "rbxassetid://92966987619241", -- a player hears only their own hurt
+	Music = "rbxassetid://108109775235094", -- loops while a run is running
+	MusicVolume = 0.5, -- under the effects
+	Hurt = "rbxassetid://95012945153253", -- a player hears only their own hurt
 	HurtVolume = 0.3, -- quieter than Volume: it repeats while damage goes on
 	HurtPitchSpread = 0.1, -- each hit plays at 1 plus or minus this PlaybackSpeed
+	KatanaHit = "rbxassetid://134645482510411", -- once per swing, only for the katana's owner
+	KatanaPitchSpread = 0.1, -- each hit plays at 1 plus or minus this PlaybackSpeed
 }
 
 -- XP needed for a level is Base + Step * (level - 1) (proposal).

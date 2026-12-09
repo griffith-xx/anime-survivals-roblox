@@ -1,6 +1,7 @@
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -30,6 +31,12 @@ function WeaponFxController:OwlStart()
 	local folder = Instance.new("Folder")
 	folder.Name = "WeaponFx"
 	folder.Parent = workspace
+
+	local hitSound = Instance.new("Sound")
+	hitSound.SoundId = Config.Sound.KatanaHit
+	hitSound.Volume = Config.Sound.Volume
+	hitSound.Parent = SoundService
+	self._hitSound = hitSound
 
 	self.WeaponService.Fired:Connect(function(flat: { number }, swing: { number }?)
 		if swing then
@@ -151,6 +158,11 @@ function WeaponFxController:_pose(folder: Folder, player: Player, katana, now: n
 		-- however late that frame is.
 		katana.swing.born = now - Config.Swing.WindUp
 		angle, roll, lift, bank = SwingPose.at(Config.Swing, katana.swing, now)
+		-- The server only sends a swing that hit something, so every cut has the hit sound.
+		if player == Players.LocalPlayer then
+			self._hitSound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * Config.Sound.KatanaPitchSpread
+			self._hitSound:Play()
+		end
 	end
 	katana.angle, katana.roll, katana.lift, katana.bank = angle, roll, lift, bank
 	local aim = katana.swing.aim

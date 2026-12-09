@@ -55,6 +55,8 @@ A player taking damage flashes white and throws small red voxel cubes, with no d
 
 The hurt player also hears a hurt sound, at a slightly random pitch and not loud (owner's decision, 2026-12-08). Only that player hears it, as with XP pickups (proposal).
 
+A katana cut plays a hit sound at a slightly random pitch and no swing sound (owner's decision, 2026-12-09). It plays once per cut, however many enemies it hits, and a player hears only their own katana (proposal).
+
 ## Cutscenes
 
 Cutscenes exist only for opening a chest and for the gacha roll (owner's decision). Space skips them. There are no cutscenes for boss arrivals or map starts.

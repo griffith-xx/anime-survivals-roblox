@@ -15,10 +15,18 @@ Every asset uploaded to Roblox for this game. Add a row for each new upload, als
 
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
-| xp_pickup | `96927706790266` | `Config.Sound.XpPickup` | 2026-12-08 |
-| level_up | `92293504545017` | `Config.Sound.LevelUp` | 2026-12-08 |
-| Anime Soft BGM 01 | `125402627978877` | `Config.Sound.Music` | 2026-12-08 |
-| player_hit | `92966987619241` | `Config.Sound.Hurt` | 2026-12-08 |
+| xp_pickup | `126178956649038` | `Config.Sound.XpPickup` | 2026-12-09 |
+| level_up | `112449095891156` | `Config.Sound.LevelUp` | 2026-12-09 |
+| Anime Soft BGM 01 Quiet | `108109775235094` | `Config.Sound.Music` | 2026-12-09 |
+| Anime Soft BGM 01 | `125402627978877` | Not used (replaced by `108109775235094`) | 2026-12-08 |
+| player_hit | `95012945153253` | `Config.Sound.Hurt` | 2026-12-09 |
+| xp_pickup | `96927706790266` | Not used (replaced by `126178956649038`) | 2026-12-08 |
+| level_up | `92293504545017` | Not used (replaced by `112449095891156`) | 2026-12-08 |
+| player_hit | `92966987619241` | Not used (replaced by `95012945153253`) | 2026-12-08 |
+| katana_swing | `93887081644125` | Not used (the owner removed the swing sound) | 2026-12-09 |
+| katana_hit | `134645482510411` | `Config.Sound.KatanaHit` | 2026-12-09 |
+| katana_swing | `136124541023423` | Not used (replaced by `93887081644125`) | 2026-12-09 |
+| katana_hit | `106382239250821` | Not used (replaced by `134645482510411`) | 2026-12-09 |
 
 ## Meshes
 
