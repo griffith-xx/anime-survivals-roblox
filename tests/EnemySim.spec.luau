@@ -165,4 +165,19 @@ end
 assert(inArc(0, 120) == "1 4", "only the enemies ahead and in range, none behind or to the side")
 assert(inArc(0, 200) == "1 2 4 6", "an arc past 180 degrees reaches a little behind the sides")
 assert(inArc(math.pi, 120) == "3", "the arc turns with the angle, also across -pi and pi")
+
+-- addInCircle: everyone within the radius, appended after what is already there, none twice.
+local circle = EnemySim.new(8)
+for _, x in { 0, 1, 2, 5 } do
+	EnemySim.spawn(circle, 1, x, 0, 10)
+end
+local seen = { [1] = true }
+local found2: { number } = { 1 }
+local n2 = EnemySim.addInCircle(circle, 1, 0, 1.5, found2, 1, seen)
+assert(
+	n2 == 3 and found2[2] == 2 and found2[3] == 3,
+	"indices 2 and 3 are within 1.5 of x = 1, index 1 was already seen"
+)
+assert(EnemySim.addInCircle(circle, 1, 0, 1.5, found2, n2, seen) == n2, "a second call adds nobody again")
+
 print("EnemySim ok")

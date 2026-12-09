@@ -104,7 +104,7 @@ function LevelUpService:_begin(exclude: Player?)
 				Config.Unlocked.Weapons,
 				self._itemPool,
 				Config.Loadout.WeaponSlots,
-				Config.Loadout.MaxLevel,
+				Config.maxLevel,
 				Config.LevelUp.Offers,
 				pick
 			)

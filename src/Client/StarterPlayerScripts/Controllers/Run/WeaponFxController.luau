@@ -43,14 +43,18 @@ function WeaponFxController:OwlStart()
 	hitSound.Volume = Config.Sound.Volume
 	hitSound.Parent = SoundService
 	self._hitSound = hitSound
+	local shotSound = hitSound:Clone()
+	shotSound.SoundId = Config.Sound.PistolHit
+	shotSound.Parent = SoundService
+	self._shotSound = shotSound
 
-	self.WeaponService.Fired:Connect(function(flat: { number }, swing: { number }?, weaponId: string)
+	self.WeaponService.Fired:Connect(function(flat: { number }, swing: { number }?, weaponId: string, splash: number?)
 		if swing then
 			self:_swing(flat[1], swing[1], swing[2], swing[3])
 			return
 		end
 		if weaponId == "Pistol" then
-			self:_shoot(folder, flat)
+			self:_shoot(folder, flat, splash or 0)
 			return
 		end
 		local from = Vector3.new(flat[2], Config.Enemy.Y, flat[3])
@@ -208,7 +212,7 @@ local function newGun(dir: Vector3)
 end
 
 -- A gun floats at its player's right, turned toward the last target, and each shot is a bullet flying to it.
-function WeaponFxController:_shoot(folder: Folder, flat: { number })
+function WeaponFxController:_shoot(folder: Folder, flat: { number }, splash: number)
 	local player = Players:GetPlayerByUserId(flat[1])
 	local body = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not body then
@@ -223,15 +227,21 @@ function WeaponFxController:_shoot(folder: Folder, flat: { number })
 		gun.dir = first.Unit
 	end
 	-- Bullets leave from where the barrel is drawn now, not from where it is turning to.
+	if player == Players.LocalPlayer then
+		self._shotSound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * Config.Sound.PistolPitchSpread
+		self._shotSound:Play()
+	end
 	local from = (gun.at or body.Position + Vector3.new(0, Config.Gun.Hover, 0)) + gun.view * Config.Gun.Length / 2
-	for k = 4, #flat, 4 do
+	-- The first Targets entries are the shot's own; the rest are hurt by the splash and get no bullet.
+	local width = splash * Config.Gun.BulletWidthPerSplash
+	for k = 4, math.min(#flat, 3 + 4 * Config.Weapons.Pistol.Targets), 4 do
 		local to = Vector3.new(flat[k + 1], Config.Enemy.Y, flat[k + 2])
 		local bullet = Instance.new("Part")
 		bullet.Anchored = true
 		bullet.CanCollide, bullet.CanQuery, bullet.CanTouch, bullet.CastShadow = false, false, false, false
 		bullet.Material = Enum.Material.Neon
 		bullet.Color = Config.Gun.BulletColor
-		bullet.Size = Config.Gun.BulletSize
+		bullet.Size = Vector3.new(width, width, Config.Gun.BulletLength)
 		bullet.CFrame = CFrame.lookAt(from, to)
 		bullet.Parent = folder
 		local seconds = (to - from).Magnitude / Config.Gun.BulletSpeed

@@ -4,19 +4,30 @@
 
 export type Entry = { id: string, level: number }
 export type Loadout = { weapons: { Entry }, items: { Entry } }
--- speed multiplies walking speed, size the range of every weapon, armor the damage taken.
+-- speed multiplies walking speed, size the hit area of every weapon, armor the damage taken.
 export type Mods = { damage: number, cooldown: number, pickup: number, speed: number, size: number, armor: number }
 
 local MIN_COOLDOWN = 0.1
 
+-- A max level is one number for every id, or a function from id to its own max.
+export type MaxLevel = number | (id: string) -> number
+
+local function capOf(max: MaxLevel, id: string): number
+	return if type(max) == "number" then max else max(id)
+end
+
 local Loadout = {}
 
-function Loadout.new(startWeapons: { string }): Loadout
+function Loadout.new(startWeapons: { string }, startItems: { [string]: number }?): Loadout
 	local weapons: { Entry } = {}
 	for _, id in startWeapons do
 		table.insert(weapons, { id = id, level = 1 })
 	end
-	return { weapons = weapons, items = {} }
+	local items: { Entry } = {}
+	for id, level in startItems or {} do
+		table.insert(items, { id = id, level = level })
+	end
+	return { weapons = weapons, items = items }
 end
 
 local function listOf(l: Loadout, kind: string): { Entry }
@@ -33,11 +44,11 @@ function Loadout.levelOf(l: Loadout, kind: string, id: string): number
 end
 
 -- Levels up a held entry, or adds a new one at level 1 when a slot is free. False changes nothing.
-function Loadout.grant(l: Loadout, kind: string, id: string, slots: number, maxLevel: number): boolean
+function Loadout.grant(l: Loadout, kind: string, id: string, slots: number, maxLevel: MaxLevel): boolean
 	local list = listOf(l, kind)
 	for _, e in list do
 		if e.id == id then
-			if e.level >= maxLevel then
+			if e.level >= capOf(maxLevel, id) then
 				return false
 			end
 			e.level += 1
@@ -52,11 +63,11 @@ function Loadout.grant(l: Loadout, kind: string, id: string, slots: number, maxL
 end
 
 -- Every held entry below maxLevel, weapons first.
-function Loadout.upgradable(l: Loadout, maxLevel: number): { { kind: string, id: string } }
+function Loadout.upgradable(l: Loadout, maxLevel: MaxLevel): { { kind: string, id: string } }
 	local out = {}
 	for _, kind in { "weapon", "item" } do
 		for _, e in listOf(l, kind) do
-			if e.level < maxLevel then
+			if e.level < capOf(maxLevel, e.id) then
 				table.insert(out, { kind = kind, id = e.id })
 			end
 		end
@@ -83,7 +94,7 @@ end
 -- Up to `count` different upgradable entries. `pick` returns an integer 1..n.
 function Loadout.chestRoll(
 	l: Loadout,
-	maxLevel: number,
+	maxLevel: MaxLevel,
 	count: number,
 	pick: (n: number) -> number
 ): { { kind: string, id: string } }
@@ -111,6 +122,8 @@ function Loadout.mods(l: Loadout, items: { [string]: { Stat: string, PerLevel: n
 	return mods
 end
 
+-- size grows the hit area: a swing with an arc gets longer and wider (the arc stops at a full circle), and a
+-- weapon with a Splash hurts a bigger circle around its target. Other weapons keep their range.
 function Loadout.weaponStats(
 	def: {
 		Damage: number,
@@ -118,18 +131,33 @@ function Loadout.weaponStats(
 		Range: number,
 		Targets: number?,
 		Arc: number?,
+		Splash: number?,
 		PerLevel: { Damage: number, Cooldown: number, Range: number?, Arc: number? },
 	},
 	level: number,
 	mods: Mods
-): { Damage: number, Cooldown: number, Range: number, Targets: number?, Arc: number? }
+): {
+	Damage: number,
+	Cooldown: number,
+	Range: number,
+	Targets: number?,
+	Arc: number?,
+	Splash: number?,
+}
 	local up = level - 1
+	local range = def.Range + (def.PerLevel.Range or 0) * up
+	local arc = if def.Arc then def.Arc + (def.PerLevel.Arc or 0) * up else nil
+	if arc then
+		range *= mods.size
+		arc = math.min(360, arc * mods.size)
+	end
 	return {
 		Damage = (def.Damage + def.PerLevel.Damage * up) * mods.damage,
 		Cooldown = math.max(MIN_COOLDOWN, (def.Cooldown + def.PerLevel.Cooldown * up) * mods.cooldown),
-		Range = (def.Range + (def.PerLevel.Range or 0) * up) * mods.size,
+		Range = range,
 		Targets = def.Targets,
-		Arc = if def.Arc then def.Arc + (def.PerLevel.Arc or 0) * up else nil,
+		Arc = arc,
+		Splash = if def.Splash then def.Splash * mods.size else nil,
 	}
 end
 

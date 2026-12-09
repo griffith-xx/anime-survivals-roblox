@@ -34,7 +34,7 @@ end
 
 function LoadoutService:OwlOnCharacterAdded(plr: Player)
 	if loadouts[plr] == nil then
-		loadouts[plr] = Loadout.new(Config.Loadout.Start)
+		loadouts[plr] = Loadout.new(Config.Loadout.Start, Config.Loadout.StartItems)
 		self:_send(plr)
 	end
 end
@@ -51,7 +51,7 @@ end
 function LoadoutService:Grant(plr: Player, kind: string, id: string): boolean
 	local l = loadouts[plr]
 	local slots = if kind == "weapon" then Config.Loadout.WeaponSlots else Config.Loadout.ItemSlots
-	if l == nil or not Loadout.grant(l, kind, id, slots, Config.Loadout.MaxLevel) then
+	if l == nil or not Loadout.grant(l, kind, id, slots, Config.maxLevel) then
 		return false
 	end
 	self:_send(plr)

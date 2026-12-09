@@ -34,4 +34,11 @@ kind, offers = OfferRoll.round(maxed, { "Bolt" }, { "Might" }, 6, 5, 3, first)
 assert(kind == "item" and #offers == 1) -- nothing to offer for weapons: the other kind (Review Focus 4)
 kind, offers = OfferRoll.round(maxed, { "Bolt" }, {}, 6, 5, 3, first)
 assert(kind == nil and #offers == 0)
+
+local deep = { weapons = {}, items = { { id = "Reach", level = 6 }, { id = "Might", level = 6 } } }
+local perId = function(id: string): number
+	return if id == "Reach" then 8 else 5
+end
+local only = OfferRoll.candidates("item", deep.items, {}, 6, perId)
+assert(#only == 1 and only[1].id == "Reach" and only[1].level == 7, "only Reach is below its own max of 8")
 print("OfferRoll ok")

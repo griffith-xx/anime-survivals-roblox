@@ -106,6 +106,7 @@ Config.Weapons = {
 	},
 	Pistol = {
 		Name = "Pistol",
+		Splash = 2, -- studs: everyone within this of the target is hurt too; the Reach item enlarges it
 		Icon = "rbxassetid://140650649143220", -- ids: scripts/ASSETS.md
 		Damage = 8,
 		Cooldown = 0.4,
@@ -187,8 +188,9 @@ Config.Items = {
 	Reach = {
 		Name = "Reach",
 		Stat = "size",
-		PerLevel = 0.08,
-		Info = "weapon range",
+		PerLevel = 0.1,
+		MaxLevel = 8, -- owner's decision, 2026-12-09: level 8 is +80%
+		Info = "attack size",
 		Icon = "rbxassetid://97090207090859",
 	},
 	Guard = {
@@ -206,6 +208,7 @@ Config.Loadout = {
 	ItemSlots = 6,
 	MaxLevel = 5,
 	Start = { "Katana" }, -- until a charm picks it (owner, 2026-12-09)
+	StartItems = {}, -- item id -> level held from the start; set { Reach = 8 } to test a maxed item
 }
 
 -- Stand-in for play-based unlocks (meta project): a weapon not listed here never appears in offers.
@@ -219,7 +222,8 @@ Config.Gun = {
 	Side = 2.5, -- studs to the player's right
 	Hover = 2, -- studs above the middle of the player
 	BulletSpeed = 160, -- studs per second; only how a shot looks, the hit is already done
-	BulletSize = Vector3.new(0.3, 0.3, 1.2),
+	BulletWidthPerSplash = 0.15, -- studs of bullet width per stud of splash radius
+	BulletLength = 1.2,
 	BulletColor = Color3.fromRGB(255, 220, 90),
 	Length = 3, -- studs, the longest side of the model; bullets start half of it ahead of the middle
 	Bob = 0.5, -- studs up and down while it floats
@@ -260,6 +264,8 @@ Config.Sound = {
 	HurtPitchSpread = 0.1, -- each hit plays at 1 plus or minus this PlaybackSpeed
 	KatanaHit = "rbxassetid://134645482510411", -- once per swing, only for the katana's owner
 	KatanaPitchSpread = 0.1, -- each hit plays at 1 plus or minus this PlaybackSpeed
+	PistolHit = "rbxassetid://134433784971088", -- once per shot, only for the pistol's owner
+	PistolPitchSpread = 0.1, -- each shot plays at 1 plus or minus this PlaybackSpeed
 }
 
 -- XP needed for a level is Base + Step * (level - 1) (proposal).
@@ -311,5 +317,11 @@ Config.Lobby = {
 	PadColor = Color3.fromRGB(80, 120, 220),
 	Pads = { Vector3.new(-20, 0, -28), Vector3.new(0, 0, -28), Vector3.new(20, 0, -28) },
 }
+
+-- The highest level of a weapon or an item: its own MaxLevel, else Config.Loadout.MaxLevel.
+function Config.maxLevel(id: string): number
+	local def = Config.Weapons[id] or Config.Items[id]
+	return if def and def.MaxLevel then def.MaxLevel else Config.Loadout.MaxLevel
+end
 
 return Config

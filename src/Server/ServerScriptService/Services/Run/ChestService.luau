@@ -89,7 +89,7 @@ function ChestService:_openChest(chest, plr: Player)
 	local loadout = self.LoadoutService:Get(plr)
 	if loadout then
 		local count = Loadout.chestCount(Config.Chest.Odds, math.random())
-		for _, choice in Loadout.chestRoll(loadout, Config.Loadout.MaxLevel, count, math.random) do
+		for _, choice in Loadout.chestRoll(loadout, Config.maxLevel, count, math.random) do
 			if self.LoadoutService:Grant(plr, choice.kind, choice.id) then
 				local level = Loadout.levelOf(loadout, choice.kind, choice.id)
 				table.insert(upgrades, { kind = choice.kind, id = choice.id, level = level })

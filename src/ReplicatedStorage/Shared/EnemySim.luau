@@ -96,6 +96,30 @@ function EnemySim.nearest(sim: Sim, x: number, z: number, range: number, k: numb
 	return n
 end
 
+-- Appends the indices of enemies within radius of (x, z) to out after its first `n` entries, skipping any already in
+-- `seen` (index -> true), and marks them seen. Returns the new count.
+function EnemySim.addInCircle(
+	sim: Sim,
+	x: number,
+	z: number,
+	radius: number,
+	out: { number },
+	n: number,
+	seen: { [number]: boolean }
+): number
+	local xs, zs = sim.xs, sim.zs
+	local radiusSq = radius * radius
+	for i = 1, sim.count do
+		local dx, dz = xs[i] - x, zs[i] - z
+		if dx * dx + dz * dz <= radiusSq and not seen[i] then
+			seen[i] = true
+			n += 1
+			out[n] = i
+		end
+	end
+	return n
+end
+
 -- Writes the indices of enemies within range of (x, z) and within halfAngle radians of angle into out, lowest
 -- first. Returns how many.
 function EnemySim.inArc(

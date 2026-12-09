@@ -43,6 +43,8 @@ function EnemyService:OwlInit()
 	self._tx = {}
 	self._tz = {}
 	self._hitIdx = {} -- scratch for HitNearest
+	self._primary = {} -- scratch: the targets a splash is centred on
+	self._seen = {} -- scratch: enemy index -> already hit by this splash
 	self._dead = {}
 	self._kills = 0
 	self._bosses = 0 -- spawned so far
@@ -102,7 +104,8 @@ function EnemyService:TakeBulletHits(x: number, z: number): number
 	return n * Config.Shooter.Damage * damageMul
 end
 
--- Damages the `count` nearest enemies within `range`. See _strike for what is written and returned.
+-- Damages the `count` nearest enemies within `range`, and with `splash` also everyone within that radius of them.
+-- See _strike for what is written and returned; the targets come first in `struck`.
 function EnemyService:HitNearest(
 	x: number,
 	z: number,
@@ -110,9 +113,26 @@ function EnemyService:HitNearest(
 	count: number,
 	damage: number,
 	struck: { number },
-	deadXZ: { number }
+	deadXZ: { number },
+	splash: number?
 ): (number, number)
-	local hits = EnemySim.nearest(self._sim, x, z, range, count, self._hitIdx)
+	local sim = self._sim
+	if not splash then
+		return self:_strike(EnemySim.nearest(sim, x, z, range, count, self._hitIdx), damage, struck, deadXZ)
+	end
+	-- The targets come first, then everyone else within `splash` of one of them, so the first `count` entries
+	-- of what is struck are the shot's own targets.
+	local primary, seen, idx = self._primary, self._seen, self._hitIdx
+	local found = EnemySim.nearest(sim, x, z, range, count, primary)
+	table.clear(seen)
+	for k = 1, found do
+		seen[primary[k]] = true
+		idx[k] = primary[k]
+	end
+	local hits = found
+	for k = 1, found do
+		hits = EnemySim.addInCircle(sim, sim.xs[primary[k]], sim.zs[primary[k]], splash, idx, hits, seen)
+	end
 	return self:_strike(hits, damage, struck, deadXZ)
 end
 

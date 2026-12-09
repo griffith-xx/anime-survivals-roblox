@@ -7,19 +7,26 @@ export type Offer = { kind: string, id: string, level: number } -- level is what
 
 local OfferRoll = {}
 
+-- A max level is one number for every id, or a function from id to its own max.
+export type MaxLevel = number | (id: string) -> number
+
+local function capOf(max: MaxLevel, id: string): number
+	return if type(max) == "number" then max else max(id)
+end
+
 -- Held entries below maxLevel first (held order), then ids of the pool not held, while a slot is free.
 function OfferRoll.candidates(
 	kind: string,
 	held: { Entry },
 	pool: { string },
 	slots: number,
-	maxLevel: number
+	maxLevel: MaxLevel
 ): { Offer }
 	local out: { Offer } = {}
 	local owned: { [string]: boolean } = {}
 	for _, e in held do
 		owned[e.id] = true
-		if e.level < maxLevel then
+		if e.level < capOf(maxLevel, e.id) then
 			table.insert(out, { kind = kind, id = e.id, level = e.level + 1 })
 		end
 	end
@@ -39,7 +46,7 @@ function OfferRoll.roll(
 	held: { Entry },
 	pool: { string },
 	slots: number,
-	maxLevel: number,
+	maxLevel: MaxLevel,
 	count: number,
 	pick: (n: number) -> number
 ): { Offer }
@@ -62,7 +69,7 @@ function OfferRoll.round(
 	weaponPool: { string },
 	itemPool: { string },
 	slots: number,
-	maxLevel: number,
+	maxLevel: MaxLevel,
 	count: number,
 	pick: (n: number) -> number
 ): (string?, { Offer })

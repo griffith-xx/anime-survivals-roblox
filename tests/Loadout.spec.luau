@@ -12,6 +12,10 @@ assert(Loadout.levelOf(l, "weapon", "Bolt") == 5)
 assert(Loadout.grant(l, "weapon", "Bolt", 6, 5) == false and Loadout.levelOf(l, "weapon", "Bolt") == 5) -- at max
 assert(Loadout.grant(l, "item", "Might", 6, 5) and #l.items == 1 and #l.weapons == 2) -- separate slots
 
+local withItem = Loadout.new({ "Bolt" }, { Reach = 5 })
+assert(#withItem.items == 1 and Loadout.levelOf(withItem, "item", "Reach") == 5, "start items are held at their level")
+assert(#Loadout.new({ "Bolt" }).items == 0, "no start items by default")
+
 local full = Loadout.new({ "A", "B" })
 assert(Loadout.grant(full, "weapon", "C", 2, 5) == false and #full.weapons == 2) -- no free slot
 assert(Loadout.grant(full, "weapon", "A", 2, 5) and Loadout.levelOf(full, "weapon", "A") == 2) -- upgrade still allowed
@@ -27,7 +31,13 @@ assert(
 		== 0.1
 ) -- floor
 s = Loadout.weaponStats(def, 1, { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1.4, armor = 1 })
-assert(math.abs(s.Range - 42) < 1e-9, "size scales the range of a weapon without an arc")
+assert(s.Range == 30 and s.Splash == nil, "size leaves the range of a weapon without an arc or a splash alone")
+s = Loadout.weaponStats(
+	{ Damage = 8, Cooldown = 0.4, Range = 32, Targets = 1, Splash = 2, PerLevel = { Damage = 3, Cooldown = -0.03 } },
+	1,
+	{ damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1.4, armor = 1 }
+)
+assert(math.abs(s.Splash - 2.8) < 1e-9 and s.Range == 32, "size grows the splash circle, not the range")
 
 local blade = {
 	Damage = 20,
@@ -41,7 +51,9 @@ assert(s.Range == 9 and s.Arc == 120, "level 1 has the base range and arc")
 s = Loadout.weaponStats(blade, 5, one)
 assert(s.Range == 13 and s.Arc == 200, "each level makes the swing longer and wider")
 s = Loadout.weaponStats(blade, 5, { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1.5, armor = 1 })
-assert(s.Range == 19.5 and s.Arc == 200, "size lengthens the swing and leaves the arc alone")
+assert(s.Range == 19.5 and s.Arc == 300, "size lengthens and widens the swing")
+s = Loadout.weaponStats(blade, 5, { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 2, armor = 1 })
+assert(s.Arc == 360, "the arc stops at a full circle")
 assert(Loadout.weaponStats(def, 5, one).Arc == nil, "a weapon without an arc gets none")
 
 local items = {
@@ -104,3 +116,22 @@ assert(#Loadout.chestRoll(c, 5, 2, first) == 2)
 assert(#Loadout.chestRoll(c, 1, 6, first) == 0) -- everything at max
 assert(Loadout.levelOf(c, "weapon", "Bolt") == 1) -- rolling grants nothing
 print("Loadout ok")
+
+-- a max level can differ per id
+local caps = function(id: string): number
+	return if id == "Reach" then 8 else 5
+end
+local cap = Loadout.new({}, { Reach = 7, Might = 5 })
+assert(Loadout.grant(cap, "item", "Reach", 6, caps) and Loadout.levelOf(cap, "item", "Reach") == 8, "Reach goes to 8")
+assert(Loadout.grant(cap, "item", "Reach", 6, caps) == false, "and stops there")
+assert(Loadout.grant(cap, "item", "Might", 6, caps) == false, "others stop at 5")
+assert(#Loadout.upgradable(cap, caps) == 0, "nothing left to upgrade")
+for _, e in cap.items do
+	if e.id == "Reach" then
+		e.level = 6
+	end
+end
+assert(
+	#Loadout.upgradable(cap, caps) == 1 and #Loadout.upgradable(cap, 5) == 0,
+	"6 is below Reach's 8, at or above a flat 5"
+)
