@@ -145,3 +145,24 @@ assert(
 	#Loadout.upgradable(cap, caps) == 1 and #Loadout.upgradable(cap, 5) == 0,
 	"6 is below Reach's 8, at or above a flat 5"
 )
+
+-- a weapon that hits all around: Radius grows with levels and Reach, Knockback does not
+local around = {
+	Damage = 10,
+	Cooldown = 3,
+	Range = 0,
+	Radius = 8,
+	Knockback = 6,
+	PerLevel = { Damage = 5, Cooldown = -0.25, Radius = 1 },
+}
+s = Loadout.weaponStats(around, 1, one)
+assert(s.Radius == 8 and s.Knockback == 6, "level 1: the base radius and knockback")
+s = Loadout.weaponStats(around, 5, one)
+assert(s.Radius == 12 and s.Cooldown == 2, "level 5: radius 12 and a pulse every 2 seconds")
+s = Loadout.weaponStats(around, 1, { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1.4, armor = 1 })
+assert(math.abs(s.Radius - 11.2) < 1e-9 and s.Knockback == 6, "Reach grows the radius and leaves the knockback alone")
+around.ReachScale = 2
+s = Loadout.weaponStats(around, 1, { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1.4, armor = 1 })
+assert(math.abs(s.Radius - 14.4) < 1e-9, "ReachScale 2 doubles what Reach adds to the radius")
+s = Loadout.weaponStats(def, 1, one)
+assert(s.Radius == nil and s.Knockback == nil, "a weapon without them returns none")

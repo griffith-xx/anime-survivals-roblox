@@ -133,8 +133,10 @@ function Loadout.weaponStats(
 		Targets: number?,
 		Arc: number?,
 		Splash: number?,
+		Radius: number?, -- hits everything within it of the player
+		Knockback: number?, -- studs a hit enemy is pushed away
 		ReachScale: number?,
-		PerLevel: { Damage: number, Cooldown: number, Range: number?, Arc: number? },
+		PerLevel: { Damage: number, Cooldown: number, Range: number?, Arc: number?, Radius: number? },
 	},
 	level: number,
 	mods: Mods
@@ -145,6 +147,8 @@ function Loadout.weaponStats(
 	Targets: number?,
 	Arc: number?,
 	Splash: number?,
+	Radius: number?,
+	Knockback: number?,
 }
 	local up = level - 1
 	local range = def.Range + (def.PerLevel.Range or 0) * up
@@ -161,6 +165,8 @@ function Loadout.weaponStats(
 		Targets = def.Targets,
 		Arc = arc,
 		Splash = if def.Splash then def.Splash * grow else nil,
+		Radius = if def.Radius then (def.Radius + (def.PerLevel.Radius or 0) * up) * grow else nil,
+		Knockback = def.Knockback,
 	}
 end
 
