@@ -287,7 +287,7 @@ Config.Sound = {
 	KatanaHit = "rbxassetid://134645482510411", -- once per swing, only for the katana's owner
 	KatanaPitchSpread = 0.1, -- each hit plays at 1 plus or minus this PlaybackSpeed
 	PistolHit = "rbxassetid://134433784971088", -- once per shot, only for the pistol's owner
-	BlueHit = "rbxassetid://131906053933233", -- once per pulse, only for Blue's owner
+	BlueHit = "rbxassetid://114282486144860", -- once per pulse, only for Blue's owner
 	BluePitchSpread = 0.1, -- each pulse plays at 1 plus or minus this PlaybackSpeed
 	PistolPitchSpread = 0.1, -- each shot plays at 1 plus or minus this PlaybackSpeed
 }
