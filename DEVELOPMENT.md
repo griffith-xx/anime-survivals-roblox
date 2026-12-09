@@ -81,6 +81,8 @@ Minions and bosses are built and animated in different ways. Both are drawn on t
 
 - A weapon is an entry in `Config.Weapons`. With `Arc` it hits every enemy in an arc; without it, the nearest `Targets` enemies.
 - Model: `Assets/Weapons/<Name>/<Name>.rbxm`. The Katana is one MeshPart with the tip on +Y, the flat facing Z and the edge on +X. `WeaponFxController` draws it for every weapon with `Arc`, so a second one needs its own look.
+- The Pistol (no `Arc`) is one MeshPart too, `Assets/Weapons/Pistol/Pistol.rbxm`. `WeaponFxController` draws it floating at the player's right, turned toward the last target, with `GUN_FIX` mapping the mesh (barrel on +Y, grip toward +X) to the forward direction. Each shot is a bullet that only looks like it flies; the hit is already done on the server. `WeaponService.Fired` sends the weapon id as its last argument so the client can tell weapons without an arc apart.
+- Studio-only debug camera (`DebugCameraController`): F8 on or off, right-button drag or arrow keys to orbit, wheel to zoom, G to look at the player or a weapon model.
 - Icon: `ui/icons/<Name>_icon.png`. Rojo does not sync a `.png`: upload it as `Image` with `scripts/upload_asset.py` and put the id in the weapon's `Icon`.
 
 ### Uploaded assets

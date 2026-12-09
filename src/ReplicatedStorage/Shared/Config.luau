@@ -104,6 +104,15 @@ Config.Weapons = {
 		Targets = 1,
 		PerLevel = { Damage = 10, Cooldown = -0.08 },
 	},
+	Pistol = {
+		Name = "Pistol",
+		Icon = "rbxassetid://140650649143220", -- ids: scripts/ASSETS.md
+		Damage = 8,
+		Cooldown = 0.4,
+		Range = 32,
+		Targets = 1,
+		PerLevel = { Damage = 3, Cooldown = -0.03 },
+	},
 	Katana = {
 		Name = "Katana",
 		Icon = "rbxassetid://90483375700866", -- ids: scripts/ASSETS.md
@@ -124,7 +133,7 @@ Config.Swing = {
 	TrailSeconds = 0.15,
 	BladeShare = 0.6, -- the blade's length as a share of the way from grip to hit range; the trail covers the rest
 	Sway = 10, -- degrees it drifts to each side while it floats
-	Bob = 1.2, -- studs up and down while it floats
+	Bob = 0.5, -- studs up and down while it floats
 	BobSeconds = 1.4, -- one full drift
 	BankMin = 20, -- degrees: a rising or falling cut leans between these (a third of the cuts are level), but
 	BankMax = 40, -- never so far that the slash goes into the ground: a longer reach leans less
@@ -201,7 +210,21 @@ Config.Loadout = {
 
 -- Stand-in for play-based unlocks (meta project): a weapon not listed here never appears in offers.
 Config.Unlocked = {
-	Weapons = { "Bolt", "Lance", "Katana" },
+	Weapons = { "Bolt", "Lance", "Pistol", "Katana" },
+}
+
+-- How the Pistol is drawn: a gun of boxes floats beside its player and each shot is a bullet that flies to the target.
+-- Numbers are proposals.
+Config.Gun = {
+	Side = 2.5, -- studs to the player's right
+	Hover = 2, -- studs above the middle of the player
+	BulletSpeed = 160, -- studs per second; only how a shot looks, the hit is already done
+	BulletSize = Vector3.new(0.3, 0.3, 1.2),
+	BulletColor = Color3.fromRGB(255, 220, 90),
+	Length = 3, -- studs, the longest side of the model; bullets start half of it ahead of the middle
+	Bob = 0.5, -- studs up and down while it floats
+	BobSeconds = 1.6, -- one full bob
+	TurnSpeed = 8, -- per second: the share of the way to the target it turns each second (higher is snappier)
 }
 
 Config.LevelUp = {

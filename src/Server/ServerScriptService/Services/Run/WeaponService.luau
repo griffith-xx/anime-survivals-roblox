@@ -11,7 +11,7 @@ local WeaponService = Owl.CreateService({
 	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "GemService", "LoadoutService" },
 	Client = {
 		-- flat array: shooter UserId, px, pz, then id, x, z, damage of each target hit.
-		-- A swing also sends { aim angle, range, arc in degrees }.
+		-- A swing also sends { aim angle, range, arc in degrees }. The last argument is the weapon id.
 		Fired = Owl.CreateSignal(),
 	},
 })
@@ -78,7 +78,7 @@ function WeaponService:_fire(userId: number, pos: Vector3, held, mods, next, now
 		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
 	end
 	if hits > 0 then
-		self.Client.Fired:FireAll({ userId, px, pz, table.unpack(struck, 1, 4 * hits) }, swing)
+		self.Client.Fired:FireAll({ userId, px, pz, table.unpack(struck, 1, 4 * hits) }, swing, held.id)
 		-- shortcut: the cooldown is counted from this tick, so the real rate is rounded up to a whole tick.
 		next[held.id] = now + stats.Cooldown
 	end

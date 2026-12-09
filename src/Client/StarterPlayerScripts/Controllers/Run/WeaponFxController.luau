@@ -2,12 +2,17 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
 local SwingPose = require(ReplicatedStorage.Shared.SwingPose)
 
 -- Katana.rbxm is one MeshPart standing on its grip: the tip is on +Y, the flat faces Z and the edge is on +X.
+local PISTOL = ReplicatedStorage.Assets.Weapons.Pistol.Pistol:FindFirstChildWhichIsA("MeshPart")
+-- The mesh is 7.2 long (Y), 5.2 high (X) and 1.7 thick (Z), so the barrel is taken to lie along +Y and the grip
+-- to hang toward +X. Mapped to: barrel to -Z (forward), grip to -Y (down), thickness to +X.
+local GUN_FIX = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), Vector3.new(1, 0, 0))
 local KATANA = ReplicatedStorage.Assets.Weapons.Katana.Katana:FindFirstChildWhichIsA("MeshPart")
 local LAY_FLAT = CFrame.Angles(-math.pi / 2, 0, 0) -- tip forward, flat to the camera above
 local HILT_GAP = 3 -- studs from the middle of the player to the end of the grip
@@ -24,6 +29,7 @@ function WeaponFxController:OwlInit()
 	self.WeaponService = Owl.GetService("WeaponService")
 	self.RunDirectorService = Owl.GetService("RunDirectorService")
 	self._katanas = {} -- Player -> its katana, from the first swing on
+	self._guns = {} -- Player -> its pistol, from the first shot on
 	self._running = false
 end
 
@@ -38,9 +44,13 @@ function WeaponFxController:OwlStart()
 	hitSound.Parent = SoundService
 	self._hitSound = hitSound
 
-	self.WeaponService.Fired:Connect(function(flat: { number }, swing: { number }?)
+	self.WeaponService.Fired:Connect(function(flat: { number }, swing: { number }?, weaponId: string)
 		if swing then
 			self:_swing(flat[1], swing[1], swing[2], swing[3])
+			return
+		end
+		if weaponId == "Pistol" then
+			self:_shoot(folder, flat)
 			return
 		end
 		local from = Vector3.new(flat[2], Config.Enemy.Y, flat[3])
@@ -74,6 +84,14 @@ function WeaponFxController:OwlStart()
 			else
 				katana.blade:Destroy()
 				self._katanas[player] = nil
+			end
+		end
+		for player, gun in self._guns do
+			if player.Parent then
+				self:_poseGun(folder, player, gun, now)
+			else
+				gun.model:Destroy()
+				self._guns[player] = nil
 			end
 		end
 	end, { Interval = 0 })
@@ -175,6 +193,81 @@ function WeaponFxController:_pose(folder: Folder, player: Player, katana, now: n
 	katana.blade.CFrame = facing * CFrame.new(0, 0, -katana.reach) * nod * CFrame.Angles(0, 0, roll) * LAY_FLAT
 	katana.trail.Enabled = sweeping
 	katana.blade.Parent = folder
+end
+
+-- Pistol.rbxm is one MeshPart like the Katana. GUN_FIX turns its mesh so the barrel points along -Z, the way
+-- CFrame.lookAt aims; it has to be set by looking at the model in game.
+local function newGun(dir: Vector3)
+	local part = PISTOL:Clone()
+	part.Anchored = true
+	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
+	local size = part.Size
+	part.Size = size * (Config.Gun.Length / math.max(size.X, size.Y, size.Z))
+	-- dir is where the last shot went; view is where the gun points now and turns toward dir a little each frame.
+	return { model = part, dir = dir, view = dir }
+end
+
+-- A gun floats at its player's right, turned toward the last target, and each shot is a bullet flying to it.
+function WeaponFxController:_shoot(folder: Folder, flat: { number })
+	local player = Players:GetPlayerByUserId(flat[1])
+	local body = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not body then
+		return
+	end
+	local first = Vector3.new(flat[5] - flat[2], 0, flat[6] - flat[3])
+	local gun = self._guns[player]
+	if not gun then
+		gun = newGun(if first.Magnitude > 0 then first.Unit else Vector3.new(0, 0, -1))
+		self._guns[player] = gun
+	elseif first.Magnitude > 0 then
+		gun.dir = first.Unit
+	end
+	-- Bullets leave from where the barrel is drawn now, not from where it is turning to.
+	local from = (gun.at or body.Position + Vector3.new(0, Config.Gun.Hover, 0)) + gun.view * Config.Gun.Length / 2
+	for k = 4, #flat, 4 do
+		local to = Vector3.new(flat[k + 1], Config.Enemy.Y, flat[k + 2])
+		local bullet = Instance.new("Part")
+		bullet.Anchored = true
+		bullet.CanCollide, bullet.CanQuery, bullet.CanTouch, bullet.CastShadow = false, false, false, false
+		bullet.Material = Enum.Material.Neon
+		bullet.Color = Config.Gun.BulletColor
+		bullet.Size = Config.Gun.BulletSize
+		bullet.CFrame = CFrame.lookAt(from, to)
+		bullet.Parent = folder
+		local seconds = (to - from).Magnitude / Config.Gun.BulletSpeed
+		TweenService:Create(
+			bullet,
+			TweenInfo.new(seconds, Enum.EasingStyle.Linear),
+			{ CFrame = CFrame.lookAt(to, to + (to - from)) }
+		):Play()
+		Debris:AddItem(bullet, seconds)
+	end
+end
+
+-- Put away while the run is not going or the player is down, like the katana.
+function WeaponFxController:_poseGun(folder: Folder, player: Player, gun, now: number)
+	local character = player.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	if not (self._running and body) or player:GetAttribute("Down") then
+		gun.model.Parent = nil
+		gun.last = nil
+		return
+	end
+	-- The target changes with every shot, so a TweenService tween would restart each time; easing the angle
+	-- toward it by the share of the way that fits this frame stays smooth however often it changes.
+	local cfg = Config.Gun
+	local angle = math.atan2(gun.view.Z, gun.view.X)
+	local wanted = math.atan2(gun.dir.Z, gun.dir.X)
+	local turn = (wanted - angle + math.pi) % (2 * math.pi) - math.pi
+	angle += turn * (1 - math.exp(-cfg.TurnSpeed * (if gun.last then now - gun.last else math.huge)))
+	gun.last = now
+	gun.view = Vector3.new(math.cos(angle), 0, math.sin(angle))
+	local right = gun.view:Cross(Vector3.yAxis)
+	local bob = cfg.Bob * math.sin(now / cfg.BobSeconds * 2 * math.pi)
+	local at = body.Position + right * cfg.Side + Vector3.new(0, cfg.Hover + bob, 0)
+	gun.at = at
+	gun.model.CFrame = CFrame.lookAt(at, at + gun.view) * GUN_FIX
+	gun.model.Parent = folder
 end
 
 return WeaponFxController
