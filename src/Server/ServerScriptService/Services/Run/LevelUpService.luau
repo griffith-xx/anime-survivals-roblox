@@ -12,8 +12,9 @@ local function pick(n: number): number
 	return math.random(n)
 end
 
--- Level-up: the whole game pauses on the server, one living player (rotating) picks 1 of 3 offers,
--- and after ChooseSeconds the server picks one at random (GAME_DESIGN.md, Co-op: shared XP).
+-- Level-up: the whole game pauses on the server, one living player (rotating) picks 1 of 3 offers while
+-- the others may still walk, and after ChooseSeconds the server picks one at random (GAME_DESIGN.md,
+-- Co-op: shared XP).
 local LevelUpService = Owl.CreateService({
 	Name = "LevelUpService",
 	Dependencies = { "RunDirectorService", "PartyService", "LoadoutService" },
@@ -113,7 +114,7 @@ function LevelUpService:_begin(exclude: Player?)
 		else
 			local seconds = Config.LevelUp.ChooseSeconds
 			self._current = { plr = plr, offers = offers, deadline = os.clock() + seconds }
-			self.RunDirector:Pause()
+			self.RunDirector:Pause(plr)
 			self.Client.Choosing:Set(plr.UserId)
 			self.Client.Offered:Fire(plr, offers, seconds)
 			return

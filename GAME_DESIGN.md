@@ -121,7 +121,7 @@ Rules from the owner (owner's decision):
 - A dead player (a coffin) is skipped, and the choice goes to a living player.
 - A solo run works the same way with a party of 1.
 
-- The game pauses for everyone while that player chooses (owner's decision). The pause has to be done on the server, because the server runs the enemies.
+- The game pauses for everyone while that player chooses (owner's decision): enemies, projectiles, damage, XP pickup and the run clock stand still. Only the choosing player cannot walk; the others can (owner's decision, 2026-12-09). The pause has to be done on the server, because the server runs the enemies.
 - The choice has a time limit of 30 seconds (owner's decision). When it runs out, the server picks one of the 3 offers at random for that player (owner's decision). If the chosen player leaves the game during the pause, the choice goes to the next living player in the rotation (proposal, follows from the limit; not yet confirmed by the owner).
 
 ## Co-op: death and revive

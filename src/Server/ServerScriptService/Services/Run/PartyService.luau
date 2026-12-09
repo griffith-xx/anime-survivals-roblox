@@ -223,6 +223,9 @@ function PartyService:_keepInFrame()
 				end
 			end
 			self._accepted[plr] = pos
+			if pos.Y >= 2 then
+				self._standing[plr] = pos
+			end
 		end
 	end
 end
@@ -259,6 +262,10 @@ function PartyService:_tick()
 	local dt = math.min(now - self._lastTick, MAX_DT)
 	self._lastTick = now -- updated while paused too, so a pause never becomes one huge dt
 	if not self.RunDirector:IsActive() then
+		-- Players other than the chooser still walk in a level-up pause: keep checking the frame.
+		if self.RunDirector:IsRunning() and self.RunDirector:HasStarted() then
+			self:_keepInFrame()
+		end
 		return
 	end
 
@@ -278,9 +285,6 @@ function PartyService:_tick()
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if self._alive[plr] and root then
 			local pos = root.Position
-			if pos.Y >= 2 then
-				self._standing[plr] = pos
-			end
 			local dps = self.EnemyService:ContactDamage(pos.X, pos.Z, Config.Player.ContactRadius)
 			local hits = self.EnemyService:TakeBulletHits(pos.X, pos.Z)
 			local hp = math.max(0, self._hp[plr] - dps * dt - hits)
