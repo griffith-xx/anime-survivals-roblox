@@ -136,18 +136,18 @@ local function newKatana()
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = inner, tip
 	trail.Lifetime = Config.Swing.TrailSeconds
-	trail.Color = ColorSequence.new(Color3.fromRGB(170, 220, 255))
+	trail.Color = ColorSequence.new(Config.Swing.TrailColorStart, Config.Swing.TrailColorEnd)
 	trail.Transparency = NumberSequence.new(0.35, 1)
-	trail.LightEmission = 1
+	trail.LightEmission = Config.Swing.TrailEmission
 	trail.Enabled = false
 	trail.Parent = blade
 	return { blade = blade, inner = inner, tip = tip, trail = trail }
 end
 
--- The blade is shorter than the reach, but the slash it leaves goes out to the hit range, so the sweep still
--- covers what the server damaged. A level-up changes the range.
+-- The blade keeps its size (Config.Swing.BladeLength), but the slash it leaves goes out to the hit range, so the
+-- sweep still covers what the server damaged. A level-up or Reach changes the range, not the blade.
 local function fit(katana, range: number)
-	local length = (range - HILT_GAP) * Config.Swing.BladeShare
+	local length = Config.Swing.BladeLength
 	katana.reach = HILT_GAP + length / 2 -- from the player to the middle of the blade
 	katana.blade.Size = KATANA.Size * (length / KATANA.Size.Y)
 	katana.inner.Position = Vector3.new(0, range * 0.4 - katana.reach, 0)
