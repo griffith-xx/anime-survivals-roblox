@@ -144,10 +144,51 @@ Config.HitFx = {
 }
 
 -- Passive items. Stat is one of damage, cooldown, pickup; each level adds PerLevel to a multiplier that starts at 1.
+-- Each item adds PerLevel to one multiplier (Loadout.mods). Info finishes the sentence "+15% damage dealt".
+-- Icon ids: scripts/ASSETS.md. The numbers are proposals.
 Config.Items = {
-	Might = { Name = "Might", Stat = "damage", PerLevel = 0.15 },
-	Haste = { Name = "Haste", Stat = "cooldown", PerLevel = -0.08 },
-	Magnet = { Name = "Magnet", Stat = "pickup", PerLevel = 0.4 },
+	Might = {
+		Name = "Might",
+		Stat = "damage",
+		PerLevel = 0.15,
+		Info = "damage dealt",
+		Icon = "rbxassetid://132306759447614",
+	},
+	Haste = {
+		Name = "Haste",
+		Stat = "cooldown",
+		PerLevel = -0.08,
+		Info = "weapon cooldown",
+		Icon = "rbxassetid://133823759143810",
+	},
+	Magnet = {
+		Name = "Magnet",
+		Stat = "pickup",
+		PerLevel = 0.4,
+		Info = "pickup range",
+		Icon = "rbxassetid://93885028726166",
+	},
+	Swift = {
+		Name = "Swift",
+		Stat = "speed",
+		PerLevel = 0.06,
+		Info = "move speed",
+		Icon = "rbxassetid://118723414128332",
+	},
+	Reach = {
+		Name = "Reach",
+		Stat = "size",
+		PerLevel = 0.08,
+		Info = "weapon range",
+		Icon = "rbxassetid://97090207090859",
+	},
+	Guard = {
+		Name = "Guard",
+		Stat = "armor",
+		PerLevel = -0.08,
+		Info = "damage taken",
+		Icon = "rbxassetid://130180744541179",
+	},
 }
 
 -- Up to WeaponSlots weapons and ItemSlots items at once (owner's decision: 6 and 6, separate slots).

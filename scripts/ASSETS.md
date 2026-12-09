@@ -6,6 +6,12 @@ Every asset uploaded to Roblox for this game. Add a row for each new upload, als
 
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
+| Might_icon | `132306759447614` | `Config.Items.Might.Icon`, from `ui/icons/items/Might_icon.png` | 2026-12-09 |
+| Haste_icon | `133823759143810` | `Config.Items.Haste.Icon` | 2026-12-09 |
+| Magnet_icon | `93885028726166` | `Config.Items.Magnet.Icon` | 2026-12-09 |
+| Swift_icon | `118723414128332` | `Config.Items.Swift.Icon` | 2026-12-09 |
+| Reach_icon | `97090207090859` | `Config.Items.Reach.Icon` | 2026-12-09 |
+| Guard_icon | `130180744541179` | `Config.Items.Guard.Icon` | 2026-12-09 |
 | Katana_icon_256 | `90483375700866` | `Config.Weapons.Katana.Icon`, from `ui/icons/Katana_icon_256.png` | 2026-12-08 |
 | Katana_icon | `138681531552696` | Not used (the 1024 version, replaced by Katana_icon_256) | 2026-12-08 |
 | Katana_tex | `137694346557679` | `Assets/Weapons/Katana/Katana.rbxm` | 2026-12-08 |

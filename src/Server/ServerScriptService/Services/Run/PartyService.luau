@@ -12,7 +12,7 @@ local MAX_DT = 0.25
 -- Roster, HP and contact damage for every player in the run. A solo run is a party of 1.
 local PartyService = Owl.CreateService({
 	Name = "PartyService",
-	Dependencies = { "EnemyService", "RunDirectorService" },
+	Dependencies = { "EnemyService", "RunDirectorService", "LoadoutService" },
 	Client = {
 		Hp = Owl.CreateProperty(0),
 		Hurt = Owl.CreateSignal(), -- UserId of a player taking damage, at most once every Config.Hurt.Every
@@ -23,6 +23,7 @@ local PartyService = Owl.CreateService({
 function PartyService:OwlInit()
 	self.EnemyService = Owl.GetService("EnemyService")
 	self.RunDirector = Owl.GetService("RunDirectorService")
+	self.LoadoutService = Owl.GetService("LoadoutService")
 	self._hp = {} -- Player -> exact HP
 	self._alive = {} -- Player -> boolean
 	self._shown = {} -- Player -> last whole HP sent to the client
@@ -285,9 +286,14 @@ function PartyService:_tick()
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if self._alive[plr] and root then
 			local pos = root.Position
+			local mods = self.LoadoutService:Mods(plr)
+			local humanoid = char:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed * mods.speed
+			end
 			local dps = self.EnemyService:ContactDamage(pos.X, pos.Z, Config.Player.ContactRadius)
 			local hits = self.EnemyService:TakeBulletHits(pos.X, pos.Z)
-			local hp = math.max(0, self._hp[plr] - dps * dt - hits)
+			local hp = math.max(0, self._hp[plr] - (dps * dt + hits) * mods.armor)
 			self._hp[plr] = hp
 			-- contact damage lands every tick, so the effect is spaced out here
 			if (dps > 0 or hits > 0) and now - (self._hurtAt[plr] or 0) >= Config.Hurt.Every then

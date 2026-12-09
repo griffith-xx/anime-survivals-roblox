@@ -62,7 +62,7 @@ end
 function LoadoutService:Mods(plr: Player)
 	local l = loadouts[plr]
 	if l == nil then
-		return { damage = 1, cooldown = 1, pickup = 1 }
+		return Loadout.neutral()
 	end
 	return Loadout.mods(l, Config.Items)
 end

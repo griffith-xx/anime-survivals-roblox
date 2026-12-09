@@ -4,7 +4,8 @@
 
 export type Entry = { id: string, level: number }
 export type Loadout = { weapons: { Entry }, items: { Entry } }
-export type Mods = { damage: number, cooldown: number, pickup: number }
+-- speed multiplies walking speed, size the range of every weapon, armor the damage taken.
+export type Mods = { damage: number, cooldown: number, pickup: number, speed: number, size: number, armor: number }
 
 local MIN_COOLDOWN = 0.1
 
@@ -95,8 +96,12 @@ function Loadout.chestRoll(
 end
 
 -- Each stat is a multiplier: 1 plus PerLevel * level for every held item that has that Stat.
+function Loadout.neutral(): Mods
+	return { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1, armor = 1 }
+end
+
 function Loadout.mods(l: Loadout, items: { [string]: { Stat: string, PerLevel: number } }): Mods
-	local mods: Mods = { damage = 1, cooldown = 1, pickup = 1 }
+	local mods: Mods = Loadout.neutral()
 	for _, e in l.items do
 		local def = items[e.id]
 		if def then
@@ -122,7 +127,7 @@ function Loadout.weaponStats(
 	return {
 		Damage = (def.Damage + def.PerLevel.Damage * up) * mods.damage,
 		Cooldown = math.max(MIN_COOLDOWN, (def.Cooldown + def.PerLevel.Cooldown * up) * mods.cooldown),
-		Range = def.Range + (def.PerLevel.Range or 0) * up,
+		Range = (def.Range + (def.PerLevel.Range or 0) * up) * mods.size,
 		Targets = def.Targets,
 		Arc = if def.Arc then def.Arc + (def.PerLevel.Arc or 0) * up else nil,
 	}

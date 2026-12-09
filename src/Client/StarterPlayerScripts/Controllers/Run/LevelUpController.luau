@@ -16,11 +16,16 @@ function LevelUpController:OwlInit()
 	self._buttons = {}
 end
 
+-- An item also says what one level of it does, e.g. "+15% damage dealt per level".
 local function describe(offer): string
 	local defs = if offer.kind == "weapon" then Config.Weapons else Config.Items
-	local name = defs[offer.id].Name
+	local def = defs[offer.id]
 	local tag = if offer.level == 1 then "NEW  " else ""
-	return `{tag}{name}  Lv {offer.level}`
+	local text = `{tag}{def.Name}  Lv {offer.level}`
+	if def.Info then
+		text ..= `\n<font size="14">{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info} per level</font>`
+	end
+	return text
 end
 
 -- Built in OwlStart, not a player hook: hooks can run before OwlInit sets the proxies (MISTAKE.md 3).
@@ -88,15 +93,16 @@ function LevelUpController:OwlStart()
 				else Color3.fromRGB(70, 140, 90)
 			b.TextColor3 = Color3.new(1, 1, 1)
 			b.TextSize = 20
+			b.RichText = true
 			b.Text = describe(offer)
 			b.Parent = panel
-			local weapon = offer.kind == "weapon" and Config.Weapons[offer.id]
-			if weapon and weapon.Icon then
+			local def = (if offer.kind == "weapon" then Config.Weapons else Config.Items)[offer.id]
+			if def.Icon then
 				local icon = Instance.new("ImageLabel")
 				icon.Position = UDim2.fromOffset(4, 4)
 				icon.Size = UDim2.fromOffset(44, 44)
 				icon.BackgroundTransparency = 1
-				icon.Image = weapon.Icon
+				icon.Image = def.Icon
 				icon.Parent = b
 			end
 			b.Activated:Connect(function()

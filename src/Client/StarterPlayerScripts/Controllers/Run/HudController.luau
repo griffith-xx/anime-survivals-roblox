@@ -73,12 +73,18 @@ function HudController:OwlStart()
 	rowLayout.Padding = UDim.new(0, 4)
 	rowLayout.Parent = weaponRow
 
-	-- A weapon with an icon shows it with its level; one without shows its name.
-	local function weaponSlot(order: number, id: string, level: number)
-		local def = Config.Weapons[id]
+	-- Items sit in a smaller row above the weapons.
+	local itemRow = weaponRow:Clone()
+	itemRow.Position = UDim2.new(0, 16, 1, -72)
+	itemRow.Size = UDim2.fromOffset(320, 32)
+	itemRow.Parent = gui
+
+	-- A weapon or item with an icon shows it with its level; one without shows its name.
+	local function slotFor(row: Frame, defs, size: number, order: number, id: string, level: number)
+		local def = defs[id]
 		local slot = Instance.new("ImageLabel")
 		slot.LayoutOrder = order
-		slot.Size = UDim2.fromOffset(44, 44)
+		slot.Size = UDim2.fromOffset(size, size)
 		slot.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 		slot.Image = def.Icon or ""
 		local label = Instance.new("TextLabel")
@@ -91,27 +97,19 @@ function HudController:OwlStart()
 		label.TextYAlignment = if def.Icon then Enum.TextYAlignment.Bottom else Enum.TextYAlignment.Center
 		label.Text = if def.Icon then tostring(level) else `{def.Name}\n{level}`
 		label.Parent = slot
-		slot.Parent = weaponRow
+		slot.Parent = row
 	end
 
-	local itemLabel = Instance.new("TextLabel")
-	itemLabel.AnchorPoint = Vector2.new(0, 1)
-	itemLabel.Position = UDim2.new(0, 16, 1, -72)
-	itemLabel.Size = UDim2.fromOffset(320, 26)
-	itemLabel.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-	itemLabel.TextColor3 = Color3.new(1, 1, 1)
-	itemLabel.TextSize = 16
-	itemLabel.TextXAlignment = Enum.TextXAlignment.Left
-	itemLabel.Text = ""
-	itemLabel.Parent = gui
-
-	-- The Property is a flat array: id, level, id, level, ...
-	local function describe(flat: { any }, defs: { [string]: { Name: string } }): string
-		local parts = {}
-		for k = 1, #flat, 2 do
-			table.insert(parts, `{defs[flat[k]].Name} {flat[k + 1]}`)
+	-- The Properties are flat arrays: id, level, id, level, ...
+	local function fillRow(row: Frame, defs, size: number, flat: { any })
+		for _, child in row:GetChildren() do
+			if child:IsA("ImageLabel") then
+				child:Destroy()
+			end
 		end
-		return table.concat(parts, "   ")
+		for k = 1, #flat, 2 do
+			slotFor(row, defs, size, k, flat[k], flat[k + 1])
+		end
 	end
 
 	local overlay = Instance.new("TextLabel")
@@ -143,17 +141,10 @@ function HudController:OwlStart()
 		shownLevel = level
 	end)
 	self.LoadoutService.Weapons:Observe(function(flat: { any })
-		for _, child in weaponRow:GetChildren() do
-			if child:IsA("ImageLabel") then
-				child:Destroy()
-			end
-		end
-		for k = 1, #flat, 2 do
-			weaponSlot(k, flat[k], flat[k + 1])
-		end
+		fillRow(weaponRow, Config.Weapons, 44, flat)
 	end)
 	self.LoadoutService.Items:Observe(function(flat: { any })
-		itemLabel.Text = describe(flat, Config.Items)
+		fillRow(itemRow, Config.Items, 32, flat)
 	end)
 	self.RunDirectorService.State:Observe(function(state: string)
 		overlay.Visible = state ~= "Running"
