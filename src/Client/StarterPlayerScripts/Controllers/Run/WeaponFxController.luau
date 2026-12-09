@@ -225,7 +225,7 @@ local function newGun(dir: Vector3)
 	return { model = part, dir = dir, view = dir }
 end
 
--- One orb of Blue: an invisible part with two emitters, a bright core and a trail the part leaves behind as it turns.
+-- One orb of Blue: an invisible part with two emitters, a bright core and a trail the part leaves behind as it turns, and a light.
 local function newOrb(position: Vector3): Part
 	local cfg = Config.PulseFx
 	local orb = Instance.new("Part")
@@ -259,6 +259,12 @@ local function newOrb(position: Vector3): Part
 		Lifetime = NumberRange.new(0.3, 0.5),
 		Rate = cfg.TrailRate,
 	})
+	local light = Instance.new("PointLight")
+	light.Color = cfg.TrailColor
+	light.Range = cfg.LightRange
+	light.Brightness = cfg.LightBrightness
+	light.Shadows = false
+	light.Parent = orb
 	return orb
 end
 
@@ -298,7 +304,7 @@ function WeaponFxController:_spin(now: number)
 		if t >= 1 then
 			for _, orb in pulse.orbs do
 				for _, child in orb:GetChildren() do
-					(child :: ParticleEmitter).Enabled = false
+					(child :: ParticleEmitter | PointLight).Enabled = false
 				end
 				Debris:AddItem(orb, 1)
 			end

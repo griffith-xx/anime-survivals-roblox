@@ -259,6 +259,8 @@ Config.PulseFx = {
 	CoreSize = 3.2, -- studs
 	TrailSize = 2,
 	TrailRate = 200, -- per second per orb; the orb moves about 100 studs a second, so less leaves gaps
+	LightRange = 12, -- studs; each orb carries a PointLight
+	LightBrightness = 2,
 }
 
 Config.LevelUp = {
