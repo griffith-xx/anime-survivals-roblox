@@ -89,7 +89,8 @@ function LevelUpService:_begin(exclude: Player?)
 		local roster = self.PartyService:Roster()
 		local alive = {}
 		for i, plr in roster do
-			alive[i] = plr ~= exclude and self.PartyService:IsAlive(plr)
+			-- A member whose data has not loaded has no loadout and nothing to choose: the turn goes to the next one.
+			alive[i] = plr ~= exclude and self.PartyService:IsAlive(plr) and self.LoadoutService:Get(plr) ~= nil
 		end
 		local index = PartyRotation.next(self._cursor, alive, #roster)
 		if index == nil then

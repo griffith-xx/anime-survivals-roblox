@@ -3,7 +3,8 @@
 -- What one player holds: weapons and items, each with a level. Pure rules, no Roblox.
 
 export type Entry = { id: string, level: number }
-export type Loadout = { weapons: { Entry }, items: { Entry } }
+-- bonus is what the equipped charm adds to a stat (damage = 0.15 is +15%), in the unit of an item's PerLevel.
+export type Loadout = { weapons: { Entry }, items: { Entry }, bonus: { [string]: number } }
 -- speed multiplies walking speed, size the hit area of every weapon, armor the damage taken.
 export type Mods = { damage: number, cooldown: number, pickup: number, speed: number, size: number, armor: number }
 
@@ -18,7 +19,7 @@ end
 
 local Loadout = {}
 
-function Loadout.new(startWeapons: { string }, startItems: { [string]: number }?): Loadout
+function Loadout.new(startWeapons: { string }, startItems: { [string]: number }?, bonus: { [string]: number }?): Loadout
 	local weapons: { Entry } = {}
 	for _, id in startWeapons do
 		table.insert(weapons, { id = id, level = 1 })
@@ -27,7 +28,7 @@ function Loadout.new(startWeapons: { string }, startItems: { [string]: number }?
 	for id, level in startItems or {} do
 		table.insert(items, { id = id, level = level })
 	end
-	return { weapons = weapons, items = items }
+	return { weapons = weapons, items = items, bonus = table.clone(bonus or {}) }
 end
 
 local function listOf(l: Loadout, kind: string): { Entry }
@@ -106,13 +107,18 @@ function Loadout.chestRoll(
 	return out
 end
 
--- Each stat is a multiplier: 1 plus PerLevel * level for every held item that has that Stat.
+-- Each stat is a multiplier: 1 plus the charm's bonus plus PerLevel * level for every held item that has that Stat.
 function Loadout.neutral(): Mods
 	return { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1, armor = 1 }
 end
 
 function Loadout.mods(l: Loadout, items: { [string]: { Stat: string, PerLevel: number } }): Mods
 	local mods: Mods = Loadout.neutral()
+	for stat, value in l.bonus do
+		if (mods :: any)[stat] ~= nil then
+			(mods :: any)[stat] += value
+		end
+	end
 	for _, e in l.items do
 		local def = items[e.id]
 		if def then

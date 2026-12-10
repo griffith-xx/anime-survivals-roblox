@@ -1,6 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Charm = require(ReplicatedStorage.Shared.Charm)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Evolution = require(ReplicatedStorage.Shared.Evolution)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
@@ -33,11 +34,17 @@ function LoadoutService:_send(plr: Player)
 	self.Client.Items:SetFor(plr, flat(l.items))
 end
 
-function LoadoutService:OwlOnCharacterAdded(plr: Player)
-	if loadouts[plr] == nil then
-		loadouts[plr] = Loadout.new(Config.Loadout.Start, Config.Loadout.StartItems)
-		self:_send(plr)
+-- A player has no loadout until the data has loaded (PlayerDataService), then the one the equipped charm gives. It
+-- does not wait for the character, and a respawn keeps it.
+function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
+	if loadouts[plr] ~= nil or plr.Parent == nil then
+		return
 	end
+	local id = Charm.resolveEquipped(profile:Get("Charms") or {}, profile:Get("Equipped"), Config.Charms)
+	local charm = Config.Charms[id]
+	loadouts[plr] = Loadout.new({ charm.Weapon }, charm.Items, charm.Bonus)
+	print(`[LoadoutService] loadout user={plr.UserId} charm={id}`)
+	self:_send(plr)
 end
 
 function LoadoutService:OwlOnPlayerRemoving(plr: Player)
@@ -69,7 +76,7 @@ function LoadoutService:Evolve(plr: Player, recipe: Evolution.Recipe): boolean
 	return true
 end
 
--- A player whose character has not been added yet has no loadout: neutral multipliers.
+-- A player whose data has not loaded yet has no loadout: neutral multipliers.
 function LoadoutService:Mods(plr: Player)
 	local l = loadouts[plr]
 	if l == nil then

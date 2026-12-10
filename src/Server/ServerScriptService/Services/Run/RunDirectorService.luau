@@ -13,6 +13,7 @@ local expected: { number } = {}
 
 local RunDirectorService = Owl.CreateService({
 	Name = "RunDirectorService",
+	Dependencies = { "LoadoutService" },
 	Client = {
 		State = Owl.CreateProperty("Waiting"), -- "Waiting", "Running", "Ended" or "Won"
 		Paused = Owl.CreateProperty(false), -- clients freeze what they move themselves
@@ -20,6 +21,7 @@ local RunDirectorService = Owl.CreateService({
 })
 
 function RunDirectorService:OwlInit()
+	self.LoadoutService = Owl.GetService("LoadoutService")
 	self._running = true
 	self._started = false
 	self._firstArrival = nil
@@ -44,11 +46,12 @@ function RunDirectorService:OwlOnPlayerAdded(plr: Player)
 	end
 end
 
--- Holds the run until the party has arrived: nothing spawns, fires or hurts before that.
+-- Holds the run until the party has arrived: nothing spawns, fires or hurts before that. A player has arrived once
+-- the character is here and the data has loaded, so the first seconds never use the wrong charm.
 function RunDirectorService:_tryStart(now: number)
 	local arrived = {}
 	for _, plr in Players:GetPlayers() do
-		if plr.Character then
+		if plr.Character and self.LoadoutService:Get(plr) then
 			table.insert(arrived, plr.UserId)
 		end
 	end

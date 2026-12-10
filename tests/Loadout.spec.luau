@@ -183,4 +183,22 @@ s = Loadout.weaponStats(lane, 1, { damage = 1, cooldown = 1, pickup = 1, speed =
 assert(math.abs(s.Range - 21) < 1e-9 and math.abs(s.Width - 6) < 1e-9, "Reach 1.5 lengthens and widens it by half")
 assert(Loadout.weaponStats(def, 1, one).Width == nil, "a weapon without a Width returns none")
 
+-- a charm adds a bonus on top of the items (docs/superpowers/specs/2026-12-10-charm-system-design.md)
+local charmed = Loadout.mods(Loadout.new({}, nil, { damage = 0.15 }), items)
+assert(math.abs(charmed.damage - 1.15) < 1e-9 and charmed.cooldown == 1, "a charm bonus raises its stat from the start")
+local both = Loadout.new({}, { Might = 1 }, { damage = 0.15 })
+assert(math.abs(Loadout.mods(both, items).damage - 1.30) < 1e-9, "the charm bonus and the item Might add up")
+Loadout.grant(both, "item", "Might", 6, 5)
+assert(math.abs(Loadout.mods(both, items).damage - 1.45) < 1e-9, "and keep adding when the item levels up")
+local broken = Loadout.new({ "Katana" }, { Guard = 1 }, { damage = 0.15 })
+assert(#broken.items == 1 and Loadout.levelOf(broken, "item", "Guard") == 1, "a charm item is a normal held item")
+assert(math.abs(Loadout.mods(broken, items).armor - 0.92) < 1e-9, "Guard level 1 takes 8% less damage")
+local plain = Loadout.new({ "Bolt" })
+assert(next(plain.bonus) == nil, "no bonus given: an empty table")
+for stat, value in Loadout.neutral() do
+	assert((Loadout.mods(plain, items) :: any)[stat] == value, "no bonus behaves as before")
+end
+local odd = Loadout.mods(Loadout.new({}, nil, { nonsense = 5 }), items)
+assert(odd.damage == 1 and (odd :: any).nonsense == nil, "an unknown bonus key is ignored")
+
 print("Loadout ok")

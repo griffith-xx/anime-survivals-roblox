@@ -123,13 +123,21 @@ Config.HitFx = {
 -- Icon ids: scripts/ASSETS.md. The numbers are proposals.
 Config.Items = require(script.Items)
 
+-- What a player can equip before a run: the weapon the run starts with, items held from the start and a stat bonus
+-- (owner, 2026-12-10). Config/Charms.luau; Main.server checks it with Charm.validate.
+Config.Charms = require(script.Charms)
+Config.Tiers = { "Basic", "Gold", "Rainbow", "Secret" }
+
+-- Player data. PlayerData_dev keeps tests away from real saves until the owner says to go live (then use the live name).
+Config.Data = {
+	StoreName = "PlayerData_dev",
+}
+
 -- Up to WeaponSlots weapons and ItemSlots items at once (owner's decision: 6 and 6, separate slots).
 Config.Loadout = {
 	WeaponSlots = 6,
 	ItemSlots = 6,
 	MaxLevel = 5,
-	Start = { "Pistol" }, -- until a charm picks it (owner, 2026-12-10; it was Katana, then Red)
-	StartItems = {}, -- item id -> level held from the start; set { Reach = 8 } to test a maxed item
 }
 
 -- Stand-in for play-based unlocks (meta project): a weapon not listed here never appears in offers.
@@ -263,9 +271,6 @@ function Config.validate()
 	end
 	for _, id in Config.Unlocked.Weapons do
 		assert(Config.Weapons[id], `Config.Unlocked.Weapons: no weapon {id}`)
-	end
-	for _, id in Config.Loadout.Start do
-		assert(Config.Weapons[id], `Config.Loadout.Start: no weapon {id}`)
 	end
 	for _, recipe in Config.Evolutions do
 		assert(Config.Weapons[recipe.To], `Config.Evolutions: no weapon {recipe.To}`)
