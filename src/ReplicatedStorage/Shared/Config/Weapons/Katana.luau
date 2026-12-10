@@ -1,6 +1,7 @@
 return {
 	Name = "Katana",
 	Icon = "rbxassetid://90483375700866", -- ids: scripts/ASSETS.md
+	Description = "Cuts every enemy in an arc toward the nearest one, swinging left and right in turn.", -- what the weapon does, in a sentence
 	Damage = 12,
 	Cooldown = 0.9,
 	Range = 10.5,

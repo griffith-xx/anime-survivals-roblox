@@ -3,6 +3,7 @@ return {
 	Splash = 2, -- studs: everyone within this of the target is hurt too; the Reach item enlarges it
 	ReachScale = 2, -- the Reach item acts twice as strongly on it as on the katana (owner, 2026-12-09)
 	Icon = "rbxassetid://140650649143220", -- ids: scripts/ASSETS.md
+	Description = "Shoots the nearest enemy; the shot also hurts the enemies next to it.", -- what the weapon does, in a sentence
 	Damage = 8,
 	Cooldown = 0.4,
 	Range = 32,

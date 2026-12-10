@@ -5,6 +5,7 @@ return {
 	Name = "Purple",
 	MaxLevel = 1,
 	Icon = "rbxassetid://76477323225896", -- ids: scripts/ASSETS.md
+	Description = "Charges, then blasts everything around you for huge damage. Evolved from Blue and Red.", -- what the weapon does, in a sentence
 	Damage = 250,
 	Cooldown = 12,
 	Range = 0, -- not used: Purple hits everything within Radius of the player

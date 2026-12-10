@@ -1,6 +1,7 @@
 return {
 	Name = "Red",
 	Icon = "rbxassetid://125193042584683", -- ids: scripts/ASSETS.md
+	Description = "Fires a bolt the way you face that hits everything in its lane and carries it to the end.", -- what the weapon does, in a sentence
 	Damage = 8,
 	Cooldown = 2,
 	Range = 30, -- studs: how far in front of the player the bolt reaches; the Reach item lengthens it

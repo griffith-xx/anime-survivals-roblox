@@ -1,6 +1,7 @@
 return {
 	Name = "Blue",
 	Icon = "rbxassetid://134144631887709", -- ids: scripts/ASSETS.md
+	Description = "Blue orbs turn around you and hit everything close, again and again, pushing it back.", -- what the weapon does, in a sentence
 	Damage = 4, -- per round
 	Cooldown = 3,
 	Range = 0, -- not used: Blue hits everything within Radius of the player
