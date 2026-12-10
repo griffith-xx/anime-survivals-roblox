@@ -378,8 +378,8 @@ Config.Xp = {
 -- Back tilts the view away from straight down (about 35 degrees here); W still moves to screen-up.
 -- Keep Back above 0, or default controls lose their screen-up direction.
 Config.Camera = {
-	Height = 65,
-	Back = 45,
+	Height = 49, -- was 65 and 45: zoomed in by a quarter at the same angle (owner, 2026-12-10)
+	Back = 34,
 }
 
 -- Shown when a player takes damage: a white flash and red voxel drops (owner, 2026-12-08). Numbers are proposals.
