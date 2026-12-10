@@ -170,6 +170,7 @@ All living players are always inside one shared camera frame, not only after a d
 - **Rejoining a run (owner's decision; deferred by the owner on 2026-12-07, not built):** until it is built, a player who drops cannot return to that run, which goes on without them. The design for later: a party member who drops can return to the same run with the HP, weapons and items they had. One who was dead waits out the revive time that was left. Nobody outside the party can join a run that has started. A solo run cannot be rejoined, because the server closes when its only player leaves. The returning player appears inside the party's camera frame (proposal). In the lobby they see a button to return (proposal).
 - One place, two modes: the server decides lobby or run by checking whether it is a reserved server.
 - After the run the players return to the lobby and the server writes the rewards.
+- **Play button (owner, 2026-12-10):** a big green Play button at the bottom middle of the lobby screen starts a run for the player alone, at once, with no pad. It is the same as a solo party of 1, and it works while standing on a pad too.
 - **Party pads (owner's decision):** the first player on a pad is the host, others walk onto the same pad (3 at most) and the host presses Start. Anyone can join: there is no friends filter and no kick; players avoid each other and find a pad themselves. Details: [lobby and party design](docs/superpowers/specs/2026-12-07-lobby-party-design.md).
 
 ## Architecture (chosen approach)

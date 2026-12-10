@@ -11,6 +11,15 @@ local RateLimiter = Owl.Util.RateLimiter
 
 -- Module level: player hooks run before OwlInit (MISTAKE.md 3).
 local sentHost: { [Player]: boolean } = {} -- last IsHost sent to each player
+local soloUntil: { [number]: number } = {} -- UserId -> os.clock() deadline of a solo teleport that is under way
+
+-- Options for a new reserved run server.
+local function runOptions(): TeleportOptions
+	local options = Instance.new("TeleportOptions")
+	options.ReservedServerId = HttpService:GenerateGUID(false) -- never sent to a client
+	options:SetTeleportData({ mode = "Run" }) -- read by Studio only (Main.server)
+	return options
+end
 
 -- Party pads: the server reads who stands on each one, and the first on a pad is its host
 -- (GAME_DESIGN.md, Party and flow). The host's Start takes the pad's party to a run server of its own.
@@ -85,9 +94,7 @@ function LobbyService:_teleport(pad)
 	local lockedUntil = os.clock() + Config.Lobby.StartTimeout
 	pad.lockedUntil = lockedUntil
 	pad.label.Text = "Starting..."
-	local options = Instance.new("TeleportOptions")
-	options.ReservedServerId = HttpService:GenerateGUID(false) -- never sent to a client
-	options:SetTeleportData({ mode = "Run" }) -- read by Studio only (Main.server)
+	local options = runOptions()
 	local party = playersOf(pad.members)
 	task.spawn(function()
 		local ok, err = pcall(function()
@@ -100,11 +107,37 @@ function LobbyService:_teleport(pad)
 	end)
 end
 
+-- A solo teleport that did not happen: the player can press Play again.
+function LobbyService:_releaseSolo(plr: Player, reason: string)
+	soloUntil[plr.UserId] = nil
+	warn("[LobbyService] solo teleport failed:", reason)
+	self.Client.Notice:FireFor({ plr }, "Teleport failed. Try again.")
+end
+
+-- Sends one player to a run server of their own, whether or not they stand on a pad.
+function LobbyService:_teleportSolo(plr: Player)
+	local deadline = os.clock() + Config.Lobby.StartTimeout
+	soloUntil[plr.UserId] = deadline
+	local options = runOptions()
+	task.spawn(function()
+		local ok, err = pcall(function()
+			TeleportService:TeleportAsync(game.PlaceId, { plr }, options)
+		end)
+		-- A late failure must not unlock a newer attempt.
+		if not ok and soloUntil[plr.UserId] == deadline then
+			self:_releaseSolo(plr, err)
+		end
+	end)
+end
+
 function LobbyService:OwlStart()
 	for i, at in Config.Lobby.Pads do
 		self._pads[i] = { members = {}, label = buildPad(at) }
 	end
 	TeleportService.TeleportInitFailed:Connect(function(plr, result, message)
+		if soloUntil[plr.UserId] then
+			self:_releaseSolo(plr, `{result.Name} {message}`)
+		end
 		for _, pad in self._pads do
 			if pad.lockedUntil and table.find(pad.members, plr.UserId) then
 				self:_release(pad, `{result.Name} {message}`)
@@ -129,6 +162,13 @@ end
 function LobbyService:_tick()
 	local players = Players:GetPlayers()
 	local leaving = {} -- UserIds being teleported: they join no other pad meanwhile
+	for id, deadline in soloUntil do
+		if os.clock() >= deadline then
+			soloUntil[id] = nil -- never left: Play works again
+		else
+			leaving[id] = true
+		end
+	end
 	for _, pad in self._pads do
 		if pad.lockedUntil then
 			if #playersOf(pad.members) == 0 then
@@ -178,6 +218,23 @@ end
 
 function LobbyService:OwlOnPlayerRemoving(plr: Player)
 	sentHost[plr] = nil
+	soloUntil[plr.UserId] = nil
+end
+
+-- Intent only. True when the caller is now being sent to a run of their own. False when they are already leaving,
+-- or their pad's party is being sent.
+function LobbyService.Client:Play(plr: Player): boolean
+	if soloUntil[plr.UserId] then
+		return false
+	end
+	for _, pad in self._pads do
+		if pad.lockedUntil and table.find(pad.members, plr.UserId) then
+			return false
+		end
+	end
+	print(`[LobbyService] play solo user={plr.UserId}`)
+	self:_teleportSolo(plr)
+	return true
 end
 
 -- Intent only. True when the caller hosts a pad that is not already starting.
