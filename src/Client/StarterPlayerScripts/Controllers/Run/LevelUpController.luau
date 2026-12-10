@@ -22,7 +22,7 @@ local function describe(offer): string
 	local def = defs[offer.id]
 	local tag = if offer.level == 1 then "NEW  " else ""
 	local text = `{tag}{def.Name}  Lv {offer.level}`
-	if def.Info then
+	if offer.kind == "item" and def.Info then
 		text ..= `\n<font size="14">{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info} per level</font>`
 	end
 	return text
