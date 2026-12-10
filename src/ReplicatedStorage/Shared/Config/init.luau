@@ -1,0 +1,274 @@
+-- Every tunable lives here. Values marked (proposal) in the plan are builder choices, not owner decisions.
+local Config = {}
+
+Config.Net = {
+	TickRate = 15, -- server sim and snapshot rate, Hz
+	PacketBytes = 800, -- UnreliableRemoteEvent drops payloads over 900 bytes
+	PosScale = 8, -- position quantum is 1 / PosScale studs
+	WorldHalfExtent = 4096,
+	StaleSeconds = 1, -- an enemy unseen this long is removed on the client
+}
+
+-- Speeds, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss, 3 shooter.
+Config.Enemy = {
+	Capacity = 1024,
+	SpawnRingMin = 20,
+	SpawnRingMax = 70,
+	StopRadius = 2.5,
+	Speeds = { 6, 5, 4 }, -- studs per second; the player walks 16. It was { 10, 8, 6 }: they closed in too fast
+	Y = 1.5, -- chaser centre height, used by weapon effects
+	Looks = { "Goblin", "CaveBat", "RockBeetle" }, -- chaser models in Assets/Enemies/Minions
+	ShooterLook = "GoblinArcher", -- shooter model, also in Minions
+	ShooterBoxes = 60, -- its ModelBoxes: more, since the bow is kept whole and at 40 the top of the head was lost
+	ShooterWholeBones = { bow = true, arrow = true },
+	ModelScale = 0.5, -- the models are about twice the size of a chaser
+	BossLook = "GoblinKing", -- boss model in Assets/Enemies/Bosses, used by every boss
+	BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
+	ModelBoxes = 20, -- parts drawn per model, biggest first (the data has 53 to 69)
+	AnimatedModels = 60, -- the models nearest a player move every frame
+	FarAnimationEvery = 4, -- the others move once in this many frames
+	Hp = { 20, 1500, 20 }, -- at the start of the run (proposal)
+	Heavy = { [2] = true }, -- not pushed or held back by the crowd
+	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
+	SeparationRadius = 2, -- chaser body width
+	SeparationMaxNeighbors = 6,
+	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
+	ContactDps = { 1, 10, 1 }, -- damage per second to a player for each enemy touching them (proposal)
+}
+
+-- The run clock: waves grow to PeakCount, a boss every BossEvery, the run is won at EndAt.
+Config.Timeline = {
+	StartCount = 60,
+	PeakCount = 200, -- the most enemies at once (owner, 2026-12-08)
+	PeakAt = 1200,
+	SpawnPerTick = 30,
+	HpPerSecond = 1 / 600,
+	DamagePerSecond = 1 / 900,
+	BossEvery = 300, -- owner's decision
+	EndAt = 1800, -- owner's decision
+}
+
+-- Shooters walk like chasers, and now and then stop to shoot an arrow in a random direction (proposals).
+Config.Shooter = {
+	Share = 0.1, -- of the enemies a wave spawns
+	From = 60, -- seconds before the first shooter
+	FireEvery = 3, -- average seconds between shots of one shooter
+	AttackSeconds = 1.6, -- it stands this long: the length of the model's Attack clip
+	ReleaseSeconds = 1.1, -- when in the attack the arrow leaves, as in that clip
+	Speed = 20,
+	Life = 4,
+	Damage = 5, -- per bullet, grown by run time
+	HitRadius = 1.5,
+	Capacity = 120, -- live bullets
+	ArrowScale = 1, -- of the arrow in the shooter's model data; at the model's own scale it is too thin to see
+	Y = 1.5,
+}
+
+-- A killed boss drops a chest; walking into it opens it (owner's decision). Numbers are proposals.
+Config.Chest = {
+	OpenRadius = 3,
+	Seconds = 5, -- the opening screen closes by itself
+	Odds = { 50, 25, 12, 7, 4, 2 }, -- weight of getting 1, 2, ... 6 upgrades (owner approved, 2026-12-08)
+	ModelScale = 0.8, -- 6.5 studs wide in the data
+}
+
+-- Co-op death rules. ReviveSeconds and ReviveHp are the owner's; the rest are proposals.
+Config.Party = {
+	ReviveSeconds = 30,
+	ReviveHp = 0.5, -- share of MaxHp
+	FrameHalfX = 50, -- the shared frame no living player can leave
+	FrameHalfZ = 35,
+	FrameMargin = 10, -- how far past it the server tolerates before pulling a player back
+	CorpseRadius = 15,
+	CorpseBuff = 1.5, -- damage and toughness of enemies near a corpse
+	CoffinSize = Vector3.new(4.5, 7, 3),
+	CoffinColor = Color3.fromRGB(110, 70, 40),
+}
+
+-- Weapons fire on the server by themselves; each one has its own file in Config/Weapons/ that returns its numbers.
+-- What a weapon does follows from the fields it has: Charge (waits, then hits Radius), Arc (every enemy in an arc within
+-- Range), Radius (everyone in a circle around the player), Width (a lane of length Range), otherwise the nearest
+-- Targets enemies within Range; Splash hurts those near the target too. Each level adds PerLevel. Numbers are proposals.
+Config.Weapons = {
+	Bolt = require(script.Weapons.Bolt),
+	Lance = require(script.Weapons.Lance),
+	Pistol = require(script.Weapons.Pistol),
+	Blue = require(script.Weapons.Blue),
+	Red = require(script.Weapons.Red),
+	Katana = require(script.Weapons.Katana),
+	Purple = require(script.Weapons.Purple),
+}
+Config.WeaponFxSeconds = 0.1
+
+-- What a boss chest can evolve (owner's decision, 2026-12-10). A: Weapons, two weapons both at their maximum level, are
+-- replaced by To. B: Weapon at its maximum level and Item held at any level; the weapon becomes To and the item stays.
+-- The first recipe that is ready is used, one per chest.
+Config.Evolutions = {
+	{ To = "Purple", Weapons = { "Blue", "Red" } },
+}
+
+-- Shown on a hit (proposals). Numbers are only for the player who dealt them (owner, 2026-12-08).
+Config.HitFx = {
+	FlashSeconds = 0.1,
+	FlashColor = Color3.new(1, 1, 1),
+	NumberTextSize = 15,
+	NumberSeconds = 0.6,
+	NumberRise = 2, -- studs up the screen
+	NumberJitter = 1, -- studs left or right, so numbers do not stack
+	NumberMax = 60, -- on screen at once; past it the oldest is reused
+}
+
+-- Passive items. Stat is one of damage, cooldown, pickup; each level adds PerLevel to a multiplier that starts at 1.
+-- Each item adds PerLevel to one multiplier (Loadout.mods). Info finishes the sentence "+15% damage dealt".
+-- Icon ids: scripts/ASSETS.md. The numbers are proposals.
+Config.Items = require(script.Items)
+
+-- Up to WeaponSlots weapons and ItemSlots items at once (owner's decision: 6 and 6, separate slots).
+Config.Loadout = {
+	WeaponSlots = 6,
+	ItemSlots = 6,
+	MaxLevel = 5,
+	Start = { "Pistol" }, -- until a charm picks it (owner, 2026-12-10; it was Katana, then Red)
+	StartItems = {}, -- item id -> level held from the start; set { Reach = 8 } to test a maxed item
+}
+
+-- Stand-in for play-based unlocks (meta project): a weapon not listed here never appears in offers.
+Config.Unlocked = {
+	Weapons = { "Bolt", "Lance", "Pistol", "Katana", "Blue", "Red" },
+}
+
+Config.Knockback = {
+	Seconds = 0.25, -- how long a push takes; the speed falls evenly to 0 over it
+}
+
+Config.LevelUp = {
+	Offers = 3,
+	ChooseSeconds = 30, -- owner's decision
+}
+
+Config.Gem = {
+	Capacity = 512,
+	PickupRadius = 10, -- owner's decision
+	FlySeconds = 0.3, -- a collected orb's flight into the player
+	Xp = 1,
+	Y = 0.9,
+	Size = Vector3.new(0.9, 0.9, 0.9),
+	Color = Color3.fromRGB(0, 115, 255), -- Neon brightens it: (0, 80, 255) read as dark blue, (0, 140, 255) as cyan
+	HaloSize = Vector3.new(1.7, 1.7, 1.7),
+	HaloTransparency = 0.75,
+	TrailSeconds = 0.12,
+	TrailColor = Color3.fromRGB(190, 230, 255),
+	TrailTransparency = 0.7, -- at the orb; the tail fades to 1
+}
+
+-- 2D sounds: parented to SoundService, heard by one client only.
+Config.Sound = {
+	XpPickup = "rbxassetid://126178956649038", -- a player hears only their own pickups
+	LevelUp = "rbxassetid://112449095891156", -- the party levels together, so everyone hears it
+	Volume = 0.5,
+	XpPitchSpread = 0.1, -- each pickup plays at 1 plus or minus this PlaybackSpeed
+	Music = "rbxassetid://108109775235094", -- loops while a run is running
+	MusicVolume = 0.5, -- under the effects
+	Hurt = "rbxassetid://95012945153253", -- a player hears only their own hurt
+	HurtVolume = 0.3, -- quieter than Volume: it repeats while damage goes on
+	HurtPitchSpread = 0.1, -- each hit plays at 1 plus or minus this PlaybackSpeed
+}
+
+-- XP needed for a level is Base + Step * (level - 1) (proposal).
+Config.Xp = {
+	Base = 5,
+	Step = 10,
+}
+
+-- Back tilts the view away from straight down (about 35 degrees here); W still moves to screen-up.
+-- Keep Back above 0, or default controls lose their screen-up direction.
+Config.Camera = {
+	Height = 49, -- was 65 and 45: zoomed in by a quarter at the same angle (owner, 2026-12-10)
+	Back = 34,
+}
+
+-- Shown when a player takes damage: a white flash and red voxel drops (owner, 2026-12-08). Numbers are proposals.
+Config.Hurt = {
+	Every = 0.5, -- seconds between effects while the damage goes on
+	FlashSeconds = 0.1,
+	FlashColor = Color3.new(1, 1, 1),
+	Drops = 10, -- per effect
+	DropSize = 1,
+	DropColor = Color3.fromRGB(200, 20, 20),
+	DropSeconds = 0.5,
+	Speed = 20, -- outward, studs per second
+	Lift = 22, -- upward, studs per second
+	Gravity = 90,
+	DropMax = 60, -- on screen at once; past it the oldest is reused
+}
+
+Config.Player = {
+	MaxHp = 100,
+	ContactRadius = 3,
+}
+
+-- The edges of a run: waiting for the party, then going home.
+Config.Run = {
+	WaitSeconds = 30, -- the longest the first arrival waits for the others
+	ReturnSeconds = 10, -- end screen before the teleport to the lobby
+	ReturnRetrySeconds = 10,
+}
+
+-- The lobby hub (proposal). The place's SpawnLocation is at the origin.
+Config.Lobby = {
+	Capacity = 3,
+	PadHalf = 6,
+	TickSeconds = 0.25,
+	StartTimeout = 15, -- a teleport that has not happened by now counts as failed
+	PadColor = Color3.fromRGB(80, 120, 220),
+	Pads = { Vector3.new(-20, 0, -28), Vector3.new(0, 0, -28), Vector3.new(20, 0, -28) },
+}
+
+-- The highest level of a weapon or an item: its own MaxLevel, else Config.Loadout.MaxLevel.
+function Config.maxLevel(id: string): number
+	local def = Config.Weapons[id] or Config.Items[id]
+	return if def and def.MaxLevel then def.MaxLevel else Config.Loadout.MaxLevel
+end
+
+-- Catches a typo in the weapon, item and evolution tables when the server starts, instead of in the middle of a run.
+-- The stat keys are the ones of Loadout.neutral(); add a key there first when an item gets a new Stat.
+local ITEM_STATS = { damage = true, cooldown = true, pickup = true, speed = true, size = true, armor = true }
+
+function Config.validate()
+	for id, def in Config.Weapons do
+		assert(def.Name == id, `Config.Weapons.{id}: Name must be "{id}"`)
+		assert(
+			type(def.Damage) == "number" and type(def.Cooldown) == "number",
+			`Config.Weapons.{id}: Damage and Cooldown are numbers`
+		)
+		assert(type(def.PerLevel) == "table", `Config.Weapons.{id}: PerLevel is a table`)
+		assert(def.Sound == nil or type(def.Sound.Id) == "string", `Config.Weapons.{id}: Sound needs an Id`)
+	end
+	for id, def in Config.Items do
+		assert(def.Name == id, `Config.Items.{id}: Name must be "{id}"`)
+		assert(ITEM_STATS[def.Stat], `Config.Items.{id}: unknown Stat {tostring(def.Stat)}`)
+		assert(type(def.PerLevel) == "number", `Config.Items.{id}: PerLevel is a number`)
+		assert(
+			Config.Weapons[id] == nil,
+			`{id} is both a weapon and an item: Config.maxLevel could not tell them apart`
+		)
+	end
+	for _, id in Config.Unlocked.Weapons do
+		assert(Config.Weapons[id], `Config.Unlocked.Weapons: no weapon {id}`)
+	end
+	for _, id in Config.Loadout.Start do
+		assert(Config.Weapons[id], `Config.Loadout.Start: no weapon {id}`)
+	end
+	for _, recipe in Config.Evolutions do
+		assert(Config.Weapons[recipe.To], `Config.Evolutions: no weapon {recipe.To}`)
+		for _, id in recipe.Weapons or { recipe.Weapon } do
+			assert(Config.Weapons[id], `Config.Evolutions {recipe.To}: no weapon {id}`)
+		end
+		assert(
+			recipe.Item == nil or Config.Items[recipe.Item],
+			`Config.Evolutions {recipe.To}: no item {tostring(recipe.Item)}`
+		)
+	end
+end
+
+return Config

@@ -154,7 +154,7 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 				stats.Range,
 				stats.Width / 2,
 				stats.Damage,
-				stats.Range / Config.BoltFx.Speed, -- they arrive when the bolt does
+				stats.Range / def.Fx.Speed, -- they arrive when the bolt does
 				struck,
 				deadXZ
 			)

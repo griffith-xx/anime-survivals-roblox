@@ -19,6 +19,12 @@ local KATANA = ReplicatedStorage.Assets.Weapons.Katana.Katana:FindFirstChildWhic
 local BLUE_ORB = ReplicatedStorage.Assets.Weapons.Blue.BlueVFX :: BasePart
 local RED_ORB = ReplicatedStorage.Assets.Weapons.Red.RedVFX :: BasePart
 local PURPLE_ORB = ReplicatedStorage.Assets.Weapons.Purple.PurpleVFX :: BasePart
+-- The look settings of each weapon live in its Config/Weapons file, under Fx.
+local KATANA_FX = Config.Weapons.Katana.Fx
+local GUN_FX = Config.Weapons.Pistol.Fx
+local PULSE_FX = Config.Weapons.Blue.Fx
+local BOLT_FX = Config.Weapons.Red.Fx
+local PURPLE_FX = Config.Weapons.Purple.Fx
 local ORB_FADE = 2 -- seconds the last particles of a stopped orb need; the longest emitter lifetime is 1.5
 local WIND_GRACE = 2 -- seconds past its length a Purple wind-up waits for the blast before it is cleared away
 local LAY_FLAT = CFrame.Angles(-math.pi / 2, 0, 0) -- tip forward, flat to the camera above
@@ -44,79 +50,90 @@ function WeaponFxController:OwlInit()
 	self._running = false
 end
 
+-- How each weapon is drawn when the server says it fired, by weapon id: (self, folder, flat, swing, area, again).
+-- `swing` is the weapon's own extra data: the katana's cut, Red's { dx, dz, length }. A weapon not listed here gets
+-- placeholder neon lines (_lines).
+local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?) -> () } = {
+	Purple = function(self, folder, flat, _, area)
+		self:_boom(folder, flat, area or 0)
+	end,
+	Red = function(self, folder, flat, swing)
+		if swing then
+			self:_bolt(folder, flat, swing)
+		end
+	end,
+	Katana = function(self, _, flat, swing)
+		if swing then
+			self:_swing(flat[1], swing[1], swing[2], swing[3])
+		end
+	end,
+	Pistol = function(self, folder, flat, _, area)
+		self:_shoot(folder, flat, area or 0)
+	end,
+	Blue = function(self, folder, flat, _, area, again)
+		if not again then
+			self:_pulse(folder, flat, area or 0)
+		end
+	end,
+}
+
+-- Placeholder look of a weapon with no entry in DRAW: one thin neon line from the player to each target.
+function WeaponFxController:_lines(folder: Folder, flat: { number })
+	local from = Vector3.new(flat[2], Config.Enemy.Y, flat[3])
+	for k = 4, #flat, 4 do
+		local to = Vector3.new(flat[k + 1], Config.Enemy.Y, flat[k + 2])
+		local line = Instance.new("Part")
+		line.Anchored = true
+		line.CanCollide = false
+		line.CanQuery = false
+		line.CanTouch = false
+		line.CastShadow = false
+		line.Material = Enum.Material.Neon
+		line.Color = Color3.fromRGB(255, 240, 120)
+		line.Size = Vector3.new(0.2, 0.2, (to - from).Magnitude)
+		line.CFrame = CFrame.lookAt((from + to) / 2, to)
+		line.Parent = folder
+		Debris:AddItem(line, Config.WeaponFxSeconds)
+	end
+end
+
+-- Plays a weapon's sound, at a slightly random pitch when its Sound has a PitchSpread.
+function WeaponFxController:_play(weaponId: string)
+	local sound, spread = self._sounds[weaponId], Config.Weapons[weaponId].Sound.PitchSpread
+	if spread then
+		sound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * spread
+	end
+	sound:Play()
+end
+
 function WeaponFxController:OwlStart()
 	local folder = Instance.new("Folder")
 	folder.Name = "WeaponFx"
 	folder.Parent = workspace
 
-	local hitSound = Instance.new("Sound")
-	hitSound.SoundId = Config.Sound.KatanaHit
-	hitSound.Volume = Config.Sound.Volume
-	hitSound.Parent = SoundService
-	self._hitSound = hitSound
-	local shotSound = hitSound:Clone()
-	shotSound.SoundId = Config.Sound.PistolHit
-	shotSound.Parent = SoundService
-	shotSound.Volume = Config.Sound.PistolVolume
-	self._shotSound = shotSound
+	-- One Sound for each weapon that has a `Sound` in its Config/Weapons file.
+	self._sounds = {}
+	for id, def in Config.Weapons do
+		if def.Sound then
+			local sound = Instance.new("Sound")
+			sound.SoundId = def.Sound.Id
+			sound.Volume = def.Sound.Volume or Config.Sound.Volume
+			sound.Parent = SoundService
+			self._sounds[id] = sound
+		end
+	end
 	self._shotSoundAt = -math.huge -- when the pistol sound last played
-	local blueSound = hitSound:Clone()
-	blueSound.SoundId = Config.Sound.BlueHit
-	blueSound.Parent = SoundService
-	self._blueSound = blueSound
-	local redSound = hitSound:Clone()
-	redSound.SoundId = Config.Sound.RedHit
-	redSound.Parent = SoundService
-	self._redSound = redSound
-	local boomSound = hitSound:Clone()
-	boomSound.SoundId = Config.Sound.PurpleBoom
-	boomSound.Parent = SoundService
-	self._boomSound = boomSound
 
 	self.WeaponService.Charge:Connect(function(userId: number, seconds: number)
 		self:_charge(folder, userId, seconds)
 	end)
 	self.WeaponService.Fired:Connect(
 		function(flat: { number }, swing: { number }?, weaponId: string, area: number?, again: boolean?)
-			if weaponId == "Purple" then
-				self:_boom(folder, flat, area or 0)
-				return
-			end
-			if weaponId == "Red" then
-				if swing then
-					self:_bolt(folder, flat, swing)
-				end
-				return
-			end
-			if swing then
-				self:_swing(flat[1], swing[1], swing[2], swing[3])
-				return
-			end
-			if weaponId == "Pistol" then
-				self:_shoot(folder, flat, area or 0)
-				return
-			end
-			if weaponId == "Blue" then
-				if not again then
-					self:_pulse(folder, flat, area or 0)
-				end
-				return
-			end
-			local from = Vector3.new(flat[2], Config.Enemy.Y, flat[3])
-			for k = 4, #flat, 4 do
-				local to = Vector3.new(flat[k + 1], Config.Enemy.Y, flat[k + 2])
-				local line = Instance.new("Part")
-				line.Anchored = true
-				line.CanCollide = false
-				line.CanQuery = false
-				line.CanTouch = false
-				line.CastShadow = false
-				line.Material = Enum.Material.Neon
-				line.Color = Color3.fromRGB(255, 240, 120)
-				line.Size = Vector3.new(0.2, 0.2, (to - from).Magnitude)
-				line.CFrame = CFrame.lookAt((from + to) / 2, to)
-				line.Parent = folder
-				Debris:AddItem(line, Config.WeaponFxSeconds)
+			local draw = DRAW[weaponId]
+			if draw then
+				draw(self, folder, flat, swing, area, again)
+			else
+				self:_lines(folder, flat)
 			end
 		end
 	)
@@ -159,19 +176,19 @@ local function newKatana()
 	inner.Parent, tip.Parent = blade, blade
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = inner, tip
-	trail.Lifetime = Config.Swing.TrailSeconds
-	trail.Color = ColorSequence.new(Config.Swing.TrailColorStart, Config.Swing.TrailColorEnd)
+	trail.Lifetime = KATANA_FX.TrailSeconds
+	trail.Color = ColorSequence.new(KATANA_FX.TrailColorStart, KATANA_FX.TrailColorEnd)
 	trail.Transparency = NumberSequence.new(0.35, 1)
-	trail.LightEmission = Config.Swing.TrailEmission
+	trail.LightEmission = KATANA_FX.TrailEmission
 	trail.Enabled = false
 	trail.Parent = blade
 	return { blade = blade, inner = inner, tip = tip, trail = trail }
 end
 
--- The blade keeps its size (Config.Swing.BladeLength), but the slash it leaves goes out to the hit range, so the
+-- The blade keeps its size (KATANA_FX.BladeLength), but the slash it leaves goes out to the hit range, so the
 -- sweep still covers what the server damaged. A level-up or Reach changes the range, not the blade.
 local function fit(katana, range: number)
-	local length = Config.Swing.BladeLength
+	local length = KATANA_FX.BladeLength
 	katana.reach = HILT_GAP + length / 2 -- from the player to the middle of the blade
 	katana.blade.Size = KATANA.Size * (length / KATANA.Size.Y)
 	katana.inner.Position = Vector3.new(0, range * 0.4 - katana.reach, 0)
@@ -197,7 +214,7 @@ function WeaponFxController:_swing(userId: number, aim: number, range: number, a
 	fit(katana, range)
 	-- Never the same kind of cut twice in a row: lean - 1 is -1 falling, 0 level or 1 rising.
 	katana.lean = (katana.lean + RANDOM:NextInteger(1, 2)) % 3
-	local cfg = Config.Swing
+	local cfg = KATANA_FX
 	-- The ground's top is at y = 0, as the enemy and gem heights assume.
 	local wanted = math.rad(RANDOM:NextNumber(cfg.BankMin, cfg.BankMax))
 	local tilt = SwingPose.tilt(wanted, body.Position.Y + HOVER, range)
@@ -224,16 +241,15 @@ function WeaponFxController:_pose(folder: Folder, player: Player, katana, now: n
 		katana.blade.Parent = nil
 		return
 	end
-	local angle, roll, lift, bank, sweeping = SwingPose.at(Config.Swing, katana.swing, now)
+	local angle, roll, lift, bank, sweeping = SwingPose.at(KATANA_FX, katana.swing, now)
 	if sweeping and not katana.trail.Enabled then
 		-- The slash starts where the trail is switched on, so the first frame of a cut is drawn at its very start,
 		-- however late that frame is.
-		katana.swing.born = now - Config.Swing.WindUp
-		angle, roll, lift, bank = SwingPose.at(Config.Swing, katana.swing, now)
+		katana.swing.born = now - KATANA_FX.WindUp
+		angle, roll, lift, bank = SwingPose.at(KATANA_FX, katana.swing, now)
 		-- The server only sends a swing that hit something, so every cut has the hit sound.
 		if player == Players.LocalPlayer then
-			self._hitSound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * Config.Sound.KatanaPitchSpread
-			self._hitSound:Play()
+			self:_play("Katana")
 		end
 	end
 	katana.angle, katana.roll, katana.lift, katana.bank = angle, roll, lift, bank
@@ -256,7 +272,7 @@ local function newGun(dir: Vector3)
 	part.Anchored = true
 	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	local size = part.Size
-	part.Size = size * (Config.Gun.Length / math.max(size.X, size.Y, size.Z))
+	part.Size = size * (GUN_FX.Length / math.max(size.X, size.Y, size.Z))
 	-- dir is where the last shot went; view is where the gun points now and turns toward dir a little each frame.
 	return { model = part, dir = dir, view = dir }
 end
@@ -344,10 +360,10 @@ function WeaponFxController:_charge(folder: Folder, userId: number, seconds: num
 	if not (player and root) then
 		return
 	end
-	local at = root.Position + Vector3.new(0, Config.PurpleFx.Height, 0)
+	local at = root.Position + Vector3.new(0, PURPLE_FX.Height, 0)
 	-- Red keeps its own trail but is drawn at Blue's size, so the two meet as equals (its bolt is half that size).
-	local redLook = { Scale = Config.PulseFx.Scale, Trail = Config.BoltFx.Trail }
-	local blue, red = newOrb(BLUE_ORB, Config.PulseFx, at), newOrb(RED_ORB, redLook, at)
+	local redLook = { Scale = PULSE_FX.Scale, Trail = BOLT_FX.Trail }
+	local blue, red = newOrb(BLUE_ORB, PULSE_FX, at), newOrb(RED_ORB, redLook, at)
 	blue.Parent, red.Parent = folder, folder
 	self._winds[userId] = { player = player, blue = blue, red = red, born = os.clock(), seconds = seconds }
 end
@@ -369,7 +385,7 @@ function WeaponFxController:_endWind(userId: number)
 end
 
 function WeaponFxController:_wind(folder: Folder, now: number)
-	local fx = Config.PurpleFx
+	local fx = PURPLE_FX
 	for userId, wind in self._winds do
 		local player = wind.player
 		local root = player.Parent and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -402,7 +418,7 @@ end
 
 -- The whole screen goes purple at the blast and fades back, for every player of the run.
 function WeaponFxController:_flash()
-	local fx = Config.PurpleFx
+	local fx = PURPLE_FX
 	if self._flash_frame == nil then
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "PurpleFlash"
@@ -428,7 +444,7 @@ end
 -- The blast: the Purple orb of the shooter's wind-up (or a new one, if this client saw none) drops to the middle of the
 -- circle and grows until it reaches it. The server already hit everything within the radius; this is a look only.
 function WeaponFxController:_boom(folder: Folder, flat: { number }, radius: number)
-	local fx = Config.PurpleFx
+	local fx = PURPLE_FX
 	local at = Vector3.new(flat[2], Config.Enemy.Y, flat[3])
 	local wind = self._winds[flat[1]]
 	local held
@@ -442,14 +458,14 @@ function WeaponFxController:_boom(folder: Folder, flat: { number }, radius: numb
 	held.part.Position = at
 	self:_flash()
 	if flat[1] == Players.LocalPlayer.UserId then
-		self._boomSound:Play()
+		self:_play("Purple")
 	end
 	table.insert(self._blasts, { held = held, born = os.clock(), from = held.scale, to = radius / fx.OrbReach })
 end
 
 -- Grows each blast over BlastSeconds, fast at first; then its emitters stop and the last particles fade.
 function WeaponFxController:_grow(now: number)
-	local fx = Config.PurpleFx
+	local fx = PURPLE_FX
 	for n = #self._blasts, 1, -1 do
 		local blast = self._blasts[n]
 		local t = math.min((now - blast.born) / fx.BlastSeconds, 1)
@@ -465,7 +481,7 @@ end
 -- only: the server hits everyone within the radius every round while it turns, and an orb does not hit what it passes.
 -- The owner hears the pulse, once.
 function WeaponFxController:_pulse(folder: Folder, flat: { number }, radius: number)
-	local cfg = Config.PulseFx
+	local cfg = PULSE_FX
 	local orbs = table.create(cfg.Count)
 	for i = 1, cfg.Count do
 		local angle = 2 * math.pi * i / cfg.Count
@@ -486,15 +502,14 @@ function WeaponFxController:_pulse(folder: Folder, flat: { number }, radius: num
 		z = flat[3],
 	})
 	if flat[1] == Players.LocalPlayer.UserId then
-		self._blueSound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * Config.Sound.BluePitchSpread
-		self._blueSound:Play()
+		self:_play("Blue")
 	end
 end
 
 -- Red is one orb of the same kind, smaller, flying from the player along the shot ({ dx, dz, length } in the swing
 -- slot) to its end. It is a look only: the server already hit everything in the lane. The owner hears the bolt, once.
 function WeaponFxController:_bolt(folder: Folder, flat: { number }, shot: { number })
-	local orb = newOrb(RED_ORB, Config.BoltFx, Vector3.new(flat[2], Config.Enemy.Y, flat[3]))
+	local orb = newOrb(RED_ORB, BOLT_FX, Vector3.new(flat[2], Config.Enemy.Y, flat[3]))
 	orb.Parent = folder
 	table.insert(self._bolts, {
 		orb = orb,
@@ -506,14 +521,13 @@ function WeaponFxController:_bolt(folder: Folder, flat: { number }, shot: { numb
 		born = os.clock(),
 	})
 	if flat[1] == Players.LocalPlayer.UserId then
-		self._redSound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * Config.Sound.RedPitchSpread
-		self._redSound:Play()
+		self:_play("Red")
 	end
 end
 
 -- Moves each bolt on; at the end of its lane it stops.
 function WeaponFxController:_fly(now: number)
-	local speed = Config.BoltFx.Speed
+	local speed = BOLT_FX.Speed
 	for n = #self._bolts, 1, -1 do
 		local bolt = self._bolts[n]
 		local travelled = math.min((now - bolt.born) * speed, bolt.length)
@@ -527,7 +541,7 @@ end
 
 -- Turns each pulse's orbs around its player. When time is up the emitters stop and the last particles fade.
 function WeaponFxController:_spin(now: number)
-	local cfg = Config.PulseFx
+	local cfg = PULSE_FX
 	for n = #self._pulses, 1, -1 do
 		local pulse = self._pulses[n]
 		local t = (now - pulse.born) / cfg.Seconds
@@ -572,25 +586,24 @@ function WeaponFxController:_shoot(folder: Folder, flat: { number }, splash: num
 	end
 	-- Bullets leave from where the barrel is drawn now, not from where it is turning to.
 	-- The pistol fires so often that a sound for every shot is too much, so one plays at most every PistolGap seconds.
-	if player == Players.LocalPlayer and os.clock() - self._shotSoundAt >= Config.Sound.PistolGap then
+	if player == Players.LocalPlayer and os.clock() - self._shotSoundAt >= Config.Weapons.Pistol.Sound.Gap then
 		self._shotSoundAt = os.clock()
-		self._shotSound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * Config.Sound.PistolPitchSpread
-		self._shotSound:Play()
+		self:_play("Pistol")
 	end
-	local from = (gun.at or body.Position + Vector3.new(0, Config.Gun.Hover, 0)) + gun.view * Config.Gun.Length / 2
+	local from = (gun.at or body.Position + Vector3.new(0, GUN_FX.Hover, 0)) + gun.view * GUN_FX.Length / 2
 	-- The first Targets entries are the shot's own; the rest are hurt by the splash and get no bullet.
-	local width = splash * Config.Gun.BulletWidthPerSplash
+	local width = splash * GUN_FX.BulletWidthPerSplash
 	for k = 4, math.min(#flat, 3 + 4 * Config.Weapons.Pistol.Targets), 4 do
 		local to = Vector3.new(flat[k + 1], Config.Enemy.Y, flat[k + 2])
 		local bullet = Instance.new("Part")
 		bullet.Anchored = true
 		bullet.CanCollide, bullet.CanQuery, bullet.CanTouch, bullet.CastShadow = false, false, false, false
 		bullet.Material = Enum.Material.Neon
-		bullet.Color = Config.Gun.BulletColor
-		bullet.Size = Vector3.new(width, width, Config.Gun.BulletLength)
+		bullet.Color = GUN_FX.BulletColor
+		bullet.Size = Vector3.new(width, width, GUN_FX.BulletLength)
 		bullet.CFrame = CFrame.lookAt(from, to)
 		bullet.Parent = folder
-		local seconds = (to - from).Magnitude / Config.Gun.BulletSpeed
+		local seconds = (to - from).Magnitude / GUN_FX.BulletSpeed
 		TweenService:Create(
 			bullet,
 			TweenInfo.new(seconds, Enum.EasingStyle.Linear),
@@ -611,7 +624,7 @@ function WeaponFxController:_poseGun(folder: Folder, player: Player, gun, now: n
 	end
 	-- The target changes with every shot, so a TweenService tween would restart each time; easing the angle
 	-- toward it by the share of the way that fits this frame stays smooth however often it changes.
-	local cfg = Config.Gun
+	local cfg = GUN_FX
 	local angle = math.atan2(gun.view.Z, gun.view.X)
 	local wanted = math.atan2(gun.dir.Z, gun.dir.X)
 	local turn = (wanted - angle + math.pi) % (2 * math.pi) - math.pi

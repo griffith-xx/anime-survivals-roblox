@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Mode = require(ReplicatedStorage.Shared.Mode)
 
 -- Studio only, so a live server never trusts either source: a Studio server has no PrivateServerId, so the
@@ -19,6 +20,8 @@ end
 
 local mode = Mode.of(game.PrivateServerId, game.PrivateServerOwnerId, studioChoice)
 ReplicatedStorage:SetAttribute("Mode", mode) -- clients load the matching controllers
+
+Config.validate()
 
 Owl.AddServices(script.Parent.Services:FindFirstChild(mode))
 
