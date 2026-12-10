@@ -6,7 +6,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 
-local KIT_ICON = "rbxassetid://99028014370229" -- the Kits tile (scripts/ASSETS.md)
+local KIT_ICON = "rbxassetid://89446841379071" -- the Kits tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the Settings tile
 
 -- The kits window of the lobby: a tile under Settings opens a list of the kits the player owns, with the weapon the

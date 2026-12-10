@@ -5,7 +5,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 
-local TOGGLE = Enum.KeyCode.F8 -- debug camera on and off
+local TOGGLE = Enum.KeyCode.T -- debug camera on and off
 local FOCUS = Enum.KeyCode.G -- focus on the player, or on the first weapon model in workspace.WeaponFx
 local ARROW_STEP = math.rad(15) -- one arrow key press, for a mouse without a right button
 local ARROWS = { -- yaw and pitch direction of each key

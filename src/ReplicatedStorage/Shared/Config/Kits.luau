@@ -12,11 +12,13 @@ return {
 		Items = { Guard = 1 },
 		Bonus = { damage = 0.15 }, -- Might +15% (owner, 2026-12-10)
 	},
-	-- A test row so that equipping can be tried: nobody owns it unless the Workspace attribute StudioGrant says "Pistol".
-	-- It is also the first row a gacha box will roll.
+	-- Not free: nobody owns it until a gacha box gives it (not built); in Studio the Workspace attribute StudioGrant
+	-- says "Pistol" to grant it.
 	Pistol = {
 		Name = "Pistol Kit",
 		Tier = "Basic",
 		Weapon = "Pistol",
+		Icon = "rbxassetid://135494036134802",
+		Bonus = { cooldown = -0.15 }, -- Haste +15%, the cooldown is shorter (owner: fast fire, 2026-12-10)
 	},
 }
