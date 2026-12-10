@@ -158,3 +158,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** `ParticleEmitter.LightEmission = 1` adds the particle's colour to what is behind it. Red added to the green ground (red plus green) is yellow, so the colour on screen depends on the ground and not only on the value in `Config`. Blue suffered too: its core came out white. The first fix only changed the numbers, so it looked at the wrong cause.
 - **Fix:** `LightEmission` is now a setting of each effect (`Config.PulseFx`, `Config.BoltFx`), 1 for Blue and 0.3 for Red. It was picked from a row of orbs with 0.15, 0.3 and 0.6 placed side by side in the lobby (0.15 and 0.3 read as red, 0.6 as salmon).
 - **How to avoid:** Judge the colour of an additive effect on the real ground, in the game camera, not from its RGB. Place the variants side by side in the Workspace in Edit mode (the emitters draw there), set the Studio camera with `workspace.CurrentCamera.CFrame` and compare in one capture. When a colour looks wrong, test `LightEmission` first, then the RGB. See also entry 13 (Neon colours).
+
+## 23. A scripted text replace changed nothing and the run still started before the data loaded
+
+- **What happened:** Making a run wait for the player's data, a Python `str.replace` on `RunDirectorService._tryStart` matched nothing (the code had two tabs of indent, the pattern three) and raised no error. The comment next to it did change, so the diff looked done. `selene`, `stylua` and every Lune spec passed.
+- **Why:** `str.replace` returns the string unchanged when the pattern is missing. The first Studio Play showed it: `[RunDirectorService] run started` was printed before `[LoadoutService] loadout`.
+- **Fix:** The Edit tool, which fails when its text is not found. The next Play printed the loadout first.
+- **How to avoid:** Edit source with the Edit tool, or assert that the old text is in the file before replacing it. Check the order of the log lines when a change is about "A before B"; lint and specs cannot see it.
