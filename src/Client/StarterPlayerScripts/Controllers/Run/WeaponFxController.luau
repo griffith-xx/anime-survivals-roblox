@@ -14,6 +14,11 @@ local PISTOL = ReplicatedStorage.Assets.Weapons.Pistol.Pistol:FindFirstChildWhic
 -- to hang toward +X. Mapped to: barrel to -Z (forward), grip to -Y (down), thickness to +X.
 local GUN_FIX = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), Vector3.new(1, 0, 0))
 local KATANA = ReplicatedStorage.Assets.Weapons.Katana.Katana:FindFirstChildWhichIsA("MeshPart")
+-- BlueVFX.rbxm and RedVFX.rbxm each hold one invisible part with attachments, particle emitters and a PointLight: the whole
+-- look of one orb, made in Studio.
+local BLUE_ORB = ReplicatedStorage.Assets.Weapons.Blue.BlueVFX :: BasePart
+local RED_ORB = ReplicatedStorage.Assets.Weapons.Red.RedVFX :: BasePart
+local ORB_FADE = 2 -- seconds the last particles of a stopped orb need; the longest emitter lifetime is 1.5
 local LAY_FLAT = CFrame.Angles(-math.pi / 2, 0, 0) -- tip forward, flat to the camera above
 local HILT_GAP = 3 -- studs from the middle of the player to the end of the grip
 local HOVER = 2 -- studs above the middle of the player, to give a leaning cut room above the ground
@@ -237,54 +242,37 @@ local function newGun(dir: Vector3)
 	return { model = part, dir = dir, view = dir }
 end
 
--- One orb (Blue's, or Red's with the settings of Config.BoltFx): an invisible part with two emitters, a bright core and a trail the part leaves behind as it turns, and a light.
-local function newOrb(position: Vector3, cfg): Part
-	local orb = Instance.new("Part")
+-- One orb: a copy of the part in BlueVFX.rbxm or RedVFX.rbxm, scaled by `scale` and put where it is wanted. Its emitters and
+-- light start at once.
+local function newOrb(source: BasePart, scale: number, position: Vector3): BasePart
+	local orb = source:Clone()
+	if scale ~= 1 then
+		-- Only a Model can ScaleTo; it grows the part, attachments and emitters (size and speed) but not a light's range.
+		local holder = Instance.new("Model")
+		orb.Parent = holder
+		holder:ScaleTo(scale)
+		orb.Parent = nil
+		holder:Destroy()
+		for _, light in orb:GetDescendants() do
+			if light:IsA("Light") then
+				light.Range *= scale
+			end
+		end
+	end
 	orb.Anchored = true
-	orb.Transparency = 1
-	orb.Size = Vector3.one
 	orb.CanCollide, orb.CanQuery, orb.CanTouch, orb.CastShadow = false, false, false, false
 	orb.Position = position
-	local function emitter(props: { [string]: any })
-		local e = Instance.new("ParticleEmitter")
-		e.LightEmission = cfg.LightEmission
-		e.Speed = NumberRange.new(0)
-		e.Rotation = NumberRange.new(0, 360)
-		e.RotSpeed = NumberRange.new(-90, 90)
-		for k, v in props do
-			(e :: any)[k] = v
-		end
-		e.Parent = orb
-	end
-	emitter({
-		Color = ColorSequence.new(cfg.CoreColor, cfg.TrailColor),
-		Size = NumberSequence.new(cfg.CoreSize, 0),
-		Transparency = NumberSequence.new(0, 1),
-		Lifetime = NumberRange.new(0.12, 0.2),
-		Rate = 40,
-	})
-	emitter({
-		Color = ColorSequence.new(cfg.CoreColor, cfg.TrailColor),
-		Size = NumberSequence.new(cfg.TrailSize, 0),
-		Transparency = NumberSequence.new(0.1, 1),
-		Lifetime = NumberRange.new(0.3, 0.5),
-		Rate = cfg.TrailRate,
-	})
-	local light = Instance.new("PointLight")
-	light.Color = cfg.TrailColor
-	light.Range = cfg.LightRange
-	light.Brightness = cfg.LightBrightness
-	light.Shadows = false
-	light.Parent = orb
 	return orb
 end
 
 -- Stops an orb's emitters and light and lets the last particles fade before it goes.
-local function stopOrb(orb: Part)
-	for _, child in orb:GetChildren() do
-		(child :: ParticleEmitter | PointLight).Enabled = false
+local function stopOrb(orb: BasePart)
+	for _, child in orb:GetDescendants() do
+		if child:IsA("ParticleEmitter") or child:IsA("Light") then
+			child.Enabled = false
+		end
 	end
-	Debris:AddItem(orb, 1)
+	Debris:AddItem(orb, ORB_FADE)
 end
 
 -- Blue is a few glowing orbs turning around the player at the edge of the radius for PulseFx.Seconds. It is a look
@@ -296,8 +284,9 @@ function WeaponFxController:_pulse(folder: Folder, flat: { number }, radius: num
 	for i = 1, cfg.Count do
 		local angle = 2 * math.pi * i / cfg.Count
 		local orb = newOrb(
-			Vector3.new(flat[2] + math.cos(angle) * radius, Config.Enemy.Y, flat[3] + math.sin(angle) * radius),
-			cfg
+			BLUE_ORB,
+			cfg.Scale,
+			Vector3.new(flat[2] + math.cos(angle) * radius, Config.Enemy.Y, flat[3] + math.sin(angle) * radius)
 		)
 		orb.Parent = folder
 		orbs[i] = orb
@@ -319,8 +308,7 @@ end
 -- Red is one orb of the same kind, smaller, flying from the player along the shot ({ dx, dz, length } in the swing
 -- slot) to its end. It is a look only: the server already hit everything in the lane. The owner hears the bolt, once.
 function WeaponFxController:_bolt(folder: Folder, flat: { number }, shot: { number })
-	local cfg = Config.BoltFx
-	local orb = newOrb(Vector3.new(flat[2], Config.Enemy.Y, flat[3]), cfg)
+	local orb = newOrb(RED_ORB, Config.BoltFx.Scale, Vector3.new(flat[2], Config.Enemy.Y, flat[3]))
 	orb.Parent = folder
 	table.insert(self._bolts, {
 		orb = orb,

@@ -261,34 +261,20 @@ Config.Gun = {
 	TurnSpeed = 8, -- per second: the share of the way to the target it turns each second (higher is snappier)
 }
 
--- How Red's bolt is drawn: the same orb as Blue's (a PointLight and two emitters, see WeaponFxController), smaller and
--- red, flying from the player along the shot at Speed studs a second.
+-- How Red's bolt is drawn: one orb (the part in RedVFX.rbxm, see WeaponFxController) flying from the player along the
+-- shot at Speed studs a second.
 Config.BoltFx = {
 	Speed = 90,
-	CoreColor = Color3.fromRGB(255, 90, 90),
-	TrailColor = Color3.fromRGB(255, 0, 0),
-	LightEmission = 0.3, -- 1 turned red into cream over the green ground, which adds red and green to yellow
-	CoreSize = 1.6, -- studs
-	TrailSize = 1,
-	TrailRate = 200, -- per second; at 90 studs a second that leaves a particle every half stud
-	LightRange = 8, -- studs
-	LightBrightness = 2,
+	Scale = 1, -- size of the orb against the part as saved in RedVFX.rbxm; 2 doubles it, emitters and light too
 }
 
--- How Blue's pulse is drawn: Count glowing orbs (particle emitters) turn Turns times around the player at the edge of
+-- How Blue's pulse is drawn: Count orbs (the part in BlueVFX.rbxm) turn Turns times around the player at the edge of
 -- the radius for Seconds. Rounds of damage are set on the weapon, so Seconds should cover them.
 Config.PulseFx = {
 	Seconds = 1,
 	Count = 3,
 	Turns = 1,
-	CoreColor = Color3.fromRGB(200, 240, 255),
-	TrailColor = Color3.fromRGB(40, 110, 255),
-	LightEmission = 1, -- 1 adds the particles' light to what is behind them, 0 is plain colour
-	CoreSize = 3.2, -- studs
-	TrailSize = 2,
-	TrailRate = 200, -- per second per orb; the orb moves about 100 studs a second, so less leaves gaps
-	LightRange = 12, -- studs; each orb carries a PointLight
-	LightBrightness = 2,
+	Scale = 1, -- size of each orb against the part as saved in BlueVFX.rbxm; 2 doubles it, emitters and light too
 }
 
 Config.LevelUp = {
