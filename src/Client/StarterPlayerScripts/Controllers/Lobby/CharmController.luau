@@ -6,6 +6,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 
+local CHARM_ICON = "rbxassetid://133938660976186" -- the Charms tile (scripts/ASSETS.md)
+
 -- The charms window of the lobby: a tile under Settings opens a list of the charms the player owns, with the weapon the
 -- run starts with, the items held from the start and the stat bonus, and an Equip button on the others. The client only
 -- shows state and sends intent: the Properties of PlayerDataService decide what the list says.
@@ -87,7 +89,7 @@ function CharmController:OwlStart()
 	K.tile(hud, "Charms", {
 		slot = 2,
 		caption = "Charms",
-		icon = Config.Weapons.Katana.Icon, -- no charm art is uploaded yet (ui/icons/charms/ holds the first picture)
+		icon = CHARM_ICON,
 		color = palette.violet,
 		onClick = function()
 			window.Toggle()

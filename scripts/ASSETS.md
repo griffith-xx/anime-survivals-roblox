@@ -6,6 +6,7 @@ Every asset uploaded to Roblox for this game. Add a row for each new upload, als
 
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
+| CharmMenu_icon | `133938660976186` | the Charms tile in `CharmController`, from `ui/icons/charms/CharmMenu_icon.png` (owner gave it) | 2026-12-10 |
 | Might_icon | `132306759447614` | `Config.Items.Might.Icon`, from `ui/icons/items/Might_icon.png` | 2026-12-09 |
 | Haste_icon | `133823759143810` | `Config.Items.Haste.Icon` | 2026-12-09 |
 | Magnet_icon | `93885028726166` | `Config.Items.Magnet.Icon` | 2026-12-09 |
