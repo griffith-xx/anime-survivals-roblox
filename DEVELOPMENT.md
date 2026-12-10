@@ -90,6 +90,16 @@ Minions and bosses are built and animated in different ways. Both are drawn on t
 - Studio-only debug camera (`DebugCameraController`): F8 on or off, right-button drag or arrow keys to orbit, wheel to zoom, G to look at the player or a weapon model.
 - Icon: `ui/icons/<Name>_icon.png`. Rojo does not sync a `.png`: upload it as `Image` with `scripts/upload_asset.py` and put the id in the weapon's `Icon`.
 
+### UI
+
+Build every new screen, window, HUD piece or prize animation with the `stud-ui` skill (`.claude/skills/stud-ui/SKILL.md`). Load it before starting UI work.
+
+- The kit is `Shared/KitUI`, `Shared/KitSkins` and `Shared/ChestBox`; the skill's art is in `.claude/skills/stud-ui/assets/`.
+- Write the UI as a Controller (see "Adding code"), not as the skill's `StudUI` LocalScript in `StarterPlayerScripts` or its `example_StudDemo`. Use the demo only as a reference for how to call the kit.
+- The kit is client-only and only shows state. Money, prices, spins and prize rolls are decided by the server (see Security); a client number is never the truth.
+- Upload the kit's PNGs with `scripts/upload_asset.py` (each at most 1024 x 1024), record the ids in `scripts/ASSETS.md`, and put the ids in the Controller. Do not use the skill's local preview folder (`KitPreview_TEMP`) for the game.
+- Studio changes and playtests still need the user's OK first (see Testing). Ignore the skill's rules about Google Drive.
+
 ### Uploaded assets
 
 Record every asset uploaded to Roblox in [scripts/ASSETS.md](scripts/ASSETS.md).

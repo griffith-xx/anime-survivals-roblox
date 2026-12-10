@@ -1,3 +1,4 @@
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
@@ -17,9 +18,16 @@ function MusicController:OwlStart()
 	local music = Instance.new("Sound")
 	music.Name = "RunMusic"
 	music.SoundId = Config.Sound.Music
-	music.Volume = Config.Sound.MusicVolume
 	music.Looped = true
 	music.Parent = SoundService
+
+	-- The Settings switch only mutes: the track keeps its place.
+	local player = Players.LocalPlayer
+	local function setVolume()
+		music.Volume = if player:GetAttribute(Config.Pref.Music) == false then 0 else Config.Sound.MusicVolume
+	end
+	setVolume()
+	player:GetAttributeChangedSignal(Config.Pref.Music):Connect(setVolume)
 
 	self.RunDirectorService.State:Observe(function(state: string)
 		if state == "Running" then

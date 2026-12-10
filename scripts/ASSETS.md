@@ -20,6 +20,9 @@ Every asset uploaded to Roblox for this game. Add a row for each new upload, als
 | Katana_icon | `138681531552696` | Not used (the 1024 version, replaced by Katana_icon_256) | 2026-12-08 |
 | Katana_tex | `137694346557679` | `Assets/Weapons/Katana/Katana.rbxm` | 2026-12-08 |
 | StudBrick | `131497207392984` | `Assets/Enemies/Bosses/GoblinKing/GoblinKing.rbxm` | 2026-12-08 |
+| Kit_stud_round | `78947093581272` | `Shared/SettingsWindow` (stud pattern), from the stud-ui kit `assets/textures/stud_round.png` | 2026-12-10 |
+| Kit_gear_ink | `122265599603846` | `Shared/SettingsWindow` (Settings tile icon), from `assets/icons_ink/gear_ink.png` | 2026-12-10 |
+| Kit_burst | `138752564928244` | `Shared/SettingsWindow` (rays behind the icon), from `assets/machines/burst.png` | 2026-12-10 |
 
 ## Audio
 

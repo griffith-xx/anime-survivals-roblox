@@ -174,6 +174,12 @@ Config.Sound = {
 	HurtPitchSpread = 0.1, -- each hit plays at 1 plus or minus this PlaybackSpeed
 }
 
+-- LocalPlayer attribute names of the Settings switches (SettingsWindow sets them). `false` = off, anything else = on.
+Config.Pref = {
+	Music = "MusicOn",
+	Sfx = "SfxOn", -- every sound except the music
+}
+
 -- XP needed for a level is Base + Step * (level - 1) (proposal).
 Config.Xp = {
 	Base = 5,

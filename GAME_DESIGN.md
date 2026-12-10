@@ -45,7 +45,7 @@ The run screen shows these three things (owner's decision): an HP bar, an XP bar
 
 ## Music
 
-One OST track loops during a run (owner's decision, 2026-12-08). It starts when the run starts, keeps playing while a level-up or chest pauses the game, and stops when the run is won or lost. The lobby has no music yet, and there is no mute button.
+One OST track loops during a run (owner's decision, 2026-12-08). It starts when the run starts, keeps playing while a level-up or chest pauses the game, and stops when the run is won or lost. The lobby has no music yet. A Settings window in the lobby has a Music switch and an SFX switch that mutes every sound except the music (owner, 2026-12-10); the switches carry into the run but are not saved after the player leaves the game. There is no mute button in a run.
 
 ## Hit feedback
 
