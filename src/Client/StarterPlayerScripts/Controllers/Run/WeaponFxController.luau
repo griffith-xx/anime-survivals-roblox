@@ -53,7 +53,9 @@ function WeaponFxController:OwlStart()
 	local shotSound = hitSound:Clone()
 	shotSound.SoundId = Config.Sound.PistolHit
 	shotSound.Parent = SoundService
+	shotSound.Volume = Config.Sound.PistolVolume
 	self._shotSound = shotSound
+	self._shotSoundAt = -math.huge -- when the pistol sound last played
 	local blueSound = hitSound:Clone()
 	blueSound.SoundId = Config.Sound.BlueHit
 	blueSound.Parent = SoundService
@@ -401,7 +403,9 @@ function WeaponFxController:_shoot(folder: Folder, flat: { number }, splash: num
 		gun.dir = first.Unit
 	end
 	-- Bullets leave from where the barrel is drawn now, not from where it is turning to.
-	if player == Players.LocalPlayer then
+	-- The pistol fires so often that a sound for every shot is too much, so one plays at most every PistolGap seconds.
+	if player == Players.LocalPlayer and os.clock() - self._shotSoundAt >= Config.Sound.PistolGap then
+		self._shotSoundAt = os.clock()
 		self._shotSound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * Config.Sound.PistolPitchSpread
 		self._shotSound:Play()
 	end

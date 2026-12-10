@@ -232,7 +232,7 @@ Config.Loadout = {
 	WeaponSlots = 6,
 	ItemSlots = 6,
 	MaxLevel = 5,
-	Start = { "Red" }, -- until a charm picks it (owner, 2026-12-10; it was Katana)
+	Start = { "Pistol" }, -- until a charm picks it (owner, 2026-12-10; it was Katana, then Red)
 	StartItems = {}, -- item id -> level held from the start; set { Reach = 8 } to test a maxed item
 }
 
@@ -327,6 +327,8 @@ Config.Sound = {
 	RedHit = "rbxassetid://76669810270235", -- once per bolt, only for Red's owner
 	RedPitchSpread = 0.1, -- each bolt plays at 1 plus or minus this PlaybackSpeed
 	PistolPitchSpread = 0.1, -- each shot plays at 1 plus or minus this PlaybackSpeed
+	PistolVolume = 0.25, -- quieter than Volume: the pistol fires every 0.4 s (proposal)
+	PistolGap = 0.8, -- seconds at least between two shot sounds; a shot inside it is silent (proposal)
 }
 
 -- XP needed for a level is Base + Step * (level - 1) (proposal).

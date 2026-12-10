@@ -57,7 +57,7 @@ The hurt player also hears a hurt sound, at a slightly random pitch and not loud
 
 A katana cut plays a hit sound at a slightly random pitch and no swing sound (owner's decision, 2026-12-09). It plays once per cut, however many enemies it hits, and a player hears only their own katana (proposal).
 
-A pistol shot plays its own hit sound, also at a slightly random pitch (owner, 2026-12-09). It plays once per shot, and a player hears only their own pistol (proposal, as for the katana).
+A pistol shot plays its own hit sound, also at a slightly random pitch (owner, 2026-12-09). It plays at most once every 0.8 seconds and quieter than the other sounds, because the pistol fires every 0.4 seconds (owner, 2026-12-10: the sound on every shot was too much), and a player hears only their own pistol (proposal, as for the katana).
 
 Blue's pulse plays its own sound once per pulse at a slightly random pitch, and a player hears only their own (owner gave the sound, 2026-12-09; the rest is proposal, as for the pistol).
 
