@@ -132,9 +132,8 @@ Config.Weapons = {
 		Icon = "rbxassetid://125193042584683", -- ids: scripts/ASSETS.md
 		Damage = 8,
 		Cooldown = 2,
-		Range = 14, -- studs: how far in front of the player the bolt reaches; the Reach item lengthens it
-		Width = 4, -- studs across; the Reach item widens it
-		Knockback = 5, -- studs a hit enemy slides along the shot, in Config.Knockback.Seconds
+		Range = 30, -- studs: how far in front of the player the bolt reaches; the Reach item lengthens it
+		Width = 8, -- studs across; the Reach item widens it; a hit enemy is carried to the end of the lane
 		PerLevel = { Damage = 4, Cooldown = -0.2, Range = 1.5 },
 	},
 	Katana = {
@@ -233,7 +232,7 @@ Config.Loadout = {
 	WeaponSlots = 6,
 	ItemSlots = 6,
 	MaxLevel = 5,
-	Start = { "Katana" }, -- until a charm picks it (owner, 2026-12-09)
+	Start = { "Red" }, -- until a charm picks it (owner, 2026-12-10; it was Katana)
 	StartItems = {}, -- item id -> level held from the start; set { Reach = 8 } to test a maxed item
 }
 
@@ -264,8 +263,14 @@ Config.Gun = {
 -- How Red's bolt is drawn: one orb (the part in RedVFX.rbxm, see WeaponFxController) flying from the player along the
 -- shot at Speed studs a second.
 Config.BoltFx = {
-	Speed = 90,
-	Scale = 1, -- size of the orb against the part as saved in RedVFX.rbxm; 2 doubles it, emitters and light too
+	Speed = 240,
+	Scale = 0.5, -- size of the orb against the part as saved in RedVFX.rbxm; 2 doubles it, emitters and light too
+	Trail = {
+		Color = Color3.fromRGB(255, 0, 0),
+		LightEmission = 0.3, -- 1 turns red into cream over the green ground, which adds red and green to yellow
+		Width = 1, -- studs across at Scale 1; it grows and shrinks with Scale
+		Seconds = 0.4, -- how long a bit of the trail lasts
+	},
 }
 
 -- How Blue's pulse is drawn: Count orbs (the part in BlueVFX.rbxm) turn Turns times around the player at the edge of
@@ -275,6 +280,12 @@ Config.PulseFx = {
 	Count = 3,
 	Turns = 1,
 	Scale = 1, -- size of each orb against the part as saved in BlueVFX.rbxm; 2 doubles it, emitters and light too
+	Trail = {
+		Color = Color3.fromRGB(40, 110, 255),
+		LightEmission = 1, -- 1 adds the trail's light to what is behind it, 0 is plain colour
+		Width = 1, -- studs across at Scale 1; it grows and shrinks with Scale
+		Seconds = 0.4, -- how long a bit of the trail lasts
+	},
 }
 
 Config.LevelUp = {

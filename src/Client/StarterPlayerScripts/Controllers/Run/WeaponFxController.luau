@@ -242,10 +242,11 @@ local function newGun(dir: Vector3)
 	return { model = part, dir = dir, view = dir }
 end
 
--- One orb: a copy of the part in BlueVFX.rbxm or RedVFX.rbxm, scaled by `scale` and put where it is wanted. Its emitters and
--- light start at once.
-local function newOrb(source: BasePart, scale: number, position: Vector3): BasePart
+-- One orb: a copy of the part in BlueVFX.rbxm or RedVFX.rbxm, scaled by `cfg.Scale` and put where it is wanted, with a
+-- ribbon trail behind it (`cfg.Trail`). Its emitters, light and trail start at once.
+local function newOrb(source: BasePart, cfg, position: Vector3): BasePart
 	local orb = source:Clone()
+	local scale = cfg.Scale
 	if scale ~= 1 then
 		-- Only a Model can ScaleTo; it grows the part, attachments and emitters (size and speed) but not a light's range.
 		local holder = Instance.new("Model")
@@ -262,13 +263,28 @@ local function newOrb(source: BasePart, scale: number, position: Vector3): BaseP
 	orb.Anchored = true
 	orb.CanCollide, orb.CanQuery, orb.CanTouch, orb.CastShadow = false, false, false, false
 	orb.Position = position
+	-- The ribbon faces the camera, so its two ends (one above and one below the orb) give its width from any angle.
+	local trail = cfg.Trail
+	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
+	top.Position = Vector3.new(0, trail.Width * scale / 2, 0)
+	bottom.Position = -top.Position
+	top.Parent, bottom.Parent = orb, orb
+	local ribbon = Instance.new("Trail")
+	ribbon.Attachment0, ribbon.Attachment1 = top, bottom
+	ribbon.FaceCamera = true
+	ribbon.Color = ColorSequence.new(trail.Color)
+	ribbon.LightEmission = trail.LightEmission
+	ribbon.Transparency = NumberSequence.new(0.1, 1)
+	ribbon.WidthScale = NumberSequence.new(1, 0)
+	ribbon.Lifetime = trail.Seconds
+	ribbon.Parent = orb
 	return orb
 end
 
--- Stops an orb's emitters and light and lets the last particles fade before it goes.
+-- Stops an orb's emitters, light and trail and lets the last particles fade before it goes.
 local function stopOrb(orb: BasePart)
 	for _, child in orb:GetDescendants() do
-		if child:IsA("ParticleEmitter") or child:IsA("Light") then
+		if child:IsA("ParticleEmitter") or child:IsA("Light") or child:IsA("Trail") then
 			child.Enabled = false
 		end
 	end
@@ -285,7 +301,7 @@ function WeaponFxController:_pulse(folder: Folder, flat: { number }, radius: num
 		local angle = 2 * math.pi * i / cfg.Count
 		local orb = newOrb(
 			BLUE_ORB,
-			cfg.Scale,
+			cfg,
 			Vector3.new(flat[2] + math.cos(angle) * radius, Config.Enemy.Y, flat[3] + math.sin(angle) * radius)
 		)
 		orb.Parent = folder
@@ -308,7 +324,7 @@ end
 -- Red is one orb of the same kind, smaller, flying from the player along the shot ({ dx, dz, length } in the swing
 -- slot) to its end. It is a look only: the server already hit everything in the lane. The owner hears the bolt, once.
 function WeaponFxController:_bolt(folder: Folder, flat: { number }, shot: { number })
-	local orb = newOrb(RED_ORB, Config.BoltFx.Scale, Vector3.new(flat[2], Config.Enemy.Y, flat[3]))
+	local orb = newOrb(RED_ORB, Config.BoltFx, Vector3.new(flat[2], Config.Enemy.Y, flat[3]))
 	orb.Parent = folder
 	table.insert(self._bolts, {
 		orb = orb,

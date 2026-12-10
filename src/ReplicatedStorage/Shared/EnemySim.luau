@@ -219,21 +219,25 @@ function EnemySim.knockAway(
 	end
 end
 
--- Pushes the first n enemies of idx that are not of immuneKind along the unit vector (ux, uz).
-function EnemySim.knockAlong(
+-- Carries the first n enemies of idx that are not of immuneKind along the unit vector (ux, uz) from (x, z) to
+-- `length` along it, each keeping its side, in `seconds`. A nearer one goes farther; all arrive together.
+function EnemySim.carryAlong(
 	sim: Sim,
 	idx: { number },
 	n: number,
+	x: number,
+	z: number,
 	ux: number,
 	uz: number,
-	distance: number,
+	length: number,
 	seconds: number,
 	immuneKind: number
 )
 	for k = 1, n do
 		local i = idx[k]
 		if sim.kinds[i] ~= immuneKind then
-			EnemySim.knock(sim, i, ux, uz, distance, seconds)
+			local along = (sim.xs[i] - x) * ux + (sim.zs[i] - z) * uz
+			EnemySim.knock(sim, i, ux, uz, length - along, seconds)
 		end
 	end
 end

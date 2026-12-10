@@ -117,7 +117,7 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 				stats.Range,
 				stats.Width / 2,
 				stats.Damage,
-				stats.Knockback or 0,
+				stats.Range / Config.BoltFx.Speed, -- they arrive when the bolt does
 				struck,
 				deadXZ
 			)
@@ -132,7 +132,8 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 	for k = 1, kills do
 		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
 	end
-	if hits > 0 then
+	-- A lane weapon (Red) fires whether or not anything stands in it, like the Knife of Vampire Survivors.
+	if hits > 0 or (stats.Width and swing) then
 		self.Client.Fired:FireAll(
 			{ userId, px, pz, table.unpack(struck, 1, 4 * hits) },
 			swing,
