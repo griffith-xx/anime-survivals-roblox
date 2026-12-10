@@ -5,8 +5,7 @@
 -- loadout tables of Loadout.luau, but does not require that module (Shared modules do not require one another).
 
 export type Entry = { id: string, level: number }
--- spent: weapons an evolution has used up; they count as still held at their maximum, so they are never offered again.
-export type Loadout = { weapons: { Entry }, items: { Entry }, spent: { string }? }
+export type Loadout = { weapons: { Entry }, items: { Entry } }
 -- One number for every id, or a function from id to its own maximum.
 export type MaxLevel = number | (id: string) -> number
 -- A has Weapons (two ids); B has Weapon and Item. To is the id of the evolved weapon.
@@ -56,6 +55,20 @@ function Evolution.ready(l: Loadout, recipes: { Recipe }, maxLevel: MaxLevel): R
 	return nil
 end
 
+-- The weapons of every recipe whose To weapon is held: they are never offered again, whether the player evolved into
+-- To or started with it, as if still held at their maximum.
+function Evolution.usedUp(l: Loadout, recipes: { Recipe }): { string }
+	local out: { string } = {}
+	for _, recipe in recipes do
+		if find(l.weapons, recipe.To) ~= nil then
+			for _, id in sources(recipe) do
+				table.insert(out, id)
+			end
+		end
+	end
+	return out
+end
+
 -- Takes the recipe's weapons away and puts the new one, at level 1, where the first of them stood. Changes nothing and
 -- returns false when a weapon of the recipe is not held.
 function Evolution.apply(l: Loadout, recipe: Recipe): boolean
@@ -68,11 +81,8 @@ function Evolution.apply(l: Loadout, recipe: Recipe): boolean
 		end
 		firstAt = math.min(firstAt, at)
 	end
-	local spent = l.spent or {}
-	l.spent = spent
 	for _, id in ids do
 		table.remove(l.weapons, find(l.weapons, id) :: number)
-		table.insert(spent, id)
 	end
 	table.insert(l.weapons, firstAt, { id = recipe.To, level = 1 })
 	return true

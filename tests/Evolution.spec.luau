@@ -86,28 +86,25 @@ for _, c in OfferRoll.candidates("weapon", { { id = "Purple", level = 1 } }, { "
 	assert(c.id ~= "Purple", "a held Purple is never offered an upgrade")
 end
 
--- what an evolution used up is never offered again, as if it were still held at its maximum
-l = held({ { "Blue", 5 }, { "Red", 5 }, { "Pistol", 1 } })
+-- usedUp: the weapons of a recipe whose result is held, however it came to be held (evolved or started with)
+local function sorted(list)
+	table.sort(list)
+	return table.concat(list, ",")
+end
+assert(
+	sorted(Evolution.usedUp(held({ { "Purple", 1 }, { "Pistol", 1 } }), { recipeA })) == "Blue,Red",
+	"Purple held: Blue and Red are used up"
+)
+assert(
+	#Evolution.usedUp(held({ { "Blue", 5 }, { "Red", 5 } }), { recipeA }) == 0,
+	"Purple not held: nothing is used up"
+)
+assert(
+	sorted(Evolution.usedUp(held({ { "Storm", 1 } }), { recipeA, recipeB })) == "Pistol",
+	"a recipe B weapon is used up too"
+)
+l = held({ { "Blue", 5 }, { "Red", 5 } })
 Evolution.apply(l, recipeA)
-local pool = { "Blue", "Red", "Pistol", "Katana" }
-for _, pick in
-	{
-		first,
-		function(n: number): number
-			return n
-		end,
-	}
-do
-	local kind, offers = OfferRoll.round(l, pool, {}, 6, cap, 3, pick)
-	assert(kind == "weapon", "weapons are still on offer")
-	for _, o in offers do
-		assert(o.id ~= "Blue" and o.id ~= "Red", "an evolved-away weapon is not offered again: " .. o.id)
-	end
-end
-l = held({ { "Pistol", 5 } }, { { "Haste", 3 } })
-Evolution.apply(l, recipeB)
-for _, o in select(2, OfferRoll.round(l, { "Pistol", "Katana" }, {}, 6, cap, 3, first)) do
-	assert(o.id ~= "Pistol", "recipe B also uses its weapon up")
-end
+assert(sorted(Evolution.usedUp(l, { recipeA })) == "Blue,Red", "after an evolution too")
 
 print("Evolution ok")

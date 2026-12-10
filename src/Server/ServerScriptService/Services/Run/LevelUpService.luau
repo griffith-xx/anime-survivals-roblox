@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Evolution = require(ReplicatedStorage.Shared.Evolution)
 local OfferRoll = require(ReplicatedStorage.Shared.OfferRoll)
 local PartyRotation = require(ReplicatedStorage.Shared.PartyRotation)
 
@@ -99,9 +100,20 @@ function LevelUpService:_begin(exclude: Player?)
 		local loadout = self.LoadoutService:Get(plr)
 		local kind, offers = nil, {}
 		if loadout then
+			-- Weapons an evolution used up are not offered again, also when the player started with the evolved one.
+			local gone = {}
+			for _, id in Evolution.usedUp(loadout, Config.Evolutions) do
+				gone[id] = true
+			end
+			local weaponPool = {}
+			for _, id in Config.Unlocked.Weapons do
+				if not gone[id] then
+					table.insert(weaponPool, id)
+				end
+			end
 			kind, offers = OfferRoll.round(
 				loadout,
-				Config.Unlocked.Weapons,
+				weaponPool,
 				self._itemPool,
 				Config.Loadout.WeaponSlots,
 				Config.maxLevel,
