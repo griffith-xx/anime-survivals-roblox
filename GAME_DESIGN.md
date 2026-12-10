@@ -6,7 +6,7 @@ A short-run, survivors-like Roblox game with an anime look. The player walks, th
 
 Solo play and co-op (up to 3 players: a host and up to 2 others, friends or strangers) use the same mode. A solo run is a party of 1.
 
-Status: design approved in conversation, pending approval of this document. Nothing is built yet.
+Status: in development. Built: the run loop, the lobby with party pads and the teleport to a run, co-op (shared camera, shared level-ups, coffins and revive), level-ups, treasure chests, weapon evolution, and the weapons and items listed below. Not built: meta progression (currencies, permanent upgrades, charms) and the gacha.
 
 ## Intent
 

@@ -1,5 +1,12 @@
 # Weapon evolution, and Purple (Blue + Red)
 
+> **Built 2026-12-10; this spec is the picture at the start of the work.** What differs in the code now:
+> - `Config` is a folder: Purple's numbers are `Config/Weapons/Purple.luau`, its look `Config.Weapons.Purple.Fx` (was `Config.PurpleFx`), its sound `Config.Weapons.Purple.Sound` (was `Config.Sound.PurpleBoom`; the owner gave the sound).
+> - Purple's `Radius` is 120 (the whole camera view), not 30, and the screen flashes purple at the blast (`Fx.FlashColor`, `FlashTransparency`, `FlashSeconds`). The wind-up orbs hang 8 studs up (`Fx.Height`) and Red is drawn at Blue's size there.
+> - There is no `Evolved` flag: an evolved weapon is simply one that is not in `Config.Unlocked.Weapons`. Weapons used up by an evolution are found with `Evolution.usedUp` (a recipe whose `To` is held), and `LevelUpService` leaves them out of the offers, so they also do not come back when the player started with the evolved weapon.
+> - `Fired` for Purple is drawn through the `DRAW` table of `WeaponFxController`.
+> Current state: [DEVELOPMENT.md](../../../DEVELOPMENT.md) and the code.
+
 A feature of the run loop. Rules for the project: [DEVELOPMENT.md](../../../DEVELOPMENT.md), [MISTAKE.md](../../../MISTAKE.md). Game rules it extends: [GAME_DESIGN.md](../../../GAME_DESIGN.md), sections Run loop and Weapons.
 
 Status: waiting for the owner's approval (2026-12-10). Calls marked (owner) were decided by the owner in conversation; calls marked (proposal) are the builder's and can be rejected.

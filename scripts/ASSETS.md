@@ -34,7 +34,7 @@ Every asset uploaded to Roblox for this game. Add a row for each new upload, als
 | level_up | `92293504545017` | Not used (replaced by `112449095891156`) | 2026-12-08 |
 | player_hit | `92966987619241` | Not used (replaced by `95012945153253`) | 2026-12-08 |
 | katana_swing | `93887081644125` | Not used (the owner removed the swing sound) | 2026-12-09 |
-| katana_hit | `134645482510411` | `Config.Sound.KatanaHit` | 2026-12-09 |
+| katana_hit | `134645482510411` | `Config.Weapons.Katana.Sound.Id` | 2026-12-09 |
 | katana_swing | `136124541023423` | Not used (replaced by `93887081644125`) | 2026-12-09 |
 | katana_hit | `106382239250821` | Not used (replaced by `134645482510411`) | 2026-12-09 |
 
