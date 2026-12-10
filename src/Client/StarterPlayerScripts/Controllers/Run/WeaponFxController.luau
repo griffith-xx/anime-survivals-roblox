@@ -18,7 +18,9 @@ local KATANA = ReplicatedStorage.Assets.Weapons.Katana.Katana:FindFirstChildWhic
 -- look of one orb, made in Studio.
 local BLUE_ORB = ReplicatedStorage.Assets.Weapons.Blue.BlueVFX :: BasePart
 local RED_ORB = ReplicatedStorage.Assets.Weapons.Red.RedVFX :: BasePart
+local PURPLE_ORB = ReplicatedStorage.Assets.Weapons.Purple.PurpleVFX :: BasePart
 local ORB_FADE = 2 -- seconds the last particles of a stopped orb need; the longest emitter lifetime is 1.5
+local WIND_GRACE = 2 -- seconds past its length a Purple wind-up waits for the blast before it is cleared away
 local LAY_FLAT = CFrame.Angles(-math.pi / 2, 0, 0) -- tip forward, flat to the camera above
 local HILT_GAP = 3 -- studs from the middle of the player to the end of the grip
 local HOVER = 2 -- studs above the middle of the player, to give a leaning cut room above the ground
@@ -37,6 +39,8 @@ function WeaponFxController:OwlInit()
 	self._guns = {} -- Player -> its pistol, from the first shot on
 	self._pulses = {} -- Blue pulses still turning
 	self._bolts = {} -- Red bolts still flying
+	self._winds = {} -- UserId -> Purple wind-up in progress: { player, blue, red, purple, born, seconds }
+	self._blasts = {} -- Purple blasts still growing: { held, born, from, to }
 	self._running = false
 end
 
@@ -64,9 +68,20 @@ function WeaponFxController:OwlStart()
 	redSound.SoundId = Config.Sound.RedHit
 	redSound.Parent = SoundService
 	self._redSound = redSound
+	local boomSound = hitSound:Clone()
+	boomSound.SoundId = Config.Sound.PurpleBoom
+	boomSound.Parent = SoundService
+	self._boomSound = boomSound
 
+	self.WeaponService.Charge:Connect(function(userId: number, seconds: number)
+		self:_charge(folder, userId, seconds)
+	end)
 	self.WeaponService.Fired:Connect(
 		function(flat: { number }, swing: { number }?, weaponId: string, area: number?, again: boolean?)
+			if weaponId == "Purple" then
+				self:_boom(folder, flat, area or 0)
+				return
+			end
 			if weaponId == "Red" then
 				if swing then
 					self:_bolt(folder, flat, swing)
@@ -131,6 +146,8 @@ function WeaponFxController:OwlStart()
 		end
 		self:_spin(now)
 		self:_fly(now)
+		self:_wind(folder, now)
+		self:_grow(now)
 	end, { Interval = 0 })
 end
 
@@ -267,19 +284,21 @@ local function newOrb(source: BasePart, cfg, position: Vector3): BasePart
 	orb.Position = position
 	-- The ribbon faces the camera, so its two ends (one above and one below the orb) give its width from any angle.
 	local trail = cfg.Trail
-	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
-	top.Position = Vector3.new(0, trail.Width * scale / 2, 0)
-	bottom.Position = -top.Position
-	top.Parent, bottom.Parent = orb, orb
-	local ribbon = Instance.new("Trail")
-	ribbon.Attachment0, ribbon.Attachment1 = top, bottom
-	ribbon.FaceCamera = true
-	ribbon.Color = ColorSequence.new(trail.Color)
-	ribbon.LightEmission = trail.LightEmission
-	ribbon.Transparency = NumberSequence.new(0.1, 1)
-	ribbon.WidthScale = NumberSequence.new(1, 0)
-	ribbon.Lifetime = trail.Seconds
-	ribbon.Parent = orb
+	if trail then -- Purple's orb has none
+		local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
+		top.Position = Vector3.new(0, trail.Width * scale / 2, 0)
+		bottom.Position = -top.Position
+		top.Parent, bottom.Parent = orb, orb
+		local ribbon = Instance.new("Trail")
+		ribbon.Attachment0, ribbon.Attachment1 = top, bottom
+		ribbon.FaceCamera = true
+		ribbon.Color = ColorSequence.new(trail.Color)
+		ribbon.LightEmission = trail.LightEmission
+		ribbon.Transparency = NumberSequence.new(0.1, 1)
+		ribbon.WidthScale = NumberSequence.new(1, 0)
+		ribbon.Lifetime = trail.Seconds
+		ribbon.Parent = orb
+	end
 	return orb
 end
 
@@ -291,6 +310,155 @@ local function stopOrb(orb: BasePart)
 		end
 	end
 	Debris:AddItem(orb, ORB_FADE)
+end
+
+-- A Purple orb kept in a Model so that ScaleTo can resize it every frame: it grows the part, its attachments and its
+-- emitters, but not a light's range, which is scaled here (60 studs is the most a light can have).
+local function holdOrb(orb: BasePart, parent: Instance)
+	local model = Instance.new("Model")
+	orb.Parent = model
+	model.Parent = parent
+	local light = orb:FindFirstChildWhichIsA("Light")
+	return { model = model, part = orb, light = light, lightRange = if light then light.Range else 0, scale = 1 }
+end
+
+local function setScale(held, scale: number)
+	held.scale = scale
+	held.model:ScaleTo(scale)
+	if held.light then
+		held.light.Range = math.min(60, held.lightRange * scale)
+	end
+end
+
+local function stopHeld(held)
+	stopOrb(held.part)
+	Debris:AddItem(held.model, ORB_FADE)
+end
+
+-- Purple's wind-up, for any player (the party sees it): a Blue orb and a Red orb above the head come together, and
+-- when they meet a Purple orb takes their place and grows until the blast. It follows the player's root part.
+function WeaponFxController:_charge(folder: Folder, userId: number, seconds: number)
+	self:_endWind(userId)
+	local player = Players:GetPlayerByUserId(userId)
+	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not (player and root) then
+		return
+	end
+	local at = root.Position + Vector3.new(0, Config.PurpleFx.Height, 0)
+	-- Red keeps its own trail but is drawn at Blue's size, so the two meet as equals (its bolt is half that size).
+	local redLook = { Scale = Config.PulseFx.Scale, Trail = Config.BoltFx.Trail }
+	local blue, red = newOrb(BLUE_ORB, Config.PulseFx, at), newOrb(RED_ORB, redLook, at)
+	blue.Parent, red.Parent = folder, folder
+	self._winds[userId] = { player = player, blue = blue, red = red, born = os.clock(), seconds = seconds }
+end
+
+-- Clears away a wind-up whose orbs are still up.
+function WeaponFxController:_endWind(userId: number)
+	local wind = self._winds[userId]
+	if wind == nil then
+		return
+	end
+	if wind.blue then
+		stopOrb(wind.blue)
+		stopOrb(wind.red)
+	end
+	if wind.purple then
+		stopHeld(wind.purple)
+	end
+	self._winds[userId] = nil
+end
+
+function WeaponFxController:_wind(folder: Folder, now: number)
+	local fx = Config.PurpleFx
+	for userId, wind in self._winds do
+		local player = wind.player
+		local root = player.Parent and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local age = now - wind.born
+		-- The blast never came (the player is gone or down, or the run ended): clear the wind-up away.
+		if not root or age > wind.seconds + WIND_GRACE then
+			self:_endWind(userId)
+			continue
+		end
+		local at = root.Position + Vector3.new(0, fx.Height, 0)
+		local share = math.min(age / wind.seconds, 1)
+		if share < fx.MeetShare then
+			local u = share / fx.MeetShare
+			local gap = fx.Apart * (1 - u * u * (3 - 2 * u)) -- slow at both ends
+			wind.blue.Position = at - Vector3.new(gap, 0, 0)
+			wind.red.Position = at + Vector3.new(gap, 0, 0)
+		else
+			if wind.blue then
+				stopOrb(wind.blue)
+				stopOrb(wind.red)
+				wind.blue, wind.red = nil, nil
+				wind.purple = holdOrb(newOrb(PURPLE_ORB, fx, at), folder)
+			end
+			local grown = (share - fx.MeetShare) / (1 - fx.MeetShare)
+			setScale(wind.purple, fx.GrowFrom + (1 - fx.GrowFrom) * grown)
+			wind.purple.part.Position = at
+		end
+	end
+end
+
+-- The whole screen goes purple at the blast and fades back, for every player of the run.
+function WeaponFxController:_flash()
+	local fx = Config.PurpleFx
+	if self._flash_frame == nil then
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "PurpleFlash"
+		gui.ResetOnSpawn = false
+		gui.IgnoreGuiInset = true
+		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+		local frame = Instance.new("Frame")
+		frame.Size = UDim2.fromScale(1, 1)
+		frame.BorderSizePixel = 0
+		frame.Parent = gui
+		self._flash_frame = frame
+	end
+	local frame = self._flash_frame
+	frame.BackgroundColor3 = fx.FlashColor
+	frame.BackgroundTransparency = fx.FlashTransparency
+	TweenService:Create(
+		frame,
+		TweenInfo.new(fx.FlashSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ BackgroundTransparency = 1 }
+	):Play()
+end
+
+-- The blast: the Purple orb of the shooter's wind-up (or a new one, if this client saw none) drops to the middle of the
+-- circle and grows until it reaches it. The server already hit everything within the radius; this is a look only.
+function WeaponFxController:_boom(folder: Folder, flat: { number }, radius: number)
+	local fx = Config.PurpleFx
+	local at = Vector3.new(flat[2], Config.Enemy.Y, flat[3])
+	local wind = self._winds[flat[1]]
+	local held
+	if wind and wind.purple then
+		held = wind.purple
+		self._winds[flat[1]] = nil
+	else
+		self:_endWind(flat[1])
+		held = holdOrb(newOrb(PURPLE_ORB, fx, at), folder)
+	end
+	held.part.Position = at
+	self:_flash()
+	if flat[1] == Players.LocalPlayer.UserId then
+		self._boomSound:Play()
+	end
+	table.insert(self._blasts, { held = held, born = os.clock(), from = held.scale, to = radius / fx.OrbReach })
+end
+
+-- Grows each blast over BlastSeconds, fast at first; then its emitters stop and the last particles fade.
+function WeaponFxController:_grow(now: number)
+	local fx = Config.PurpleFx
+	for n = #self._blasts, 1, -1 do
+		local blast = self._blasts[n]
+		local t = math.min((now - blast.born) / fx.BlastSeconds, 1)
+		setScale(blast.held, blast.from + (blast.to - blast.from) * (1 - (1 - t) ^ 2))
+		if t >= 1 then
+			stopHeld(blast.held)
+			table.remove(self._blasts, n)
+		end
+	end
 end
 
 -- Blue is a few glowing orbs turning around the player at the edge of the radius for PulseFx.Seconds. It is a look

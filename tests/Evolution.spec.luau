@@ -1,0 +1,89 @@
+local Evolution = require("../src/ReplicatedStorage/Shared/Evolution")
+local Loadout = require("../src/ReplicatedStorage/Shared/Loadout")
+local OfferRoll = require("../src/ReplicatedStorage/Shared/OfferRoll")
+
+local cap = function(id: string): number
+	return if id == "Purple" then 1 else 5
+end
+local first = function(_: number): number
+	return 1
+end
+local recipeA = { To = "Purple", Weapons = { "Blue", "Red" } }
+local recipeB = { To = "Storm", Weapon = "Pistol", Item = "Haste" }
+
+local function held(weapons, items)
+	local l = { weapons = {}, items = {} }
+	for _, w in weapons do
+		table.insert(l.weapons, { id = w[1], level = w[2] })
+	end
+	for _, i in items or {} do
+		table.insert(l.items, { id = i[1], level = i[2] })
+	end
+	return l
+end
+
+-- ready, recipe A: two weapons, both at their maximum
+assert(
+	Evolution.ready(held({ { "Blue", 5 }, { "Red", 5 } }), { recipeA }, cap) == recipeA,
+	"Blue and Red at the maximum make recipe A ready"
+)
+assert(
+	Evolution.ready(held({ { "Red", 5 }, { "Blue", 5 } }), { recipeA }, cap) == recipeA,
+	"the order they are held in does not matter"
+)
+assert(Evolution.ready(held({ { "Blue", 4 }, { "Red", 5 } }), { recipeA }, cap) == nil, "Blue at 4 of 5 is not ready")
+assert(Evolution.ready(held({ { "Blue", 5 } }), { recipeA }, cap) == nil, "Red missing is not ready")
+assert(
+	Evolution.ready(held({ { "Blue", 5 }, { "Red", 5 }, { "Purple", 1 } }), { recipeA }, cap) == nil,
+	"a player who already holds Purple does not get a second one"
+)
+
+-- ready, recipe B: a weapon at its maximum and an item at any level
+assert(
+	Evolution.ready(held({ { "Pistol", 5 } }, { { "Haste", 1 } }), { recipeB }, cap) == recipeB,
+	"Pistol at the maximum with Haste at level 1 makes recipe B ready"
+)
+assert(Evolution.ready(held({ { "Pistol", 5 } }), { recipeB }, cap) == nil, "the item missing is not ready")
+assert(
+	Evolution.ready(held({ { "Pistol", 4 } }, { { "Haste", 3 } }), { recipeB }, cap) == nil,
+	"the weapon below its maximum is not ready, whatever the item"
+)
+assert(
+	Evolution.ready(
+		held({ { "Blue", 5 }, { "Red", 5 }, { "Pistol", 5 } }, { { "Haste", 2 } }),
+		{ recipeA, recipeB },
+		cap
+	) == recipeA,
+	"with two recipes ready the first in the list is returned"
+)
+
+-- apply
+local l = held({ { "Katana", 2 }, { "Blue", 5 }, { "Pistol", 1 }, { "Red", 5 } }, { { "Might", 3 } })
+assert(Evolution.apply(l, recipeA) == true, "recipe A applies")
+assert(
+	#l.weapons == 3
+		and l.weapons[1].id == "Katana"
+		and l.weapons[2].id == "Purple"
+		and l.weapons[2].level == 1
+		and l.weapons[3].id == "Pistol",
+	"Purple takes the place of the first of the two, the others keep their order"
+)
+assert(#l.items == 1 and l.items[1].id == "Might" and l.items[1].level == 3, "the items are untouched")
+
+l = held({ { "Pistol", 5 } }, { { "Haste", 3 } })
+assert(Evolution.apply(l, recipeB) == true, "recipe B applies")
+assert(#l.weapons == 1 and l.weapons[1].id == "Storm" and l.weapons[1].level == 1, "the weapon is replaced at level 1")
+assert(#l.items == 1 and l.items[1].id == "Haste" and l.items[1].level == 3, "the item stays")
+
+l = held({ { "Blue", 5 } })
+assert(Evolution.apply(l, recipeA) == false, "Red missing: nothing to apply")
+assert(#l.weapons == 1 and l.weapons[1].id == "Blue" and l.weapons[1].level == 5, "a failed apply changes nothing")
+
+-- what the chest relies on
+assert(#Loadout.chestRoll(held({ { "Bolt", 1 } }), cap, 0, first) == 0, "a count of 0 rolls no upgrade")
+assert(#Loadout.upgradable(held({ { "Purple", 1 } }), cap) == 0, "a Purple at its maximum of 1 is not upgradable")
+for _, c in OfferRoll.candidates("weapon", { { id = "Purple", level = 1 } }, { "Blue" }, 6, cap) do
+	assert(c.id ~= "Purple", "a held Purple is never offered an upgrade")
+end
+
+print("Evolution ok")

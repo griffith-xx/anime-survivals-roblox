@@ -145,8 +145,29 @@ Config.Weapons = {
 		Arc = 120,
 		PerLevel = { Damage = 5, Cooldown = -0.05, Range = 1, Arc = 20 },
 	},
+	-- An evolved weapon (Config.Evolutions): never offered or rolled, so it is not in Config.Unlocked.Weapons, and it has
+	-- no levels. Every Cooldown it waits Charge seconds, while the Blue and Red effects meet above the head, then it hits
+	-- everything within Radius of the player. Numbers are proposals (owner's decision on the look and the rules, 2026-12-10).
+	Purple = {
+		Name = "Purple",
+		MaxLevel = 1,
+		Icon = "rbxassetid://76477323225896", -- ids: scripts/ASSETS.md
+		Damage = 250,
+		Cooldown = 12,
+		Range = 0, -- not used: Purple hits everything within Radius of the player
+		Radius = 120, -- studs, the whole camera view (owner, 2026-12-10); the Reach item enlarges it
+		Charge = 1.5, -- seconds from the start of the wind-up to the blast
+		PerLevel = { Damage = 0, Cooldown = 0, Radius = 0 },
+	},
 }
 Config.WeaponFxSeconds = 0.1
+
+-- What a boss chest can evolve (owner's decision, 2026-12-10). A: Weapons, two weapons both at their maximum level, are
+-- replaced by To. B: Weapon at its maximum level and Item held at any level; the weapon becomes To and the item stays.
+-- The first recipe that is ready is used, one per chest.
+Config.Evolutions = {
+	{ To = "Purple", Weapons = { "Blue", "Red" } },
+}
 
 -- How a weapon with Arc is drawn: it floats by its player, glides to one end of the arc, sweeps, and floats at
 -- the other end until the next swing (owner's decision to keep it out, 2026-12-09; numbers are proposals).
@@ -273,6 +294,22 @@ Config.BoltFx = {
 	},
 }
 
+-- How Purple's wind-up and blast are drawn: a Blue orb and a Red orb hang Height studs above the player's root part,
+-- Apart studs either side, and meet during the first MeetShare of Config.Weapons.Purple.Charge; then one Purple orb
+-- (PurpleVFX.rbxm) grows from GrowFrom to 1 until the blast, which scales it up so that it reaches the circle.
+Config.PurpleFx = {
+	Scale = 1, -- size of the Purple orb against the part as saved in PurpleVFX.rbxm
+	Height = 8, -- studs above the root part (it was 4; raised, owner 2026-12-10)
+	Apart = 4, -- studs from the middle at the start of the wind-up
+	MeetShare = 0.6, -- share of the wind-up spent moving together
+	GrowFrom = 0.6, -- the Purple orb's scale when it appears, against Scale
+	OrbReach = 4, -- studs the unscaled Purple effect reaches from its middle; judged by eye in Studio 2026-12-10, the blast edge matched the 30-stud circle (proposal)
+	BlastSeconds = 0.3, -- seconds the blast takes to grow to the circle; then its emitters stop and the last particles fade
+	FlashColor = Color3.fromRGB(170, 70, 255), -- the screen flashes this colour at the blast (owner, 2026-12-10)
+	FlashTransparency = 0.45, -- of the flash at its brightest
+	FlashSeconds = 0.8, -- it fades to nothing over this long
+}
+
 -- How Blue's pulse is drawn: Count orbs (the part in BlueVFX.rbxm) turn Turns times around the player at the edge of
 -- the radius for Seconds. Rounds of damage are set on the weapon, so Seconds should cover them.
 Config.PulseFx = {
@@ -326,6 +363,7 @@ Config.Sound = {
 	BluePitchSpread = 0.1, -- each pulse plays at 1 plus or minus this PlaybackSpeed
 	RedHit = "rbxassetid://76669810270235", -- once per bolt, only for Red's owner
 	RedPitchSpread = 0.1, -- each bolt plays at 1 plus or minus this PlaybackSpeed
+	PurpleBoom = "rbxassetid://106216387480279", -- once per blast, only for Purple's owner (owner gave the sound, 2026-12-10)
 	PistolPitchSpread = 0.1, -- each shot plays at 1 plus or minus this PlaybackSpeed
 	PistolVolume = 0.25, -- quieter than Volume: the pistol fires every 0.4 s (proposal)
 	PistolGap = 0.8, -- seconds at least between two shot sounds; a shot inside it is silent (proposal)

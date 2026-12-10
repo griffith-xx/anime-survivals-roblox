@@ -14,6 +14,9 @@ local WeaponService = Owl.CreateService({
 		-- A swing also sends { aim angle, range, arc in degrees }; a lane weapon sends { dx, dz, length } of its shot. Then the weapon id, the splash or pulse radius (nil without one)
 		-- and true for a later round of a pulse.
 		Fired = Owl.CreateSignal(),
+		-- A weapon with Charge starts its wind-up: (shooter UserId, seconds until the blast). The blast comes as a Fired of
+		-- that weapon, with no swing, and is sent even when nothing was hit.
+		Charge = Owl.CreateSignal(),
 	},
 })
 
@@ -83,8 +86,43 @@ function WeaponService:_again(userId: number, stats, id: string)
 	end
 end
 
+-- Purple's wind-up: clients draw it for `seconds`, then the circle is hit where the player stands by then.
+function WeaponService:_charge(userId: number, stats, id: string, seconds: number)
+	self.Client.Charge:FireAll(userId, seconds)
+	task.delay(seconds, function()
+		self:_blast(userId, stats, id)
+	end)
+end
+
+-- The hit of a weapon with Charge. A pause (level-up, chest) holds it until the run goes on; the end of the run, a
+-- player who has left or who is down drops it. The blast is sent even when nothing was hit, so clients draw it.
+function WeaponService:_blast(userId: number, stats, id: string)
+	while self.RunDirector:IsRunning() and not self.RunDirector:IsActive() do
+		task.wait(0.1)
+	end
+	local plr = Players:GetPlayerByUserId(userId)
+	local root = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not (plr and root and self.RunDirector:IsActive() and self.PartyService:IsAlive(plr)) then
+		return
+	end
+	local struck, deadXZ = self._struck, self._deadXZ
+	local px, pz = root.Position.X, root.Position.Z
+	local hits, kills = self.EnemyService:HitCircle(px, pz, stats.Radius, stats.Damage, 0, struck, deadXZ)
+	for k = 1, kills do
+		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
+	end
+	self.Client.Fired:FireAll({ userId, px, pz, table.unpack(struck, 1, 4 * hits) }, nil, id, stats.Radius)
+end
+
 function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: number)
-	local stats = Loadout.weaponStats(Config.Weapons[held.id], held.level, mods)
+	local def = Config.Weapons[held.id]
+	local stats = Loadout.weaponStats(def, held.level, mods)
+	if def.Charge then
+		-- It fires on every cooldown, whether or not anything is near.
+		self:_charge(userId, stats, held.id, def.Charge)
+		next[held.id] = now + stats.Cooldown
+		return
+	end
 	local struck, deadXZ = self._struck, self._deadXZ
 	local px, pz = cf.Position.X, cf.Position.Z
 	local hits, kills, swing
@@ -95,7 +133,6 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 	elseif stats.Radius then
 		hits, kills =
 			self.EnemyService:HitCircle(px, pz, stats.Radius, stats.Damage, stats.Knockback or 0, struck, deadXZ)
-		local def = Config.Weapons[held.id]
 		if hits > 0 and def.Rounds then
 			for round = 1, def.Rounds - 1 do
 				task.delay(round * def.RoundGap, function()

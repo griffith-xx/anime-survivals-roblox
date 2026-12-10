@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Evolution = require(ReplicatedStorage.Shared.Evolution)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
 
 local RateLimiter = Owl.Util.RateLimiter
@@ -16,7 +17,9 @@ local ChestService = Owl.CreateService({
 	},
 	Client = {
 		Chests = Owl.CreateProperty({}), -- flat array: id, x, z, ...
-		Opened = Owl.CreateSignal(), -- (userId, chestId, { { kind, id, level } }, seconds); empty when nothing to upgrade
+		-- (userId, chestId, { { kind, id, level } }, seconds, evolved); the list is empty when nothing was upgraded, and evolved is the id of the
+		-- weapon an evolution made (Config.Evolutions), or nil
+		Opened = Owl.CreateSignal(),
 		Closed = Owl.CreateSignal(),
 	},
 })
@@ -86,9 +89,16 @@ end
 
 function ChestService:_openChest(chest, plr: Player)
 	local upgrades = {}
+	local evolved = nil
 	local loadout = self.LoadoutService:Get(plr)
 	if loadout then
 		local count = Loadout.chestCount(Config.Chest.Odds, math.random())
+		-- A recipe that is ready takes one of the rolled results (owner's decision, 2026-12-10); the rest are upgrades.
+		local recipe = Evolution.ready(loadout, Config.Evolutions, Config.maxLevel)
+		if recipe and self.LoadoutService:Evolve(plr, recipe) then
+			evolved = recipe.To
+			count -= 1
+		end
 		for _, choice in Loadout.chestRoll(loadout, Config.maxLevel, count, math.random) do
 			if self.LoadoutService:Grant(plr, choice.kind, choice.id) then
 				local level = Loadout.levelOf(loadout, choice.kind, choice.id)
@@ -100,7 +110,7 @@ function ChestService:_openChest(chest, plr: Player)
 	local seconds = Config.Chest.Seconds
 	self._open = { plr = plr, chest = chest, deadline = os.clock() + seconds }
 	self.RunDirector:Pause()
-	self.Client.Opened:FireAll(plr.UserId, chest.id, upgrades, seconds)
+	self.Client.Opened:FireAll(plr.UserId, chest.id, upgrades, seconds, evolved)
 end
 
 -- The chest stays on the ground until here, so clients can play its lid.

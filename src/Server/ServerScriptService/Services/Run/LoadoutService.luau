@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Evolution = require(ReplicatedStorage.Shared.Evolution)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
 
 -- Module level: player hooks run before OwlInit (MISTAKE.md 3). Per run, not per character, so a
@@ -52,6 +53,16 @@ function LoadoutService:Grant(plr: Player, kind: string, id: string): boolean
 	local l = loadouts[plr]
 	local slots = if kind == "weapon" then Config.Loadout.WeaponSlots else Config.Loadout.ItemSlots
 	if l == nil or not Loadout.grant(l, kind, id, slots, Config.maxLevel) then
+		return false
+	end
+	self:_send(plr)
+	return true
+end
+
+-- Applies an evolution recipe (Evolution.apply) to the player's loadout. False changes nothing.
+function LoadoutService:Evolve(plr: Player, recipe: Evolution.Recipe): boolean
+	local l = loadouts[plr]
+	if l == nil or not Evolution.apply(l, recipe) then
 		return false
 	end
 	self:_send(plr)

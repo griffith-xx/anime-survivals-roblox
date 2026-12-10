@@ -68,6 +68,7 @@ function ChestController:OwlStart()
 	panel.BackgroundTransparency = 0.15
 	panel.TextColor3 = Color3.new(1, 1, 1)
 	panel.TextSize = 22
+	panel.RichText = true -- the line of an evolution is coloured
 	panel.Visible = false
 	panel.Parent = gui
 
@@ -94,8 +95,24 @@ function ChestController:OwlStart()
 	self.ChestService.Chests:Observe(function(flat: { number })
 		self:_draw(folder, template, flat)
 	end)
-	self.ChestService.Opened:Connect(function(userId: number, chestId: number, upgrades)
+	self.ChestService.Opened:Connect(function(userId: number, chestId: number, upgrades, _seconds, evolved: string?)
 		local lines = {}
+		-- An evolution is the first line, in purple: "Blue + Red → Purple".
+		for _, recipe in Config.Evolutions do
+			if recipe.To == evolved then
+				local from = {}
+				for _, id in recipe.Weapons or { recipe.Weapon } do
+					table.insert(from, Config.Weapons[id].Name)
+				end
+				if recipe.Item then
+					table.insert(from, Config.Items[recipe.Item].Name)
+				end
+				table.insert(
+					lines,
+					`<font color="#B060FF">{table.concat(from, " + ")} → {Config.Weapons[evolved].Name}</font>`
+				)
+			end
+		end
 		for _, u in upgrades do
 			local defs = if u.kind == "weapon" then Config.Weapons else Config.Items
 			table.insert(lines, `{defs[u.id].Name}  Lv {u.level}`)
