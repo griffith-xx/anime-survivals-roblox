@@ -31,6 +31,7 @@ function GameStyle.use(): any
 		local changes, colors = K.style(1, C)
 		changes.texture.image = STUD
 		changes.hud.tileTop = 0.5 -- the middle of the left edge; the weapon and item rows are at the bottom
+		changes.hud.tileCols = 1 -- the side tiles (Settings, Charms) make one column going down, not two side by side
 		changes.sound = { Click = CLICK, Hover = HOVER }
 		K.use("Stud", changes)
 		K.preloadSounds() -- the first hover or click would otherwise wait for its download

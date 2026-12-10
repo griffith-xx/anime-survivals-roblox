@@ -6,7 +6,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 
-local CHARM_ICON = "rbxassetid://133938660976186" -- the Charms tile (scripts/ASSETS.md)
+local CHARM_ICON = "rbxassetid://99028014370229" -- the Charms tile (scripts/ASSETS.md)
+local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the Settings tile
 
 -- The charms window of the lobby: a tile under Settings opens a list of the charms the player owns, with the weapon the
 -- run starts with, the items held from the start and the stat bonus, and an Equip button on the others. The client only
@@ -90,6 +91,7 @@ function CharmController:OwlStart()
 		slot = 2,
 		caption = "Charms",
 		icon = CHARM_ICON,
+		burst = BURST,
 		color = palette.violet,
 		onClick = function()
 			window.Toggle()

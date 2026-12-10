@@ -10,6 +10,7 @@ local K = require(ReplicatedStorage.Shared.KitUI)
 -- Kit images, uploaded 2026-12-10 (scripts/ASSETS.md).
 local GEAR = "rbxassetid://122265599603846" -- the Settings tile icon
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon
+local TILE_GREY = Color3.fromRGB(110, 116, 132) -- the Settings tile (owner, 2026-12-10); the palette has no grey
 
 -- A Settings tile at the top left that opens a window with the Music and SFX switches (stud-ui kit, DEVELOPMENT.md "UI").
 -- Used by the SettingsController of the lobby and of the run, so the window is the same in both.
@@ -75,7 +76,7 @@ return function()
 		caption = "Settings",
 		icon = GEAR,
 		burst = BURST,
-		color = palette.red,
+		color = TILE_GREY,
 		onClick = function()
 			window.Toggle()
 		end,
