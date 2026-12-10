@@ -17,7 +17,7 @@
 --   close   style "round" | "square" | "text" · place "corner" (half outside) | "inside"
 --   text    stroke per role (title/head/body/small/price, 0 = none) · strokeTransparency · gradient (0..1 | false)
 --   motion  open "pop" | "drop" | "slide" | "fade" · time s
---   sound   Click · Open · Toast · Error · Banner      (rbxassetid ids; "" = silent)
+--   sound   Click · Hover · Open · Toast · Error · Banner      (rbxassetid ids; "" = silent)
 --   icon    Money ... (rbxassetid ids of this game's own pictures)
 --   hud     moneyPanel (bool) · moneyColor · tileCols · tileSize (part of screen height) · tileCorner px · tileStroke ·
 --           tileGapY (row step, x tileSize) · captionInside (bool) · floatSize
@@ -84,6 +84,7 @@ Skins.Base = {
 	motion = { open = "fade", time = 0.2 },
 	sound = {
 		Click = "",
+		Hover = "", -- the mouse enters a button or a HUD tile
 		Open = "",
 		Toast = "",
 		Error = "",

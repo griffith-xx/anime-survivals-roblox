@@ -5,6 +5,10 @@ local K = require(ReplicatedStorage.Shared.KitUI)
 -- Kit images, uploaded 2026-12-10 (scripts/ASSETS.md).
 local STUD = "rbxassetid://78947093581272" -- the stud pattern laid over blocks
 
+-- Button sounds (owner gave the ids, 2026-12-10).
+local HOVER = "rbxassetid://90299951292449"
+local CLICK = "rbxassetid://132560498712878"
+
 local C = {
 	red = Color3.fromRGB(255, 30, 60),
 	orange = Color3.fromRGB(255, 130, 0),
@@ -27,7 +31,9 @@ function GameStyle.use(): any
 		local changes, colors = K.style(1, C)
 		changes.texture.image = STUD
 		changes.hud.tileTop = 0.5 -- the middle of the left edge; the weapon and item rows are at the bottom
+		changes.sound = { Click = CLICK, Hover = HOVER }
 		K.use("Stud", changes)
+		K.preloadSounds() -- the first hover or click would otherwise wait for its download
 		palette = colors
 	end
 	return palette

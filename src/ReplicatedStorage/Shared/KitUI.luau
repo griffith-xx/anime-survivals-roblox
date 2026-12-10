@@ -17,6 +17,7 @@
 --      toast · banner · fmt · short · play · icon · studs · block · rainbow · vivid · ROBUX
 -- FX:  fxLayer · centerOf · bob · spin · pulse · punch · shake · popIn · shine · burst · fly · confetti · flash · reward
 local TweenService = game:GetService("TweenService")
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
 
@@ -236,20 +237,40 @@ K.block = block
 -- sounds
 ----------------------------------------------------------------------
 local sounds: { [string]: Sound } = {}
-function K.play(name: string, pitch: number?, volume: number?)
+-- The Sound of a skin sound, made the first time it is asked for. "" = silent = nil.
+local function soundOf(name: string): Sound?
 	local id = S and S.sound and S.sound[name]
 	if not id or id == "" then
-		return
+		return nil
 	end
 	local s = sounds[name]
 	if not s then
 		s = make("Sound", { Name = "Kit_" .. name, SoundId = id, Parent = SoundService })
 		sounds[name] = s
 	end
-	local snd = s :: Sound
+	return s
+end
+function K.play(name: string, pitch: number?, volume: number?)
+	local snd = soundOf(name)
+	if not snd then
+		return
+	end
 	snd.PlaybackSpeed = pitch or 1
 	snd.Volume = volume or 0.5
 	SoundService:PlayLocalSound(snd)
+end
+-- Loads every sound of the skin now, so the first hover or click does not wait for its download.
+function K.preloadSounds()
+	local list = {}
+	for name in S.sound do
+		local s = soundOf(name)
+		if s then
+			table.insert(list, s)
+		end
+	end
+	task.spawn(function()
+		ContentProvider:PreloadAsync(list)
+	end)
 end
 
 ----------------------------------------------------------------------
@@ -952,6 +973,7 @@ function K.button(parent: Instance?, name: string, text: string, size: UDim2, ki
 	b.MouseEnter:Connect(function()
 		if b:GetAttribute("Kind") ~= "off" then
 			tw(scale, 0.12, { Scale = B.hover })
+			K.play("Hover", nil, 0.3)
 		end
 	end)
 	b.MouseLeave:Connect(function()
@@ -4449,6 +4471,7 @@ function K.tile(gui: ScreenGui, name: string, o: any): (TextButton, (boolean) ->
 	local feel = make("UIScale", { Parent = b }) :: UIScale
 	-- Claude 2026-12-08: hover = grow + tilt + icon hop, click = punch, a light sweep now and then, the red dot breathes
 	b.MouseEnter:Connect(function()
+		K.play("Hover", nil, 0.3)
 		tw(feel, 0.12, { Scale = 1.08 })
 		tw(b, 0.12, { Rotation = -3 })
 		tw(ic, 0.15, { Rotation = 8 }, Enum.EasingStyle.Back)

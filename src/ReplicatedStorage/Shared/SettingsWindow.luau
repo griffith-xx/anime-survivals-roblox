@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 local TeleportService = game:GetService("TeleportService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -13,12 +14,36 @@ local BURST = "rbxassetid://138752564928244" -- the light rays turning behind th
 -- A Settings tile at the top left that opens a window with the Music and SFX switches (stud-ui kit, DEVELOPMENT.md "UI").
 -- Used by the SettingsController of the lobby and of the run, so the window is the same in both.
 -- A switch is two things (names in Config.Pref): a teleport setting, which the client keeps across the teleport into a
--- run (PrefsController reads it there), and a LocalPlayer attribute, which MusicController and PrefsController read.
+-- run (PrefsController reads it there), and a LocalPlayer attribute, which MusicController and the SFX group below read.
+-- SFX off mutes every Sound in SoundService except the music (a name ending in "Music": "RunMusic", "LobbyMusic"), whenever it is created, through
+-- one SoundGroup. That covers the weapon, hurt and pickup sounds of a run and the button sounds of the kit.
 -- Not saved: it starts on again when the player rejoins the game.
 -- Call it from OwlStart, not a player hook (MISTAKE.md 3).
 return function()
 	local plr = Players.LocalPlayer
 	local palette = GameStyle.use()
+
+	local sfx = Instance.new("SoundGroup")
+	sfx.Name = "Sfx"
+	sfx.Parent = SoundService
+	local function adopt(sound: Instance)
+		if sound:IsA("Sound") and not sound.Name:match("Music$") then
+			sound.SoundGroup = sfx
+		end
+	end
+	for _, child in SoundService:GetChildren() do
+		adopt(child)
+	end
+	SoundService.ChildAdded:Connect(adopt)
+	local function setSfx()
+		local on = plr:GetAttribute(Config.Pref.Sfx) -- a run's PrefsController sets it first; the lobby has only the setting
+		if on == nil then
+			on = TeleportService:GetTeleportSetting(Config.Pref.Sfx)
+		end
+		sfx.Volume = if on == false then 0 else 1
+	end
+	setSfx()
+	plr:GetAttributeChangedSignal(Config.Pref.Sfx):Connect(setSfx)
 
 	local hud = K.screen("SettingsHud", 5)
 	local wins = K.screen("SettingsWindows", 20)
