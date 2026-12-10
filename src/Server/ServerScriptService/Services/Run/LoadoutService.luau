@@ -1,7 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
-local Charm = require(ReplicatedStorage.Shared.Charm)
+local Kit = require(ReplicatedStorage.Shared.Kit)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Evolution = require(ReplicatedStorage.Shared.Evolution)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
@@ -34,16 +34,16 @@ function LoadoutService:_send(plr: Player)
 	self.Client.Items:SetFor(plr, flat(l.items))
 end
 
--- A player has no loadout until the data has loaded (PlayerDataService), then the one the equipped charm gives. It
+-- A player has no loadout until the data has loaded (PlayerDataService), then the one the equipped kit gives. It
 -- does not wait for the character, and a respawn keeps it.
 function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
 	if loadouts[plr] ~= nil or plr.Parent == nil then
 		return
 	end
-	local id = Charm.resolveEquipped(profile:Get("Charms") or {}, profile:Get("Equipped"), Config.Charms)
-	local charm = Config.Charms[id]
-	loadouts[plr] = Loadout.new({ charm.Weapon }, charm.Items, charm.Bonus)
-	print(`[LoadoutService] loadout user={plr.UserId} charm={id}`)
+	local id = Kit.resolveEquipped(profile:Get("Kits") or {}, profile:Get("Equipped"), Config.Kits)
+	local kit = Config.Kits[id]
+	loadouts[plr] = Loadout.new({ kit.Weapon }, kit.Items, kit.Bonus)
+	print(`[LoadoutService] loadout user={plr.UserId} kit={id}`)
 	self:_send(plr)
 end
 

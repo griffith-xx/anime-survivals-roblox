@@ -49,10 +49,7 @@ EnemySim.carryAlong(sim, { 1, 2, 3, 4 }, 4, 0, 0, 1, 0, 12, 0.25, 2)
 assert(sim.kbs[1] > 0 and sim.kbs[2] == 0, "bosses are not carried")
 assert(sim.kbs[3] == 0, "one already at the end of the lane has no distance to go, so no push")
 EnemySim.step(sim, 0.25, { 100 }, { 100 }, 1, { 4, 4 }, 0.5)
-assert(
-	math.abs(sim.xs[1] - 12) < 1e-9 and math.abs(sim.zs[1] - 1) < 1e-9,
-	"(5, 1) ends at the end of the lane (12, 1)"
-)
+assert(math.abs(sim.xs[1] - 12) < 1e-9 and math.abs(sim.zs[1] - 1) < 1e-9, "(5, 1) ends at the end of the lane (12, 1)")
 assert(math.abs(sim.xs[4] - 12) < 1e-9 and math.abs(sim.zs[4] + 1) < 1e-9, "a nearer one goes farther, to the same end")
 
 -- the same along a diagonal: the end is measured along the shot from the shot's origin

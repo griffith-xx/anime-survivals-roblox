@@ -16,7 +16,7 @@ A player arrives in a small walkable hub, forms a party of 1 to 3 by standing on
 
 ## Non-goals
 
-- Shops, permanent upgrades, charms, saved data and rewards (projects 3 and 4).
+- Shops, permanent upgrades, kits, saved data and rewards (projects 3 and 4).
 - A map picker and map unlocks: there is only one map.
 - An invite menu, party codes, a friends filter, a kick button.
 - Lobby art beyond a greybox.

@@ -61,12 +61,12 @@ If a game breaks the rules, the creator gets a moderation message and can appeal
 
 ## What this means for our design
 
-Our design (see [GAME_DESIGN.md](../GAME_DESIGN.md)): charm boxes give a random charm of any tier (Basic, Gold, Rainbow, Secret), and Robux only buys boxes faster. That makes charm boxes a Paid Random Item. My reading of the consequences:
+Our design (see [GAME_DESIGN.md](../GAME_DESIGN.md)): kit boxes give a random kit of any tier (Basic, Gold, Rainbow, Secret), and Robux only buys boxes faster. That makes kit boxes a Paid Random Item. My reading of the consequences:
 
-- **Odds screen:** the box screen must show the odds before the player opens or buys. If a tier holds many charms, show the odds of each charm (in the list or a popup), or one line saying every charm in that tier has the same odds.
-- **Per-player pools:** a charm can only be rolled after its starting weapon is unlocked, so each player's pool differs. The odds screen must be built from that player's pool, add up to 100%, and match what the server really rolls from. If a tier has no rollable charm yet, the odds and the roll must handle it the same way (for example, that tier shows 0%, or its share moves to other tiers, and the screen says so).
+- **Odds screen:** the box screen must show the odds before the player opens or buys. If a tier holds many kits, show the odds of each kit (in the list or a popup), or one line saying every kit in that tier has the same odds.
+- **Per-player pools:** a kit can only be rolled after its starting weapon is unlocked, so each player's pool differs. The odds screen must be built from that player's pool, add up to 100%, and match what the server really rolls from. If a tier has no rollable kit yet, the odds and the roll must handle it the same way (for example, that tier shows 0%, or its share moves to other tiers, and the screen says so).
 - **Luck outside a run:** the owner wants luck from play progress (unlocked maps and weapons) to raise the chance of higher tiers. That is an odds modifier, so its effect must be shown as numbers and the displayed odds must update with the player's luck. It must stay unbuyable, so Robux never improves the odds.
-- **Duplicates:** a duplicate charm must still give a benefit (the design already leans toward leveling up the charm). It cannot be an empty result.
+- **Duplicates:** a duplicate kit must still give a benefit (the design already leans toward leveling up the kit). It cannot be an empty result.
 - **Pity systems:** if we add one, its effect must be shown as numbers and the displayed odds must update. The simplest path is not to add one in version 1.
 - **Restricted players:** the design decision is a free box that is earned only through play and cannot be bought. Gems can be bought with Robux, so a box that accepts Gems is a Paid Random Item; the free box must be a separate path that does not accept Gems.
 - **Boss treasure chests:** they are earned only through play and cannot be bought, so they are not covered. They must stay that way: if a chest ever becomes purchasable, it joins the policy.
@@ -77,5 +77,5 @@ Our design (see [GAME_DESIGN.md](../GAME_DESIGN.md)): charm boxes give a random 
 ## Decisions still open
 
 - How the free earned box is earned, and whether it uses the same odds as the paid box (the owner wants Robux never to improve the odds, so they should match).
-- What the odds screen shows for a tier with no charm the player can roll yet (0%, or the share moves to other tiers).
+- What the odds screen shows for a tier with no kit the player can roll yet (0%, or the share moves to other tiers).
 - Whether to add any pity system at all.

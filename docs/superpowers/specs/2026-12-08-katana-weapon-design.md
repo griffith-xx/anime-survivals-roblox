@@ -20,7 +20,7 @@ All current weapons are the same hitscan with different numbers. The owner wants
 
 - No back slash, knockback or evolution.
 - No katana sound.
-- No charm that starts with the katana (meta project).
+- No kit that starts with the katana (meta project).
 
 ## Anti-goals
 

@@ -124,8 +124,8 @@ Config.HitFx = {
 Config.Items = require(script.Items)
 
 -- What a player can equip before a run: the weapon the run starts with, items held from the start and a stat bonus
--- (owner, 2026-12-10). Config/Charms.luau; Main.server checks it with Charm.validate.
-Config.Charms = require(script.Charms)
+-- (owner, 2026-12-10). Config/Kits.luau; Main.server checks it with Kit.validate.
+Config.Kits = require(script.Kits)
 Config.Tiers = { "Basic", "Gold", "Rainbow", "Secret" }
 
 -- Player data. PlayerData_dev keeps tests away from real saves until the owner says to go live (then use the live name).

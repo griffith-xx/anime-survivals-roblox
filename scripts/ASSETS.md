@@ -4,9 +4,14 @@ Every asset uploaded to Roblox for this game. Add a row for each new upload, als
 
 ## Images
 
+The three Kit icons that were uploaded before the charm-to-kit rename are still named Charm on Roblox (CharmMenu_icon, BrokenCharm_icon, BrokenCharm_icon_white); the Name column below uses the new names, the asset ids are unchanged.
+
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
-| CharmMenu_icon | `99028014370229` | the Charms tile in `CharmController`, from `ui/icons/charms/CharmMenu_icon.png` (the owner's `CharmMenu_icon_plain.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.45 --contrast 1.15`) | 2026-12-10 |
+| StarterKit_icon | `107820441298495` | `Config.Kits.Broken.Icon` (the Starter Kit row in the Kits window), from `ui/icons/kits/StarterKit_icon.png` (owner gave it) | 2026-12-10 |
+| BrokenKit_icon | `87404658771257` | not used (replaced by StarterKit_icon, 2026-12-10), from the owner's old `BrokenKit_icon.png` | 2026-12-10 |
+| BrokenKit_icon_white | `104134147857237` | not used (owner dropped the white outline, 2026-12-10), from `ui/icons/kits/BrokenKit_icon_white.png` (the owner's `BrokenKit_icon.png` with a white outline: `make_stickers.py --white 0.03 --ink 0.012 --color 1.0 --contrast 1.0`) | 2026-12-10 |
+| KitMenu_icon | `99028014370229` | the Kits tile in `KitController`, from `ui/icons/kits/KitMenu_icon.png` (the owner's `KitMenu_icon_plain.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.45 --contrast 1.15`) | 2026-12-10 |
 | Might_icon | `132306759447614` | `Config.Items.Might.Icon`, from `ui/icons/items/Might_icon.png` | 2026-12-09 |
 | Haste_icon | `133823759143810` | `Config.Items.Haste.Icon` | 2026-12-09 |
 | Magnet_icon | `93885028726166` | `Config.Items.Magnet.Icon` | 2026-12-09 |

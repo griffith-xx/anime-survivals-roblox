@@ -1,15 +1,15 @@
-local Charm = require("../src/ReplicatedStorage/Shared/Charm")
+local Kit = require("../src/ReplicatedStorage/Shared/Kit")
 
-local charms = {
+local kits = {
 	Broken = {
-		Name = "Broken Charm",
+		Name = "Broken Kit",
 		Tier = "Basic",
 		Free = true,
 		Weapon = "Katana",
 		Items = { Guard = 1 },
 		Bonus = { damage = 0.15 },
 	},
-	Pistol = { Name = "Pistol Charm", Tier = "Basic", Weapon = "Pistol" },
+	Pistol = { Name = "Pistol Kit", Tier = "Basic", Weapon = "Pistol" },
 	Alpha = { Name = "Alpha", Tier = "Basic", Free = true, Weapon = "Katana" },
 }
 local items = {
@@ -18,35 +18,35 @@ local items = {
 	Guard = { Stat = "armor", PerLevel = -0.08 },
 }
 
-local free = Charm.freeIds(charms)
+local free = Kit.freeIds(kits)
 assert(#free == 2 and free[1] == "Alpha" and free[2] == "Broken", "freeIds: the free rows, sorted")
 
-local profile = Charm.newProfile(charms)
-assert(profile.Charms.Alpha == true and profile.Charms.Broken == true, "a new profile owns every free charm")
-assert(profile.Charms.Pistol == nil, "and no other")
-assert(profile.Equipped == "Alpha", "a new profile equips the first free charm")
+local profile = Kit.newProfile(kits)
+assert(profile.Kits.Alpha == true and profile.Kits.Broken == true, "a new profile owns every free kit")
+assert(profile.Kits.Pistol == nil, "and no other")
+assert(profile.Equipped == "Alpha", "a new profile equips the first free kit")
 
-assert(Charm.resolveEquipped({ Broken = true, Pistol = true }, "Pistol", charms) == "Pistol", "owned and known: kept")
-assert(Charm.resolveEquipped({ Broken = true }, "Pistol", charms) == "Alpha", "not owned: the first free charm")
+assert(Kit.resolveEquipped({ Broken = true, Pistol = true }, "Pistol", kits) == "Pistol", "owned and known: kept")
+assert(Kit.resolveEquipped({ Broken = true }, "Pistol", kits) == "Alpha", "not owned: the first free kit")
 assert(
-	Charm.resolveEquipped({ Broken = true, Gone = true }, "Gone", charms) == "Alpha",
-	"removed from Config: the first free charm"
+	Kit.resolveEquipped({ Broken = true, Gone = true }, "Gone", kits) == "Alpha",
+	"removed from Config: the first free kit"
 )
-assert(Charm.resolveEquipped({ Broken = true }, nil, charms) == "Alpha", "nothing equipped: the first free charm")
+assert(Kit.resolveEquipped({ Broken = true }, nil, kits) == "Alpha", "nothing equipped: the first free kit")
 
--- a free charm added after a player was saved still belongs to them (the profile template only fills new profiles)
-assert(Charm.owns({}, "Alpha", charms), "a free charm is owned even when the saved data lacks it")
-assert(Charm.owns({ Pistol = true }, "Pistol", charms), "a granted charm is owned")
-assert(not Charm.owns({}, "Pistol", charms), "a charm that is not free and not granted is not owned")
-assert(not Charm.owns({ Gone = true }, "Gone", charms), "an id missing from Config is never owned")
-assert(Charm.resolveEquipped({}, "Broken", charms) == "Broken", "a free charm can be equipped from old data")
+-- a free kit added after a player was saved still belongs to them (the profile template only fills new profiles)
+assert(Kit.owns({}, "Alpha", kits), "a free kit is owned even when the saved data lacks it")
+assert(Kit.owns({ Pistol = true }, "Pistol", kits), "a granted kit is owned")
+assert(not Kit.owns({}, "Pistol", kits), "a kit that is not free and not granted is not owned")
+assert(not Kit.owns({ Gone = true }, "Gone", kits), "an id missing from Config is never owned")
+assert(Kit.resolveEquipped({}, "Broken", kits) == "Broken", "a free kit can be equipped from old data")
 
-local lines = Charm.bonusLines({ damage = 0.15 }, items)
+local lines = Kit.bonusLines({ damage = 0.15 }, items)
 assert(#lines == 1 and lines[1] == "+15% Might", "a damage bonus reads as Might")
-lines = Charm.bonusLines({ cooldown = -0.08 }, items)
+lines = Kit.bonusLines({ cooldown = -0.08 }, items)
 assert(#lines == 1 and lines[1] == "+8% Haste", "a negative PerLevel stat reads as a plus")
-assert(#Charm.bonusLines(nil, items) == 0, "no bonus: no lines")
-assert(#Charm.bonusLines({ pickup = 0.2 }, items) == 0, "a stat no item has is skipped")
+assert(#Kit.bonusLines(nil, items) == 0, "no bonus: no lines")
+assert(#Kit.bonusLines({ pickup = 0.2 }, items) == 0, "a stat no item has is skipped")
 
 local rules = {
 	weapons = { Katana = {}, Pistol = {} },
@@ -62,7 +62,7 @@ local rules = {
 local function bad(change: (row: any) -> ()): boolean
 	local copy = {
 		Broken = {
-			Name = "Broken Charm",
+			Name = "Broken Kit",
 			Tier = "Basic",
 			Free = true,
 			Weapon = "Katana",
@@ -71,10 +71,10 @@ local function bad(change: (row: any) -> ()): boolean
 		},
 	}
 	change(copy.Broken)
-	return not pcall(Charm.validate, copy, rules)
+	return not pcall(Kit.validate, copy, rules)
 end
 
-Charm.validate(charms, rules)
+Kit.validate(kits, rules)
 assert(not bad(function() end), "the good row passes")
 assert(
 	bad(function(r)
@@ -128,7 +128,7 @@ assert(
 	bad(function(r)
 		r.Free = nil
 	end),
-	"no free charm at all is refused"
+	"no free kit at all is refused"
 )
 assert(
 	bad(function(r)
@@ -137,4 +137,4 @@ assert(
 	"a row with no Name is refused"
 )
 
-print("Charm ok")
+print("Kit ok")
