@@ -65,7 +65,7 @@ end
 
 -- Weapon or item (a coin flip on pick(2)); the other kind when the first has nothing to offer.
 function OfferRoll.round(
-	loadout: { weapons: { Entry }, items: { Entry } },
+	loadout: { weapons: { Entry }, items: { Entry }, spent: { string }? },
 	weaponPool: { string },
 	itemPool: { string },
 	slots: number,
@@ -77,6 +77,19 @@ function OfferRoll.round(
 	for _, kind in kinds do
 		local held = if kind == "weapon" then loadout.weapons else loadout.items
 		local pool = if kind == "weapon" then weaponPool else itemPool
+		if kind == "weapon" and loadout.spent then
+			local gone: { [string]: boolean } = {}
+			for _, id in loadout.spent do
+				gone[id] = true
+			end
+			local rest: { string } = {}
+			for _, id in pool do
+				if not gone[id] then
+					table.insert(rest, id)
+				end
+			end
+			pool = rest
+		end
 		local offers = OfferRoll.roll(kind, held, pool, slots, maxLevel, count, pick)
 		if #offers > 0 then
 			return kind, offers

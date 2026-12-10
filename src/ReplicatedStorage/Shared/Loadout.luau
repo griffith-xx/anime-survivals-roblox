@@ -3,7 +3,8 @@
 -- What one player holds: weapons and items, each with a level. Pure rules, no Roblox.
 
 export type Entry = { id: string, level: number }
-export type Loadout = { weapons: { Entry }, items: { Entry } }
+-- spent: weapons an evolution has used up (see Evolution.luau); they are not offered again.
+export type Loadout = { weapons: { Entry }, items: { Entry }, spent: { string }? }
 -- speed multiplies walking speed, size the hit area of every weapon, armor the damage taken.
 export type Mods = { damage: number, cooldown: number, pickup: number, speed: number, size: number, armor: number }
 
