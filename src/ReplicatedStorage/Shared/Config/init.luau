@@ -133,11 +133,6 @@ Config.Data = {
 	StoreName = "PlayerData_dev",
 }
 
--- Dev chat commands (/give). Only these Roblox UserIds may use them, checked on the server (owner, 2026-12-10).
-Config.Dev = {
-	Admins = { 6064701912 },
-}
-
 -- Up to WeaponSlots weapons and ItemSlots items at once (owner's decision: 6 and 6, separate slots).
 Config.Loadout = {
 	WeaponSlots = 6,

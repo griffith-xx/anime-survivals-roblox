@@ -3,8 +3,9 @@
 -- The server decides with these (DevService); the client only parses to send intent.
 local Dev = {}
 
-function Dev.isAdmin(userId: number, admins: { number }): boolean
-	return table.find(admins, userId) ~= nil
+-- An owner id of 0 means "not set" and matches nobody.
+function Dev.isOwner(userId: number, owner: number): boolean
+	return owner ~= 0 and userId == owner
 end
 
 -- "/give Reach 8" -> "Reach", 8. The level is optional. Nothing (nil, nil) when the name is missing or the level is not

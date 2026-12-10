@@ -1,8 +1,8 @@
 local Dev = require("../src/ReplicatedStorage/Shared/Dev")
 
-assert(Dev.isAdmin(7, { 3, 7 }) == true, "isAdmin: a listed UserId is an admin")
-assert(Dev.isAdmin(8, { 3, 7 }) == false, "isAdmin: another UserId is not")
-assert(Dev.isAdmin(7, {}) == false, "isAdmin: an empty list has no admin")
+assert(Dev.isOwner(7, 7) == true, "isOwner: the owner's UserId is the owner")
+assert(Dev.isOwner(8, 7) == false, "isOwner: another UserId is not")
+assert(Dev.isOwner(0, 0) == false, "isOwner: an owner id of 0 (not set) matches nobody")
 
 local name, level = Dev.parse("/give Purple")
 assert(name == "Purple" and level == nil, "parse: a name alone has no level")
