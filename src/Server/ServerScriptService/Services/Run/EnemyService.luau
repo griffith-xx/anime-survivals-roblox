@@ -12,6 +12,7 @@ local Timeline = require(ReplicatedStorage.Shared.Timeline)
 
 local MAX_DT = 0.25 -- a stalled tick must not teleport enemies
 local BOSS_KIND = 2 -- a boss takes damage but is never pushed
+local SPAWN_TRIES = 8 -- spots tried for one enemy before it takes the last one
 
 local EnemyService = Owl.CreateService({
 	Name = "EnemyService",
@@ -246,12 +247,19 @@ function EnemyService:_strike(
 	return hits, kills
 end
 
-function EnemyService:_spawnAt(kind: number, ox: number, oz: number, radius: number, hpMul: number)
-	local angle = self._rng:NextNumber(0, math.pi * 2)
-	local x, z = ox + math.cos(angle) * radius, oz + math.sin(angle) * radius
-	local depth = self._rng:NextNumber(Config.Enemy.SpawnDepthMin, Config.Enemy.SpawnDepthMax)
-	x, z = Arena.spawnOutside(x, z, self._limitX, self._limitZ, depth, Config.Enemy.SpawnDepthMax)
-	return EnemySim.spawn(self._sim, kind, x, z, Config.Enemy.Hp[kind] * hpMul)
+-- A spot on the edge of the arena, in the trees, at least `minDistance` from (ox, oz). It tries a few spots and takes
+-- the last one if none is far enough (a player in a corner of a small arena).
+function EnemyService:_spawnAt(kind: number, ox: number, oz: number, minDistance: number, hpMul: number)
+	local cfg = Config.Enemy
+	local x, z = 0, 0
+	for _ = 1, SPAWN_TRIES do
+		local depth = self._rng:NextNumber(cfg.SpawnDepthMin, cfg.SpawnDepthMax)
+		x, z = Arena.edgeSpawn(self._limitX, self._limitZ, self._rng:NextNumber(), depth)
+		if (x - ox) ^ 2 + (z - oz) ^ 2 >= minDistance ^ 2 then
+			break
+		end
+	end
+	return EnemySim.spawn(self._sim, kind, x, z, cfg.Hp[kind] * hpMul)
 end
 
 -- Fills toward the wave size around the first target and spawns any boss that is due.
@@ -261,12 +269,11 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 	-- shortcut: a living boss takes one chaser slot; count by kind if that ever matters.
 	for _ = 1, math.min(Config.Timeline.SpawnPerTick, count - self._sim.count) do
 		local shooter = elapsed >= Config.Shooter.From and self._rng:NextNumber() < Config.Shooter.Share
-		local radius = self._rng:NextNumber(cfg.SpawnRingMin, cfg.SpawnRingMax)
-		self:_spawnAt(if shooter then 3 else 1, ox, oz, radius, hpMul)
+		self:_spawnAt(if shooter then 3 else 1, ox, oz, cfg.SpawnMinDistance, hpMul)
 	end
 	while self._bosses < Timeline.bossesDue(Config.Timeline, elapsed) do
 		self._bosses += 1
-		self:_spawnAt(2, ox, oz, cfg.SpawnRingMax, hpMul)
+		self:_spawnAt(2, ox, oz, cfg.BossSpawnMinDistance, hpMul)
 		print("[EnemyService] boss", self._bosses)
 	end
 end

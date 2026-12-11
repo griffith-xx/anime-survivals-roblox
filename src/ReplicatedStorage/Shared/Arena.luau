@@ -11,31 +11,24 @@ export type ArenaMap = {
 	Trees: { BandDepth: number, Spacing: number, Scatter: number, ClearRadius: number, Seed: number },
 }
 
--- Where an enemy appears: in the trees, outside what a player can walk (|x| <= limitX, |z| <= limitZ). A point inside
--- is pushed out through the nearest wall, to `depth` studs past it; a point already outside stays. Either way it ends no
--- further than `maxOut` studs past the limit, so it is never far out in the empty ground behind the trees.
-function Arena.spawnOutside(
-	x: number,
-	z: number,
-	limitX: number,
-	limitZ: number,
-	depth: number,
-	maxOut: number
-): (number, number)
-	if math.abs(x) <= limitX and math.abs(z) <= limitZ then
-		local toEast, toWest, toSouth, toNorth = limitX - x, x + limitX, limitZ - z, z + limitZ
-		local nearest = math.min(toEast, toWest, toSouth, toNorth)
-		if nearest == toEast then
-			x = limitX + depth
-		elseif nearest == toWest then
-			x = -limitX - depth
-		elseif nearest == toSouth then
-			z = limitZ + depth
-		else
-			z = -limitZ - depth
-		end
+-- Where an enemy appears: on the edge of what a player can walk (|x| <= limitX, |z| <= limitZ), `depth` studs past it,
+-- in the trees. `along` (0 up to but not including 1) is how far round the edge, going once round, so a uniform
+-- `along` spreads enemies over all four sides by their length, whatever the player does.
+function Arena.edgeSpawn(limitX: number, limitZ: number, along: number, depth: number): (number, number)
+	local t = along * 4 * (limitX + limitZ)
+	if t < 2 * limitZ then
+		return limitX + depth, -limitZ + t
 	end
-	return math.clamp(x, -(limitX + maxOut), limitX + maxOut), math.clamp(z, -(limitZ + maxOut), limitZ + maxOut)
+	t -= 2 * limitZ
+	if t < 2 * limitX then
+		return limitX - t, limitZ + depth
+	end
+	t -= 2 * limitX
+	if t < 2 * limitZ then
+		return -limitX - depth, limitZ - t
+	end
+	t -= 2 * limitZ
+	return -limitX + t, -limitZ - depth
 end
 
 -- Park-Miller: a seeded generator that does not touch math.random's global state.

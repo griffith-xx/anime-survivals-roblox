@@ -1,24 +1,34 @@
 local Arena = require("../src/ReplicatedStorage/Shared/Arena")
 
--- spawnOutside: an enemy appears in the trees, outside what the player can walk (limit 146 x 101)
-local function spawn(x: number, z: number, depth: number)
-	local sx, sz = Arena.spawnOutside(x, z, 146, 101, depth, 10)
-	return sx, sz
+-- edgeSpawn: an enemy appears on the edge of what the player can walk (limit 146 x 101), in the trees, `depth` past it
+local function edge(along: number, depth: number)
+	return Arena.edgeSpawn(146, 101, along, depth)
 end
-local sx, sz = spawn(140, 0, 5)
-assert(sx == 151 and sz == 0, "near the east wall: out through the east wall")
-sx, sz = spawn(-140, 50, 5)
-assert(sx == -151 and sz == 50, "near the west wall: out through the west wall")
-sx, sz = spawn(0, -95, 5)
-assert(sx == 0 and sz == -106, "near the north wall: out through the north wall")
-sx, sz = spawn(10, 0, 5)
-assert(sx == 10 and sz == 106, "in the middle the nearest wall is north or south: south on a tie")
-sx, sz = spawn(150, 20, 5)
-assert(sx == 150 and sz == 20, "already outside stays")
-sx, sz = spawn(200, 20, 5)
-assert(sx == 156 and sz == 20, "far outside is brought back to the deepest spawn row")
-sx, sz = spawn(30, 400, 5)
-assert(sx == 30 and sz == 111, "same on the other axis")
+local sx, sz = edge(0, 5)
+assert(sx == 151 and sz == -101, "along 0: the north end of the east side, 5 past it")
+sx, sz = edge(101 / 988, 5)
+assert(sx == 151 and math.abs(sz) < 1e-9, "half way along the east side: the middle of it")
+sx, sz = edge(202 / 988 + 0.0001, 5)
+assert(sz == 106 and sx < 146 and sx > 145, "past the east side: the south side")
+sx, sz = edge(0.999, 5)
+assert(sz == -106 and sx > 144, "the end of the way round: the east end of the north side")
+
+-- a uniform `along` spreads enemies over every side, by its length, however many are asked for
+local counts = { E = 0, W = 0, S = 0, N = 0 }
+for i = 0, 987 do
+	sx, sz = edge((i + 0.5) / 988, 5)
+	if sx > 146 then
+		counts.E += 1
+	elseif sx < -146 then
+		counts.W += 1
+	elseif sz > 101 then
+		counts.S += 1
+	else
+		counts.N += 1
+	end
+end
+assert(counts.E == 202 and counts.W == 202, "east and west: 202 of 988 each")
+assert(counts.S == 292 and counts.N == 292, "south and north: 292 of 988 each")
 
 local map = {
 	HalfX = 150,

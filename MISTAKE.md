@@ -172,3 +172,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** The helper that makes every box of the map set `CanCollide = false` (right for trees, which block no one) and the floor and outside plate went through the same helper. The plan said "no part is solid", and the first check printed `collide 0` and read it as a pass.
 - **Fix:** After they are built, `Floor` and `Outside` are set `CanCollide = true` and `CanQuery = true`.
 - **How to avoid:** A check that confirms "nothing collides" must name the parts that have to. Before reading a result as a pass, ask what a wrong answer would look like: here the character's Y after a few seconds, which should be about 3, not minus 404.
+
+## 25. Enemies were pushed out through the nearest wall, so they piled on one or two sides
+
+- **What happened:** In a run, enemies appeared in heaps along one edge or two, and a 60-enemy start plus 30 per tick refilled kills in bursts. A simulation of the old rule with the player in the middle put 191 of 200 enemies on the north and south edges (3 east, 6 west); with the player near a corner, all of them on two edges, 21 exactly on the clamp line.
+- **Why:** `Arena.spawnOutside` took a point on a ring around the player and pushed it out through the nearest wall, so the ring was squashed onto that wall. A point already outside was clamped to the deepest row, which stacks them on one line.
+- **Fix:** `Arena.edgeSpawn` picks a uniform spot round the whole edge (spec in `tests/Arena.spec`), `EnemyService:_spawnAt` retries up to 8 spots to keep `Config.Enemy.SpawnMinDistance` from the player, and `Config.Timeline.SpawnPerTick` is 4. The same simulation now gives about 25% of 200 on each of E/W and 30% on each of S/N, wherever the player stands, none closer than 20 studs.
+- **How to avoid:** Test a placement rule by counting where 200 of them land for several player positions, not by checking one point. Any rule that moves a point to the nearest border or clamps it concentrates points there.
