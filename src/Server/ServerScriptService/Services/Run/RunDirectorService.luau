@@ -4,6 +4,7 @@ local TeleportService = game:GetService("TeleportService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
+local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
 local RunStart = require(ReplicatedStorage.Shared.RunStart)
 
 local MAX_DT = 0.25
@@ -13,7 +14,7 @@ local expected: { number } = {}
 
 local RunDirectorService = Owl.CreateService({
 	Name = "RunDirectorService",
-	Dependencies = { "LoadoutService" },
+	Dependencies = { "LoadoutService", "PlayerDataService" },
 	Client = {
 		State = Owl.CreateProperty("Waiting"), -- "Waiting", "Running", "Ended" or "Won"
 		Paused = Owl.CreateProperty(false), -- clients freeze what they move themselves
@@ -22,6 +23,9 @@ local RunDirectorService = Owl.CreateService({
 
 function RunDirectorService:OwlInit()
 	self.LoadoutService = Owl.GetService("LoadoutService")
+	self.PlayerDataService = Owl.GetService("PlayerDataService")
+	self._solo = false -- the run began with one player: only then does surviving unlock a map (owner, 2026-12-11)
+	self._granted = {} -- map id -> true, once its unlock has been tried
 	self._running = true
 	self._started = false
 	self._firstArrival = nil
@@ -61,6 +65,7 @@ function RunDirectorService:_tryStart(now: number)
 	self._firstArrival = self._firstArrival or now
 	if RunStart.ready(expected, arrived, now - self._firstArrival, Config.Run.WaitSeconds) then
 		self._started = true
+		self._solo = #arrived == 1
 		print(`[RunDirectorService] run started players={#arrived}`)
 		self.Client.State:Set("Running")
 	end
@@ -80,10 +85,29 @@ function RunDirectorService:OwlStart()
 			return
 		end
 		self._elapsed += dt
+		self:_grantUnlocks()
 		if self._elapsed >= Config.Timeline.EndAt then
 			self:EndRun("won")
 		end
 	end, { BudgetCost = 0.1 })
+end
+
+-- A solo player who is alive when the run has lasted long enough unlocks the maps that follow this one. Each map is
+-- tried once, so a player who is down at that moment does not get it by standing up later.
+function RunDirectorService:_grantUnlocks()
+	if not self._solo then
+		return
+	end
+	for _, next in MapUnlock.unlocksAt(Config.Run.Map, Config.Maps) do
+		if self._elapsed >= next.Seconds and not self._granted[next.Id] then
+			self._granted[next.Id] = true
+			local plr = Players:GetPlayers()[1]
+			local humanoid = plr and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+			if humanoid and humanoid.Health > 0 and not plr:GetAttribute("Down") then
+				self.PlayerDataService:Unlock(plr, next.Id)
+			end
+		end
+	end
 end
 
 -- Seconds of active run time.

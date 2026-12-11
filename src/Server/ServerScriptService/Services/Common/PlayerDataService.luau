@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Kit = require(ReplicatedStorage.Shared.Kit)
 local Config = require(ReplicatedStorage.Shared.Config)
+local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
 
 local Data = Owl.Util.Data
 local RateLimiter = Owl.Util.RateLimiter
@@ -11,7 +12,8 @@ local TypeChecker = Owl.Util.TypeChecker
 
 -- A player's saved data (ProfileStore through OwlData), loaded in the lobby and in a run: the lobby edits it, a run
 -- reads it (docs/superpowers/specs/2026-12-10-kit-system-design.md). Nothing loads or releases a profile by itself,
--- so this Service does both. The profile holds Kits (id -> true) and Equipped (id), see Kit.newProfile.
+-- so this Service does both. The profile holds Kits (id -> true) and Equipped (id), see Kit.newProfile, and Maps
+-- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock).
 local PlayerDataService = Owl.CreateService({
 	Name = "PlayerDataService",
 	Middleware = {
@@ -24,6 +26,7 @@ local PlayerDataService = Owl.CreateService({
 	Client = {
 		Owned = Owl.CreateProperty({}), -- ids of the kits the player owns, sorted
 		Equipped = Owl.CreateProperty(""), -- the kit id a run will use, "" until the data has loaded
+		Unlocked = Owl.CreateProperty({}), -- ids of the maps the player may play, sorted
 	},
 })
 
@@ -39,20 +42,40 @@ local function ownedIds(profile): { string }
 	return ids
 end
 
+local function unlockedIds(profile): { string }
+	local saved = profile:Get("Maps") or {}
+	local ids = {}
+	for id in Config.Maps do
+		if MapUnlock.isUnlocked(saved, id, Config.Maps) then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids)
+	return ids
+end
+
 function PlayerDataService:_publish(plr: Player, profile)
 	self.Client.Owned:SetFor(plr, ownedIds(profile))
+	self.Client.Unlocked:SetFor(plr, unlockedIds(profile))
 	local equipped = Kit.resolveEquipped(profile:Get("Kits") or {}, profile:Get("Equipped"), Config.Kits)
 	self.Client.Equipped:SetFor(plr, equipped)
 	print(`[PlayerDataService] loaded user={plr.UserId} equipped={equipped}`)
 end
 
 function PlayerDataService:OwlOnPlayerAdded(plr: Player)
-	Data.Load(plr, { storeName = Config.Data.StoreName, schema = Kit.newProfile(Config.Kits) })
+	local schema = Kit.newProfile(Config.Kits)
+	schema.Maps = {}
+	Data.Load(plr, { storeName = Config.Data.StoreName, schema = schema })
 		:andThen(function(profile)
 			-- Studio only: a kit the player does not own yet, so equipping can be tried.
 			local grant = if RunService:IsStudio() then workspace:GetAttribute("StudioGrant") else nil
 			if type(grant) == "string" and Config.Kits[grant] then
 				profile:Set("Kits." .. grant, true)
+			end
+			-- Studio only: a map the player has not unlocked yet, so the Maps window and a run on it can be tried.
+			local unlock = if RunService:IsStudio() then workspace:GetAttribute("StudioUnlock") else nil
+			if type(unlock) == "string" and Config.Maps[unlock] then
+				profile:Set("Maps." .. unlock, true)
 			end
 			self:_publish(plr, profile)
 		end)
@@ -64,6 +87,26 @@ end
 
 function PlayerDataService:OwlOnPlayerRemoving(plr: Player)
 	Data._ReleasePlayer(plr)
+end
+
+-- The saved set of unlocked maps (id -> true) of a player, empty until their data has loaded. A map with no Unlock
+-- is not in it: ask MapUnlock.isUnlocked or MapUnlock.resolve.
+function PlayerDataService:UnlockedSet(plr: Player): { [string]: boolean }
+	local profile = Data.Get(plr)
+	return if profile then profile:Get("Maps") or {} else {}
+end
+
+-- Saves that the player has unlocked a map. False when their data is not loaded, the map does not exist, or it is
+-- already saved.
+function PlayerDataService:Unlock(plr: Player, id: string): boolean
+	local profile = Data.Get(plr)
+	if profile == nil or Config.Maps[id] == nil or (profile:Get("Maps") or {})[id] == true then
+		return false
+	end
+	profile:Set("Maps." .. id, true)
+	self.Client.Unlocked:SetFor(plr, unlockedIds(profile))
+	print(`[PlayerDataService] unlocked user={plr.UserId} map={id}`)
+	return true
 end
 
 -- Equips an owned kit. Lobby only: a run never changes it. False changes nothing.

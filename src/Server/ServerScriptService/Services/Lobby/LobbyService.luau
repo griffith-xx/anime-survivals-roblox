@@ -6,6 +6,7 @@ local TeleportService = game:GetService("TeleportService")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapLight = require(ReplicatedStorage.Shared.MapLight)
+local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
 local PartyPads = require(ReplicatedStorage.Shared.PartyPads)
 
 local RateLimiter = Owl.Util.RateLimiter
@@ -27,9 +28,10 @@ end
 -- (GAME_DESIGN.md, Party and flow). The host's Start takes the pad's party to a run server of its own.
 local LobbyService = Owl.CreateService({
 	Name = "LobbyService",
+	Dependencies = { "PlayerDataService" },
 	Middleware = {
 		-- No type check: a service-wide one also rejects a Property read (MISTAKE.md 9). Play and Start check their
-		-- map argument with Config.pickMap.
+		-- map argument with MapUnlock.resolve.
 		Inbound = { RateLimiter.perPlayer(2, 1, "LobbyService") },
 	},
 	Client = {
@@ -39,10 +41,17 @@ local LobbyService = Owl.CreateService({
 })
 
 function LobbyService:OwlInit()
+	self.PlayerDataService = Owl.GetService("PlayerDataService")
 	MapLight.apply(Config.Lobby.Lighting)
 	-- One per Config.Lobby.Pads: { members = { UserId }, label = TextLabel, lockedUntil = number? }.
 	-- lockedUntil is set while the pad's party is being teleported.
 	self._pads = {}
+end
+
+-- The map a run starts on: the one a client sent, when it is a map that exists and that player has unlocked
+-- (the host, for a pad), else Config.Run.Map.
+function LobbyService:_resolveMap(plr: Player, mapId: any): string
+	return MapUnlock.resolve(self.PlayerDataService:UnlockedSet(plr), mapId, Config.Maps, Config.Run.Map)
 end
 
 local function buildPad(at: Vector3): TextLabel
@@ -227,8 +236,7 @@ end
 
 -- Intent only. True when the caller is now being sent to a run of their own. False when they are already leaving,
 -- or their pad's party is being sent. `mapId` is the map picked in the Maps window; anything that is not a map falls back
--- to Config.Run.Map.
--- shortcut: every map in Config.Maps counts as unlocked, change this when the map unlock rules exist.
+-- to Config.Run.Map, and so does a map the player has not unlocked.
 function LobbyService.Client:Play(plr: Player, mapId: any): boolean
 	if soloUntil[plr.UserId] then
 		return false
@@ -238,7 +246,7 @@ function LobbyService.Client:Play(plr: Player, mapId: any): boolean
 			return false
 		end
 	end
-	local picked = Config.pickMap(mapId)
+	local picked = self:_resolveMap(plr, mapId)
 	print(`[LobbyService] play solo user={plr.UserId} map={picked}`)
 	self:_teleportSolo(plr, picked)
 	return true
@@ -248,7 +256,7 @@ end
 function LobbyService.Client:Start(plr: Player, mapId: any): boolean
 	for i, pad in self._pads do
 		if pad.members[1] == plr.UserId and not pad.lockedUntil then
-			local picked = Config.pickMap(mapId)
+			local picked = self:_resolveMap(plr, mapId)
 			print(`[LobbyService] start pad={i} members={table.concat(pad.members, ",")} map={picked}`)
 			self:_teleport(pad, picked)
 			return true

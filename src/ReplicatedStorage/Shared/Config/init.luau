@@ -1,4 +1,6 @@
 -- Every tunable lives here. Values marked (proposal) in the plan are builder choices, not owner decisions.
+local MapUnlock = require(script.Parent.MapUnlock)
+
 local Config = {}
 
 Config.Net = {
@@ -335,6 +337,7 @@ function Config.validate()
 			assert(map.Trees.BandDepth >= map.Trees.Spacing, `Config.Maps.{id}: Trees.BandDepth is below one Spacing`)
 		end
 	end
+	MapUnlock.validate(Config.Maps)
 	assert(Config.Maps[Config.Run.Map], `Config.Run.Map: no map {tostring(Config.Run.Map)}`)
 	for _, id in Config.Unlocked.Weapons do
 		assert(Config.Weapons[id], `Config.Unlocked.Weapons: no weapon {id}`)
