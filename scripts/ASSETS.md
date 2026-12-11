@@ -54,6 +54,14 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | katana_swing | `93887081644125` | Not used (the owner removed the swing sound) | 2026-12-09 |
 | lightning_sound | `103824816908379` | `Config.Weapons.Lightning.Sound.Id` (owner gave it) | 2026-12-11 |
 | lance_sound | `97812361823342` | `Config.Weapons.Lance.Sound.Id` (owner gave it) | 2026-12-11 |
+| chest_open | `134711562929554` | `Config.Sound.Chest.Open` (owner gave it) | 2026-12-12 |
+| reel_spin | `137044825105000` | `Config.Sound.Chest.Spin` (owner gave it) | 2026-12-12 |
+| reel_stop | `105042334136698` | `Config.Sound.Chest.Stop` (owner gave it) | 2026-12-12 |
+| reward_get | `131092698672500` | `Config.Sound.Chest.Reward` (owner gave it) | 2026-12-12 |
+| tier_nice | `115047896760461` | `Config.Sound.Chest.Nice` (owner gave it) | 2026-12-12 |
+| tier_rare | `77742321246936` | `Config.Sound.Chest.Rare` (owner gave it) | 2026-12-12 |
+| tier_legendary | `105955310250494` | `Config.Sound.Chest.Legendary` (owner gave it) | 2026-12-12 |
+| evolution | `108391672892514` | `Config.Sound.Chest.Evolution` (owner gave it) | 2026-12-12 |
 | katana_hit | `134645482510411` | `Config.Weapons.Katana.Sound.Id` | 2026-12-09 |
 | katana_swing | `136124541023423` | Not used (replaced by `93887081644125`) | 2026-12-09 |
 | katana_hit | `106382239250821` | Not used (replaced by `134645482510411`) | 2026-12-09 |

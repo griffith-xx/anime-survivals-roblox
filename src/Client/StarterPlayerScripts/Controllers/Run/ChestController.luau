@@ -203,6 +203,7 @@ function ChestController:OwlStart()
 		animator = self._idle[chestId] or ModelAnimator.new(self._models[chestId], data, clips)
 		self._idle[chestId] = nil
 		lidLeft = animator:Play("Open", false, 0)
+		window.Lid()
 	end)
 	self.ChestService.Closed:Connect(hide)
 	self.RunDirectorService.State:Observe(function(state: string)

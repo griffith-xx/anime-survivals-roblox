@@ -185,6 +185,19 @@ Config.Sound = {
 	Hurt = "rbxassetid://95012945153253", -- a player hears only their own hurt
 	HurtVolume = 0.3, -- quieter than Volume: it repeats while damage goes on
 	HurtPitchSpread = 0.1, -- each hit plays at 1 plus or minus this PlaybackSpeed
+	-- The chest screen (Shared/ChestWindow, owner gave the sounds, 2026-12-12): { id, volume }. Spin loops while the
+	-- reels turn; Stop and Reward play as each reel stops (Evolution instead of Reward for the evolved one); Nice,
+	-- Rare and Legendary play once every reel has stopped, by the number of results.
+	Chest = {
+		Open = { "rbxassetid://134711562929554", 0.5 }, -- the lid
+		Spin = { "rbxassetid://137044825105000", 0.35 },
+		Stop = { "rbxassetid://105042334136698", 0.5 },
+		Reward = { "rbxassetid://131092698672500", 0.4 },
+		Evolution = { "rbxassetid://108391672892514", 0.6 },
+		Nice = { "rbxassetid://115047896760461", 0.5 },
+		Rare = { "rbxassetid://77742321246936", 0.5 },
+		Legendary = { "rbxassetid://105955310250494", 0.5 },
+	},
 }
 
 -- LocalPlayer attribute names of the Settings switches (SettingsWindow sets them). `false` = off, anything else = on.

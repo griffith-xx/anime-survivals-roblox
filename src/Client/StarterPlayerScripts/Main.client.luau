@@ -7,6 +7,7 @@ while ReplicatedStorage:GetAttribute("Mode") == nil do
 end
 
 Owl.AddControllers(script.Parent.Controllers:FindFirstChild(ReplicatedStorage:GetAttribute("Mode")))
+Owl.AddControllers(script.Parent.Controllers.Common) -- both modes
 
 Owl.Start()
 	:andThen(function()

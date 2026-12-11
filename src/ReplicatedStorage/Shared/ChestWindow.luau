@@ -1,6 +1,9 @@
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 
@@ -28,6 +31,27 @@ local SUB_COLOR = Color3.fromRGB(60, 170, 255) -- the line under a name: blue, t
 return function(gui: ScreenGui, pool: { string })
 	local palette = GameStyle.use()
 	local win = {}
+
+	-- Sounds (Config.Sound.Chest), made now and loaded at once so the first one is not late. They sit in SoundService,
+	-- so the Settings SFX switch mutes them with the rest.
+	local sounds: { [string]: Sound } = {}
+	local list = {}
+	for key, def in Config.Sound.Chest do
+		local s = Instance.new("Sound")
+		s.Name = "Chest" .. key
+		s.SoundId, s.Volume = def[1], def[2]
+		s.Parent = SoundService
+		sounds[key] = s
+		table.insert(list, s)
+	end
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, list)
+	local function play(key: string, pitch: number?)
+		sounds[key].PlaybackSpeed = pitch or 1
+		SoundService:PlayLocalSound(sounds[key])
+	end
+	local function stopSpin()
+		sounds.Spin:Stop()
+	end
 	-- No window frame and no close button (owner, 2026-12-11): only the board, over a dim wash that blocks clicks.
 	local dim = K.make("Frame", {
 		Name = "ChestDim",
@@ -234,7 +258,13 @@ return function(gui: ScreenGui, pool: { string })
 		skip = true
 	end
 
+	-- The lid of the chest opens: the controller calls this when it starts the Open clip.
+	function win.Lid()
+		play("Open")
+	end
+
 	function win.Hide()
+		stopSpin()
 		token += 1
 		onDone = nil -- the server has closed the chest already
 		dim.Visible, board.Visible = false, false
@@ -265,8 +295,9 @@ return function(gui: ScreenGui, pool: { string })
 		dim.Visible, board.Visible = true, true
 		grow.Scale = 0.6
 		K.tween(grow, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
-		K.play("Open")
 		K.punch(head, 1.4)
+		sounds.Spin.Looped = true
+		sounds.Spin:Play()
 		if look == "gold" then
 			K.flash(GOLD, 0.3)
 		end
@@ -318,11 +349,16 @@ return function(gui: ScreenGui, pool: { string })
 			K.make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 2, Transparency = 0.45, Parent = band })
 			c.name.Visible, c.sub.Visible = true, true
 			K.punch(c.cell, 1.45)
-			K.play("Reward", 1 + i * 0.08)
+			if not skip then
+				play("Stop", 1 + i * 0.05)
+				play(if prizes[i].evolved then "Evolution" else "Reward", 1 + i * 0.05)
+			end
 		end
+		stopSpin()
 		if token ~= me then
 			return
 		end
+		play(if count >= 5 then "Legendary" elseif count >= 3 then "Rare" else "Nice")
 		if count >= 3 or evolved then
 			K.confetti(count * 14)
 		end

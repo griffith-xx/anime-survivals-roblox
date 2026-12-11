@@ -54,7 +54,7 @@ tests/                     Lune specs for pure modules in Shared
 
 - New Service: a ModuleScript in `src/Server/ServerScriptService/Services/Run/` or `Services/Lobby/`.
 - New Controller: a ModuleScript in `src/Client/StarterPlayerScripts/Controllers/Run/` or `Controllers/Lobby/`.
-- Each Main loads only the folder of the server's mode (`Shared/Mode`); no registration step.
+- Each Main loads only the folder of the server's mode (`Shared/Mode`); no registration step. A Controller in `Controllers/Common/` loads in both modes (the client Main adds it next to the mode's folder, as the server does for `Services/Common/`).
 - In Studio, Play starts the lobby, and Start on a pad teleports into a run in a new test server.
 - The Workspace attribute `StudioMode` (`Run` or `Lobby`, read in Studio only) forces every test server, including the one a teleport opens. Set it to `Run` to start straight in a run; remove it to test teleports.
 - **Current default (owner, 2026-12-08):** `StudioMode` stays `Run`. Do not remove it, also not after a playtest, until the owner says so. While it is set, teleports from the lobby cannot be tested.
