@@ -211,3 +211,24 @@ do
 	assert(EnemySim.pickRandom({ 7, 8 }, 2, 5, rng) == 2, "fewer than asked returns all of them")
 	assert(EnemySim.pickRandom({}, 0, 3, rng) == 0, "nothing to pick")
 end
+
+-- aimAhead: the nearest enemy inside the cone ahead; one behind is never chosen
+do
+	local s2 = EnemySim.new(8)
+	EnemySim.spawn(s2, 1, -2, 0, 10) -- nearer, but behind
+	EnemySim.spawn(s2, 1, 10, 3, 10)
+	EnemySim.spawn(s2, 1, 4, 0, 10)
+	local dx, dz = EnemySim.aimAhead(s2, 0, 0, 20, 1, 0, math.rad(90))
+	assert(dx and math.abs(dx - 1) < 1e-9 and math.abs(dz) < 1e-9, "the nearest ahead is at (4, 0)")
+	local s3 = EnemySim.new(4)
+	EnemySim.spawn(s3, 1, -3, 0, 10) -- directly behind
+	assert(EnemySim.aimAhead(s3, 0, 0, 20, 1, 0, math.rad(90)) == nil, "never locks onto one behind")
+	local s4 = EnemySim.new(4)
+	EnemySim.spawn(s4, 1, 30, 0, 10)
+	assert(EnemySim.aimAhead(s4, 0, 0, 20, 1, 0, math.rad(90)) == nil, "out of range is not locked")
+	local s5 = EnemySim.new(4)
+	EnemySim.spawn(s5, 1, 3, 4, 10) -- 53 degrees off
+	assert(EnemySim.aimAhead(s5, 0, 0, 20, 1, 0, math.rad(45)) == nil, "outside a narrow cone")
+	local ux, uz = EnemySim.aimAhead(s5, 0, 0, 20, 1, 0, math.rad(60))
+	assert(ux and math.abs(ux - 0.6) < 1e-9 and math.abs(uz - 0.8) < 1e-9, "inside a wider cone, unit vector to it")
+end

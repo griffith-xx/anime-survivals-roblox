@@ -143,7 +143,15 @@ function Loadout.weaponStats(
 		Width: number?, -- with Range as its length, a lane in front of the player
 		Knockback: number?, -- studs a hit enemy is pushed away
 		ReachScale: number?,
-		PerLevel: { Damage: number, Cooldown: number, Range: number?, Arc: number?, Radius: number?, Targets: number? },
+		PerLevel: {
+			Damage: number,
+			Cooldown: number,
+			Range: number?,
+			Arc: number?,
+			Radius: number?,
+			Targets: number?,
+			Splash: number?,
+		},
 	},
 	level: number,
 	mods: Mods
@@ -174,7 +182,7 @@ function Loadout.weaponStats(
 		Range = range,
 		Targets = if def.Targets then math.floor(def.Targets + (def.PerLevel.Targets or 0) * up) else nil,
 		Arc = arc,
-		Splash = if def.Splash then def.Splash * grow else nil,
+		Splash = if def.Splash then (def.Splash + (def.PerLevel.Splash or 0) * up) * grow else nil,
 		Radius = if def.Radius then (def.Radius + (def.PerLevel.Radius or 0) * up) * grow else nil,
 		Width = if def.Width then def.Width * grow else nil,
 		Knockback = def.Knockback,

@@ -180,7 +180,8 @@ end
 
 -- Damages every enemy in a lane from (x, z) along the unit vector (dx, dz), `length` long and 2 * halfWidth wide,
 -- and carries the ones that are not bosses along it to the end of the lane in `carrySeconds` (0 carries nothing).
--- Returns (hits, kills).
+-- With `knockback` they are instead slid that many studs along the lane (over Config.Knockback.Seconds); bosses are
+-- never pushed. Returns (hits, kills).
 function EnemyService:HitLane(
 	x: number,
 	z: number,
@@ -191,15 +192,29 @@ function EnemyService:HitLane(
 	damage: number,
 	carrySeconds: number,
 	struck: { number },
-	deadXZ: { number }
+	deadXZ: { number },
+	knockback: number?
 ): (number, number)
 	local sim, idx, seen = self._sim, self._hitIdx, self._seen
 	table.clear(seen)
 	local n = EnemySim.addInLane(sim, x, z, dx, dz, length, halfWidth, idx, 0, seen)
 	if carrySeconds > 0 then
 		EnemySim.carryAlong(sim, idx, n, x, z, dx, dz, length, carrySeconds, BOSS_KIND)
+	elseif knockback then
+		-- The push comes first: _strike removes the dead by swap, which would leave the indices stale.
+		for k = 1, n do
+			if sim.kinds[idx[k]] ~= BOSS_KIND then
+				EnemySim.knock(sim, idx[k], dx, dz, knockback, Config.Knockback.Seconds)
+			end
+		end
 	end
 	return self:_strike(n, damage, struck, deadXZ)
+end
+
+-- The unit direction (dx, dz) to the nearest enemy within `range` that is ahead of the way the player faces (the unit
+-- vector (fx, fz)), within `halfAngle` degrees of it. Nil when there is none: nothing behind that cone is locked on.
+function EnemyService:AimAhead(x: number, z: number, range: number, fx: number, fz: number, halfAngle: number)
+	return EnemySim.aimAhead(self._sim, x, z, range, fx, fz, math.rad(halfAngle))
 end
 
 -- Damages every enemy within `range` inside an arc of `arc` degrees aimed at the nearest one.

@@ -7,8 +7,8 @@ return {
 	Cooldown = 2,
 	Range = 30,
 	Targets = 1, -- strikes at level 1; PerLevel.Targets adds to it (rounded down)
-	Splash = 4, -- studs: everyone within this of a strike is hurt too; the Reach item enlarges it
-	PerLevel = { Damage = 8, Cooldown = -0.15, Targets = 0.5 }, -- one more strike every second level
+	Splash = 0, -- studs: everyone within this of a strike is hurt too; none at level 1, so it hits one enemy; the Reach item enlarges it
+	PerLevel = { Damage = 8, Cooldown = -0.15, Targets = 0.5, Splash = 1 }, -- one more strike every second level, a wider circle every level
 	-- How Lightning is drawn: one ParticleEmitter flipbook strike on each struck enemy, and a flat flash that shows the
 	-- splash circle. The texture is a sheet of 20 lightning frames in an 8 x 8 grid (the other cells are empty), so the
 	-- particle lives Frames / Framerate seconds. A look only; the hit is already done on the server. Numbers are proposals.

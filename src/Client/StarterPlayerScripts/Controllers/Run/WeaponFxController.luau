@@ -182,7 +182,20 @@ function WeaponFxController:_thrust(userId: number, dx: number, dz: number, rang
 		part.Anchored = true
 		part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 		part.Size = part.Size * (LANCE_FX.Length / part.Size.Y)
-		lance = { model = part, view = Vector3.new(dx, 0, dz) }
+		-- A ribbon behind the tip, switched on only while it jabs: two attachments on either side of the tip.
+		local left, right = Instance.new("Attachment"), Instance.new("Attachment")
+		left.Position = Vector3.new(-LANCE_FX.TrailWidth / 2, LANCE_FX.Length / 2, 0)
+		right.Position = Vector3.new(LANCE_FX.TrailWidth / 2, LANCE_FX.Length / 2, 0)
+		left.Parent, right.Parent = part, part
+		local trail = Instance.new("Trail")
+		trail.Attachment0, trail.Attachment1 = left, right
+		trail.Lifetime = LANCE_FX.TrailSeconds
+		trail.Color = ColorSequence.new(LANCE_FX.TrailColorStart, LANCE_FX.TrailColorEnd)
+		trail.Transparency = NumberSequence.new(0.2, 1)
+		trail.LightEmission = LANCE_FX.TrailEmission
+		trail.Enabled = false
+		trail.Parent = part
+		lance = { model = part, trail = trail, view = Vector3.new(dx, 0, dz) }
 		self._lances[player] = lance
 	end
 	lance.thrust = { born = os.clock(), range = range, dir = Vector3.new(dx, 0, dz) }
@@ -196,6 +209,7 @@ function WeaponFxController:_poseLance(folder: Folder, player: Player, lance, no
 	local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not (self._running and body) or player:GetAttribute("Down") then
 		lance.model.Parent = nil
+		lance.trail.Enabled = false
 		lance.last = nil
 		return
 	end
@@ -237,6 +251,7 @@ function WeaponFxController:_poseLance(folder: Folder, player: Player, lance, no
 		+ lance.view * forward
 		+ Vector3.new(0, cfg.Hover + bob * (1 - slid), 0)
 	lance.model.CFrame = CFrame.lookAt(at, at + lance.view) * LAY_FLAT
+	lance.trail.Enabled = lance.thrust ~= nil
 	lance.model.Parent = folder
 end
 

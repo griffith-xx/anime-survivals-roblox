@@ -166,6 +166,26 @@ function EnemySim.addInLane(
 	return n
 end
 
+-- The unit direction from (x, z) to the nearest enemy within `range` that is ahead: within `halfAngle` radians of the unit
+-- vector (dx, dz). Nothing behind that cone is chosen. Returns nil when there is none.
+function EnemySim.aimAhead(sim: Sim, x: number, z: number, range: number, dx: number, dz: number, halfAngle: number)
+	local xs, zs = sim.xs, sim.zs
+	local cosLimit = math.cos(halfAngle)
+	local bestSq, bx, bz = range * range, nil, nil
+	for i = 1, sim.count do
+		local rx, rz = xs[i] - x, zs[i] - z
+		local sq = rx * rx + rz * rz
+		if sq > 0 and sq <= bestSq and (rx * dx + rz * dz) / math.sqrt(sq) >= cosLimit then
+			bestSq, bx, bz = sq, rx, rz
+		end
+	end
+	if not bx then
+		return nil
+	end
+	local len = math.sqrt(bestSq)
+	return bx / len, bz / len
+end
+
 -- Writes the indices of enemies within range of (x, z) and within halfAngle radians of angle into out, lowest
 -- first. Returns how many.
 function EnemySim.inArc(

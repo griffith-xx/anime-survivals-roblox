@@ -217,3 +217,14 @@ do
 	def.Targets = nil
 	assert(at(5) == nil, "no Targets stays nil")
 end
+
+-- Splash grows with PerLevel.Splash: a weapon can start with none (level 1 hurts only its target)
+do
+	local def = { Damage = 1, Cooldown = 1, Range = 1, Splash = 0, PerLevel = { Damage = 0, Cooldown = 0, Splash = 1 } }
+	local mods = Loadout.mods(Loadout.new({}), {})
+	assert(Loadout.weaponStats(def, 1, mods).Splash == 0, "no splash at level 1")
+	assert(Loadout.weaponStats(def, 5, mods).Splash == 4, "one stud more every level")
+	def.PerLevel.Splash = nil
+	def.Splash = 2
+	assert(Loadout.weaponStats(def, 5, mods).Splash == 2, "no PerLevel.Splash keeps Splash")
+end

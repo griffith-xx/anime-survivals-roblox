@@ -146,6 +146,13 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 		local len = math.sqrt(lx * lx + lz * lz)
 		if len > 1e-3 then
 			lx, lz = lx / len, lz / len
+			-- A weapon with Aim turns to the nearest enemy ahead of the way the player faces, never to one behind.
+			if def.Aim then
+				local ax, az = self.EnemyService:AimAhead(px, pz, stats.Range, lx, lz, def.Aim)
+				if ax then
+					lx, lz = ax, az
+				end
+			end
 			hits, kills = self.EnemyService:HitLane(
 				px,
 				pz,
@@ -156,7 +163,8 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 				stats.Damage,
 				if def.NoCarry then 0 else stats.Range / def.Fx.Speed, -- they arrive when the bolt does
 				struck,
-				deadXZ
+				deadXZ,
+				stats.Knockback
 			)
 			swing = { lx, lz, stats.Range }
 		else
@@ -172,7 +180,7 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 			stats.Damage,
 			struck,
 			deadXZ,
-			stats.Splash,
+			if stats.Splash and stats.Splash > 0 then stats.Splash else nil, -- 0 hurts only the targets
 			def.Random
 		)
 		-- A random weapon's client draws one strike for each of its own targets; the rest of what was hit is splash.
@@ -181,8 +189,9 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 	for k = 1, kills do
 		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
 	end
-	-- A lane weapon (Red) fires whether or not anything stands in it, like the Knife of Vampire Survivors.
-	if hits > 0 or (stats.Width and swing) then
+	-- A lane weapon (Red) fires whether or not anything stands in it, like the Knife of Vampire Survivors; with HitOnly
+	-- (Lance) it fires only when it hits something, like the Katana.
+	if hits > 0 or (stats.Width and swing and not def.HitOnly) then
 		self.Client.Fired:FireAll(
 			{ userId, px, pz, table.unpack(struck, 1, 4 * hits) },
 			swing,
