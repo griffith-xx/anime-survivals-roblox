@@ -1,12 +1,24 @@
 local Arena = require("../src/ReplicatedStorage/Shared/Arena")
 
--- fold: a spawn point past the limit is mirrored back inside, not clamped onto the wall
-assert(Arena.fold(10, 146) == 10, "inside stays")
-assert(Arena.fold(160, 146) == 132, "past the east limit mirrors back")
-assert(Arena.fold(-160, 146) == -132, "past the west limit mirrors back")
-assert(Arena.fold(146, 146) == 146, "on the limit stays")
-local far = Arena.fold(500, 146)
-assert(far >= -146 and far <= 146, "a far point still ends up inside")
+-- spawnOutside: an enemy appears in the trees, outside what the player can walk (limit 146 x 101)
+local function spawn(x: number, z: number, depth: number)
+	local sx, sz = Arena.spawnOutside(x, z, 146, 101, depth, 10)
+	return sx, sz
+end
+local sx, sz = spawn(140, 0, 5)
+assert(sx == 151 and sz == 0, "near the east wall: out through the east wall")
+sx, sz = spawn(-140, 50, 5)
+assert(sx == -151 and sz == 50, "near the west wall: out through the west wall")
+sx, sz = spawn(0, -95, 5)
+assert(sx == 0 and sz == -106, "near the north wall: out through the north wall")
+sx, sz = spawn(10, 0, 5)
+assert(sx == 10 and sz == 106, "in the middle the nearest wall is north or south: south on a tie")
+sx, sz = spawn(150, 20, 5)
+assert(sx == 150 and sz == 20, "already outside stays")
+sx, sz = spawn(200, 20, 5)
+assert(sx == 156 and sz == 20, "far outside is brought back to the deepest spawn row")
+sx, sz = spawn(30, 400, 5)
+assert(sx == 30 and sz == 111, "same on the other axis")
 
 local map = {
 	HalfX = 150,

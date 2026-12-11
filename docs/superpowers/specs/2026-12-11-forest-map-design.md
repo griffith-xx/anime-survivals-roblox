@@ -69,7 +69,7 @@ Following the weapons pattern, each map is a file `Config/Maps/<Id>.luau`, liste
 
 Pure functions, written with the spec first:
 
-- `Arena.fold(v, limit)`: a spawn coordinate past the limit is mirrored back inside, not clamped onto the wall, so a wave spawned while a player stands at the wall does not pile on one line.
+- `Arena.spawnOutside(x, z, limitX, limitZ, depth, maxOut)`: where an enemy appears (owner, 2026-12-11: in the trees, outside what players can walk). A point inside the limit is pushed out through the nearest wall to `depth` studs past it; a point already outside stays; either way it ends at most `maxOut` past the limit.
 - `Arena.treePositions(map)`: the positions of the ring band (`Trees.BandDepth` studs thick, starting at the limit and going outward) and of the scattered trees inside, from the seed (positions only, no Instances), so the spec can check that no tree stands in the clearing or inside the limit except the scattered ones, that the band has no gap wider than a tree, and that the same seed gives the same result.
 
 ### Building the map: `MapService` (Run only)
@@ -84,7 +84,7 @@ The tree is a small function: a trunk box and two or three stacked leaf boxes, s
 
 ### Limiting enemies
 
-- `EnemyService:_spawnAt` folds the spawn point with `Arena.fold`.
+- `EnemyService:_spawnAt` places the spawn point with `Arena.spawnOutside`, `Config.Enemy.SpawnDepthMin` to `SpawnDepthMax` (2 to 10) studs past the limit players stop at. Enemies then walk in through the trees. `EnemySim.clamp` holds them within `SpawnDepthMax` past that limit, not at the limit, so a new enemy is not pulled onto the wall before it has walked in.
 - `EnemySim.clamp(sim, halfX, halfZ)` (new, pure, in `tests/EnemySim.spec`) pulls every enemy inside the limit. `EnemyService._tick` calls it after `SpatialGrid.separate`, the last thing that moves enemies in a tick, so walking, knockback, carry and separation can never leave anyone outside. Positions change only in `EnemySim.step`, `SpatialGrid.separate` and `EnemySim.spawn`; the builder re-checks this list.
 - Enemy projectiles are not limited; they may fly out and vanish by their existing range.
 
@@ -94,7 +94,7 @@ There is none of ours. Measured before it was deleted (`Config.Camera` height 49
 
 ## Verification
 
-- `lune run tests/Arena.spec` passes: fold, treePositions as listed above.
+- `lune run tests/Arena.spec` passes: spawnOutside, treePositions as listed above.
 - Studio, one Play with `StudioMode = Run` (owner's OK first): the console shows the map built before `run started`; a solo character walks into each of the four edges and stops inside the limit; a screen capture at each edge and corner shows no void and no grey plate, only trees and dark forest floor; with 200 enemies, none is found outside the limit over the run's first minutes; FPS at 200 enemies measured against the same count on the old plate (own Play, frame counter only, MISTAKE 5).
 - Co-op: a 3-player Studio test with players at an edge (the shared frame rule and the arena together; see MISTAKE 10).
 

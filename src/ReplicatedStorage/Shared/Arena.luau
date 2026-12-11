@@ -11,14 +11,31 @@ export type ArenaMap = {
 	Trees: { BandDepth: number, Spacing: number, Scatter: number, ClearRadius: number, Seed: number },
 }
 
--- A point past the limit is mirrored back inside, not clamped onto the wall, so a wave spawned while a
--- player stands at the wall does not pile up on one line.
-function Arena.fold(v: number, limit: number): number
-	local a = math.abs(v)
-	if a <= limit then
-		return v
+-- Where an enemy appears: in the trees, outside what a player can walk (|x| <= limitX, |z| <= limitZ). A point inside
+-- is pushed out through the nearest wall, to `depth` studs past it; a point already outside stays. Either way it ends no
+-- further than `maxOut` studs past the limit, so it is never far out in the empty ground behind the trees.
+function Arena.spawnOutside(
+	x: number,
+	z: number,
+	limitX: number,
+	limitZ: number,
+	depth: number,
+	maxOut: number
+): (number, number)
+	if math.abs(x) <= limitX and math.abs(z) <= limitZ then
+		local toEast, toWest, toSouth, toNorth = limitX - x, x + limitX, limitZ - z, z + limitZ
+		local nearest = math.min(toEast, toWest, toSouth, toNorth)
+		if nearest == toEast then
+			x = limitX + depth
+		elseif nearest == toWest then
+			x = -limitX - depth
+		elseif nearest == toSouth then
+			z = limitZ + depth
+		else
+			z = -limitZ - depth
+		end
 	end
-	return (if v < 0 then -1 else 1) * math.clamp(2 * limit - a, -limit, limit)
+	return math.clamp(x, -(limitX + maxOut), limitX + maxOut), math.clamp(z, -(limitZ + maxOut), limitZ + maxOut)
 end
 
 -- Park-Miller: a seeded generator that does not touch math.random's global state.

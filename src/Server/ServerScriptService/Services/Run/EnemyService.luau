@@ -37,7 +37,9 @@ function EnemyService:OwlInit()
 	self.RunDirector = Owl.GetService("RunDirectorService")
 	self._sim = EnemySim.new(Config.Enemy.Capacity)
 	local map = Config.Maps[Config.Run.Map]
-	self._limitX, self._limitZ = map.HalfX - map.Margin, map.HalfZ - map.Margin -- enemies stay inside the arena
+	-- Players stop at the limit. Enemies appear in the trees, up to SpawnDepthMax past it, and stay within that.
+	self._limitX, self._limitZ = map.HalfX - map.Margin, map.HalfZ - map.Margin
+	self._reachX, self._reachZ = self._limitX + Config.Enemy.SpawnDepthMax, self._limitZ + Config.Enemy.SpawnDepthMax
 	self._grid = SpatialGrid.new(Config.Enemy.GridCell)
 	self._rng = Random.new(1)
 	self._random = function(): number
@@ -247,7 +249,8 @@ end
 function EnemyService:_spawnAt(kind: number, ox: number, oz: number, radius: number, hpMul: number)
 	local angle = self._rng:NextNumber(0, math.pi * 2)
 	local x, z = ox + math.cos(angle) * radius, oz + math.sin(angle) * radius
-	x, z = Arena.fold(x, self._limitX), Arena.fold(z, self._limitZ) -- not onto the wall: a wave would pile up there
+	local depth = self._rng:NextNumber(Config.Enemy.SpawnDepthMin, Config.Enemy.SpawnDepthMax)
+	x, z = Arena.spawnOutside(x, z, self._limitX, self._limitZ, depth, Config.Enemy.SpawnDepthMax)
 	return EnemySim.spawn(self._sim, kind, x, z, Config.Enemy.Hp[kind] * hpMul)
 end
 
@@ -343,7 +346,7 @@ function EnemyService:_tick()
 			Config.Enemy.Heavy
 		)
 		-- Last, after the walk, the push and the separation, which are all that move an enemy.
-		EnemySim.clamp(sim, self._limitX, self._limitZ)
+		EnemySim.clamp(sim, self._reachX, self._reachZ)
 		self:_stepBullets(dt)
 	end
 
