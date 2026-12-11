@@ -8,12 +8,12 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
-| MapSelect_icon_ink | `107947215945244` | the Maps tile in `MapController`, from `ui/icons/MapSelect_icon_ink.png` (the owner's `MapSelect_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`) | 2026-12-11 |
+| MapSelect_icon_ink | `107947215945244` | the Maps tile in `MapController`, from `ui/icons/buttons/MapSelect_icon_ink.png` (the owner's `MapSelect_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`) | 2026-12-11 |
 | PistolKit_icon | `135494036134802` | `Config.Kits.Pistol.Icon`, from `ui/icons/kits/PistolKit_Icon.png` (owner gave it) | 2026-12-10 |
 | StarterKit_icon | `107820441298495` | `Config.Kits.Broken.Icon` (the Starter Kit row in the Kits window), from `ui/icons/kits/StarterKit_icon.png` (owner gave it) | 2026-12-10 |
 | BrokenKit_icon | `87404658771257` | not used (replaced by StarterKit_icon, 2026-12-10), from the owner's old `BrokenKit_icon.png` | 2026-12-10 |
 | BrokenKit_icon_white | `104134147857237` | not used (owner dropped the white outline, 2026-12-10), from `ui/icons/kits/BrokenKit_icon_white.png` (the owner's `BrokenKit_icon.png` with a white outline: `make_stickers.py --white 0.03 --ink 0.012 --color 1.0 --contrast 1.0`) | 2026-12-10 |
-| KitButton_icon | `89446841379071` | the Kits tile in `KitController`, from `ui/icons/kits/KitButton_icon_ink.png` (the owner's `KitButton_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`) | 2026-12-10 |
+| KitButton_icon | `89446841379071` | the Kits tile in `KitController`, from `ui/icons/buttons/KitButton_icon_ink.png` (the owner's `KitButton_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`) | 2026-12-10 |
 | KitMenu_icon | `99028014370229` | not used (replaced by KitButton_icon, 2026-12-10), from `ui/icons/kits/KitMenu_icon.png` (the owner's `KitMenu_icon_plain.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.45 --contrast 1.15`) | 2026-12-10 |
 | Might_icon | `132306759447614` | `Config.Items.Might.Icon`, from `ui/icons/items/Might_icon.png` | 2026-12-09 |
 | Haste_icon | `133823759143810` | `Config.Items.Haste.Icon` | 2026-12-09 |
@@ -21,10 +21,10 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Swift_icon | `118723414128332` | `Config.Items.Swift.Icon` | 2026-12-09 |
 | Reach_icon | `97090207090859` | `Config.Items.Reach.Icon` | 2026-12-09 |
 | Guard_icon | `130180744541179` | `Config.Items.Guard.Icon` | 2026-12-09 |
-| Blue_icon | `134144631887709` | `Config.Weapons.Blue.Icon`, from `ui/icons/Blue_icon.png` | 2026-12-09 |
-| Red_icon | `125193042584683` | `Config.Weapons.Red.Icon`, from `ui/icons/Red_icon.png` | 2026-12-10 |
-| Purple_icon | `76477323225896` | `Config.Weapons.Purple.Icon`, from `ui/icons/Purple_icon.png` | 2026-12-10 |
-| Pistol_icon | `140650649143220` | `Config.Weapons.Pistol.Icon`, from `ui/icons/Pistol_icon.png` | 2026-12-09 |
+| Blue_icon | `134144631887709` | `Config.Weapons.Blue.Icon`, from `ui/icons/weapons/Blue_icon.png` | 2026-12-09 |
+| Red_icon | `125193042584683` | `Config.Weapons.Red.Icon`, from `ui/icons/weapons/Red_icon.png` | 2026-12-10 |
+| Purple_icon | `76477323225896` | `Config.Weapons.Purple.Icon`, from `ui/icons/weapons/Purple_icon.png` | 2026-12-10 |
+| Pistol_icon | `140650649143220` | `Config.Weapons.Pistol.Icon`, from `ui/icons/weapons/Pistol_icon.png` | 2026-12-09 |
 | Katana_icon_256 | `90483375700866` | `Config.Weapons.Katana.Icon`, from `ui/icons/Katana_icon_256.png` | 2026-12-08 |
 | Katana_icon | `138681531552696` | Not used (the 1024 version, replaced by Katana_icon_256) | 2026-12-08 |
 | Katana_tex | `137694346557679` | `Assets/Weapons/Katana/Katana.rbxm` | 2026-12-08 |
@@ -75,5 +75,5 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 Needs `ROBLOX_API_KEY` (Open Cloud, Assets write) and `ROBLOX_USER_ID` or `ROBLOX_GROUP_ID`. Upload a picture as `Image`, not `Decal`.
 
 ```sh
-python scripts/upload_asset.py --file ui/icons/<Name>_icon.png --name <Name>_icon --asset-type Image --description "Weapon icon"
+python scripts/upload_asset.py --file ui/icons/weapons/<Name>_icon.png --name <Name>_icon --asset-type Image --description "Weapon icon"
 ```

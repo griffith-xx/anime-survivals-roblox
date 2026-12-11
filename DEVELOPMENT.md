@@ -94,7 +94,7 @@ Minions and bosses are built and animated in different ways. Both are drawn on t
 - Dev chat command (owner, 2026-12-10): in a run, `/give <weapon or item> [level]` (for example `/give Purple`, `/give Reach 8`; no level means the maximum) puts it in the caller's loadout. `DevController` reads the chat command, `DevService` decides on the server: only the owner passes (the Roblox login is the proof of who the player is, there is no extra password), anyone else gets no reply. The owner's UserId is `Owner` in `src/Server/ServerStorage/Config/Dev.luau`, a server-only file so an exploiter cannot read it. Pure rules and spec: `Shared/Dev.luau`, `tests/Dev.spec`. It works in a live game too, so that UserId is the only gate; protect the Roblox account with 2-Step Verification.
 - Studio-only debug camera (`DebugCameraController`): T on or off, right-button drag or arrow keys to orbit, wheel to zoom, G to look at the player or a weapon model.
   - **Before the real release (owner, 2026-12-10, not done yet):** delete `DebugCameraController`, or move it to another key, or put it behind an admin/dev system so that only the owner can use it in production.
-- Icon: `ui/icons/<Name>_icon.png`. Rojo does not sync a `.png`: upload it as `Image` with `scripts/upload_asset.py` and put the id in the weapon's `Icon`.
+- Icon: `ui/icons/weapons/<Name>_icon.png`. Rojo does not sync a `.png`: upload it as `Image` with `scripts/upload_asset.py` and put the id in the weapon's `Icon`.
 
 ### UI
 
