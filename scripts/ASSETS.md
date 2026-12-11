@@ -25,8 +25,8 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Red_icon | `125193042584683` | `Config.Weapons.Red.Icon`, from `ui/icons/weapons/Red_icon.png` | 2026-12-10 |
 | Purple_icon | `76477323225896` | `Config.Weapons.Purple.Icon`, from `ui/icons/weapons/Purple_icon.png` | 2026-12-10 |
 | Pistol_icon | `140650649143220` | `Config.Weapons.Pistol.Icon`, from `ui/icons/weapons/Pistol_icon.png` | 2026-12-09 |
-| Katana_icon_256 | `90483375700866` | `Config.Weapons.Katana.Icon`, from `ui/icons/Katana_icon_256.png` | 2026-12-08 |
-| Katana_icon | `138681531552696` | Not used (the 1024 version, replaced by Katana_icon_256) | 2026-12-08 |
+| Katana_icon_256 | `90483375700866` | `Config.Weapons.Katana.Icon`, from `ui/icons/weapons/Katana_icon.png` (the 256 x 256 file, renamed from `Katana_icon_256.png` by the owner, 2026-12-11; same bytes) | 2026-12-08 |
+| Katana_icon | `138681531552696` | Not used (the old 1024 version; its file was replaced by the 256 one under the name `Katana_icon.png`) | 2026-12-08 |
 | Katana_tex | `137694346557679` | `Assets/Weapons/Katana/Katana.rbxm` | 2026-12-08 |
 | StudBrick | `131497207392984` | `Assets/Enemies/Bosses/GoblinKing/GoblinKing.rbxm` | 2026-12-08 |
 | Kit_stud_round | `78947093581272` | `Shared/SettingsWindow` (stud pattern), from the stud-ui kit `assets/textures/stud_round.png` | 2026-12-10 |
