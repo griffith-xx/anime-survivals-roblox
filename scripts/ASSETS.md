@@ -42,7 +42,9 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 |---|---|---|---|
 | xp_pickup | `126178956649038` | `Config.Sound.XpPickup` | 2026-12-09 |
 | level_up | `112449095891156` | `Config.Sound.LevelUp` | 2026-12-09 |
-| Anime Soft BGM 01 Quiet | `108109775235094` | `Config.Sound.Music` | 2026-12-09 |
+| forest_music | `71955604916604` | `Config.Maps.Forest.Music` (owner gave it) | 2026-12-11 |
+| farm_music | `93987057282859` | `Config.Maps.Farm.Music` (owner gave it) | 2026-12-11 |
+| Anime Soft BGM 01 Quiet | `108109775235094` | `Config.Sound.Music`, the track of a map that has no `Music` (both maps have one now) | 2026-12-09 |
 | Anime Soft BGM 01 | `125402627978877` | Not used (replaced by `108109775235094`) | 2026-12-08 |
 | player_hit | `95012945153253` | `Config.Sound.Hurt` | 2026-12-09 |
 | xp_pickup | `96927706790266` | Not used (replaced by `126178956649038`) | 2026-12-08 |

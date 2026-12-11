@@ -17,7 +17,10 @@ end
 function MusicController:OwlStart()
 	local music = Instance.new("Sound")
 	music.Name = "RunMusic"
-	music.SoundId = Config.Sound.Music
+	-- Each map has its own track (Config.Maps.<Id>.Music); Config.Sound.Music is for a map that names none.
+	-- ArenaController reads the map the same way.
+	local map = Config.Maps[Config.pickMap(ReplicatedStorage:GetAttribute("Map"))]
+	music.SoundId = map.Music or Config.Sound.Music
 	music.Looped = true
 	music.Parent = SoundService
 

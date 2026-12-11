@@ -1,6 +1,7 @@
 return {
 	Name = "Farm",
 	Builder = "FarmArena", -- the module of Shared that builds it: build(map, parent)
+	Music = "rbxassetid://93987057282859", -- loops during a run on this map (owner gave it, 2026-12-11)
 	HalfX = 150, -- the arena is 2 * HalfX by 2 * HalfZ studs, centred on the origin, the size of the forest
 	HalfZ = 105,
 	Margin = 4, -- players and enemies stop this far inside the edge
