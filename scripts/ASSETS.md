@@ -26,6 +26,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Purple_icon | `76477323225896` | `Config.Weapons.Purple.Icon`, from `ui/icons/weapons/Purple_icon.png` | 2026-12-10 |
 | Lightning_icon | `84695497378426` | `Config.Weapons.Lightning.Icon`, from `ui/icons/weapons/Lightning_icon.png` | 2026-12-11 |
 | Lance_icon | `118693617771347` | `Config.Weapons.Lance.Icon`, from `ui/icons/weapons/Lance_icon.png` (owner gave it) | 2026-12-11 |
+| Lightning_sheet | `14197146644` | `Config.Weapons.Lightning.Fx.Texture` (flipbook of 20 lightning frames, 8 x 8 grid). Not uploaded by us: a public image by another creator on Roblox, chosen by the owner | 2026-12-11 |
 | Pistol_icon | `140650649143220` | `Config.Weapons.Pistol.Icon`, from `ui/icons/weapons/Pistol_icon.png` | 2026-12-09 |
 | Katana_icon_256 | `90483375700866` | `Config.Weapons.Katana.Icon`, from `ui/icons/weapons/Katana_icon.png` (the 256 x 256 file, renamed from `Katana_icon_256.png` by the owner, 2026-12-11; same bytes) | 2026-12-08 |
 | Katana_icon | `138681531552696` | Not used (the old 1024 version; its file was replaced by the 256 one under the name `Katana_icon.png`) | 2026-12-08 |

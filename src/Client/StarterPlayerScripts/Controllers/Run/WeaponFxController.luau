@@ -13,8 +13,6 @@ local PISTOL = ReplicatedStorage.Assets.Weapons.Pistol.Pistol:FindFirstChildWhic
 -- The mesh is 7.2 long (Y), 5.2 high (X) and 1.7 thick (Z), so the barrel is taken to lie along +Y and the grip
 -- to hang toward +X. Mapped to: barrel to -Z (forward), grip to -Y (down), thickness to +X.
 local GUN_FIX = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), Vector3.new(1, 0, 0))
--- Lightning.rbxm holds a Model with one MeshPart: a voxel bolt, tall on Y, thin on Z, tip at the bottom.
-local LIGHTNING = ReplicatedStorage.Assets.Weapons.Lightning:FindFirstChildWhichIsA("MeshPart", true) :: MeshPart
 -- Lance.rbxm is a Model with one MeshPart standing on its grip: the tip is on +Y, like the Katana's.
 local LANCE = ReplicatedStorage.Assets.Weapons.Lance:FindFirstChildWhichIsA("MeshPart", true) :: MeshPart
 local LANCE_FX = Config.Weapons.Lance.Fx
@@ -123,48 +121,50 @@ function WeaponFxController:_lines(folder: Folder, flat: { number })
 	end
 end
 
--- Lightning: for each of the first `count` entries (the weapon's own targets; the rest were hurt by the splash) a copy
--- of the bolt mesh drops onto the enemy, stays a moment and fades, with a flat flash the size of the splash. The bolt
--- faces the camera, because the mesh is thin and its flat side is the one to see.
+-- Lightning: for each of the first `count` entries (the weapon's own targets; the rest were hurt by the splash) one
+-- flipbook strike plays on the enemy, with a flat flash the size of the splash. The strike is one particle from a
+-- ParticleEmitter whose texture is a sheet of lightning frames; it faces the camera by itself.
 function WeaponFxController:_strike(folder: Folder, flat: { number }, count: number, splash: number)
 	local fx = Config.Weapons.Lightning.Fx
-	local camera = workspace.CurrentCamera
-	local fade = fx.FallSeconds + fx.HoldSeconds
+	local seconds = fx.Frames / fx.Framerate
 	if flat[1] == Players.LocalPlayer.UserId then
 		self:_play("Lightning")
 	end
 	for k = 4, math.min(#flat, 3 + 4 * count), 4 do
 		local ground = Vector3.new(flat[k + 1], 0, flat[k + 2])
-		local rest = ground + Vector3.new(0, fx.Height / 2, 0)
-		local bolt = LIGHTNING:Clone()
-		bolt.Anchored = true
-		bolt.CanCollide, bolt.CanQuery, bolt.CanTouch, bolt.CastShadow = false, false, false, false
-		bolt.Size = LIGHTNING.Size * (fx.Height / LIGHTNING.Size.Y)
-		local function at(position: Vector3)
-			return CFrame.lookAt(position, Vector3.new(camera.CFrame.Position.X, position.Y, camera.CFrame.Position.Z))
-		end
-		bolt.CFrame = at(rest + Vector3.new(0, fx.Drop, 0))
-		bolt.Parent = folder
-		TweenService:Create(bolt, TweenInfo.new(fx.FallSeconds, Enum.EasingStyle.Linear), { CFrame = at(rest) }):Play()
-		TweenService:Create(
-			bolt,
-			TweenInfo.new(fx.FadeSeconds, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, fade),
-			{ Transparency = 1 }
-		):Play()
-		Debris:AddItem(bolt, fade + fx.FadeSeconds)
+		-- The bolt fills its cell from top to bottom, so the middle of the particle is half its size above the ground.
+		local holder = Instance.new("Part")
+		holder.Anchored = true
+		holder.Transparency = 1
+		holder.CanCollide, holder.CanQuery, holder.CanTouch, holder.CastShadow = false, false, false, false
+		holder.Size = Vector3.one
+		holder.Position = ground + Vector3.new(0, fx.Size / 2, 0)
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Texture = fx.Texture
+		emitter.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid8x8
+		emitter.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+		emitter.FlipbookFramerate = NumberRange.new(fx.Framerate)
+		emitter.Lifetime = NumberRange.new(seconds)
+		emitter.Size = NumberSequence.new(fx.Size)
+		emitter.Color = ColorSequence.new(fx.Color)
+		emitter.LightEmission = fx.LightEmission
+		emitter.Speed = NumberRange.new(0)
+		emitter.Rate = 0
+		emitter.Parent = holder
+		holder.Parent = folder
+		emitter:Emit(1)
+		Debris:AddItem(holder, seconds + 0.1)
 		if splash > 0 then
 			local flash = neonPart(
 				folder,
 				fx.FlashColor,
-				Vector3.new(0.2, splash * 2, splash * 2),
+				Vector3.new(0.2, splash * 2 * fx.FlashScale, splash * 2 * fx.FlashScale),
 				CFrame.new(ground + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 			)
 			flash.Shape = Enum.PartType.Cylinder
 			flash.Transparency = fx.FlashTransparency
-			TweenService
-				:Create(flash, TweenInfo.new(fade + fx.FadeSeconds, Enum.EasingStyle.Linear), { Transparency = 1 })
-				:Play()
-			Debris:AddItem(flash, fade + fx.FadeSeconds)
+			TweenService:Create(flash, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Transparency = 1 }):Play()
+			Debris:AddItem(flash, seconds)
 		end
 	end
 end

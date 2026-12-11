@@ -9,16 +9,18 @@ return {
 	Targets = 1, -- strikes at level 1; PerLevel.Targets adds to it (rounded down)
 	Splash = 4, -- studs: everyone within this of a strike is hurt too; the Reach item enlarges it
 	PerLevel = { Damage = 8, Cooldown = -0.15, Targets = 0.5 }, -- one more strike every second level
-	-- How Lightning is drawn: a copy of the bolt in Assets/Weapons/Lightning drops onto each struck enemy, stays a
-	-- moment and fades, and a flat flash shows the splash circle. A look only; the hit is already done on the server.
-	-- Numbers are proposals.
+	-- How Lightning is drawn: one ParticleEmitter flipbook strike on each struck enemy, and a flat flash that shows the
+	-- splash circle. The texture is a sheet of 20 lightning frames in an 8 x 8 grid (the other cells are empty), so the
+	-- particle lives Frames / Framerate seconds. A look only; the hit is already done on the server. Numbers are proposals.
 	Fx = {
-		Height = 10, -- studs, the bolt's long side; its tip stands on the ground at the target
-		Drop = 12, -- studs above its final spot where it starts
-		FallSeconds = 0.06,
-		HoldSeconds = 0.1, -- how long it stays after landing
-		FadeSeconds = 0.15,
-		FlashColor = Color3.fromRGB(255, 220, 60),
+		Texture = "rbxassetid://14197146644", -- ids: scripts/ASSETS.md
+		Frames = 20, -- cells of the sheet that hold a frame, counted from the top left
+		Framerate = 60, -- frames a second; the strike lasts Frames / Framerate seconds
+		Size = 12, -- studs, the side of one cell; the bolt fills it from the ground up
+		Color = Color3.fromRGB(40, 130, 255), -- tints the white sheet blue
+		LightEmission = 0.5, -- 1 would add the colour to the green ground behind it and turn blue to cyan (MISTAKE.md 22)
+		FlashColor = Color3.fromRGB(40, 130, 255),
+		FlashScale = 0.5, -- the circle on the ground is drawn this share of the Splash radius; the hit still uses all of it
 		FlashTransparency = 0.5, -- where the flash starts; it fades to 1
 	},
 	Sound = {
