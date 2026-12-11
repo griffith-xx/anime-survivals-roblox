@@ -3,13 +3,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local ChestWindow = require(ReplicatedStorage.Shared.ChestWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
+local K = require(ReplicatedStorage.Shared.KitUI)
 local ModelAnimator = require(ReplicatedStorage.Shared.ModelAnimator)
 local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 
 local FACE_CAMERA = CFrame.Angles(0, math.pi, 0) -- the model's front is -Z, the camera is on +Z
 
--- Draws chests, opens their lid and lists what was upgraded. The panel is a placeholder look.
+-- Draws chests, opens their lid and then shows what was upgraded on the slot-reel screen of Shared/ChestWindow.
 local ChestController = Owl.CreateController({
 	Name = "ChestController",
 })
@@ -54,31 +56,31 @@ function ChestController:OwlStart()
 	local template = ModelBuild(data, CFrame.identity, "TreasureChest")
 	template:ScaleTo(Config.Chest.ModelScale)
 
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "Chest"
-	gui.ResetOnSpawn = false
-	gui.Parent = plr:WaitForChild("PlayerGui")
-
-	local panel = Instance.new("TextLabel")
-	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.fromScale(0.5, 0.05) -- above the middle, so the open chest stays in view
-	panel.Size = UDim2.fromOffset(360, 0)
-	panel.AutomaticSize = Enum.AutomaticSize.Y
-	panel.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
-	panel.BackgroundTransparency = 0.15
-	panel.TextColor3 = Color3.new(1, 1, 1)
-	panel.TextSize = 22
-	panel.RichText = true -- the line of an evolution is coloured
-	panel.Visible = false
-	panel.Parent = gui
+	local pool = {} -- every weapon and item icon, for the reels to spin past
+	for _, defs in { Config.Weapons, Config.Items } do
+		for _, def in defs do
+			if def.Icon then
+				table.insert(pool, def.Icon)
+			end
+		end
+	end
+	local window = ChestWindow(K.screen("ChestWindows", 20), pool)
 
 	local animator = nil -- of the chest being opened
-	local lidLeft = 0 -- seconds until the list is shown
+	local lidLeft = 0 -- seconds until the window is shown
+	local prizes = nil -- what the open chest gave, shown once the lid is open
+	local shown = false
 
 	local function hide()
 		self._mine = false
 		animator = nil
-		panel.Visible = false
+		prizes = nil
+		shown = false
+		window.Hide()
+	end
+
+	local function skipChest()
+		self.ChestService:Skip():catch(warn)
 	end
 
 	-- The server's pause does not stop this client's frames, so the lid moves during it.
@@ -86,8 +88,9 @@ function ChestController:OwlStart()
 		if animator then
 			animator:Step(dt)
 			lidLeft -= dt
-			if lidLeft <= 0 then
-				panel.Visible = true
+			if lidLeft <= 0 and prizes and not shown then
+				shown = true
+				window.Show(prizes, self._mine, if self._mine then skipChest else nil)
 			end
 		end
 	end)
@@ -96,8 +99,8 @@ function ChestController:OwlStart()
 		self:_draw(folder, template, flat)
 	end)
 	self.ChestService.Opened:Connect(function(userId: number, chestId: number, upgrades, _seconds, evolved: string?)
-		local lines = {}
-		-- An evolution is the first line, in purple: "Blue + Red → Purple".
+		local list = {}
+		-- An evolution is the first reel, in purple: "Blue + Red" turned into Purple.
 		for _, recipe in Config.Evolutions do
 			if recipe.To == evolved then
 				local from = {}
@@ -107,22 +110,26 @@ function ChestController:OwlStart()
 				if recipe.Item then
 					table.insert(from, Config.Items[recipe.Item].Name)
 				end
-				table.insert(
-					lines,
-					`<font color="#B060FF">{table.concat(from, " + ")} → {Config.Weapons[evolved].Name}</font>`
-				)
+				table.insert(list, {
+					icon = Config.Weapons[evolved].Icon,
+					name = Config.Weapons[evolved].Name,
+					sub = table.concat(from, " + "),
+					evolved = true,
+				})
 			end
 		end
 		for _, u in upgrades do
-			local defs = if u.kind == "weapon" then Config.Weapons else Config.Items
-			table.insert(lines, `{defs[u.id].Name}  Lv {u.level}`)
-		end
-		if #lines == 0 then
-			lines[1] = "Nothing to upgrade"
+			local def = (if u.kind == "weapon" then Config.Weapons else Config.Items)[u.id]
+			table.insert(list, {
+				icon = def.Icon,
+				name = def.Name,
+				sub = `Lv {u.level - 1} → {u.level}`,
+			})
 		end
 		self._mine = userId == plr.UserId
-		local footer = if self._mine then "Space to continue" else "Another player opened it"
-		panel.Text = `Chest\n\n{table.concat(lines, "\n")}\n\n{footer}`
+		shown = false
+		-- Nothing to upgrade: the chest still opens, the window just has nothing to spin.
+		prizes = if #list > 0 then list else nil
 		animator = ModelAnimator.new(self._models[chestId], data, clips)
 		lidLeft = animator:Play("Open", false, 0)
 	end)
@@ -142,10 +149,12 @@ function ChestController:OwlStart()
 	})
 	actions:Bind("Confirm", function(state: string)
 		if state == "Begin" and self._mine then
-			if panel.Visible then
-				self.ChestService:Skip():catch(warn)
+			if shown then
+				window.Press() -- skips the reels, then continues
+			elseif prizes == nil and lidLeft <= 0 then
+				skipChest() -- nothing was upgraded, so there is no window to wait for
 			else
-				lidLeft = 0 -- the first press only skips to the list
+				lidLeft = 0 -- the first press only skips to the window
 			end
 		end
 	end)

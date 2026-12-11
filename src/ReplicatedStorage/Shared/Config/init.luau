@@ -72,7 +72,7 @@ Config.Shooter = {
 -- A killed boss drops a chest; walking into it opens it (owner's decision). Numbers are proposals.
 Config.Chest = {
 	OpenRadius = 3,
-	Seconds = 5, -- the opening screen closes by itself
+	Seconds = 10, -- the opening screen closes by itself (it was 5; the reels take about 3 s)
 	Odds = { 50, 25, 12, 7, 4, 2 }, -- weight of getting 1, 2, ... 6 upgrades (owner approved, 2026-12-08)
 	ModelScale = 0.8, -- 6.5 studs wide in the data
 }
