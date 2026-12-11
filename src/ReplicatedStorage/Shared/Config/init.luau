@@ -194,7 +194,9 @@ Config.Pref = {
 	Auto = "AutoOn", -- level-ups pick one of the three offers at random, with no screen (owner, 2026-12-11)
 }
 -- Switches that start off; the others start on.
-Config.PrefOffByDefault = { [Config.Pref.Auto] = true }
+-- Auto level-up is on only to ease development (owner, 2026-12-11): before publishing the game, put it back here:
+-- { [Config.Pref.Auto] = true }.
+Config.PrefOffByDefault = {}
 
 -- XP needed for a level is Base + Step * (level - 1) (proposal).
 Config.Xp = {
