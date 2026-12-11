@@ -161,13 +161,19 @@ Config.LevelUp = {
 }
 
 Config.Gem = {
-	Capacity = 512,
+	Capacity = 400, -- ordinary gems on the ground at most (Vampire Survivors' number, owner, 2026-12-12); past it the xp goes into one consolidated gem
 	PickupRadius = 10, -- owner's decision
 	FlySeconds = 0.3, -- a collected orb's flight into the player
 	Xp = 1,
 	Y = 0.9,
 	Size = Vector3.new(0.9, 0.9, 0.9),
-	Color = Color3.fromRGB(0, 115, 255), -- Neon brightens it: (0, 80, 255) read as dark blue, (0, 140, 255) as cyan
+	-- The colour of a gem by its xp (owner, 2026-12-12): Max is the most xp of the step, the last has none. Neon brightens a
+	-- colour: (0, 80, 255) read as dark blue, (0, 140, 255) as cyan.
+	Tiers = {
+		{ Max = 2, Color = Color3.fromRGB(0, 115, 255) },
+		{ Max = 9, Color = Color3.fromRGB(0, 200, 60) },
+		{ Color = Color3.fromRGB(255, 40, 40) },
+	},
 	HaloSize = Vector3.new(1.7, 1.7, 1.7),
 	HaloTransparency = 0.75,
 	TrailSeconds = 0.12,

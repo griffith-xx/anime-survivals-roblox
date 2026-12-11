@@ -22,4 +22,41 @@ for n = 1, 70000 do
 	assert(id >= 1 and id <= 65535 and not live[id])
 	live[id] = true
 end
+-- addTo
+local g = GemField.new(3)
+local gid = assert(GemField.add(g, 0, 0, 1))
+assert(GemField.addTo(g, gid, 4) == 5 and g.xp[1] == 5)
+assert(GemField.addTo(g, 999, 1) == nil)
+
+-- tier: blue to 2, green to 9, red beyond
+local tiers = { { Max = 2 }, { Max = 9 }, {} }
+assert(GemField.tier(tiers, 1) == 1 and GemField.tier(tiers, 2) == 1)
+assert(GemField.tier(tiers, 3) == 2 and GemField.tier(tiers, 9) == 2)
+assert(GemField.tier(tiers, 10) == 3 and GemField.tier(tiers, 100000) == 3)
+
+-- drop: ordinary gems up to the cap, then one consolidated gem that takes the rest
+local d = GemField.new(4) -- a cap of 3 and one place for the consolidated gem
+local red = nil
+for n = 1, 3 do
+	local what = GemField.drop(d, n, 0, 1, 3, red)
+	assert(what == "added")
+end
+local what, id, total = GemField.drop(d, 10, 5, 1, 3, red)
+assert(what == "red" and d.count == 4 and total == 1)
+red = id
+assert(d.xs[4] == 10 and d.zs[4] == 5, "it lies where the first overflow dropped")
+for _ = 1, 11 do
+	what, id, total = GemField.drop(d, 20, 20, 1, 3, red)
+	assert(what == "merged" and id == red and d.count == 4)
+end
+assert(total == 12, "12 drops in it: the first made it, 11 grew it")
+assert(d.xs[4] == 10, "it does not move")
+-- once it is collected the next overflow makes a new one, and ordinary gems drop again below the cap
+GemField.collect(d, 10, 5, 0, function() end)
+assert(d.count == 3)
+what, id = GemField.drop(d, 30, 0, 1, 3, red) -- red is stale: it was collected
+assert(what == "red" and id ~= nil and d.count == 4)
+GemField.collect(d, 1, 0, 0, function() end) -- an ordinary gem goes: below the cap again
+what = GemField.drop(d, 40, 0, 1, 3, id)
+assert(what == "added" and d.count == 4)
 print("GemField ok")

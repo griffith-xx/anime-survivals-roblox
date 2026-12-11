@@ -11,7 +11,8 @@ local GemService = Owl.CreateService({
 	Name = "GemService",
 	Dependencies = { "RunDirectorService", "PartyService", "XpService", "LoadoutService" },
 	Client = {
-		Added = Owl.CreateSignal(), -- flat array: id, x, z, id, x, z, ...
+		Added = Owl.CreateSignal(), -- flat array: id, x, z, xp, id, x, z, xp, ...
+		Changed = Owl.CreateSignal(), -- flat array: id, xp of each consolidated gem that changed colour
 		Collected = Owl.CreateSignal(), -- flat array: id, collector's userId, id, userId, ...
 	},
 })
@@ -21,8 +22,10 @@ function GemService:OwlInit()
 	self.PartyService = Owl.GetService("PartyService")
 	self.XpService = Owl.GetService("XpService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
-	self._field = GemField.new(Config.Gem.Capacity)
+	self._field = GemField.new(Config.Gem.Capacity + 1) -- one more place for the consolidated gem
+	self._red = nil -- id of the consolidated gem, while it lies on the ground
 	self._added = {}
+	self._changed = {}
 	self._collected = {}
 	self._collectedTotal = 0
 	self._lastPrint = os.clock()
@@ -34,14 +37,28 @@ function GemService:OwlStart()
 	end, { BudgetCost = 0.5 })
 end
 
+-- Up to Config.Gem.Capacity gems lie around; past it the xp grows one consolidated gem (GemField.drop), which
+-- changes colour with its xp (Config.Gem.Tiers).
 function GemService:Drop(x: number, z: number)
-	local id = GemField.add(self._field, x, z, Config.Gem.Xp)
-	if id == nil then
-		self.XpService:Add(Config.Gem.Xp) -- field full: the XP must not be lost
+	local xp = Config.Gem.Xp
+	local what, id, total = GemField.drop(self._field, x, z, xp, Config.Gem.Capacity, self._red)
+	if what == "lost" or id == nil then
+		self.XpService:Add(xp) -- field full: the XP must not be lost
 		return
 	end
+	if what == "merged" then
+		local tiers = Config.Gem.Tiers
+		if GemField.tier(tiers, total) ~= GemField.tier(tiers, total - xp) then
+			local changed = self._changed
+			changed[#changed + 1], changed[#changed + 2] = id, total
+		end
+		return
+	end
+	if what == "red" then
+		self._red = id
+	end
 	local added = self._added
-	added[#added + 1], added[#added + 2], added[#added + 3] = id, x, z
+	added[#added + 1], added[#added + 2], added[#added + 3], added[#added + 4] = id, x, z, total
 end
 
 function GemService:_tick()
@@ -52,6 +69,9 @@ function GemService:_tick()
 	local xp = 0
 	for _, plr in Players:GetPlayers() do
 		local function onCollect(id: number)
+			if id == self._red then
+				self._red = nil
+			end
 			collected[#collected + 1], collected[#collected + 2] = id, plr.UserId
 		end
 		local char = plr.Character
@@ -68,6 +88,10 @@ function GemService:_tick()
 	if #self._added > 0 then
 		self.Client.Added:FireAll(self._added)
 		self._added = {}
+	end
+	if #self._changed > 0 then
+		self.Client.Changed:FireAll(self._changed)
+		self._changed = {}
 	end
 	if #collected > 0 then
 		self._collectedTotal += #collected / 2

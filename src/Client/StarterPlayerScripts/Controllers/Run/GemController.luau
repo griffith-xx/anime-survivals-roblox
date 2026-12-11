@@ -5,6 +5,7 @@ local TweenService = game:GetService("TweenService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
+local GemField = require(ReplicatedStorage.Shared.GemField)
 
 -- Draws XP gems. Gems that existed before this client joined are not replayed (M4 starts the party
 -- before the run, so only a late joiner would miss them).
@@ -17,7 +18,7 @@ local function ball(name: string, size: Vector3, transparency: number): Part
 	part.Name = name
 	part.Shape = Enum.PartType.Ball
 	part.Material = Enum.Material.Neon
-	part.Color = Config.Gem.Color
+	part.Color = Config.Gem.Tiers[1].Color
 	part.Size = size
 	part.Transparency = transparency
 	part.Anchored = true
@@ -26,6 +27,16 @@ local function ball(name: string, size: Vector3, transparency: number): Part
 	part.CanTouch = false
 	part.CastShadow = false
 	return part
+end
+
+-- The orb and its halo take the colour of the gem's xp.
+local function paint(orb: BasePart, xp: number)
+	local color = Config.Gem.Tiers[GemField.tier(Config.Gem.Tiers, xp)].Color
+	orb.Color = color
+	local halo = orb:FindFirstChild("Halo")
+	if halo then
+		(halo :: BasePart).Color = color
+	end
 end
 
 -- Only flying orbs get a trail: hundreds can lie on the ground.
@@ -66,11 +77,20 @@ function GemController:OwlStart()
 	ball("Halo", Config.Gem.HaloSize, Config.Gem.HaloTransparency).Parent = template
 
 	self.GemService.Added:Connect(function(flat: { number })
-		for k = 1, #flat, 3 do
+		for k = 1, #flat, 4 do
 			local part = template:Clone()
 			part:PivotTo(CFrame.new(flat[k + 1], Config.Gem.Y, flat[k + 2]))
+			paint(part, flat[k + 3])
 			part.Parent = folder
 			self._parts[flat[k]] = part
+		end
+	end)
+	self.GemService.Changed:Connect(function(flat: { number })
+		for k = 1, #flat, 2 do
+			local part = self._parts[flat[k]]
+			if part then
+				paint(part, flat[k + 1])
+			end
 		end
 	end)
 	self.GemService.Collected:Connect(function(flat: { number })
