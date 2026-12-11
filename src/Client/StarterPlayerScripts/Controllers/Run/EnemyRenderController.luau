@@ -11,18 +11,18 @@ local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 local BoxPick = require(ReplicatedStorage.Shared.BoxPick)
 local BossAnimator = require(ReplicatedStorage.Shared.BossAnimator)
 
-local BOSS, SHOOTER, FINAL, GRAVE = 2, 3, 4, 5 -- the other kind, 1, is a chaser; FINAL is Death, the boss at 30:00; GRAVE a downed player
+local BOSS, SHOOTER, FINAL, GRAVE, MINI = 2, 3, 4, 5, 6 -- the other kind, 1, is a chaser; FINAL is Death, the boss at 30:00; GRAVE a downed player; MINI a big bat
 local GRAVE_FRONT = Vector3.new(0, 0, -1) -- a grave keeps its model's own facing instead of turning to the players
 local REPICK_SECONDS = 0.25 -- how often the animated models are chosen again
 
-local function buildLook(name: string, boxes: number, whole: { [string]: boolean }?)
+local function buildLook(name: string, boxes: number, whole: { [string]: boolean }?, scale: number?)
 	local folder =
 		ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Enemies"):WaitForChild("Minions"):WaitForChild(name)
 	local data = table.clone(require(folder:WaitForChild(name .. "Data")))
 	data.Boxes = BoxPick.pick(data.Boxes, boxes, whole, Config.Enemy.FaceColors)
 	data.NoStud = { EY = true, IR = true, TH = true, MO = true } -- eyes, mouth and teeth are smooth
 	local template = ModelBuild(data, CFrame.identity, name)
-	template:ScaleTo(Config.Enemy.ModelScale)
+	template:ScaleTo(scale or Config.Enemy.ModelScale)
 	for _, part in template:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.CastShadow = false
@@ -107,6 +107,7 @@ function EnemyRenderController:OwlStart()
 		self._looks[i] = buildLook(name, Config.Enemy.ModelBoxes)
 	end
 	self._shooter = buildLook(Config.Enemy.ShooterLook, Config.Enemy.ShooterBoxes, Config.Enemy.ShooterWholeBones)
+	self._mini = buildLook(Config.Enemy.MiniLook, Config.Enemy.MiniBoxes, nil, Config.Enemy.MiniScale)
 	self._boss = buildBoss(Config.Enemy.BossLook, Config.Enemy.BossScale)
 	self._final = buildBoss(Config.Enemy.FinalLook, Config.Enemy.FinalScale)
 	self._grave = buildGrave(Config.Party.GraveScale)
@@ -332,6 +333,8 @@ function EnemyRenderController:_acquire(id: number, kind: number): Part
 		return self:_acquireBoss(id, self._final)
 	elseif kind == GRAVE then
 		return self:_acquireGrave(id)
+	elseif kind == MINI then
+		return self:_acquireRig(id, self._mini)
 	end
 	local look = if kind == SHOOTER then self._shooter else self._looks[id % #self._looks + 1]
 	return self:_acquireRig(id, look)

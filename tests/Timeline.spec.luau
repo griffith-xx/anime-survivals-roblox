@@ -6,6 +6,7 @@ local cfg = {
 	HpPerSecond = 1 / 600,
 	DamagePerSecond = 1 / 900,
 	BossEvery = 300,
+	MiniEvery = 120,
 	EndAt = 1800,
 }
 
@@ -20,5 +21,8 @@ assert(Timeline.bossesDue(cfg, 299.9) == 0)
 assert(Timeline.bossesDue(cfg, 300) == 1)
 assert(Timeline.bossesDue(cfg, 1500) == 5)
 assert(Timeline.bossesDue(cfg, 1800) == 5 and Timeline.bossesDue(cfg, 9999) == 5) -- none at the end mark
+assert(Timeline.minisDue(cfg, 119.9) == 0 and Timeline.minisDue(cfg, 120) == 1)
+assert(Timeline.minisDue(cfg, 1680) == 14)
+assert(Timeline.minisDue(cfg, 1800) == 14 and Timeline.minisDue(cfg, 9999) == 14) -- none at the end mark
 assert(not Timeline.finalDue(cfg, 1799.9) and Timeline.finalDue(cfg, 1800) and Timeline.finalDue(cfg, 9999))
 print("Timeline ok")

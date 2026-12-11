@@ -12,7 +12,8 @@ Config.Net = {
 }
 
 -- Speeds, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss, 3 shooter, 4 the final boss (Death, 30:00), 5 a grave
--- (a downed player: it stands still, hurts no one, and weapons hit it like an enemy; see Config.Party).
+-- (a downed player: it stands still, hurts no one, and weapons hit it like an enemy; see Config.Party), 6 a miniboss (a big
+-- bat every MiniEvery seconds that drops a chest, owner, 2026-12-12).
 Config.Enemy = {
 	Capacity = 1024,
 	SpawnMinDistance = 20, -- an enemy never appears closer than this to the player it is sent after (it tries another spot)
@@ -20,7 +21,7 @@ Config.Enemy = {
 	SpawnDepthMin = 2, -- an enemy appears this far to this far past the edge a player can walk to (owner, 2026-12-11), in the trees
 	SpawnDepthMax = 10, -- and enemies stay inside this much past it
 	StopRadius = 2.5,
-	Speeds = { 6, 5, 4, 50, 0 }, -- studs per second; the player walks 16. It was { 10, 8, 6 }: they closed in too fast. Death outruns a player
+	Speeds = { 6, 5, 4, 50, 0, 5 }, -- studs per second; the player walks 16. It was { 10, 8, 6 }: they closed in too fast. Death outruns a player
 	Y = 1.5, -- chaser centre height, used by weapon effects
 	Looks = { "Goblin", "CaveBat", "RockBeetle" }, -- chaser models in Assets/Enemies/Minions
 	ShooterLook = "GoblinArcher", -- shooter model, also in Minions
@@ -31,17 +32,20 @@ Config.Enemy = {
 	BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
 	FinalLook = "Death", -- the model of the final boss, also in Assets/Enemies/Bosses
 	FinalScale = 0.33, -- about 43 studs tall in the file (the scythe included), about 14 in game (proposal)
+	MiniLook = "CaveBat", -- the miniboss is a CaveBat from Assets/Enemies/Minions, drawn bigger
+	MiniScale = 1.5, -- its ModelScale: 3 times a chaser (proposal)
+	MiniBoxes = 40, -- its ModelBoxes: more than a chaser, since it is big and there are few
 	ModelBoxes = 20, -- parts drawn per model, biggest first (the data has 53 to 69)
 	FaceColors = { EY = true, IR = true, MO = true, TH = true }, -- colour keys of eyes, irises, mouth and teeth: thin plates that ModelBoxes would cut, so always kept and not counted in it
 	AnimatedModels = 60, -- the models nearest a player move every frame
 	FarAnimationEvery = 4, -- the others move once in this many frames
-	Hp = { 20, 1500, 20, 500000 }, -- at the start of the run (proposal). Death's is not grown by run time
-	Heavy = { [2] = true, [4] = true, [5] = true }, -- not pushed or held back by the crowd
+	Hp = { 20, 1500, 20, 500000, 0, 300 }, -- at the start of the run (proposal). Death's is not grown by run time
+	Heavy = { [2] = true, [4] = true, [5] = true, [6] = true }, -- not pushed or held back by the crowd
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
 	SeparationRadius = 2, -- chaser body width
 	SeparationMaxNeighbors = 6,
 	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
-	ContactDps = { 1, 10, 1, 200, 0 }, -- damage per second to a player for each enemy touching them (proposal). At 30:00 Death's is x3: a player of 100 Hp lasts a fraction of a second
+	ContactDps = { 1, 10, 1, 200, 0, 4 }, -- damage per second to a player for each enemy touching them (proposal). At 30:00 Death's is x3: a player of 100 Hp lasts a fraction of a second
 }
 
 -- The run clock: waves grow to PeakCount, a boss every BossEvery. At EndAt the run counts as won and Death appears; the run
@@ -54,6 +58,7 @@ Config.Timeline = {
 	HpPerSecond = 1 / 600,
 	DamagePerSecond = 1 / 900,
 	BossEvery = 300, -- owner's decision
+	MiniEvery = 120, -- a miniboss every 2 minutes, none at the end mark (owner, 2026-12-12)
 	EndAt = 1800, -- owner's decision
 }
 

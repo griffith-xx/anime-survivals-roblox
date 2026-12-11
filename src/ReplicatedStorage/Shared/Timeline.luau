@@ -9,6 +9,7 @@ export type Config = {
 	HpPerSecond: number,
 	DamagePerSecond: number,
 	BossEvery: number,
+	MiniEvery: number,
 	EndAt: number,
 }
 
@@ -24,6 +25,11 @@ end
 -- Bosses that should have spawned by now. The end mark has none.
 function Timeline.bossesDue(cfg: Config, elapsed: number): number
 	return math.min(elapsed // cfg.BossEvery, math.ceil(cfg.EndAt / cfg.BossEvery) - 1)
+end
+
+-- Minibosses that should have spawned by now. The end mark has none.
+function Timeline.minisDue(cfg: Config, elapsed: number): number
+	return math.min(elapsed // cfg.MiniEvery, math.ceil(cfg.EndAt / cfg.MiniEvery) - 1)
 end
 
 -- True from the end mark on: the final boss is due, and spawns once.

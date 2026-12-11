@@ -12,6 +12,7 @@ local Timeline = require(ReplicatedStorage.Shared.Timeline)
 
 local MAX_DT = 0.25 -- a stalled tick must not teleport enemies
 local BOSS_KIND = 2 -- a killed boss drops a chest
+local MINI_KIND = 6 -- the miniboss: a big bat every Config.Timeline.MiniEvery seconds, drops a chest like a boss
 local FINAL_KIND = 4 -- Death: nearly unkillable, no chest. Config.Enemy.Heavy lists the kinds that are never pushed
 local GRAVE_KIND = 5 -- a downed player's grave: weapons hit it like an enemy, and it gives no XP, no kill and no corpse buff
 local RANDOM = Random.new() -- which enemies a random weapon picks; no one needs to predict it
@@ -62,6 +63,7 @@ function EnemyService:OwlInit()
 	self._dead = {}
 	self._kills = 0
 	self._bosses = 0 -- spawned so far
+	self._minis = 0
 	self._finalSpawned = false
 	self._waveStarted = false
 	self._bossDeaths = {} -- x, z pairs not yet taken by ChestService
@@ -321,7 +323,7 @@ function EnemyService:_strike(
 		else
 			drops += 1
 			deadXZ[2 * drops - 1], deadXZ[2 * drops] = sim.xs[i], sim.zs[i]
-			if sim.kinds[i] == BOSS_KIND then
+			if sim.kinds[i] == BOSS_KIND or sim.kinds[i] == MINI_KIND then
 				table.insert(self._bossDeaths, sim.xs[i])
 				table.insert(self._bossDeaths, sim.zs[i])
 			end
@@ -356,6 +358,7 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 		-- A run that starts late (the Studio attribute StudioStartAt) skips the bosses it has already passed.
 		self._waveStarted = true
 		self._bosses = Timeline.bossesDue(Config.Timeline, elapsed)
+		self._minis = Timeline.minisDue(Config.Timeline, elapsed)
 	end
 	-- shortcut: a living boss takes one chaser slot; count by kind if that ever matters.
 	for _ = 1, math.min(Config.Timeline.SpawnPerTick, count - self._sim.count) do
@@ -366,6 +369,11 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 		self._bosses += 1
 		self:_spawnAt(2, ox, oz, cfg.BossSpawnMinDistance, hpMul)
 		print("[EnemyService] boss", self._bosses)
+	end
+	while self._minis < Timeline.minisDue(Config.Timeline, elapsed) do
+		self._minis += 1
+		self:_spawnAt(MINI_KIND, ox, oz, cfg.BossSpawnMinDistance, hpMul)
+		print("[EnemyService] miniboss", self._minis)
 	end
 	if not self._finalSpawned and Timeline.finalDue(Config.Timeline, elapsed) then
 		self._finalSpawned = true
