@@ -14,11 +14,12 @@ local RateLimiter = Owl.Util.RateLimiter
 local sentHost: { [Player]: boolean } = {} -- last IsHost sent to each player
 local soloUntil: { [number]: number } = {} -- UserId -> os.clock() deadline of a solo teleport that is under way
 
--- Options for a new reserved run server.
-local function runOptions(): TeleportOptions
+-- Options for a new reserved run server. The run server reads `map` from the teleport data (Main.server); `mode` is read
+-- by Studio only.
+local function runOptions(mapId: string): TeleportOptions
 	local options = Instance.new("TeleportOptions")
 	options.ReservedServerId = HttpService:GenerateGUID(false) -- never sent to a client
-	options:SetTeleportData({ mode = "Run" }) -- read by Studio only (Main.server)
+	options:SetTeleportData({ mode = "Run", map = mapId })
 	return options
 end
 
@@ -27,7 +28,8 @@ end
 local LobbyService = Owl.CreateService({
 	Name = "LobbyService",
 	Middleware = {
-		-- Start takes no arguments, so there is nothing to type check (MISTAKE.md 9).
+		-- No type check: a service-wide one also rejects a Property read (MISTAKE.md 9). Play and Start check their
+		-- map argument with Config.pickMap.
 		Inbound = { RateLimiter.perPlayer(2, 1, "LobbyService") },
 	},
 	Client = {
@@ -92,11 +94,11 @@ end
 
 -- Sends the pad's party to a new reserved server in one call. The pad stays locked until they are gone or
 -- the teleport fails.
-function LobbyService:_teleport(pad)
+function LobbyService:_teleport(pad, mapId: string)
 	local lockedUntil = os.clock() + Config.Lobby.StartTimeout
 	pad.lockedUntil = lockedUntil
 	pad.label.Text = "Starting..."
-	local options = runOptions()
+	local options = runOptions(mapId)
 	local party = playersOf(pad.members)
 	task.spawn(function()
 		local ok, err = pcall(function()
@@ -117,10 +119,10 @@ function LobbyService:_releaseSolo(plr: Player, reason: string)
 end
 
 -- Sends one player to a run server of their own, whether or not they stand on a pad.
-function LobbyService:_teleportSolo(plr: Player)
+function LobbyService:_teleportSolo(plr: Player, mapId: string)
 	local deadline = os.clock() + Config.Lobby.StartTimeout
 	soloUntil[plr.UserId] = deadline
-	local options = runOptions()
+	local options = runOptions(mapId)
 	task.spawn(function()
 		local ok, err = pcall(function()
 			TeleportService:TeleportAsync(game.PlaceId, { plr }, options)
@@ -224,8 +226,10 @@ function LobbyService:OwlOnPlayerRemoving(plr: Player)
 end
 
 -- Intent only. True when the caller is now being sent to a run of their own. False when they are already leaving,
--- or their pad's party is being sent.
-function LobbyService.Client:Play(plr: Player): boolean
+-- or their pad's party is being sent. `mapId` is the map picked in the Maps window; anything that is not a map falls back
+-- to Config.Run.Map.
+-- shortcut: every map in Config.Maps counts as unlocked, change this when the map unlock rules exist.
+function LobbyService.Client:Play(plr: Player, mapId: any): boolean
 	if soloUntil[plr.UserId] then
 		return false
 	end
@@ -234,17 +238,19 @@ function LobbyService.Client:Play(plr: Player): boolean
 			return false
 		end
 	end
-	print(`[LobbyService] play solo user={plr.UserId}`)
-	self:_teleportSolo(plr)
+	local picked = Config.pickMap(mapId)
+	print(`[LobbyService] play solo user={plr.UserId} map={picked}`)
+	self:_teleportSolo(plr, picked)
 	return true
 end
 
--- Intent only. True when the caller hosts a pad that is not already starting.
-function LobbyService.Client:Start(plr: Player): boolean
+-- Intent only. True when the caller hosts a pad that is not already starting. The host's map is the party's (GAME_DESIGN.md).
+function LobbyService.Client:Start(plr: Player, mapId: any): boolean
 	for i, pad in self._pads do
 		if pad.members[1] == plr.UserId and not pad.lockedUntil then
-			print(`[LobbyService] start pad={i} members={table.concat(pad.members, ",")}`)
-			self:_teleport(pad)
+			local picked = Config.pickMap(mapId)
+			print(`[LobbyService] start pad={i} members={table.concat(pad.members, ",")} map={picked}`)
+			self:_teleport(pad, picked)
 			return true
 		end
 	end

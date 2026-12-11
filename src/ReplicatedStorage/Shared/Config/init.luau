@@ -231,7 +231,7 @@ Config.Run = {
 	WaitSeconds = 30, -- the longest the first arrival waits for the others
 	ReturnSeconds = 10, -- end screen before the teleport to the lobby
 	ReturnRetrySeconds = 10,
-	Map = "Forest", -- the map a run is played on, a key of Config.Maps; the teleport will choose it later
+	Map = "Forest", -- the map a run is played on, a key of Config.Maps; the default, the run server sets it from the teleport data
 }
 
 -- Each map is a file in Config/Maps/ that returns its arena size, floor and trees (owner, 2026-12-11: a closed forest
@@ -278,7 +278,16 @@ Config.Lobby = {
 	StartTimeout = 15, -- a teleport that has not happened by now counts as failed
 	PadColor = Color3.fromRGB(80, 120, 220),
 	Pads = { Vector3.new(-20, 0, -28), Vector3.new(0, 0, -28), Vector3.new(20, 0, -28) },
+	MapAttribute = "SelectedMap", -- LocalPlayer attribute: the map picked in the Maps window (MapController)
 }
+
+-- The map named by a client or by the teleport data when it is a map that exists, else Config.Run.Map.
+function Config.pickMap(id: any): string
+	if type(id) == "string" and Config.Maps[id] then
+		return id
+	end
+	return Config.Run.Map
+end
 
 -- The highest level of a weapon or an item: its own MaxLevel, else Config.Loadout.MaxLevel.
 function Config.maxLevel(id: string): number

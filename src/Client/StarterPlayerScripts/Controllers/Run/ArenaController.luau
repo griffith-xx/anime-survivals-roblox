@@ -11,7 +11,7 @@ local ArenaController = Owl.CreateController({
 })
 
 function ArenaController:OwlStart()
-	local map = Config.Maps[Config.Run.Map]
+	local map = Config.Maps[Config.pickMap(ReplicatedStorage:GetAttribute("Map"))] -- set by Main.server from the teleport
 	local limitX, limitZ = map.HalfX - map.Margin, map.HalfZ - map.Margin
 	Owl.Util.Scheduler:OnRender(function()
 		local char = Players.LocalPlayer.Character

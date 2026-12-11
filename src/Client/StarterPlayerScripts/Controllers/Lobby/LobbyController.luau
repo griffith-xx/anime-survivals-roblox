@@ -103,7 +103,7 @@ function LobbyController:OwlStart()
 		play.Text = "..."
 		K.setKind(play, "off")
 		self.LobbyService
-			:Play()
+			:Play(Players.LocalPlayer:GetAttribute(Config.Lobby.MapAttribute))
 			:andThen(function(started: boolean)
 				if not started then
 					ready()
@@ -138,7 +138,7 @@ function LobbyController:OwlStart()
 		start.Visible = isHost == true
 	end)
 	start.Activated:Connect(function()
-		self.LobbyService:Start():catch(warn)
+		self.LobbyService:Start(Players.LocalPlayer:GetAttribute(Config.Lobby.MapAttribute)):catch(warn)
 	end)
 end
 

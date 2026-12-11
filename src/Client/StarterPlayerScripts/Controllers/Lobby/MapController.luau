@@ -1,0 +1,80 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Config = require(ReplicatedStorage.Shared.Config)
+local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
+local K = require(ReplicatedStorage.Shared.KitUI)
+
+local MAP_ICON = "rbxassetid://107947215945244" -- the Maps tile (scripts/ASSETS.md)
+local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the other tiles
+
+-- The Maps window of the lobby: a tile under Kits opens a list of the maps, and a Select button picks the one the next run
+-- is played on. The pick is a LocalPlayer attribute (Config.Lobby.MapAttribute) that LobbyController sends with Play and Start;
+-- the server checks it. The client only shows state and sends intent.
+local MapController = Owl.CreateController({
+	Name = "MapController",
+})
+
+-- Built in OwlStart, not a player hook (MISTAKE.md 3).
+function MapController:OwlStart()
+	local plr = Players.LocalPlayer
+	local palette = GameStyle.use()
+	local hud = K.screen("MapHud", 5)
+	local wins = K.screen("MapWindows", 20)
+	local window = K.window(wins, "Maps", "Maps", 0.6, 1.2, { color = palette.green })
+	local list = K.list(window.Body, 0, 16)
+
+	plr:SetAttribute(Config.Lobby.MapAttribute, Config.Run.Map)
+
+	local function rebuild()
+		for _, child in list:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+		local picked = plr:GetAttribute(Config.Lobby.MapAttribute)
+		local ids = {}
+		for id in Config.Maps do
+			table.insert(ids, id)
+		end
+		table.sort(ids)
+		for i, id in ids do
+			local map = Config.Maps[id]
+			local isPicked = id == picked
+			local row = K.row(list, {
+				id = id,
+				name = if isPicked then `{map.Name} (selected)` else map.Name,
+				detail = `Arena {map.HalfX * 2} x {map.HalfZ * 2} studs`,
+				height = 100,
+				action = {
+					text = if isPicked then "Selected" else "Select",
+					kind = if isPicked then "off" else "money",
+					onClick = function()
+						plr:SetAttribute(Config.Lobby.MapAttribute, id)
+					end,
+				},
+			})
+			row.LayoutOrder = i
+		end
+		-- A placeholder: more maps come later, and they unlock one at a time (GAME_DESIGN.md, Maps).
+		local soon =
+			K.row(list, { id = "Soon", name = "More maps soon", detail = "Locked", detailKind = "bad", height = 100 })
+		soon.LayoutOrder = #ids + 1
+	end
+	rebuild()
+	plr:GetAttributeChangedSignal(Config.Lobby.MapAttribute):Connect(rebuild)
+
+	K.tile(hud, "Maps", {
+		slot = 3,
+		caption = "Maps",
+		icon = MAP_ICON,
+		burst = BURST,
+		color = palette.green,
+		onClick = function()
+			window.Toggle()
+		end,
+	})
+end
+
+return MapController

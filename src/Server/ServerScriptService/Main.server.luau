@@ -9,18 +9,35 @@ local Mode = require(ReplicatedStorage.Shared.Mode)
 
 -- Studio only, so a live server never trusts either source: a Studio server has no PrivateServerId, so the
 -- StudioMode attribute forces a mode, else the data of a test teleport names it.
+-- The teleport data of the first player: the lobby sets it, so a client cannot choose it for a reserved server.
+-- shortcut: a server with no player ("Run" without Play in Studio) never starts, change this if one is needed
+local function teleportData(): any
+	local plr = Players:GetPlayers()[1] or Players.PlayerAdded:Wait()
+	return plr:GetJoinData().TeleportData
+end
+
+local data = nil
 local studioChoice = nil
 if RunService:IsStudio() then
 	studioChoice = workspace:GetAttribute("StudioMode")
 	if studioChoice == nil then
-		-- shortcut: a Studio server with no player ("Run" without Play) never starts, change this if one is needed
-		local plr = Players:GetPlayers()[1] or Players.PlayerAdded:Wait()
-		local data = plr:GetJoinData().TeleportData
+		data = teleportData()
 		studioChoice = if type(data) == "table" then data.mode else nil
 	end
 end
 
 local mode = Mode.of(game.PrivateServerId, game.PrivateServerOwnerId, studioChoice)
+if mode == "Run" then
+	-- The map of the run (the lobby's Maps window). A Studio server forced to Run by StudioMode has no teleport and keeps
+	-- the default. Set before Mode, so a client that sees the mode sees the map.
+	if data == nil and not RunService:IsStudio() then
+		data = teleportData()
+	end
+	if type(data) == "table" then
+		Config.Run.Map = Config.pickMap(data.map)
+	end
+	ReplicatedStorage:SetAttribute("Map", Config.Run.Map) -- read by ArenaController
+end
 ReplicatedStorage:SetAttribute("Mode", mode) -- clients load the matching controllers
 
 Config.validate()
