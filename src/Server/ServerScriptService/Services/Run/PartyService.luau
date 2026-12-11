@@ -33,7 +33,6 @@ function PartyService:OwlInit()
 	self._boxes = {} -- Player -> coffin Part
 	self._standing = {} -- Player -> last position above ground, where a coffin goes
 	self._returnTo = {} -- Player -> corpse to go back to once the new character exists
-	self._accepted = {} -- Player -> last position the frame check allowed
 	self._lock = nil -- { x, z } of the frozen frame
 	self._lastTick = os.clock()
 end
@@ -45,7 +44,6 @@ function PartyService:OwlStart()
 end
 
 function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
-	self._accepted[plr] = nil
 	local joinAt = nil
 	-- HP is per run, not per character: a respawn (Reset, falling off the map) must not heal or revive.
 	if self._hp[plr] == nil then
@@ -178,7 +176,6 @@ function PartyService:_revive(plr: Player, corpse: Vector3)
 	self._shown[plr] = math.ceil(hp)
 	self.Client.Hp:SetFor(plr, math.ceil(hp))
 	plr:SetAttribute("Down", false)
-	self._accepted[plr] = corpse
 	local char = plr.Character
 	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
 	if humanoid and humanoid.Health > 0 then
@@ -189,41 +186,21 @@ function PartyService:_revive(plr: Player, corpse: Vector3)
 	end
 end
 
--- The client stops itself at the frame edge; this pulls back whoever ignores that. It judges against the
--- positions allowed last tick, so a teleport cannot move the frame it is judged against.
-function PartyService:_keepInFrame()
-	local halfX = Config.Party.FrameHalfX + Config.Party.FrameMargin
-	local halfZ = Config.Party.FrameHalfZ + Config.Party.FrameMargin
+-- ArenaController stops the local character at the arena limit; this pulls back whoever ignores that. It allows
+-- Config.Party.EdgeMargin more, so a client that is only lagging is never pulled back.
+function PartyService:_keepInArena()
+	local map = Config.Maps[Config.Run.Map]
+	local limitX = map.HalfX - map.Margin + Config.Party.EdgeMargin
+	local limitZ = map.HalfZ - map.Margin + Config.Party.EdgeMargin
 	for plr, alive in self._alive do
 		local root = rootOf(plr)
 		if alive and root then
 			local pos = root.Position
-			local prev = self._accepted[plr]
-			if prev then
-				local loX, hiX, loZ, hiZ
-				if self._lock then
-					loX, hiX = self._lock[1] - halfX, self._lock[1] + halfX
-					loZ, hiZ = self._lock[2] - halfZ, self._lock[2] + halfZ
-				else
-					local xs, zs, n = {}, {}, 0
-					for other, standing in self._alive do
-						local at = self._accepted[other]
-						if other ~= plr and standing and at then
-							n += 1
-							xs[n], zs[n] = at.X, at.Z
-						end
-					end
-					loX, hiX = PartyCamera.range(xs, n, halfX)
-					loZ, hiZ = PartyCamera.range(zs, n, halfZ)
-				end
-				local x = PartyCamera.stop(pos.X, prev.X, loX, hiX)
-				local z = PartyCamera.stop(pos.Z, prev.Z, loZ, hiZ)
-				if x ~= pos.X or z ~= pos.Z then
-					plr.Character:PivotTo(root.CFrame + Vector3.new(x - pos.X, 0, z - pos.Z))
-					pos = Vector3.new(x, pos.Y, z)
-				end
+			local x, z = math.clamp(pos.X, -limitX, limitX), math.clamp(pos.Z, -limitZ, limitZ)
+			if x ~= pos.X or z ~= pos.Z then
+				plr.Character:PivotTo(root.CFrame + Vector3.new(x - pos.X, 0, z - pos.Z))
+				pos = Vector3.new(x, pos.Y, z)
 			end
-			self._accepted[plr] = pos
 			if pos.Y >= 2 then
 				self._standing[plr] = pos
 			end
@@ -235,7 +212,7 @@ function PartyService:OwlOnPlayerRemoving(plr: Player)
 	self:_removeCoffin(plr)
 	self._hp[plr], self._alive[plr], self._shown[plr] = nil, nil, nil
 	self._hurtAt[plr] = nil
-	self._standing[plr], self._returnTo[plr], self._accepted[plr] = nil, nil, nil
+	self._standing[plr], self._returnTo[plr] = nil, nil
 	local at = table.find(self._order, plr)
 	if at then
 		table.remove(self._order, at)
@@ -263,9 +240,9 @@ function PartyService:_tick()
 	local dt = math.min(now - self._lastTick, MAX_DT)
 	self._lastTick = now -- updated while paused too, so a pause never becomes one huge dt
 	if not self.RunDirector:IsActive() then
-		-- Players other than the chooser still walk in a level-up pause: keep checking the frame.
+		-- Players other than the chooser still walk in a level-up pause: keep checking the arena edge.
 		if self.RunDirector:IsRunning() and self.RunDirector:HasStarted() then
-			self:_keepInFrame()
+			self:_keepInArena()
 		end
 		return
 	end
@@ -310,7 +287,7 @@ function PartyService:_tick()
 			end
 		end
 	end
-	self:_keepInFrame()
+	self:_keepInArena()
 	self:_checkWipe()
 end
 

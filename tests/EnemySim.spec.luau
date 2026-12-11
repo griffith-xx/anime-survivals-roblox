@@ -180,4 +180,18 @@ assert(
 )
 assert(EnemySim.addInCircle(circle, 1, 0, 1.5, found2, n2, seen) == n2, "a second call adds nobody again")
 
+-- clamp: everyone ends inside the arena limit, a push in progress is left alone
+local edge = EnemySim.new(8)
+for _, p in { { 200, 0 }, { -300, 50 }, { 10, -400 }, { 5, 5 } } do
+	EnemySim.spawn(edge, 1, p[1], p[2], 10)
+end
+EnemySim.knock(edge, 1, 1, 0, 10, 1)
+local pushSpeed, pushSeconds = edge.kvx[1], edge.kbs[1]
+EnemySim.clamp(edge, 146, 101)
+assert(edge.xs[1] == 146 and edge.zs[1] == 0, "east past the limit")
+assert(edge.xs[2] == -146 and edge.zs[2] == 50, "west past the limit")
+assert(edge.xs[3] == 10 and edge.zs[3] == -101, "south past the limit")
+assert(edge.xs[4] == 5 and edge.zs[4] == 5, "inside stays")
+assert(edge.kvx[1] == pushSpeed and edge.kbs[1] == pushSeconds, "clamp does not touch a push")
+
 print("EnemySim ok")

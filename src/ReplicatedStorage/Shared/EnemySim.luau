@@ -242,6 +242,14 @@ function EnemySim.carryAlong(
 	end
 end
 
+-- Pulls every enemy back inside the arena: |x| <= limitX and |z| <= limitZ.
+function EnemySim.clamp(sim: Sim, limitX: number, limitZ: number)
+	local xs, zs = sim.xs, sim.zs
+	for i = 1, sim.count do
+		xs[i], zs[i] = math.clamp(xs[i], -limitX, limitX), math.clamp(zs[i], -limitZ, limitZ)
+	end
+end
+
 -- Each enemy walks toward its nearest target and never ends closer than stopRadius. An attacking one stands.
 -- A pushed one slides instead of walking until the push is over.
 function EnemySim.step(

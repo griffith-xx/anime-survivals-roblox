@@ -16,7 +16,7 @@ local ARROWS = { -- yaw and pitch direction of each key
 }
 local TURN_SPEED = 0.006 -- radians per pixel of right-button drag
 local ZOOM_STEP = 0.1 -- share of the distance per wheel notch
-local LAST = 2000 -- Enum.RenderPriority.Last: runs after CameraController, so the debug view wins
+local LAST = 2000 -- Enum.RenderPriority.Last: runs after the game's own camera writes, so the debug view wins
 
 -- Studio-only camera for looking at models and effects up close. F8 switches it on, right-button drag or the arrow keys orbit,
 -- the wheel zooms, G changes what it looks at. While it is on, the fixed game camera is overridden, so
@@ -88,7 +88,7 @@ function DebugCameraController:OwlStart()
 		end
 	end)
 
-	-- CameraController writes the camera every frame and BindToRenderStep did not run after it, so the debug
+	-- The game's camera writes it every frame and BindToRenderStep did not run after it, so the debug
 	-- view is written again the moment the game's write lands.
 	local camera = workspace.CurrentCamera
 	local writing = false

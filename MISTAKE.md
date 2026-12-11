@@ -165,3 +165,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** `str.replace` returns the string unchanged when the pattern is missing. The first Studio Play showed it: `[RunDirectorService] run started` was printed before `[LoadoutService] loadout`.
 - **Fix:** The Edit tool, which fails when its text is not found. The next Play printed the loadout first.
 - **How to avoid:** Edit source with the Edit tool, or assert that the old text is in the file before replacing it. Check the order of the log lines when a change is about "A before B"; lint and specs cannot see it.
+
+## 24. The new map's floor could not be stood on
+
+- **What happened:** The first Studio Play of the forest map dropped the character through the floor to y = -404 within seconds. `MapService` built the map, the log was clean, and every Lune spec passed.
+- **Why:** The helper that makes every box of the map set `CanCollide = false` (right for trees, which block no one) and the floor and outside plate went through the same helper. The plan said "no part is solid", and the first check printed `collide 0` and read it as a pass.
+- **Fix:** After they are built, `Floor` and `Outside` are set `CanCollide = true` and `CanQuery = true`.
+- **How to avoid:** A check that confirms "nothing collides" must name the parts that have to. Before reading a result as a pass, ask what a wrong answer would look like: here the character's Y after a few seconds, which should be about 3, not minus 404.

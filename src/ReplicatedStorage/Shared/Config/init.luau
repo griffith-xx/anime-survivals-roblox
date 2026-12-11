@@ -76,9 +76,7 @@ Config.Chest = {
 Config.Party = {
 	ReviveSeconds = 30,
 	ReviveHp = 0.5, -- share of MaxHp
-	FrameHalfX = 50, -- the shared frame no living player can leave
-	FrameHalfZ = 35,
-	FrameMargin = 10, -- how far past it the server tolerates before pulling a player back
+	EdgeMargin = 10, -- how far past the arena limit the server tolerates before pulling a player back
 	CorpseRadius = 15,
 	CorpseBuff = 1.5, -- damage and toughness of enemies near a corpse
 	CoffinSize = Vector3.new(4.5, 7, 3),
@@ -228,6 +226,13 @@ Config.Run = {
 	WaitSeconds = 30, -- the longest the first arrival waits for the others
 	ReturnSeconds = 10, -- end screen before the teleport to the lobby
 	ReturnRetrySeconds = 10,
+	Map = "Forest", -- the map a run is played on, a key of Config.Maps; the teleport will choose it later
+}
+
+-- Each map is a file in Config/Maps/ that returns its arena size, floor and trees (owner, 2026-12-11: a closed forest
+-- arena, trees do not block enemies). Numbers are proposals. MapService builds it, Shared/Arena places the trees.
+Config.Maps = {
+	Forest = require(script.Maps.Forest),
 }
 
 -- The lobby hub (proposal). The place's SpawnLocation is at the origin.
@@ -269,6 +274,16 @@ function Config.validate()
 			`{id} is both a weapon and an item: Config.maxLevel could not tell them apart`
 		)
 	end
+	for id, map in Config.Maps do
+		assert(map.Name == id, `Config.Maps.{id}: Name must be "{id}"`)
+		assert(
+			map.HalfX - map.Margin > 0 and map.HalfZ - map.Margin > 0,
+			`Config.Maps.{id}: Margin leaves no room inside the arena`
+		)
+		assert(map.Trees.Spacing > 0, `Config.Maps.{id}: Trees.Spacing must be above 0`)
+		assert(map.Trees.BandDepth >= map.Trees.Spacing, `Config.Maps.{id}: Trees.BandDepth is below one Spacing`)
+	end
+	assert(Config.Maps[Config.Run.Map], `Config.Run.Map: no map {tostring(Config.Run.Map)}`)
 	for _, id in Config.Unlocked.Weapons do
 		assert(Config.Weapons[id], `Config.Unlocked.Weapons: no weapon {id}`)
 	end

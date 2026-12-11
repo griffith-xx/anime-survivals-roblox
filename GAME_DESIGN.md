@@ -6,7 +6,7 @@ A short-run, survivors-like Roblox game with an anime look. The player walks, th
 
 Solo play and co-op (up to 3 players: a host and up to 2 others, friends or strangers) use the same mode. A solo run is a party of 1.
 
-Status: in development. Built: the run loop, the lobby with party pads and the teleport to a run, co-op (shared camera, shared level-ups, coffins and revive), level-ups, treasure chests, weapon evolution, the weapons and items listed below, saving of player data, and kits (one free kit, equipped in the lobby). Not built: the rest of meta progression (currencies, permanent upgrades, getting more kits) and the gacha.
+Status: in development. Built: the run loop, the lobby with party pads and the teleport to a run, co-op (shared level-ups, coffins and revive; the shared camera was removed, 2026-12-11), the forest map, level-ups, treasure chests, weapon evolution, the weapons and items listed below, saving of player data, and kits (one free kit, equipped in the lobby). Not built: the rest of meta progression (currencies, permanent upgrades, getting more kits) and the gacha.
 
 ## Intent
 
@@ -35,7 +35,7 @@ The owner wants the Vampire Survivors feeling: easy to pick up (walk, collect, c
 
 ## Look
 
-Fixed top-down camera above the player, not rotatable (Vampire Survivors style), tilted about 35 degrees from straight down so the 3D shapes show (owner's decision, 2026-12-08). In a party the camera is shared: one frame that always holds all living players (owner's decision, see Co-op: death and revive). Art style is stud voxel (blocky, studded bricks), like Steal a Brainrot (owner's decision), with an anime theme. The player uses the Roblox avatar; there are no custom playable character models (owner's decision, cheaper than modelling characters). Enemies, kits and names are original and only inspired by anime (owner's decision); real anime IP (names, items, likenesses) risks a takedown. The owner's cursed-finger example is a design inspiration only: the shipped kit gets an original name and look.
+The first camera was a fixed top-down camera above the player, tilted about 35 degrees from straight down, shared by the party (owner's decision, 2026-12-08). The owner deleted it on 2026-12-11 (`CameraController`, the shared frame and the camera lock) and will design a new camera system; until then a run uses Roblox's default camera and players walk freely inside the arena. Art style is stud voxel (blocky, studded bricks), like Steal a Brainrot (owner's decision), with an anime theme. The player uses the Roblox avatar; there are no custom playable character models (owner's decision, cheaper than modelling characters). Enemies, kits and names are original and only inspired by anime (owner's decision); real anime IP (names, items, likenesses) risks a takedown. The owner's cursed-finger example is a design inspiration only: the shipped kit gets an original name and look.
 
 Input goes through named actions (OwlAction), per [DEVELOPMENT.md](DEVELOPMENT.md).
 
@@ -138,8 +138,7 @@ Rules from the owner (owner's decision):
 
 Rules from the owner (owner's decision unless marked):
 
-- When a player dies in a party, the camera locks in place on the frame that holds the corpse. The dead player cannot move.
-- The living players can still walk, but the camera cannot follow them elsewhere, so every living player has to stay inside the locked frame until the dead player revives. This holds the party together.
+- The camera lock on the corpse and the shared frame that held the party together are removed (owner, 2026-12-11: free, no camera lock); the new camera system decides whether anything like them comes back. The dead player cannot move.
 - A dead player becomes a coffin while waiting (owner's decision).
 - After 30 seconds the dead player comes back with half HP, at the position of the corpse, with no action needed from teammates (owner's decision).
 - Enemies near a corpse get stronger (more HP and damage), as if they eat the body.
@@ -147,9 +146,7 @@ Rules from the owner (owner's decision unless marked):
 - A solo run (party of 1) ends when the player dies (owner's decision).
 - A party run ends the moment every player is dead at the same time (owner's decision).
 
-If a second player dies while the camera is already locked on the first corpse, the camera stays locked on the first corpse (owner's decision). The second player becomes a coffin where they died. Because living players cannot leave the locked frame (see the shared camera rule below), the second player always dies inside the frame, so no special revive position is needed (owner's reasoning).
-
-All living players are always inside one shared camera frame, not only after a death (owner's decision). The camera is a shared party camera, like pulling one camera over the whole party, so players never walk freely apart. This means no player can be outside the frame at the moment of the first death: death only freezes a camera that already holds everyone. The shared camera follows the centre of the living players, the frame size is fixed (no zoom), and a player who reaches the frame edge cannot walk past it (owner's decision). A solo run uses the same camera, following the one player. The exact edge margin and how the centre is smoothed are left to the builder.
+A player who dies becomes a coffin where they died and comes back there. Players now walk freely, limited only by the edge of the arena (see Maps), so a teammate may die far from the others.
 
 ## Meta progression
 
@@ -166,6 +163,7 @@ All living players are always inside one shared camera frame, not only after a d
 
 - **Lobby:** a hub area the player can walk around (owner's decision), with NPCs or places to go to for buying permanent upgrades, buying Gems, and viewing what is unlocked (owner's decision). Where the player opens kit boxes and picks a kit and a map is not decided yet; the proposal is one place (NPC or station) for each. A party is formed on party pads (below). The hub is small: a player can walk to every point in about 10-15 seconds (owner's decision). Other players in the same lobby server can see each other. The lobby uses the normal Roblox camera and controls (proposal). Before a run each player picks a kit, the party picks a map, then the run starts (owner's decision). In a party, the host picks the map, and it can be any map the host has unlocked, even if a friend has not unlocked it (owner's decision). A friend who survives 20 minutes there also unlocks that map's next map for themselves (owner's decision). Whether this also applies to a stranger in the party is not decided; decide it with meta progression.
 - **Maps:** the game has multiple maps (owner's decision). The chosen map is sent to the reserved server when the party is teleported, and the server loads that map. Each map has its own set of enemies (owner's decision) and its own difficulty, and later maps are harder (owner's decision). Maps unlock one at a time in order (owner's decision). The main unlock condition is to survive 20 minutes on the previous map (owner's decision); e.g. surviving 20 minutes on map 1 unlocks map 2. Other conditions may be added later. Map layout, number of maps and rewards per map are not decided yet.
+- **Forest map (owner, 2026-12-11; built):** the first map is a closed forest arena, 300 x 210 studs: a green floor, a band of trees 40 studs thick all round the outside, and some trees standing in it for looks. Trees block no one; players and enemies are held inside the arena by a limit 4 studs in from the edge, and enemies that spawn past it are placed back inside. Outside the band the ground is dark green. The data is `Config/Maps/Forest.luau`, chosen by `Config.Run.Map` until the teleport carries the map. Design: [forest map design](docs/superpowers/specs/2026-12-11-forest-map-design.md). The band was sized for the old camera and is judged again with the new one.
 - **Run:** the party is teleported to a reserved server that holds only that party (1-3 players).
 - **Rejoining a run (owner's decision; deferred by the owner on 2026-12-07, not built):** until it is built, a player who drops cannot return to that run, which goes on without them. The design for later: a party member who drops can return to the same run with the HP, weapons and items they had. One who was dead waits out the revive time that was left. Nobody outside the party can join a run that has started. A solo run cannot be rejoined, because the server closes when its only player leaves. The returning player appears inside the party's camera frame (proposal). In the lobby they see a button to return (proposal).
 - One place, two modes: the server decides lobby or run by checking whether it is a reserved server.
