@@ -7,6 +7,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
 local RunStart = require(ReplicatedStorage.Shared.RunStart)
 
+local RateLimiter = Owl.Util.RateLimiter
+
 local MAX_DT = 0.25
 
 -- UserIds teleported here together. Module level: player hooks run before OwlInit (MISTAKE.md 3).
@@ -15,6 +17,10 @@ local expected: { number } = {}
 local RunDirectorService = Owl.CreateService({
 	Name = "RunDirectorService",
 	Dependencies = { "LoadoutService", "PlayerDataService" },
+	Middleware = {
+		-- Leave takes no argument, so there is nothing to type-check (MISTAKE.md 9: a schema must also accept the empty call).
+		Inbound = { RateLimiter.perPlayer(8, 10, "RunDirectorService") },
+	},
 	Client = {
 		State = Owl.CreateProperty("Waiting"), -- "Waiting", "Running", "Ended" or "Won"
 		Paused = Owl.CreateProperty(false), -- clients freeze what they move themselves
@@ -175,6 +181,19 @@ local function sendHome()
 		end
 		task.wait(Config.Run.ReturnRetrySeconds)
 	end
+end
+
+-- Intent only: the caller wants to go back to the lobby. Only they are sent, the party's run goes on without them
+-- (rejoining is not built). The server closes by itself when the last player has left. false = the teleport failed.
+function RunDirectorService.Client:Leave(plr: Player): boolean
+	print(`[RunDirectorService] {plr.Name} leaves for the lobby`)
+	local ok, err = pcall(function()
+		TeleportService:TeleportAsync(game.PlaceId, { plr })
+	end)
+	if not ok then
+		warn("[RunDirectorService] leave teleport failed:", err)
+	end
+	return ok
 end
 
 -- Ends the run once; later calls do nothing.

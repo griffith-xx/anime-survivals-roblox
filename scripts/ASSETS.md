@@ -8,6 +8,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
+| ExitButton_icon_ink | `130595613700921` | the Lobby tile in `ExitController`, from `ui/icons/buttons/ExitButton_icon_ink.png` (the owner's `ExitButton_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`, size 512) | 2026-12-11 |
 | MapSelect_icon_ink | `107947215945244` | the Maps tile in `MapController`, from `ui/icons/buttons/MapSelect_icon_ink.png` (the owner's `MapSelect_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`) | 2026-12-11 |
 | PistolKit_icon | `135494036134802` | `Config.Kits.Pistol.Icon`, from `ui/icons/kits/PistolKit_Icon.png` (owner gave it) | 2026-12-10 |
 | StarterKit_icon | `107820441298495` | `Config.Kits.Broken.Icon` (the Starter Kit row in the Kits window), from `ui/icons/kits/StarterKit_icon.png` (owner gave it) | 2026-12-10 |
