@@ -11,7 +11,8 @@ local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 local BoxPick = require(ReplicatedStorage.Shared.BoxPick)
 local BossAnimator = require(ReplicatedStorage.Shared.BossAnimator)
 
-local BOSS, SHOOTER, FINAL = 2, 3, 4 -- the other kind, 1, is a chaser; FINAL is Death, the boss at 30:00
+local BOSS, SHOOTER, FINAL, GRAVE = 2, 3, 4, 5 -- the other kind, 1, is a chaser; FINAL is Death, the boss at 30:00; GRAVE a downed player
+local GRAVE_FRONT = Vector3.new(0, 0, -1) -- a grave keeps its model's own facing instead of turning to the players
 local REPICK_SECONDS = 0.25 -- how often the animated models are chosen again
 
 local function buildLook(name: string, boxes: number, whole: { [string]: boolean }?)
@@ -57,6 +58,22 @@ local function buildBoss(name: string, scale: number)
 	return { template = template, clips = require(folder:WaitForChild(name .. "Clips")), pool = {}, scale = scale }
 end
 
+-- A static model: one MeshPart called root. Its origin is its middle, so `lift` stands it on the ground.
+local function buildGrave(scale: number)
+	local template = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Grave"):WaitForChild("Grave"):Clone()
+	local root = template:WaitForChild("root")
+	template.PrimaryPart = root
+	for _, part in template:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = part == root
+			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+			part.CastShadow = false
+		end
+	end
+	template:ScaleTo(scale)
+	return { template = template, pool = {}, lift = root.Size.Y / 2 }
+end
+
 local EnemyRenderController = Owl.CreateController({
 	Name = "EnemyRenderController",
 })
@@ -66,6 +83,7 @@ function EnemyRenderController:OwlInit()
 	self.WeaponService = Owl.GetService("WeaponService")
 	self._interp = SnapshotInterpolator.new(Config.Net.StaleSeconds)
 	self._parts = {} -- id -> the Part that is moved: a model's root
+	self._graveLeft = {} -- grave id -> damage it still needs, as the server last said
 	self._rigs = {} -- model root -> rig, for the models in use
 	self._looks = {}
 	self._skins = {} -- moved Part -> { parts, colors } that a hit paints white
@@ -91,6 +109,7 @@ function EnemyRenderController:OwlStart()
 	self._shooter = buildLook(Config.Enemy.ShooterLook, Config.Enemy.ShooterBoxes, Config.Enemy.ShooterWholeBones)
 	self._boss = buildBoss(Config.Enemy.BossLook, Config.Enemy.BossScale)
 	self._final = buildBoss(Config.Enemy.FinalLook, Config.Enemy.FinalScale)
+	self._grave = buildGrave(Config.Party.GraveScale)
 
 	local paused = false
 	Owl.GetService("RunDirectorService").Paused:Observe(function(value: boolean)
@@ -148,6 +167,16 @@ function EnemyRenderController:OwlStart()
 			-- stays where it died for one flash, or a killing hit would never be seen
 			self:_flash(id)
 			task.delay(Config.HitFx.FlashSeconds, self._release, self, id)
+		end
+	end)
+
+	self.EnemyService.Graves:Connect(function(flat: { number })
+		for k = 1, #flat, 2 do
+			self._graveLeft[flat[k]] = flat[k + 1]
+			local root = self._parts[flat[k]]
+			if root and self._rigs[root].label then
+				self._rigs[root].label.Text = tostring(flat[k + 1])
+			end
 		end
 	end)
 
@@ -244,6 +273,49 @@ function EnemyRenderController:_acquireBoss(id: number, look): Part
 	return self:_show(id, rig)
 end
 
+-- The damage the party still has to deal to it floats above it.
+function EnemyRenderController:_acquireGrave(id: number): Part
+	local look = self._grave
+	local rig = table.remove(look.pool)
+	if rig == nil then
+		local model = look.template:Clone()
+		local flash = Instance.new("Highlight")
+		flash.FillColor = Config.HitFx.FlashColor
+		flash.FillTransparency = 0
+		flash.OutlineTransparency = 1
+		flash.DepthMode = Enum.HighlightDepthMode.Occluded
+		flash.Enabled = false
+		flash.Parent = model
+		local root = model.PrimaryPart
+		local gui = Instance.new("BillboardGui")
+		gui.Size = UDim2.fromOffset(160, 56)
+		gui.StudsOffsetWorldSpace = Vector3.new(0, root.Size.Y / 2 + 2, 0)
+		gui.AlwaysOnTop = true
+		gui.Adornee = root
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.TextStrokeTransparency = 0
+		label.Parent = gui
+		gui.Parent = root
+		rig = {
+			model = model,
+			animator = { Step = function() end }, -- nothing to animate
+			look = look,
+			distance = math.huge,
+			skin = { parts = {}, colors = {}, highlight = flash },
+			aim = GRAVE_FRONT,
+			lift = look.lift,
+			label = label,
+		}
+	end
+	rig.label.Text = tostring(self._graveLeft[id] or "")
+	return self:_show(id, rig)
+end
+
 function EnemyRenderController:_show(id: number, rig): Part
 	rig.model.Parent = self._folder
 	local root = rig.model.PrimaryPart
@@ -258,6 +330,8 @@ function EnemyRenderController:_acquire(id: number, kind: number): Part
 		return self:_acquireBoss(id, self._boss)
 	elseif kind == FINAL then
 		return self:_acquireBoss(id, self._final)
+	elseif kind == GRAVE then
+		return self:_acquireGrave(id)
 	end
 	local look = if kind == SHOOTER then self._shooter else self._looks[id % #self._looks + 1]
 	return self:_acquireRig(id, look)
@@ -287,6 +361,7 @@ function EnemyRenderController:_release(id: number)
 		return -- a kill can arrive for an enemy that was never drawn
 	end
 	self._parts[id] = nil
+	self._graveLeft[id] = nil
 	if self._flashEnds[part] then -- a pooled Part must not come back white
 		self._flashEnds[part] = nil
 		self:_paint(part, false)
@@ -319,7 +394,8 @@ function EnemyRenderController:_render()
 		local x, z = SnapshotInterpolator.sample(interp, id, renderTime)
 		parts[k] = part
 		-- The model's origin is on the ground and its front is -Z.
-		local at = Vector3.new(x, 0, z)
+		local rig = self._rigs[part]
+		local at = Vector3.new(x, rig.lift or 0, z)
 		local facing, best = nil, math.huge
 		for _, target in targets do
 			local offset = Vector3.new(target.X - x, 0, target.Z - z)
@@ -327,7 +403,6 @@ function EnemyRenderController:_render()
 				facing, best = offset, offset.Magnitude
 			end
 		end
-		local rig = self._rigs[part]
 		rig.distance = best
 		local toward = rig.aim or (if best > 0.1 then facing else nil)
 		cframes[k] = if toward then CFrame.lookAt(at, at + toward) else CFrame.new(at)

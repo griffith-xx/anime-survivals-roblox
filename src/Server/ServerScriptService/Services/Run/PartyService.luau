@@ -1,4 +1,3 @@
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
@@ -6,6 +5,7 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Coffins = require(ReplicatedStorage.Shared.Coffins)
 local Config = require(ReplicatedStorage.Shared.Config)
 local PartyCamera = require(ReplicatedStorage.Shared.PartyCamera)
+local Timeline = require(ReplicatedStorage.Shared.Timeline)
 
 local MAX_DT = 0.25
 
@@ -30,7 +30,8 @@ function PartyService:OwlInit()
 	self._hurtAt = {} -- Player -> os.clock() of the last Hurt sent
 	self._order = {} -- Players in join order, for the level-up rotation
 	self._coffins = Coffins.new()
-	self._boxes = {} -- Player -> coffin Part
+	self._graves = {} -- Player -> enemy id of their grave
+	self._graveOf = {} -- enemy id of a grave -> Player
 	self._standing = {} -- Player -> last position above ground, where a coffin goes
 	self._returnTo = {} -- Player -> corpse to go back to once the new character exists
 	self._lock = nil -- { x, z } of the frozen frame
@@ -143,28 +144,23 @@ function PartyService:_kill(plr: Player)
 		humanoid.WalkSpeed = 0
 	end
 
-	Coffins.add(self._coffins, plr.UserId, pos.X, pos.Y, pos.Z, Config.Party.ReviveSeconds)
-	local box = Instance.new("Part")
-	box.Name = "Coffin"
-	box.Size = Config.Party.CoffinSize
-	box.Color = Config.Party.CoffinColor
-	box.Material = Enum.Material.Wood
-	box.Anchored = true
-	box.CanCollide = false
-	box.CanQuery = false
-	box.CanTouch = false
-	box.Position = Vector3.new(pos.X, Config.Party.CoffinSize.Y / 2, pos.Z)
-	box.Parent = workspace
-	self._boxes[plr] = box
+	-- No countdown: the grave is an enemy that weapons hit, and the player comes back when it has taken GraveHp damage.
+	Coffins.add(self._coffins, plr.UserId, pos.X, pos.Y, pos.Z, math.huge)
+	local _, hpMul = Timeline.at(Config.Timeline, self.RunDirector:Elapsed())
+	local grave = self.EnemyService:SpawnGrave(pos.X, pos.Z, Config.Party.GraveHp * hpMul)
+	if grave then
+		self._graves[plr], self._graveOf[grave] = grave, plr
+	end
 	self:_coffinsChanged()
 	self:_checkWipe()
 end
 
 function PartyService:_removeCoffin(plr: Player)
 	Coffins.remove(self._coffins, plr.UserId)
-	if self._boxes[plr] then
-		self._boxes[plr]:Destroy()
-		self._boxes[plr] = nil
+	local grave = self._graves[plr]
+	if grave then
+		self.EnemyService:RemoveGrave(grave)
+		self._graves[plr], self._graveOf[grave] = nil, nil
 	end
 end
 
@@ -247,14 +243,16 @@ function PartyService:_tick()
 		return
 	end
 
-	local revived = Coffins.step(self._coffins, dt) -- dt is skipped while paused
-	for _, coffin in revived do
-		local plr = Players:GetPlayerByUserId(coffin.id)
-		if plr then
+	-- A destroyed grave brings its player back where they fell.
+	local destroyed = self.EnemyService:TakeGraveDeaths()
+	for _, id in destroyed do
+		local plr = self._graveOf[id]
+		local coffin = plr and Coffins.get(self._coffins, plr.UserId)
+		if plr and coffin then
 			self:_revive(plr, Vector3.new(coffin.x, coffin.y, coffin.z))
 		end
 	end
-	if #revived > 0 then
+	if #destroyed > 0 then
 		self:_coffinsChanged()
 	end
 

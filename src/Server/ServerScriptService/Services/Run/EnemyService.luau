@@ -13,6 +13,7 @@ local Timeline = require(ReplicatedStorage.Shared.Timeline)
 local MAX_DT = 0.25 -- a stalled tick must not teleport enemies
 local BOSS_KIND = 2 -- a killed boss drops a chest
 local FINAL_KIND = 4 -- Death: nearly unkillable, no chest. Config.Enemy.Heavy lists the kinds that are never pushed
+local GRAVE_KIND = 5 -- a downed player's grave: weapons hit it like an enemy, and it gives no XP, no kill and no corpse buff
 local RANDOM = Random.new() -- which enemies a random weapon picks; no one needs to predict it
 local function randomInt(low: number, high: number): number
 	return RANDOM:NextInteger(low, high)
@@ -25,6 +26,7 @@ local EnemyService = Owl.CreateService({
 	Client = {
 		Snapshot = Owl.CreateSignal({ unreliable = true }),
 		Killed = Owl.CreateSignal(), -- reliable: a flat array of enemy ids that just died
+		Graves = Owl.CreateSignal(), -- reliable: flat array, grave enemy id and the damage it still needs, sent when that changes
 		Shooting = Owl.CreateSignal(), -- flat array: enemy id, angle of each attack just started
 		Bullets = Owl.CreateSignal(), -- flat array: id, x, z, vx, vz of each bullet just fired
 		BulletsGone = Owl.CreateSignal(), -- ids of bullets that hit a player
@@ -63,6 +65,9 @@ function EnemyService:OwlInit()
 	self._finalSpawned = false
 	self._waveStarted = false
 	self._bossDeaths = {} -- x, z pairs not yet taken by ChestService
+	self._graveDeaths = {} -- ids of graves destroyed, not yet taken by PartyService
+	self._graveShown = {} -- grave id -> the damage left that clients were last told
+	self._graveCount = 0
 	self._corpses = {} -- x, z pairs of downed players
 	self._bullets = Projectiles.new(Config.Shooter.Capacity)
 	self._bulletHits = {} -- scratch for TakeBulletHits
@@ -102,6 +107,38 @@ function EnemyService:TakeBossDeaths(): { number }
 	local out = self._bossDeaths
 	if #out > 0 then
 		self._bossDeaths = {}
+	end
+	return out
+end
+
+-- A grave at (x, z) that needs `hp` damage; returns its enemy id (nil when the sim is full).
+function EnemyService:SpawnGrave(x: number, z: number, hp: number): number?
+	local id = EnemySim.spawn(self._sim, GRAVE_KIND, x, z, hp)
+	if id then
+		self._graveCount += 1
+	end
+	return id
+end
+
+-- Takes a grave away without it being destroyed (its player left). Nothing happens for an id that is already gone.
+function EnemyService:RemoveGrave(id: number)
+	local sim = self._sim
+	for i = 1, sim.count do
+		if sim.ids[i] == id then
+			EnemySim.remove(sim, i)
+			self._graveCount -= 1
+			self._graveShown[id] = nil
+			self.Client.Killed:FireAll({ id })
+			return
+		end
+	end
+end
+
+-- Ids of the graves destroyed since the last call.
+function EnemyService:TakeGraveDeaths(): { number }
+	local out = self._graveDeaths
+	if #out > 0 then
+		self._graveDeaths = {}
 	end
 	return out
 end
@@ -255,7 +292,10 @@ function EnemyService:_strike(
 	for k = 1, hits do
 		local i = idx[k]
 		local dealt = damage
-		if EnemySim.nearAny(sim.xs[i], sim.zs[i], self._corpses, Config.Party.CorpseRadius) then
+		if
+			sim.kinds[i] ~= GRAVE_KIND
+			and EnemySim.nearAny(sim.xs[i], sim.zs[i], self._corpses, Config.Party.CorpseRadius)
+		then
 			dealt /= Config.Party.CorpseBuff
 		end
 		local at = 4 * (k - 1)
@@ -271,18 +311,26 @@ function EnemyService:_strike(
 	-- Highest index first: swap-remove moves the last enemy into the freed slot.
 	table.sort(dead, byIndexDescending)
 	local ids = table.create(kills)
+	local drops = 0 -- kills that drop XP: a destroyed grave is not one
 	for k, i in dead do
 		ids[k] = sim.ids[i]
-		deadXZ[2 * k - 1], deadXZ[2 * k] = sim.xs[i], sim.zs[i]
-		if sim.kinds[i] == BOSS_KIND then
-			table.insert(self._bossDeaths, sim.xs[i])
-			table.insert(self._bossDeaths, sim.zs[i])
+		if sim.kinds[i] == GRAVE_KIND then
+			table.insert(self._graveDeaths, sim.ids[i])
+			self._graveCount -= 1
+			self._graveShown[sim.ids[i]] = nil
+		else
+			drops += 1
+			deadXZ[2 * drops - 1], deadXZ[2 * drops] = sim.xs[i], sim.zs[i]
+			if sim.kinds[i] == BOSS_KIND then
+				table.insert(self._bossDeaths, sim.xs[i])
+				table.insert(self._bossDeaths, sim.zs[i])
+			end
 		end
 		EnemySim.remove(sim, i)
 	end
-	self._kills += kills
+	self._kills += drops
 	self.Client.Killed:FireAll(ids)
-	return hits, kills
+	return hits, drops
 end
 
 -- A spot on the edge of the arena, in the trees, at least `minDistance` from (ox, oz). It tries a few spots and takes
@@ -403,6 +451,23 @@ function EnemyService:_tick()
 		-- Last, after the walk, the push and the separation, which are all that move an enemy.
 		EnemySim.clamp(sim, self._reachX, self._reachZ)
 		self:_stepBullets(dt)
+	end
+
+	if self._graveCount > 0 then
+		local told, shown = {}, self._graveShown
+		for i = 1, sim.count do
+			if sim.kinds[i] == GRAVE_KIND then
+				local left = math.ceil(sim.hps[i])
+				if shown[sim.ids[i]] ~= left then
+					shown[sim.ids[i]] = left
+					table.insert(told, sim.ids[i])
+					table.insert(told, left)
+				end
+			end
+		end
+		if #told > 0 then
+			self.Client.Graves:FireAll(told)
+		end
 	end
 
 	local packets =

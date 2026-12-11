@@ -6,7 +6,7 @@ A short-run, survivors-like Roblox game with an anime look. The player walks, th
 
 Solo play and co-op (up to 3 players: a host and up to 2 others, friends or strangers) use the same mode. A solo run is a party of 1.
 
-Status: in development. Built: the run loop, the lobby with party pads and the teleport to a run, co-op (shared level-ups, coffins and revive; the shared camera was removed, 2026-12-11), the forest map, level-ups, treasure chests, weapon evolution, the weapons and items listed below, saving of player data, and kits (one free kit, equipped in the lobby). Not built: the rest of meta progression (currencies, permanent upgrades, getting more kits) and the gacha.
+Status: in development. Built: the run loop, the lobby with party pads and the teleport to a run, co-op (shared level-ups, graves and revive; the shared camera was removed, 2026-12-11), the forest map, level-ups, treasure chests, weapon evolution, the weapons and items listed below, saving of player data, and kits (one free kit, equipped in the lobby). Not built: the rest of meta progression (currencies, permanent upgrades, getting more kits) and the gacha.
 
 ## Intent
 
@@ -131,7 +131,7 @@ Rules from the owner (owner's decision):
 
 - The party has one shared XP bar, shown at the bottom of the screen. XP gems picked up by any player fill that same bar, so players do not compete for gems.
 - When the bar fills, the party levels up and one player at a time chooses the upgrade. The owner's example is a rotation: level 1 goes to player 1, level 2 to player 2, and so on in a loop. The owner also mentioned a random pick as a possible alternative; this document uses the rotation.
-- A dead player (a coffin) is skipped, and the choice goes to a living player.
+- A dead player (a grave) is skipped, and the choice goes to a living player.
 - A solo run works the same way with a party of 1.
 
 - The game pauses for everyone while that player chooses (owner's decision): enemies, projectiles, damage, XP pickup and the run clock stand still. Only the choosing player cannot walk; the others can (owner's decision, 2026-12-09). The pause has to be done on the server, because the server runs the enemies.
@@ -142,14 +142,14 @@ Rules from the owner (owner's decision):
 Rules from the owner (owner's decision unless marked):
 
 - The camera lock on the corpse and the shared frame that held the party together are removed (owner, 2026-12-11: free, no camera lock); the new camera system decides whether anything like them comes back. The dead player cannot move.
-- A dead player becomes a coffin while waiting (owner's decision).
-- After 30 seconds the dead player comes back with half HP, at the position of the corpse, with no action needed from teammates (owner's decision).
+- A dead player becomes a grave while waiting (owner's decision; a coffin until 2026-12-12). The grave is a target: every weapon of the living hits it like an enemy (it never moves, hurts no one, drops no XP and counts as no kill), and the damage it still needs is written above it (owner, 2026-12-12; model `Assets/Grave`).
+- When the grave has taken `Config.Party.GraveHp` damage (300, grown by run time like enemy HP; a proposal) it breaks and the dead player comes back with half HP, at the position of the grave (owner, 2026-12-12). There is no timer any more (it was 30 seconds), so a dead player waits until a teammate does the damage.
 - Enemies near a corpse get stronger (more HP and damage), as if they eat the body.
 - A player can die and revive any number of times in a party.
 - A solo run (party of 1) ends when the player dies (owner's decision).
 - A party run ends the moment every player is dead at the same time (owner's decision).
 
-A player who dies becomes a coffin where they died and comes back there. Players now walk freely, limited only by the edge of the arena (see Maps), so a teammate may die far from the others.
+A player who dies becomes a grave where they died and comes back there. Players now walk freely, limited only by the edge of the arena (see Maps), so a teammate may die far from the others.
 
 ## Meta progression
 
