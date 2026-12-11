@@ -42,7 +42,7 @@ Config.Enemy = {
 -- The run clock: waves grow to PeakCount, a boss every BossEvery, the run is won at EndAt.
 Config.Timeline = {
 	StartCount = 60,
-	PeakCount = 200, -- the most enemies at once (owner, 2026-12-08)
+	PeakCount = 150, -- the most enemies at once (owner, 2026-12-11; it was 200)
 	PeakAt = 1200,
 	SpawnPerTick = 4, -- at most this many appear per tick (15 a second: 60 a second), so a kill is not refilled all at once (proposal)
 	HpPerSecond = 1 / 600,
