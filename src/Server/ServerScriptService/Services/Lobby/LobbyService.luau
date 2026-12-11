@@ -5,6 +5,7 @@ local TeleportService = game:GetService("TeleportService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
+local MapLight = require(ReplicatedStorage.Shared.MapLight)
 local PartyPads = require(ReplicatedStorage.Shared.PartyPads)
 
 local RateLimiter = Owl.Util.RateLimiter
@@ -36,6 +37,7 @@ local LobbyService = Owl.CreateService({
 })
 
 function LobbyService:OwlInit()
+	MapLight.apply(Config.Lobby.Lighting)
 	-- One per Config.Lobby.Pads: { members = { UserId }, label = TextLabel, lockedUntil = number? }.
 	-- lockedUntil is set while the pad's party is being teleported.
 	self._pads = {}

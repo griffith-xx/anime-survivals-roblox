@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Arena = require(ReplicatedStorage.Shared.Arena)
 local Config = require(ReplicatedStorage.Shared.Config)
+local MapLight = require(ReplicatedStorage.Shared.MapLight)
 
 local OUTSIDE_SIZE = 2048 -- the size of the grey plate this replaces, so no void shows past the tree band
 
@@ -112,6 +113,7 @@ function MapService:OwlInit()
 	end
 	trees.Parent = folder
 	folder.Parent = workspace
+	MapLight.apply(map.Lighting)
 	print(`[MapService] map built trees={#list} parts={#list * 3 + 2}`)
 end
 
