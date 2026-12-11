@@ -121,6 +121,23 @@ function HudController:OwlStart()
 	overlay.Visible = false
 	overlay.Parent = gui
 
+	-- The run clock at the top middle of the screen (owner, 2026-12-12): minutes and seconds since the run began.
+	local clock = Instance.new("TextLabel")
+	clock.Name = "RunClock"
+	clock.AnchorPoint = Vector2.new(0.5, 0)
+	clock.Position = UDim2.new(0.5, 0, 0, 10)
+	clock.Size = UDim2.fromOffset(140, 40)
+	clock.BackgroundTransparency = 1
+	clock.Font = Enum.Font.FredokaOne
+	clock.TextSize = 34
+	clock.TextColor3 = Color3.new(1, 1, 1)
+	clock.TextStrokeTransparency = 0
+	clock.Text = "00:00"
+	clock.Parent = gui
+
+	self.RunDirectorService.Seconds:Observe(function(seconds: number)
+		clock.Text = string.format("%02d:%02d", seconds // 60, seconds % 60)
+	end)
 	self.PartyService.Hp:Observe(function(hp: number)
 		fill.Size = UDim2.fromScale(math.clamp(hp / Config.Player.MaxHp, 0, 1), 1)
 	end)

@@ -24,6 +24,7 @@ local RunDirectorService = Owl.CreateService({
 	Client = {
 		State = Owl.CreateProperty("Waiting"), -- "Waiting", "Running", "Ended" or "Won"
 		Paused = Owl.CreateProperty(false), -- clients freeze what they move themselves
+		Seconds = Owl.CreateProperty(0), -- whole seconds of the run clock, for the timer at the top of the screen
 	},
 })
 
@@ -37,6 +38,7 @@ function RunDirectorService:OwlInit()
 	self._firstArrival = nil
 	self._paused = false
 	self._elapsed = 0
+	self._shownSeconds = 0 -- what the Seconds property holds
 	self._lastTick = os.clock()
 end
 
@@ -91,6 +93,11 @@ function RunDirectorService:OwlStart()
 			return
 		end
 		self._elapsed += dt
+		local whole = math.floor(self._elapsed)
+		if whole ~= self._shownSeconds then
+			self._shownSeconds = whole
+			self.Client.Seconds:Set(whole)
+		end
 		self:_grantUnlocks()
 		if self._elapsed >= Config.Timeline.EndAt then
 			self:EndRun("won")
