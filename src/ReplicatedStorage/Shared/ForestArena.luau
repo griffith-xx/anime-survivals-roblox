@@ -13,6 +13,8 @@ local TREE_BASE = -0.25 -- the band's floor, where a trunk stands
 
 export type Tree = { x: number, z: number, h: number, yaw: number, kind: number }
 export type Cfg = { HalfX: number, HalfZ: number, Margin: number, BandDepth: number, Seed: number }
+-- A row of Config.Maps for this builder: the numbers of Cfg, the last two inside `Trees`.
+export type Map = { HalfX: number, HalfZ: number, Margin: number, Trees: { BandDepth: number, Seed: number } }
 
 -- Every tree, from `random` (a function that gives a number from 0 up to but not including 1): one in each cell of
 -- the band, jittered, none in the walkable floor or the enemy spawn strip. Trees nearest the arena are a little
@@ -52,7 +54,14 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 end
 
 -- Builds the whole map into a Folder named "Map" under `parent` and returns it plus the tree count.
-function ForestArena.build(cfg: Cfg, parent: Instance): (Folder, number)
+function ForestArena.build(row: Map, parent: Instance): (Folder, number)
+	local cfg: Cfg = {
+		HalfX = row.HalfX,
+		HalfZ = row.HalfZ,
+		Margin = row.Margin,
+		BandDepth = row.Trees.BandDepth,
+		Seed = row.Trees.Seed,
+	}
 	local greens = { Color3.fromRGB(28, 84, 44), Color3.fromRGB(38, 105, 52), Color3.fromRGB(52, 128, 60) }
 	local map = Instance.new("Folder")
 	map.Name = "Map"

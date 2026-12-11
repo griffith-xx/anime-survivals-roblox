@@ -28,13 +28,16 @@ end
 
 local mode = Mode.of(game.PrivateServerId, game.PrivateServerOwnerId, studioChoice)
 if mode == "Run" then
-	-- The map of the run (the lobby's Maps window). A Studio server forced to Run by StudioMode has no teleport and keeps
-	-- the default. Set before Mode, so a client that sees the mode sees the map.
+	-- The map of the run (the lobby's Maps window). A Studio server forced to Run by StudioMode has no teleport: it
+	-- takes the map named by the Workspace attribute StudioMap, else keeps the default. Set before Mode, so a client
+	-- that sees the mode sees the map.
 	if data == nil and not RunService:IsStudio() then
 		data = teleportData()
 	end
 	if type(data) == "table" then
 		Config.Run.Map = Config.pickMap(data.map)
+	elseif RunService:IsStudio() then
+		Config.Run.Map = Config.pickMap(workspace:GetAttribute("StudioMap"))
 	end
 	ReplicatedStorage:SetAttribute("Map", Config.Run.Map) -- read by ArenaController
 end

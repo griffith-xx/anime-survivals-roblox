@@ -1,5 +1,6 @@
 return {
 	Name = "Forest",
+	Builder = "ForestArena", -- the module of Shared that builds it: build(map, parent)
 	HalfX = 150, -- the arena is 2 * HalfX by 2 * HalfZ studs, centred on the origin
 	HalfZ = 105,
 	Margin = 4, -- players and enemies stop this far inside the edge

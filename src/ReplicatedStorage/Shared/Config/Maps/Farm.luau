@@ -1,0 +1,41 @@
+return {
+	Name = "Farm",
+	Builder = "FarmArena", -- the module of Shared that builds it: build(map, parent)
+	HalfX = 150, -- the arena is 2 * HalfX by 2 * HalfZ studs, centred on the origin, the size of the forest
+	HalfZ = 105,
+	Margin = 4, -- players and enemies stop this far inside the edge
+	BandDepth = 40, -- studs of props (hay, corn, barn) round the outside of the arena
+	Seed = 7, -- the same seed gives the same farm every run
+	-- Survive this long on the map `After` to open this one (owner, 2026-12-11; a solo run first, see MapUnlock).
+	Unlock = { After = "Forest", Seconds = 1200 },
+	-- A warm late afternoon on a farm: low sun, golden light, a light dusty haze. Proposals, judged on screen.
+	Lighting = {
+		Properties = {
+			ClockTime = 15.5,
+			Brightness = 3,
+			Ambient = Color3.fromRGB(110, 105, 90),
+			OutdoorAmbient = Color3.fromRGB(135, 125, 100),
+			ColorShift_Top = Color3.fromRGB(255, 225, 175),
+			EnvironmentDiffuseScale = 0.5,
+			EnvironmentSpecularScale = 0.3,
+		},
+		Effects = {
+			Atmosphere = {
+				Density = 0.25,
+				Offset = 0.25,
+				Color = Color3.fromRGB(215, 205, 180),
+				Decay = Color3.fromRGB(150, 125, 95),
+				Glare = 0,
+				Haze = 1,
+			},
+			ColorCorrectionEffect = {
+				Saturation = 0.15,
+				Contrast = 0.08,
+				Brightness = 0.02,
+				TintColor = Color3.fromRGB(255, 245, 225),
+			},
+			BloomEffect = { Intensity = 0.4, Size = 24, Threshold = 1.2 },
+			SunRaysEffect = { Intensity = 0.1, Spread = 0.6 },
+		},
+	},
+}

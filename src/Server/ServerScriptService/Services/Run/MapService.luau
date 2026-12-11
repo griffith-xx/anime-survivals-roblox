@@ -2,11 +2,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
-local ForestArena = require(ReplicatedStorage.Shared.ForestArena)
 local MapLight = require(ReplicatedStorage.Shared.MapLight)
 
 -- Builds the map of the run (Config.Maps[Config.Run.Map]) in Workspace.Map when the server starts, before any
--- player can arrive (Shared/ForestArena). Players and enemies are held inside by their own limit.
+-- player can arrive (the module of Shared that the map names as its Builder). Players and enemies are held inside by their own limit.
 local MapService = Owl.CreateService({
 	Name = "MapService",
 })
@@ -21,15 +20,10 @@ function MapService:OwlInit()
 	end
 
 	local map = Config.Maps[Config.Run.Map]
-	local folder, treeCount = ForestArena.build({
-		HalfX = map.HalfX,
-		HalfZ = map.HalfZ,
-		Margin = map.Margin,
-		BandDepth = map.Trees.BandDepth,
-		Seed = map.Trees.Seed,
-	}, workspace)
+	local builder = require(ReplicatedStorage.Shared[map.Builder])
+	local folder, count = builder.build(map, workspace)
 	MapLight.apply(map.Lighting)
-	print(`[MapService] map built trees={treeCount} parts={#folder:GetDescendants()}`)
+	print(`[MapService] map {map.Name} built props={count} parts={#folder:GetDescendants()}`)
 end
 
 return MapService

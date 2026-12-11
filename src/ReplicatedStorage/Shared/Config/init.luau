@@ -239,6 +239,7 @@ Config.Run = {
 -- arena, trees do not block enemies). Numbers are proposals. MapService builds it, Shared/Arena places the trees.
 Config.Maps = {
 	Forest = require(script.Maps.Forest),
+	Farm = require(script.Maps.Farm),
 }
 
 -- The lobby hub (proposal). The place's SpawnLocation is at the origin.
@@ -325,8 +326,14 @@ function Config.validate()
 			map.HalfX - map.Margin > 0 and map.HalfZ - map.Margin > 0,
 			`Config.Maps.{id}: Margin leaves no room inside the arena`
 		)
-		assert(map.Trees.Spacing > 0, `Config.Maps.{id}: Trees.Spacing must be above 0`)
-		assert(map.Trees.BandDepth >= map.Trees.Spacing, `Config.Maps.{id}: Trees.BandDepth is below one Spacing`)
+		assert(
+			type(map.Builder) == "string" and script.Parent:FindFirstChild(map.Builder),
+			`Config.Maps.{id}: Builder must name a module of Shared`
+		)
+		if map.Trees then
+			assert(map.Trees.Spacing > 0, `Config.Maps.{id}: Trees.Spacing must be above 0`)
+			assert(map.Trees.BandDepth >= map.Trees.Spacing, `Config.Maps.{id}: Trees.BandDepth is below one Spacing`)
+		end
 	end
 	assert(Config.Maps[Config.Run.Map], `Config.Run.Map: no map {tostring(Config.Run.Map)}`)
 	for _, id in Config.Unlocked.Weapons do
