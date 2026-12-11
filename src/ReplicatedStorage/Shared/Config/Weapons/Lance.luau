@@ -1,7 +1,7 @@
 return {
 	Name = "Lance",
 	Icon = "rbxassetid://118693617771347", -- ids: scripts/ASSETS.md
-	Description = "Thrusts a spear at the nearest enemy in front of you, or the way you face, hitting everything in its path.", -- what the weapon does, in a sentence
+	Description = "Thrusts a spear at the nearest enemy ahead, hitting everything in its path.", -- what the weapon does, in a sentence
 	Damage = 30,
 	Cooldown = 1.8,
 	Range = 16, -- studs: how far in front of the player the thrust reaches; the Reach item lengthens it

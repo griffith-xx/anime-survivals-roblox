@@ -41,7 +41,7 @@ Input goes through named actions (OwlAction), per [DEVELOPMENT.md](DEVELOPMENT.m
 
 ## HUD (in a run)
 
-The run screen shows these three things (owner's decision): an HP bar, an XP bar (one shared bar for the whole party, across the full width at the bottom of the screen; owner's decision, 2026-12-08, it was at the top), and the weapons the player holds. The time until the next boss is not shown (owner's decision). Held items are shown as a small icon row above the weapons (owner, 2026-12-09). Teammate status and currency are not shown on the HUD for now. The level-up screen, chest screen and lobby screens are not designed yet.
+The run screen shows these three things (owner's decision): an HP bar, an XP bar (one shared bar for the whole party, across the full width at the bottom of the screen; owner's decision, 2026-12-08, it was at the top), and the weapons the player holds. The time until the next boss is not shown (owner's decision). Held items are shown as a small icon row above the weapons (owner, 2026-12-09). Teammate status and currency are not shown on the HUD for now. The level-up screen (owner, 2026-12-11) shows three cards, a weapon blue and an item green, each with its icon over turning light rays, a banner with its kind, its name, what it does and a badge (`NEW` or `Lv 2 → 3`), under a "LEVEL UP!" title and a countdown to the random pick (`Shared/LevelUpWindow`). It has no rarity tiers, reroll button or recipe panel. The chest screen and lobby screens are not designed yet.
 
 ## Music
 
