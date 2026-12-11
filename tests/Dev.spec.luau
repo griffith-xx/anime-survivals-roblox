@@ -4,6 +4,16 @@ assert(Dev.isOwner(7, 7) == true, "isOwner: the owner's UserId is the owner")
 assert(Dev.isOwner(8, 7) == false, "isOwner: another UserId is not")
 assert(Dev.isOwner(0, 0) == false, "isOwner: an owner id of 0 (not set) matches nobody")
 
+assert(Dev.allowed(7, 7, {}) == true, "allowed: the owner passes with no testers")
+assert(Dev.allowed(9, 7, { 8, 9 }) == true, "allowed: a listed tester passes")
+assert(Dev.allowed(10, 7, { 8, 9 }) == false, "allowed: a stranger does not")
+assert(Dev.allowed(0, 0, { 0 }) == false, "allowed: a UserId of 0 matches nobody, also if listed")
+
+assert(Dev.role(7, 7, { 9 }) == "Owner", "role: the owner")
+assert(Dev.role(9, 7, { 9 }) == "Tester", "role: a listed tester")
+assert(Dev.role(10, 7, { 9 }) == nil, "role: a stranger has none")
+assert(Dev.role(0, 0, { 0 }) == nil, "role: a UserId of 0 has none")
+
 local name, level = Dev.parse("/give Purple")
 assert(name == "Purple" and level == nil, "parse: a name alone has no level")
 name, level = Dev.parse("/give  reach   8 ")

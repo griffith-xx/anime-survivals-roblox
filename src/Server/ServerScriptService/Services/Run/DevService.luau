@@ -10,9 +10,8 @@ local DevConfig = require(ServerStorage.Config.Dev)
 local RateLimiter = Owl.Util.RateLimiter
 local TypeChecker = Owl.Util.TypeChecker
 
--- The dev chat command /give: puts a weapon or an item in the caller's loadout. The Roblox account is the login:
--- only the owner (ServerStorage.Config.Dev, server only) passes, and the server checks it on every call, whatever the
--- client sends.
+-- The dev chat commands /give and /chest. The Roblox account is the login: only the owner and the testers listed in
+-- ServerStorage.Config.Dev (server only) pass, and the server checks it on every call, whatever the client sends.
 local DevService = Owl.CreateService({
 	Name = "DevService",
 	Dependencies = { "LoadoutService", "ChestService" },
@@ -25,6 +24,10 @@ local DevService = Owl.CreateService({
 	Client = {},
 })
 
+local function allowed(plr: Player): boolean
+	return Dev.allowed(plr.UserId, DevConfig.Owner, DevConfig.Testers)
+end
+
 function DevService:OwlInit()
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self.ChestService = Owl.GetService("ChestService")
@@ -32,7 +35,7 @@ end
 
 -- Raises the weapon or item to level (default: its maximum). Returns the text to show the caller, "" for a stranger.
 function DevService.Client:Give(plr: Player, name: string, level: number?): string
-	if not Dev.isOwner(plr.UserId, DevConfig.Owner) then
+	if not allowed(plr) then
 		return ""
 	end
 	local kind, id = Dev.find(name, Config.Weapons, Config.Items)
@@ -53,7 +56,7 @@ end
 -- /chest: a treasure chest 14 studs in front of the caller, to be walked into. The text is ignored; the service's type
 -- check wants a string.
 function DevService.Client:Chest(plr: Player, _text: string): string
-	if not Dev.isOwner(plr.UserId, DevConfig.Owner) then
+	if not allowed(plr) then
 		return ""
 	end
 	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")

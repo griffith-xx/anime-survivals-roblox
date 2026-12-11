@@ -8,6 +8,19 @@ function Dev.isOwner(userId: number, owner: number): boolean
 	return owner ~= 0 and userId == owner
 end
 
+-- "Owner", "Tester" or nothing: what the name tag over a player's head says (owner, 2026-12-12). 0 matches nobody.
+function Dev.role(userId: number, owner: number, testers: { number }): string?
+	if Dev.isOwner(userId, owner) then
+		return "Owner"
+	end
+	return if userId ~= 0 and table.find(testers, userId) then "Tester" else nil
+end
+
+-- The owner, or a tester the owner listed (owner, 2026-12-12): both may use the dev commands. 0 matches nobody.
+function Dev.allowed(userId: number, owner: number, testers: { number }): boolean
+	return userId ~= 0 and (Dev.isOwner(userId, owner) or table.find(testers, userId) ~= nil)
+end
+
 -- "/give Reach 8" -> "Reach", 8. The level is optional. Nothing (nil, nil) when the name is missing or the level is not
 -- a whole number of at least 1.
 function Dev.parse(text: string): (string?, number?)
