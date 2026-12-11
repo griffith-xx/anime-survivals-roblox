@@ -15,7 +15,7 @@ local TypeChecker = Owl.Util.TypeChecker
 -- client sends.
 local DevService = Owl.CreateService({
 	Name = "DevService",
-	Dependencies = { "LoadoutService" },
+	Dependencies = { "LoadoutService", "ChestService" },
 	Middleware = {
 		Inbound = {
 			RateLimiter.perPlayer(4, 1, "DevService"),
@@ -27,6 +27,7 @@ local DevService = Owl.CreateService({
 
 function DevService:OwlInit()
 	self.LoadoutService = Owl.GetService("LoadoutService")
+	self.ChestService = Owl.GetService("ChestService")
 end
 
 -- Raises the weapon or item to level (default: its maximum). Returns the text to show the caller, "" for a stranger.
@@ -47,6 +48,21 @@ function DevService.Client:Give(plr: Player, name: string, level: number?): stri
 	end
 	local now = Loadout.levelOf(l, kind, id)
 	return if now >= 1 then `{id} is level {now}` else `No free slot for {id}`
+end
+
+-- /chest: a treasure chest 14 studs in front of the caller, to be walked into. The text is ignored; the service's type
+-- check wants a string.
+function DevService.Client:Chest(plr: Player, _text: string): string
+	if not Dev.isOwner(plr.UserId, DevConfig.Owner) then
+		return ""
+	end
+	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return "No character"
+	end
+	local at = root.Position + root.CFrame.LookVector * 14
+	self.ChestService:Spawn(at.X, at.Z)
+	return "Chest 14 studs ahead"
 end
 
 return DevService

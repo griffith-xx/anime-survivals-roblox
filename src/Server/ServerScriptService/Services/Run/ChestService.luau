@@ -113,6 +113,13 @@ function ChestService:_openChest(chest, plr: Player)
 	self.Client.Opened:FireAll(plr.UserId, chest.id, upgrades, seconds, evolved)
 end
 
+-- A chest on the ground at x, z without a boss kill (the dev command /chest, DevService).
+function ChestService:Spawn(x: number, z: number)
+	table.insert(self._chests, { id = self._nextId, x = x, z = z })
+	self._nextId += 1
+	self:_send()
+end
+
 -- The chest stays on the ground until here, so clients can play its lid.
 function ChestService:_close()
 	table.remove(self._chests, table.find(self._chests, self._open.chest))
