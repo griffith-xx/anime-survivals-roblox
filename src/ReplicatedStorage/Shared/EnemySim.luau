@@ -105,6 +105,16 @@ function EnemySim.nearest(sim: Sim, x: number, z: number, range: number, k: numb
 	return n
 end
 
+-- Moves k randomly chosen entries of the first n of idx to the front of idx and returns how many (at most n).
+function EnemySim.pickRandom(idx: { number }, n: number, k: number, randomInt: (number, number) -> number): number
+	k = math.min(k, n)
+	for i = 1, k do
+		local j = randomInt(i, n)
+		idx[i], idx[j] = idx[j], idx[i]
+	end
+	return k
+end
+
 -- Appends the indices of enemies within radius of (x, z) to out after its first `n` entries, skipping any already in
 -- `seen` (index -> true), and marks them seen. Returns the new count.
 function EnemySim.addInCircle(

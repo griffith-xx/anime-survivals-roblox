@@ -202,3 +202,18 @@ local odd = Loadout.mods(Loadout.new({}, nil, { nonsense = 5 }), items)
 assert(odd.damage == 1 and (odd :: any).nonsense == nil, "an unknown bonus key is ignored")
 
 print("Loadout ok")
+
+-- Targets grow with PerLevel.Targets, rounded down: 0.5 a level is one more strike every second level
+do
+	local def =
+		{ Damage = 1, Cooldown = 1, Range = 1, Targets = 1, PerLevel = { Damage = 0, Cooldown = 0, Targets = 0.5 } }
+	local mods = Loadout.mods(Loadout.new({}), {})
+	local function at(level: number)
+		return Loadout.weaponStats(def, level, mods).Targets
+	end
+	assert(at(1) == 1 and at(2) == 1 and at(3) == 2 and at(4) == 2 and at(5) == 3, "one more target every second level")
+	def.PerLevel.Targets = nil
+	assert(at(5) == 1, "no PerLevel.Targets keeps Targets")
+	def.Targets = nil
+	assert(at(5) == nil, "no Targets stays nil")
+end

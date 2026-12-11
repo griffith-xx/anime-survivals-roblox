@@ -12,6 +12,10 @@ local Timeline = require(ReplicatedStorage.Shared.Timeline)
 
 local MAX_DT = 0.25 -- a stalled tick must not teleport enemies
 local BOSS_KIND = 2 -- a boss takes damage but is never pushed
+local RANDOM = Random.new() -- which enemies a random weapon picks; no one needs to predict it
+local function randomInt(low: number, high: number): number
+	return RANDOM:NextInteger(low, high)
+end
 local SPAWN_TRIES = 8 -- spots tried for one enemy before it takes the last one
 
 local EnemyService = Owl.CreateService({
@@ -111,8 +115,9 @@ function EnemyService:TakeBulletHits(x: number, z: number): number
 	return n * Config.Shooter.Damage * damageMul
 end
 
--- Damages the `count` nearest enemies within `range`, and with `splash` also everyone within that radius of them.
--- See _strike for what is written and returned; the targets come first in `struck`.
+-- Damages the `count` nearest enemies within `range` (with `random`, `count` enemies chosen at random within it), and
+-- with `splash` also everyone within that radius of them. See _strike for what is written and returned; the targets come
+-- first in `struck`. The third result is how many targets there were, the rest of what was struck is splash.
 function EnemyService:HitNearest(
 	x: number,
 	z: number,
@@ -121,16 +126,25 @@ function EnemyService:HitNearest(
 	damage: number,
 	struck: { number },
 	deadXZ: { number },
-	splash: number?
-): (number, number)
+	splash: number?,
+	random: boolean?
+): (number, number, number)
 	local sim = self._sim
-	if not splash then
-		return self:_strike(EnemySim.nearest(sim, x, z, range, count, self._hitIdx), damage, struck, deadXZ)
+	if not splash and not random then
+		local found = EnemySim.nearest(sim, x, z, range, count, self._hitIdx)
+		local hits, kills = self:_strike(found, damage, struck, deadXZ)
+		return hits, kills, found
 	end
-	-- The targets come first, then everyone else within `splash` of one of them, so the first `count` entries
+	-- The targets come first, then everyone else within `splash` of one of them, so the first `found` entries
 	-- of what is struck are the shot's own targets.
 	local primary, seen, idx = self._primary, self._seen, self._hitIdx
-	local found = EnemySim.nearest(sim, x, z, range, count, primary)
+	local found
+	if random then
+		table.clear(seen)
+		found = EnemySim.pickRandom(primary, EnemySim.addInCircle(sim, x, z, range, primary, 0, seen), count, randomInt)
+	else
+		found = EnemySim.nearest(sim, x, z, range, count, primary)
+	end
 	table.clear(seen)
 	for k = 1, found do
 		seen[primary[k]] = true
@@ -138,9 +152,12 @@ function EnemyService:HitNearest(
 	end
 	local hits = found
 	for k = 1, found do
-		hits = EnemySim.addInCircle(sim, sim.xs[primary[k]], sim.zs[primary[k]], splash, idx, hits, seen)
+		if splash then
+			hits = EnemySim.addInCircle(sim, sim.xs[primary[k]], sim.zs[primary[k]], splash, idx, hits, seen)
+		end
 	end
-	return self:_strike(hits, damage, struck, deadXZ)
+	local total, kills = self:_strike(hits, damage, struck, deadXZ)
+	return total, kills, found
 end
 
 -- Damages everyone within `radius` of (x, z) and pushes each one that is not a boss `knockback` studs away from it.
@@ -162,7 +179,8 @@ function EnemyService:HitCircle(
 end
 
 -- Damages every enemy in a lane from (x, z) along the unit vector (dx, dz), `length` long and 2 * halfWidth wide,
--- and carries the ones that are not bosses along it to the end of the lane in `carrySeconds`. Returns (hits, kills).
+-- and carries the ones that are not bosses along it to the end of the lane in `carrySeconds` (0 carries nothing).
+-- Returns (hits, kills).
 function EnemyService:HitLane(
 	x: number,
 	z: number,
@@ -178,7 +196,9 @@ function EnemyService:HitLane(
 	local sim, idx, seen = self._sim, self._hitIdx, self._seen
 	table.clear(seen)
 	local n = EnemySim.addInLane(sim, x, z, dx, dz, length, halfWidth, idx, 0, seen)
-	EnemySim.carryAlong(sim, idx, n, x, z, dx, dz, length, carrySeconds, BOSS_KIND)
+	if carrySeconds > 0 then
+		EnemySim.carryAlong(sim, idx, n, x, z, dx, dz, length, carrySeconds, BOSS_KIND)
+	end
 	return self:_strike(n, damage, struck, deadXZ)
 end
 

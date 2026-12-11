@@ -93,7 +93,7 @@ Config.Party = {
 -- Range), Radius (everyone in a circle around the player), Width (a lane of length Range), otherwise the nearest
 -- Targets enemies within Range; Splash hurts those near the target too. Each level adds PerLevel. Numbers are proposals.
 Config.Weapons = {
-	Bolt = require(script.Weapons.Bolt),
+	Lightning = require(script.Weapons.Lightning),
 	Lance = require(script.Weapons.Lance),
 	Pistol = require(script.Weapons.Pistol),
 	Blue = require(script.Weapons.Blue),
@@ -145,7 +145,7 @@ Config.Loadout = {
 
 -- Stand-in for play-based unlocks (meta project): a weapon not listed here never appears in offers.
 Config.Unlocked = {
-	Weapons = { "Bolt", "Lance", "Pistol", "Katana", "Blue", "Red" },
+	Weapons = { "Lightning", "Lance", "Pistol", "Katana", "Blue", "Red" },
 }
 
 Config.Knockback = {

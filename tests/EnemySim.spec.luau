@@ -195,3 +195,19 @@ assert(edge.xs[4] == 5 and edge.zs[4] == 5, "inside stays")
 assert(edge.kvx[1] == pushSpeed and edge.kbs[1] == pushSeconds, "clamp does not touch a push")
 
 print("EnemySim ok")
+
+-- pickRandom: k distinct entries of the first n come to the front, never more than n, none from past n
+do
+	local rng = math.random
+	for _ = 1, 200 do
+		local idx = { 1, 2, 3, 4, 5, 99 }
+		local k = EnemySim.pickRandom(idx, 5, 3, rng)
+		assert(k == 3, "picks the count asked for")
+		assert(idx[1] ~= idx[2] and idx[2] ~= idx[3] and idx[1] ~= idx[3], "picks are distinct")
+		for i = 1, 3 do
+			assert(idx[i] >= 1 and idx[i] <= 5, "never picks past n")
+		end
+	end
+	assert(EnemySim.pickRandom({ 7, 8 }, 2, 5, rng) == 2, "fewer than asked returns all of them")
+	assert(EnemySim.pickRandom({}, 0, 3, rng) == 0, "nothing to pick")
+end

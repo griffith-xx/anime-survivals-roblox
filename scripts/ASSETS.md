@@ -24,6 +24,8 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Blue_icon | `134144631887709` | `Config.Weapons.Blue.Icon`, from `ui/icons/weapons/Blue_icon.png` | 2026-12-09 |
 | Red_icon | `125193042584683` | `Config.Weapons.Red.Icon`, from `ui/icons/weapons/Red_icon.png` | 2026-12-10 |
 | Purple_icon | `76477323225896` | `Config.Weapons.Purple.Icon`, from `ui/icons/weapons/Purple_icon.png` | 2026-12-10 |
+| Lightning_icon | `84695497378426` | `Config.Weapons.Lightning.Icon`, from `ui/icons/weapons/Lightning_icon.png` | 2026-12-11 |
+| Lance_icon | `118693617771347` | `Config.Weapons.Lance.Icon`, from `ui/icons/weapons/Lance_icon.png` (owner gave it) | 2026-12-11 |
 | Pistol_icon | `140650649143220` | `Config.Weapons.Pistol.Icon`, from `ui/icons/weapons/Pistol_icon.png` | 2026-12-09 |
 | Katana_icon_256 | `90483375700866` | `Config.Weapons.Katana.Icon`, from `ui/icons/weapons/Katana_icon.png` (the 256 x 256 file, renamed from `Katana_icon_256.png` by the owner, 2026-12-11; same bytes) | 2026-12-08 |
 | Katana_icon | `138681531552696` | Not used (the old 1024 version; its file was replaced by the 256 one under the name `Katana_icon.png`) | 2026-12-08 |
@@ -46,6 +48,8 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | level_up | `92293504545017` | Not used (replaced by `112449095891156`) | 2026-12-08 |
 | player_hit | `92966987619241` | Not used (replaced by `95012945153253`) | 2026-12-08 |
 | katana_swing | `93887081644125` | Not used (the owner removed the swing sound) | 2026-12-09 |
+| lightning_sound | `103824816908379` | `Config.Weapons.Lightning.Sound.Id` (owner gave it) | 2026-12-11 |
+| lance_sound | `97812361823342` | `Config.Weapons.Lance.Sound.Id` (owner gave it) | 2026-12-11 |
 | katana_hit | `134645482510411` | `Config.Weapons.Katana.Sound.Id` | 2026-12-09 |
 | katana_swing | `136124541023423` | Not used (replaced by `93887081644125`) | 2026-12-09 |
 | katana_hit | `106382239250821` | Not used (replaced by `134645482510411`) | 2026-12-09 |

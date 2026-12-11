@@ -154,7 +154,7 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 				stats.Range,
 				stats.Width / 2,
 				stats.Damage,
-				stats.Range / def.Fx.Speed, -- they arrive when the bolt does
+				if def.NoCarry then 0 else stats.Range / def.Fx.Speed, -- they arrive when the bolt does
 				struck,
 				deadXZ
 			)
@@ -163,8 +163,20 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 			hits, kills = 0, 0
 		end
 	else
-		hits, kills =
-			self.EnemyService:HitNearest(px, pz, stats.Range, stats.Targets, stats.Damage, struck, deadXZ, stats.Splash)
+		local targets
+		hits, kills, targets = self.EnemyService:HitNearest(
+			px,
+			pz,
+			stats.Range,
+			stats.Targets,
+			stats.Damage,
+			struck,
+			deadXZ,
+			stats.Splash,
+			def.Random
+		)
+		-- A random weapon's client draws one strike for each of its own targets; the rest of what was hit is splash.
+		swing = if def.Random then { targets } else nil
 	end
 	for k = 1, kills do
 		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
