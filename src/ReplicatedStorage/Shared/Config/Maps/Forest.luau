@@ -8,7 +8,7 @@ return {
 	Trees = {
 		BandDepth = 40, -- studs of trees round the outside of the arena; more hides more of the view, and costs parts
 		Spacing = 7, -- studs between the trees of the band
-		Scatter = 60, -- trees standing in the arena itself, for looks only
+		Scatter = 0, -- trees standing in the arena itself, for looks only; none: the fighting ground is clear (owner, 2026-12-11)
 		ClearRadius = 15, -- none of those within this of the spawn point
 		Seed = 11, -- the same seed gives the same forest every run
 		Trunk = Color3.fromRGB(100, 68, 40),
