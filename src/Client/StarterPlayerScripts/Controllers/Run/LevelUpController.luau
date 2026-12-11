@@ -31,6 +31,12 @@ end
 -- Built in OwlStart, not a player hook: hooks can run before OwlInit sets the proxies (MISTAKE.md 3).
 function LevelUpController:OwlStart()
 	local plr = Players.LocalPlayer
+	-- Tell the server whether level-ups are to be picked for this player (the Auto level-up switch of Settings).
+	local function sendAuto()
+		self.LevelUpService:SetAuto(if plr:GetAttribute(Config.Pref.Auto) == true then 1 else 0):catch(warn)
+	end
+	sendAuto()
+	plr:GetAttributeChangedSignal(Config.Pref.Auto):Connect(sendAuto)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "LevelUp"
 	gui.ResetOnSpawn = false

@@ -14,7 +14,8 @@ local PrefsController = Owl.CreateController({
 
 function PrefsController:OwlInit()
 	for _, key in Config.Pref do
-		Players.LocalPlayer:SetAttribute(key, TeleportService:GetTeleportSetting(key) ~= false)
+		local saved = TeleportService:GetTeleportSetting(key)
+		Players.LocalPlayer:SetAttribute(key, if saved == nil then not Config.PrefOffByDefault[key] else saved ~= false)
 	end
 end
 

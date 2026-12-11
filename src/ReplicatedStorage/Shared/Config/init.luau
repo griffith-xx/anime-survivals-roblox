@@ -186,7 +186,10 @@ Config.Sound = {
 Config.Pref = {
 	Music = "MusicOn",
 	Sfx = "SfxOn", -- every sound except the music
+	Auto = "AutoOn", -- level-ups pick one of the three offers at random, with no screen (owner, 2026-12-11)
 }
+-- Switches that start off; the others start on.
+Config.PrefOffByDefault = { [Config.Pref.Auto] = true }
 
 -- XP needed for a level is Base + Step * (level - 1) (proposal).
 Config.Xp = {

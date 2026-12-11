@@ -12,7 +12,7 @@ local GEAR = "rbxassetid://122265599603846" -- the Settings tile icon
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon
 local TILE_GREY = Color3.fromRGB(110, 116, 132) -- the Settings tile (owner, 2026-12-10); the palette has no grey
 
--- A Settings tile at the top left that opens a window with the Music and SFX switches (stud-ui kit, DEVELOPMENT.md "UI").
+-- A Settings tile at the top left that opens a window with the Music, SFX and Auto level-up switches (stud-ui kit, DEVELOPMENT.md "UI").
 -- Used by the SettingsController of the lobby and of the run, so the window is the same in both.
 -- A switch is two things (names in Config.Pref): a teleport setting, which the client keeps across the teleport into a
 -- run (PrefsController reads it there), and a LocalPlayer attribute, which MusicController and the SFX group below read.
@@ -49,12 +49,20 @@ return function()
 	local hud = K.screen("SettingsHud", 5)
 	local wins = K.screen("SettingsWindows", 20)
 
+	local function toggleValue(key: string): boolean
+		local saved = TeleportService:GetTeleportSetting(key)
+		if saved == nil then
+			return not Config.PrefOffByDefault[key]
+		end
+		return saved ~= false
+	end
+
 	local function toggle(name: string, color: Color3, key: string)
 		return {
 			kind = "toggle",
 			name = name,
 			color = color,
-			value = TeleportService:GetTeleportSetting(key) ~= false,
+			value = toggleValue(key),
 			onChange = function(on: boolean)
 				TeleportService:SetTeleportSetting(key, on)
 				plr:SetAttribute(key, on)
@@ -69,6 +77,7 @@ return function()
 		items = {
 			toggle("Music", palette.violet, Config.Pref.Music),
 			toggle("SFX", palette.orange, Config.Pref.Sfx),
+			toggle("Auto level-up", palette.green, Config.Pref.Auto),
 		},
 	})
 	K.tile(hud, "Settings", {

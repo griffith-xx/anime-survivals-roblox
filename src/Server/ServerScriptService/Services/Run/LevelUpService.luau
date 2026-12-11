@@ -15,7 +15,8 @@ end
 
 -- Level-up: the whole game pauses on the server, one living player (rotating) picks 1 of 3 offers while
 -- the others may still walk, and after ChooseSeconds the server picks one at random (GAME_DESIGN.md,
--- Co-op: shared XP).
+-- Co-op: shared XP). A player with Auto level-up on (Settings) is never asked: the server picks one of the offers at
+-- random for them at once, with no pause and no screen (owner, 2026-12-11).
 local LevelUpService = Owl.CreateService({
 	Name = "LevelUpService",
 	Dependencies = { "RunDirectorService", "PartyService", "LoadoutService" },
@@ -39,6 +40,7 @@ function LevelUpService:OwlInit()
 	self._pending = 0 -- level-ups still to resolve, including the open one
 	self._cursor = 0 -- roster index of the last chooser
 	self._current = nil -- { plr, offers, deadline } while a choice is open
+	self._auto = {} -- Player -> true while their Auto level-up switch is on
 	self._itemPool = {}
 	for id in Config.Items do
 		table.insert(self._itemPool, id)
@@ -124,6 +126,10 @@ function LevelUpService:_begin(exclude: Player?)
 		end
 		if kind == nil then
 			self._pending -= 1 -- nothing to offer this player: skip the level-up without a pause
+		elseif self._auto[plr] then
+			local offer = offers[math.random(#offers)]
+			self.LoadoutService:Grant(plr, offer.kind, offer.id)
+			self._pending -= 1
 		else
 			local seconds = Config.LevelUp.ChooseSeconds
 			self._current = { plr = plr, offers = offers, deadline = os.clock() + seconds }
@@ -160,8 +166,22 @@ function LevelUpService.Client:Choose(plr: Player, index: number?): boolean
 	return true
 end
 
+-- Intent only: whether the caller wants level-ups picked for them. A number, not a boolean, because the TypeChecker of
+-- this service takes "number?" for every remote (MISTAKE.md 9): 1 is on. Turning it on while their own choice is open
+-- picks for them now.
+function LevelUpService.Client:SetAuto(plr: Player, flag: number?): boolean
+	local on = flag == 1
+	self._auto[plr] = if on then true else nil
+	local c = self._current
+	if on and c and c.plr == plr and not self:_runOver() then
+		self:_resolve(math.random(#c.offers))
+	end
+	return on
+end
+
 -- The chooser left: the choice moves to the next living player (proposal in GAME_DESIGN.md).
 function LevelUpService:OwlOnPlayerRemoving(plr: Player)
+	self._auto[plr] = nil
 	local c = self._current
 	if c and c.plr == plr then
 		self._current = nil
