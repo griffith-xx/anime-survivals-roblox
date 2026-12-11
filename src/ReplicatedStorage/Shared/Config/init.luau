@@ -27,6 +27,7 @@ Config.Enemy = {
 	BossLook = "GoblinKing", -- boss model in Assets/Enemies/Bosses, used by every boss
 	BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
 	ModelBoxes = 20, -- parts drawn per model, biggest first (the data has 53 to 69)
+	FaceColors = { EY = true, IR = true, MO = true, TH = true }, -- colour keys of eyes, irises, mouth and teeth: thin plates that ModelBoxes would cut, so always kept and not counted in it
 	AnimatedModels = 60, -- the models nearest a player move every frame
 	FarAnimationEvery = 4, -- the others move once in this many frames
 	Hp = { 20, 1500, 20 }, -- at the start of the run (proposal)

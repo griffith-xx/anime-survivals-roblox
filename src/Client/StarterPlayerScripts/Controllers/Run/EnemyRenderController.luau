@@ -18,7 +18,7 @@ local function buildLook(name: string, boxes: number, whole: { [string]: boolean
 	local folder =
 		ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Enemies"):WaitForChild("Minions"):WaitForChild(name)
 	local data = table.clone(require(folder:WaitForChild(name .. "Data")))
-	data.Boxes = BoxPick.pick(data.Boxes, boxes, whole)
+	data.Boxes = BoxPick.pick(data.Boxes, boxes, whole, Config.Enemy.FaceColors)
 	data.NoStud = { EY = true, IR = true, TH = true, MO = true } -- eyes, mouth and teeth are smooth
 	local template = ModelBuild(data, CFrame.identity, name)
 	template:ScaleTo(Config.Enemy.ModelScale)

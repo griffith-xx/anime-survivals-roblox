@@ -3,6 +3,8 @@
 -- Chooses which boxes of a model to build. A box is { bone, name, size, ... } as in the <Name>Data modules.
 -- Every bone keeps its biggest box, so no limb disappears; the biggest of the rest fill up to maxCount.
 -- A bone in `whole` keeps all its boxes, for a shape made of many small ones such as a bow.
+-- A box whose name (its colour key) is in `always` is kept as well, for thin plates such as eyes, a mouth or teeth that
+-- the volume order would drop; they do not count toward maxCount, so they never take the place of a part of the body.
 local BoxPick = {}
 
 local function volume(box: any): number
@@ -10,7 +12,12 @@ local function volume(box: any): number
 	return size.X * size.Y * size.Z
 end
 
-function BoxPick.pick(boxes: { any }, maxCount: number, whole: { [string]: boolean }?): { any }
+function BoxPick.pick(
+	boxes: { any },
+	maxCount: number,
+	whole: { [string]: boolean }?,
+	always: { [string]: boolean }?
+): { any }
 	local bySize = table.clone(boxes)
 	table.sort(bySize, function(a, b)
 		return volume(a) > volume(b)
@@ -37,7 +44,7 @@ function BoxPick.pick(boxes: { any }, maxCount: number, whole: { [string]: boole
 
 	local picked = {}
 	for _, box in boxes do
-		if keep[box] then
+		if keep[box] or (always and always[box[2]]) then
 			table.insert(picked, box)
 		end
 	end

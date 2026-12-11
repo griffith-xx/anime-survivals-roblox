@@ -42,4 +42,17 @@ assert(
 	"a whole bone must not change how the rest fills up"
 )
 
+-- a box whose name is in `always` is kept as well (a face plate is tiny but must not be lost) and is not counted in the limit
+local withEye = table.clone(boxes)
+table.insert(withEye, box("head", "eye", 0.1, 0.1, 0.1))
+assert(
+	names(BoxPick.pick(withEye, 4, nil, { eye = true })) == "torso belt skull tip eye",
+	names(BoxPick.pick(withEye, 4, nil, { eye = true }))
+)
+assert(names(BoxPick.pick(withEye, 4)) == "torso belt skull tip", "without `always` the tiny eye is the first to go")
+assert(
+	names(BoxPick.pick(withEye, 1, nil, { eye = true })) == "torso skull tip eye",
+	"a limit under the number of bones keeps the always boxes and one box per bone"
+)
+
 print("BoxPick ok")
