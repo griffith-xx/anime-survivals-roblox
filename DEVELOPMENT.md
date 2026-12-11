@@ -58,7 +58,7 @@ tests/                     Lune specs for pure modules in Shared
 - In Studio, Play starts the lobby, and Start on a pad teleports into a run in a new test server.
 - The Workspace attribute `StudioMode` (`Run` or `Lobby`, read in Studio only) forces every test server, including the one a teleport opens. Set it to `Run` to start straight in a run; remove it to test teleports.
 - **Current default (owner, 2026-12-08):** `StudioMode` stays `Run`. Do not remove it, also not after a playtest, until the owner says so. While it is set, teleports from the lobby cannot be tested.
-- **Before publishing (owner, 2026-12-11, not done yet):** Auto level-up is on by default only to ease development (`Config.PrefOffByDefault` is empty). Put it back to `{ [Config.Pref.Auto] = true }` when the game is published.
+- **Auto level-up (owner, 2026-12-12):** off by default again (`Config.PrefOffByDefault = { [Config.Pref.Auto] = true }`). It was on only to ease development; the Settings switch turns it on for testing.
 - Patterns for Services, Controllers, Signals, Properties, Middleware, OwlData: `.claude/skills/owlknit/SKILL.md`.
 - Player data: OwlData with `Backend = "ProfileStore"`.
 - `Services/Common/` is loaded in both modes (`Main.server` adds it next to the mode's folder). `PlayerDataService` there loads and releases each player's profile (store `Config.Data.StoreName`, `PlayerData_dev` until the owner says to go live) and lets the lobby equip a kit.
