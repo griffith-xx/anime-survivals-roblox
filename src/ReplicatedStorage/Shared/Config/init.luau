@@ -162,7 +162,7 @@ Config.Knockback = {
 
 Config.LevelUp = {
 	Offers = 3,
-	ChooseSeconds = 30, -- owner's decision
+	ChooseSeconds = 10, -- owner's decision (it was 30 until 2026-12-12)
 }
 
 Config.Gem = {

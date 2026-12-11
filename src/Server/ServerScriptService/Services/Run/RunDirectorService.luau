@@ -160,23 +160,22 @@ function RunDirectorService:IsActive(): boolean
 	return self._running and not self:IsPaused()
 end
 
-local function setAnchored(value: boolean, only: Player?)
+local function setAnchored(value: boolean)
 	for _, plr in Players:GetPlayers() do
 		local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 		if root then
-			root.Anchored = value and (only == nil or plr == only)
+			root.Anchored = value
 		end
 	end
 end
 
--- Stops the game for everyone: ticks skip while paused. With a chooser only that character stands still,
--- without one every character does. Calling it again moves the hold to the next chooser.
-function RunDirectorService:Pause(chooser: Player?)
+-- Stops the game for everyone: ticks skip while paused and every character stands still.
+function RunDirectorService:Pause()
 	if not self._running then
 		return
 	end
 	self._paused = true
-	setAnchored(true, chooser)
+	setAnchored(true)
 	self.Client.Paused:Set(true)
 end
 
