@@ -1,4 +1,5 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Kit = require(ReplicatedStorage.Shared.Kit)
@@ -45,6 +46,27 @@ function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
 	loadouts[plr] = Loadout.new({ kit.Weapon }, kit.Items, kit.Bonus)
 	print(`[LoadoutService] loadout user={plr.UserId} kit={id}`)
 	self:_send(plr)
+	if RunService:IsStudio() and workspace:GetAttribute("StudioFullLoadout") then
+		self:_fillAll(plr)
+	end
+end
+
+-- Studio only (the Workspace attribute StudioFullLoadout): every weapon and item up to its top level, as far as the
+-- slots go (weapons and items in name order).
+function LoadoutService:_fillAll(plr: Player)
+	for kind, defs in { weapon = Config.Weapons, item = Config.Items } do
+		local ids = {}
+		for id in defs do
+			table.insert(ids, id)
+		end
+		table.sort(ids)
+		for _, id in ids do
+			local more = true
+			while more do
+				more = self:Grant(plr, kind, id) -- false at the top level or with no free slot
+			end
+		end
+	end
 end
 
 function LoadoutService:OwlOnPlayerRemoving(plr: Player)

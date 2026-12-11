@@ -224,7 +224,8 @@ function EnemySim.knock(sim: Sim, i: number, ux: number, uz: number, distance: n
 	sim.kvx[i], sim.kvz[i], sim.kbs[i] = ux * speed, uz * speed, seconds
 end
 
--- Pushes the first n enemies of idx that are not of immuneKind away from (x, z). One on the point itself goes along +x.
+-- Pushes the first n enemies of idx whose kind is not in `immune` (a set of kinds) away from (x, z). One on the point
+-- itself goes along +x.
 function EnemySim.knockAway(
 	sim: Sim,
 	idx: { number },
@@ -233,11 +234,11 @@ function EnemySim.knockAway(
 	z: number,
 	distance: number,
 	seconds: number,
-	immuneKind: number
+	immune: { [number]: boolean }
 )
 	for k = 1, n do
 		local i = idx[k]
-		if sim.kinds[i] ~= immuneKind then
+		if not immune[sim.kinds[i]] then
 			local dx, dz = sim.xs[i] - x, sim.zs[i] - z
 			local len = math.sqrt(dx * dx + dz * dz)
 			if len > 0 then
@@ -249,7 +250,7 @@ function EnemySim.knockAway(
 	end
 end
 
--- Carries the first n enemies of idx that are not of immuneKind along the unit vector (ux, uz) from (x, z) to
+-- Carries the first n enemies of idx whose kind is not in `immune` along the unit vector (ux, uz) from (x, z) to
 -- `length` along it, each keeping its side, in `seconds`. A nearer one goes farther; all arrive together.
 function EnemySim.carryAlong(
 	sim: Sim,
@@ -261,11 +262,11 @@ function EnemySim.carryAlong(
 	uz: number,
 	length: number,
 	seconds: number,
-	immuneKind: number
+	immune: { [number]: boolean }
 )
 	for k = 1, n do
 		local i = idx[k]
-		if sim.kinds[i] ~= immuneKind then
+		if not immune[sim.kinds[i]] then
 			local along = (sim.xs[i] - x) * ux + (sim.zs[i] - z) * uz
 			EnemySim.knock(sim, i, ux, uz, length - along, seconds)
 		end

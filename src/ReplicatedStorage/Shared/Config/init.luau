@@ -11,7 +11,7 @@ Config.Net = {
 	StaleSeconds = 1, -- an enemy unseen this long is removed on the client
 }
 
--- Speeds, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss, 3 shooter.
+-- Speeds, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss, 3 shooter, 4 the final boss (Death, 30:00).
 Config.Enemy = {
 	Capacity = 1024,
 	SpawnMinDistance = 20, -- an enemy never appears closer than this to the player it is sent after (it tries another spot)
@@ -19,7 +19,7 @@ Config.Enemy = {
 	SpawnDepthMin = 2, -- an enemy appears this far to this far past the edge a player can walk to (owner, 2026-12-11), in the trees
 	SpawnDepthMax = 10, -- and enemies stay inside this much past it
 	StopRadius = 2.5,
-	Speeds = { 6, 5, 4 }, -- studs per second; the player walks 16. It was { 10, 8, 6 }: they closed in too fast
+	Speeds = { 6, 5, 4, 50 }, -- studs per second; the player walks 16. It was { 10, 8, 6 }: they closed in too fast. Death outruns a player
 	Y = 1.5, -- chaser centre height, used by weapon effects
 	Looks = { "Goblin", "CaveBat", "RockBeetle" }, -- chaser models in Assets/Enemies/Minions
 	ShooterLook = "GoblinArcher", -- shooter model, also in Minions
@@ -28,20 +28,23 @@ Config.Enemy = {
 	ModelScale = 0.5, -- the models are about twice the size of a chaser
 	BossLook = "GoblinKing", -- boss model in Assets/Enemies/Bosses, used by every boss
 	BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
+	FinalLook = "Death", -- the model of the final boss, also in Assets/Enemies/Bosses
+	FinalScale = 0.33, -- about 43 studs tall in the file (the scythe included), about 14 in game (proposal)
 	ModelBoxes = 20, -- parts drawn per model, biggest first (the data has 53 to 69)
 	FaceColors = { EY = true, IR = true, MO = true, TH = true }, -- colour keys of eyes, irises, mouth and teeth: thin plates that ModelBoxes would cut, so always kept and not counted in it
 	AnimatedModels = 60, -- the models nearest a player move every frame
 	FarAnimationEvery = 4, -- the others move once in this many frames
-	Hp = { 20, 1500, 20 }, -- at the start of the run (proposal)
-	Heavy = { [2] = true }, -- not pushed or held back by the crowd
+	Hp = { 20, 1500, 20, 500000 }, -- at the start of the run (proposal). Death's is not grown by run time
+	Heavy = { [2] = true, [4] = true }, -- not pushed or held back by the crowd
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
 	SeparationRadius = 2, -- chaser body width
 	SeparationMaxNeighbors = 6,
 	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
-	ContactDps = { 1, 10, 1 }, -- damage per second to a player for each enemy touching them (proposal)
+	ContactDps = { 1, 10, 1, 200 }, -- damage per second to a player for each enemy touching them (proposal). At 30:00 Death's is x3: a player of 100 Hp lasts a fraction of a second
 }
 
--- The run clock: waves grow to PeakCount, a boss every BossEvery, the run is won at EndAt.
+-- The run clock: waves grow to PeakCount, a boss every BossEvery. At EndAt the run counts as won and Death appears; the run
+-- then goes on until the party is dead.
 Config.Timeline = {
 	StartCount = 60,
 	PeakCount = 150, -- the most enemies at once (owner, 2026-12-11; it was 200)

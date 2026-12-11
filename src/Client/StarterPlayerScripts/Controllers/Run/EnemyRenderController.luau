@@ -11,7 +11,7 @@ local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 local BoxPick = require(ReplicatedStorage.Shared.BoxPick)
 local BossAnimator = require(ReplicatedStorage.Shared.BossAnimator)
 
-local BOSS, SHOOTER = 2, 3 -- the other kind, 1, is a chaser
+local BOSS, SHOOTER, FINAL = 2, 3, 4 -- the other kind, 1, is a chaser; FINAL is Death, the boss at 30:00
 local REPICK_SECONDS = 0.25 -- how often the animated models are chosen again
 
 local function buildLook(name: string, boxes: number, whole: { [string]: boolean }?)
@@ -30,7 +30,7 @@ local function buildLook(name: string, boxes: number, whole: { [string]: boolean
 	return { template = template, data = data, clips = require(folder:WaitForChild(name .. "Clips")), pool = {} }
 end
 
-local function buildBoss(name: string)
+local function buildBoss(name: string, scale: number)
 	local folder =
 		ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Enemies"):WaitForChild("Bosses"):WaitForChild(name)
 	local template = folder:WaitForChild(name):Clone()
@@ -53,8 +53,8 @@ local function buildBoss(name: string)
 			end
 		end
 	end
-	template:ScaleTo(Config.Enemy.BossScale)
-	return { template = template, clips = require(folder:WaitForChild(name .. "Clips")), pool = {} }
+	template:ScaleTo(scale)
+	return { template = template, clips = require(folder:WaitForChild(name .. "Clips")), pool = {}, scale = scale }
 end
 
 local EnemyRenderController = Owl.CreateController({
@@ -89,7 +89,8 @@ function EnemyRenderController:OwlStart()
 		self._looks[i] = buildLook(name, Config.Enemy.ModelBoxes)
 	end
 	self._shooter = buildLook(Config.Enemy.ShooterLook, Config.Enemy.ShooterBoxes, Config.Enemy.ShooterWholeBones)
-	self._boss = buildBoss(Config.Enemy.BossLook)
+	self._boss = buildBoss(Config.Enemy.BossLook, Config.Enemy.BossScale)
+	self._final = buildBoss(Config.Enemy.FinalLook, Config.Enemy.FinalScale)
 
 	local paused = false
 	Owl.GetService("RunDirectorService").Paused:Observe(function(value: boolean)
@@ -220,8 +221,7 @@ function EnemyRenderController:_acquireRig(id: number, look): Part
 	return self:_show(id, rig)
 end
 
-function EnemyRenderController:_acquireBoss(id: number): Part
-	local look = self._boss
+function EnemyRenderController:_acquireBoss(id: number, look): Part
 	local rig = table.remove(look.pool)
 	if rig == nil then
 		local model = look.template:Clone()
@@ -235,7 +235,7 @@ function EnemyRenderController:_acquireBoss(id: number): Part
 		flash.Parent = model
 		rig = {
 			model = model,
-			animator = BossAnimator.new(model, look.clips.Walk, Config.Enemy.BossScale),
+			animator = BossAnimator.new(model, look.clips.Walk, look.scale),
 			look = look,
 			distance = math.huge,
 			skin = { parts = {}, colors = {}, highlight = flash },
@@ -255,7 +255,9 @@ end
 
 function EnemyRenderController:_acquire(id: number, kind: number): Part
 	if kind == BOSS then
-		return self:_acquireBoss(id)
+		return self:_acquireBoss(id, self._boss)
+	elseif kind == FINAL then
+		return self:_acquireBoss(id, self._final)
 	end
 	local look = if kind == SHOOTER then self._shooter else self._looks[id % #self._looks + 1]
 	return self:_acquireRig(id, look)

@@ -11,7 +11,8 @@ local SpatialGrid = require(ReplicatedStorage.Shared.SpatialGrid)
 local Timeline = require(ReplicatedStorage.Shared.Timeline)
 
 local MAX_DT = 0.25 -- a stalled tick must not teleport enemies
-local BOSS_KIND = 2 -- a boss takes damage but is never pushed
+local BOSS_KIND = 2 -- a killed boss drops a chest
+local FINAL_KIND = 4 -- Death: nearly unkillable, no chest. Config.Enemy.Heavy lists the kinds that are never pushed
 local RANDOM = Random.new() -- which enemies a random weapon picks; no one needs to predict it
 local function randomInt(low: number, high: number): number
 	return RANDOM:NextInteger(low, high)
@@ -59,6 +60,8 @@ function EnemyService:OwlInit()
 	self._dead = {}
 	self._kills = 0
 	self._bosses = 0 -- spawned so far
+	self._finalSpawned = false
+	self._waveStarted = false
 	self._bossDeaths = {} -- x, z pairs not yet taken by ChestService
 	self._corpses = {} -- x, z pairs of downed players
 	self._bullets = Projectiles.new(Config.Shooter.Capacity)
@@ -174,7 +177,7 @@ function EnemyService:HitCircle(
 	local sim, idx, seen = self._sim, self._hitIdx, self._seen
 	table.clear(seen)
 	local n = EnemySim.addInCircle(sim, x, z, radius, idx, 0, seen)
-	EnemySim.knockAway(sim, idx, n, x, z, knockback, Config.Knockback.Seconds, BOSS_KIND)
+	EnemySim.knockAway(sim, idx, n, x, z, knockback, Config.Knockback.Seconds, Config.Enemy.Heavy)
 	return self:_strike(n, damage, struck, deadXZ)
 end
 
@@ -199,11 +202,11 @@ function EnemyService:HitLane(
 	table.clear(seen)
 	local n = EnemySim.addInLane(sim, x, z, dx, dz, length, halfWidth, idx, 0, seen)
 	if carrySeconds > 0 then
-		EnemySim.carryAlong(sim, idx, n, x, z, dx, dz, length, carrySeconds, BOSS_KIND)
+		EnemySim.carryAlong(sim, idx, n, x, z, dx, dz, length, carrySeconds, Config.Enemy.Heavy)
 	elseif knockback then
 		-- The push comes first: _strike removes the dead by swap, which would leave the indices stale.
 		for k = 1, n do
-			if sim.kinds[idx[k]] ~= BOSS_KIND then
+			if not Config.Enemy.Heavy[sim.kinds[idx[k]]] then
 				EnemySim.knock(sim, idx[k], dx, dz, knockback, Config.Knockback.Seconds)
 			end
 		end
@@ -301,6 +304,11 @@ end
 function EnemyService:_spawnWave(ox: number, oz: number)
 	local cfg, elapsed = Config.Enemy, self.RunDirector:Elapsed()
 	local count, hpMul = Timeline.at(Config.Timeline, elapsed)
+	if not self._waveStarted then
+		-- A run that starts late (the Studio attribute StudioStartAt) skips the bosses it has already passed.
+		self._waveStarted = true
+		self._bosses = Timeline.bossesDue(Config.Timeline, elapsed)
+	end
 	-- shortcut: a living boss takes one chaser slot; count by kind if that ever matters.
 	for _ = 1, math.min(Config.Timeline.SpawnPerTick, count - self._sim.count) do
 		local shooter = elapsed >= Config.Shooter.From and self._rng:NextNumber() < Config.Shooter.Share
@@ -310,6 +318,11 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 		self._bosses += 1
 		self:_spawnAt(2, ox, oz, cfg.BossSpawnMinDistance, hpMul)
 		print("[EnemyService] boss", self._bosses)
+	end
+	if not self._finalSpawned and Timeline.finalDue(Config.Timeline, elapsed) then
+		self._finalSpawned = true
+		self:_spawnAt(FINAL_KIND, ox, oz, cfg.BossSpawnMinDistance, 1)
+		print("[EnemyService] final boss")
 	end
 end
 

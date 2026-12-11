@@ -26,4 +26,9 @@ function Timeline.bossesDue(cfg: Config, elapsed: number): number
 	return math.min(elapsed // cfg.BossEvery, math.ceil(cfg.EndAt / cfg.BossEvery) - 1)
 end
 
+-- True from the end mark on: the final boss is due, and spawns once.
+function Timeline.finalDue(cfg: Config, elapsed: number): boolean
+	return elapsed >= cfg.EndAt
+end
+
 return Timeline

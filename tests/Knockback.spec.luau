@@ -48,7 +48,7 @@ assert(math.abs(sim.xs[1] - 16) < 1e-9, "a long dt ends the slide at the distanc
 -- knockAway: direction away from the point, bosses stay.
 sim = field({ 1, 3, 4 }, { 2, 0, 5 })
 local idx = { 1, 2 }
-EnemySim.knockAway(sim, idx, 2, 0, 0, 5, 0.25, 2)
+EnemySim.knockAway(sim, idx, 2, 0, 0, 5, 0.25, { [2] = true })
 assert(sim.kbs[1] > 0 and sim.kbs[2] == 0, "bosses are not pushed")
 EnemySim.step(sim, 0.25, { 100 }, { 100 }, 1, speeds, 0.5)
 assert(
@@ -57,9 +57,14 @@ assert(
 )
 assert(sim.xs[2] > 0, "the boss walked on toward the target, so it was not held")
 
+-- Every kind of the immune set stays put: Death (4) is as heavy as a boss (2).
+sim = field({ 1, 3, 0 }, { 2, 4, 0 }, { 4, 5, 0 })
+EnemySim.knockAway(sim, { 1, 2, 3 }, 3, 0, 0, 5, 0.25, { [2] = true, [4] = true })
+assert(sim.kbs[1] > 0 and sim.kbs[2] == 0 and sim.kbs[3] == 0, "bosses and Death are not pushed")
+
 -- An enemy exactly on the point goes along +x, never NaN.
 sim = field({ 1, 2, 2 })
-EnemySim.knockAway(sim, { 1 }, 1, 2, 2, 5, 0.25, 2)
+EnemySim.knockAway(sim, { 1 }, 1, 2, 2, 5, 0.25, { [2] = true })
 EnemySim.step(sim, 0.25, { 100 }, { 100 }, 1, speeds, 0.5)
 assert(sim.xs[1] == sim.xs[1] and sim.zs[1] == sim.zs[1], "no NaN")
 assert(math.abs(sim.xs[1] - 7) < 1e-9 and sim.zs[1] == 2, "an enemy on the point goes along +x")
@@ -68,7 +73,7 @@ assert(math.abs(sim.xs[1] - 7) < 1e-9 and sim.zs[1] == 2, "an enemy on the point
 sim = field({ 1, 10, 0 })
 EnemySim.knock(sim, 1, 1, 0, 0, 0.25)
 assert(sim.kbs[1] == 0, "knock with distance 0 starts no push")
-EnemySim.knockAway(sim, { 1 }, 1, 0, 0, 0, 0.25, 2)
+EnemySim.knockAway(sim, { 1 }, 1, 0, 0, 0, 0.25, { [2] = true })
 assert(sim.kbs[1] == 0, "knockAway with distance 0 starts no push")
 run(sim, 0.25, 0.05)
 assert(sim.xs[1] < 10, "so the enemy walks toward the target at once")

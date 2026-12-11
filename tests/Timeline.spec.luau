@@ -20,4 +20,5 @@ assert(Timeline.bossesDue(cfg, 299.9) == 0)
 assert(Timeline.bossesDue(cfg, 300) == 1)
 assert(Timeline.bossesDue(cfg, 1500) == 5)
 assert(Timeline.bossesDue(cfg, 1800) == 5 and Timeline.bossesDue(cfg, 9999) == 5) -- none at the end mark
+assert(not Timeline.finalDue(cfg, 1799.9) and Timeline.finalDue(cfg, 1800) and Timeline.finalDue(cfg, 9999))
 print("Timeline ok")

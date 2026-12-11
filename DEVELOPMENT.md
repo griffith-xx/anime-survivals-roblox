@@ -63,6 +63,7 @@ tests/                     Lune specs for pure modules in Shared
 - Player data: OwlData with `Backend = "ProfileStore"`.
 - `Services/Common/` is loaded in both modes (`Main.server` adds it next to the mode's folder). `PlayerDataService` there loads and releases each player's profile (store `Config.Data.StoreName`, `PlayerData_dev` until the owner says to go live) and lets the lobby equip a kit.
 - Kits: `Config/Kits.luau` (one row per kit: weapon, items held from the start, stat bonus); the pure rules are `Shared/Kit.luau` (spec `tests/Kit.spec`). A run starts from the equipped kit, there is no `Config.Loadout.Start`: to test a weapon or an item at the start, change a row of `Config.Kits` (test value, never commit it). `LoadoutService` makes a player's loadout when their data has loaded, and the run does not start before that.
+- Studio only: the Workspace attribute `StudioStartAt` (seconds, for example 1680) starts a run that far in, skipping the bosses already passed and never saving the map unlocks it passes, and `StudioFullLoadout` (true) gives every weapon and item at its top level as far as the slots go, to test the late game and Death. Remove both to play normally.
 - Studio only: the Workspace attribute `StudioGrant` (a kit id) adds that kit to the player's data, so equipping can be tried. Studio has data store API access off, so data lives for one Play session; to test saving across sessions turn on Game Settings, Security, Enable Studio Access to API Services.
 
 ### Enemy models and animation

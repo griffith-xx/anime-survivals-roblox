@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
@@ -39,6 +40,7 @@ function RunDirectorService:OwlInit()
 	self._paused = false
 	self._elapsed = 0
 	self._shownSeconds = 0 -- what the Seconds property holds
+	self._survived = false -- the end mark was reached
 	self._lastTick = os.clock()
 end
 
@@ -74,6 +76,17 @@ function RunDirectorService:_tryStart(now: number)
 	if RunStart.ready(expected, arrived, now - self._firstArrival, Config.Run.WaitSeconds) then
 		self._started = true
 		self._solo = #arrived == 1
+		-- Studio only: the Workspace attribute StudioStartAt (seconds) starts the run that far in, to test the late game.
+		-- The unlocks it passes are marked tried, so a test never writes the player's saved data.
+		local startAt = if RunService:IsStudio() then workspace:GetAttribute("StudioStartAt") else nil
+		if type(startAt) == "number" then
+			self._elapsed = startAt
+			for _, next in MapUnlock.unlocksAt(Config.Run.Map, Config.Maps) do
+				if startAt >= next.Seconds then
+					self._granted[next.Id] = true
+				end
+			end
+		end
 		print(`[RunDirectorService] run started players={#arrived}`)
 		self.Client.State:Set("Running")
 	end
@@ -99,8 +112,9 @@ function RunDirectorService:OwlStart()
 			self.Client.Seconds:Set(whole)
 		end
 		self:_grantUnlocks()
+		-- Surviving to the end mark is the win (owner, 2026-12-12); Death spawns then and the run goes on until the party is dead.
 		if self._elapsed >= Config.Timeline.EndAt then
-			self:EndRun("won")
+			self._survived = true
 		end
 	end, { BudgetCost = 0.1 })
 end
@@ -211,7 +225,7 @@ function RunDirectorService:EndRun(reason: string)
 	self:Resume()
 	self._running = false
 	print("[RunDirectorService] run ended:", reason)
-	self.Client.State:Set(if reason == "won" then "Won" else "Ended")
+	self.Client.State:Set(if reason == "won" or self._survived then "Won" else "Ended")
 	task.spawn(sendHome)
 end
 
