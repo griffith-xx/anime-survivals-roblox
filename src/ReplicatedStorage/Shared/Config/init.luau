@@ -134,6 +134,11 @@ Config.HitFx = {
 -- Icon ids: scripts/ASSETS.md. The numbers are proposals.
 Config.Items = require(script.Items)
 
+-- Permanent upgrades, bought with Gold (Shared/Upgrades holds the rules).
+Config.Upgrades = require(script.Upgrades)
+-- A run pays 1 Gold every SecondsPer seconds of its clock and 1 for every KillsPer kills of the party (proposal).
+Config.Gold = { SecondsPer = 6, KillsPer = 10 }
+
 -- What a player can equip before a run: the weapon the run starts with, items held from the start and a stat bonus
 -- (owner, 2026-12-10). Config/Kits.luau; Main.server checks it with Kit.validate.
 Config.Kits = require(script.Kits)
