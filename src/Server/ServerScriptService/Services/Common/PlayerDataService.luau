@@ -5,6 +5,7 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Kit = require(ReplicatedStorage.Shared.Kit)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
+local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 
 local Data = Owl.Util.Data
 local RateLimiter = Owl.Util.RateLimiter
@@ -13,7 +14,8 @@ local TypeChecker = Owl.Util.TypeChecker
 -- A player's saved data (ProfileStore through OwlData), loaded in the lobby and in a run: the lobby edits it, a run
 -- reads it (docs/superpowers/specs/2026-12-10-kit-system-design.md). Nothing loads or releases a profile by itself,
 -- so this Service does both. The profile holds Kits (id -> true) and Equipped (id), see Kit.newProfile, and Maps
--- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock).
+-- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock), Gold (number) and Upgrades
+-- (id -> level, see Shared/Upgrades).
 local PlayerDataService = Owl.CreateService({
 	Name = "PlayerDataService",
 	Middleware = {
@@ -27,6 +29,8 @@ local PlayerDataService = Owl.CreateService({
 		Owned = Owl.CreateProperty({}), -- ids of the kits the player owns, sorted
 		Equipped = Owl.CreateProperty(""), -- the kit id a run will use, "" until the data has loaded
 		Unlocked = Owl.CreateProperty({}), -- ids of the maps the player may play, sorted
+		Gold = Owl.CreateProperty(0), -- saved Gold, to spend in the lobby
+		Upgrades = Owl.CreateProperty({}), -- upgrade id -> bought level
 	},
 })
 
@@ -59,12 +63,16 @@ function PlayerDataService:_publish(plr: Player, profile)
 	self.Client.Unlocked:SetFor(plr, unlockedIds(profile))
 	local equipped = Kit.resolveEquipped(profile:Get("Kits") or {}, profile:Get("Equipped"), Config.Kits)
 	self.Client.Equipped:SetFor(plr, equipped)
+	self.Client.Gold:SetFor(plr, profile:Get("Gold") or 0)
+	self.Client.Upgrades:SetFor(plr, table.clone(profile:Get("Upgrades") or {}))
 	print(`[PlayerDataService] loaded user={plr.UserId} equipped={equipped}`)
 end
 
 function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 	local schema = Kit.newProfile(Config.Kits)
 	schema.Maps = {}
+	schema.Gold = 0
+	schema.Upgrades = {}
 	Data.Load(plr, { storeName = Config.Data.StoreName, schema = schema })
 		:andThen(function(profile)
 			-- Studio only: a kit the player does not own yet, so equipping can be tried.
@@ -76,6 +84,19 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 			local unlock = if RunService:IsStudio() then workspace:GetAttribute("StudioUnlock") else nil
 			if type(unlock) == "string" and Config.Maps[unlock] then
 				profile:Set("Maps." .. unlock, true)
+			end
+			-- Studio only: Gold to add, and a level to set every upgrade to, so the shop and a run with upgrades can be tried.
+			local gold = if RunService:IsStudio() then workspace:GetAttribute("StudioGold") else nil
+			if type(gold) == "number" then
+				profile:Set("Gold", (profile:Get("Gold") or 0) + gold)
+			end
+			local level = if RunService:IsStudio() then workspace:GetAttribute("StudioUpgradeLevel") else nil
+			if type(level) == "number" then
+				local levels = {}
+				for id in Config.Upgrades.Rows do
+					levels[id] = Upgrades.level({ [id] = level }, id, Config.Upgrades.Prices)
+				end
+				profile:Set("Upgrades", levels)
 			end
 			self:_publish(plr, profile)
 		end)
@@ -106,6 +127,48 @@ function PlayerDataService:Unlock(plr: Player, id: string): boolean
 	profile:Set("Maps." .. id, true)
 	self.Client.Unlocked:SetFor(plr, unlockedIds(profile))
 	print(`[PlayerDataService] unlocked user={plr.UserId} map={id}`)
+	return true
+end
+
+-- The bought upgrade levels of a player, empty until their data has loaded.
+function PlayerDataService:UpgradeLevels(plr: Player): { [string]: number }
+	local profile = Data.Get(plr)
+	return if profile then profile:Get("Upgrades") or {} else {}
+end
+
+-- Adds Gold a run paid. False when the player's data is not loaded.
+function PlayerDataService:AddGold(plr: Player, amount: number): boolean
+	local profile = Data.Get(plr)
+	if profile == nil then
+		return false
+	end
+	local gold = (profile:Get("Gold") or 0) + amount
+	profile:Set("Gold", gold)
+	self.Client.Gold:SetFor(plr, gold)
+	return true
+end
+
+-- Buys the next level of an upgrade. Lobby only. False changes nothing. Nothing yields between reading the Gold and
+-- writing both values, so two purchases cannot spend the same Gold.
+function PlayerDataService.Client:Buy(plr: Player, upgradeId: string?): boolean
+	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" then
+		return false
+	end
+	local profile = Data.Get(plr)
+	if profile == nil then
+		return false
+	end
+	local levels = table.clone(profile:Get("Upgrades") or {})
+	local gold, level =
+		Upgrades.buy(profile:Get("Gold") or 0, levels, upgradeId, Config.Upgrades.Rows, Config.Upgrades.Prices)
+	if gold == nil then
+		return false
+	end
+	levels[upgradeId :: string] = level
+	profile:Set("Gold", gold)
+	profile:Set("Upgrades", levels)
+	self.Client.Gold:SetFor(plr, gold)
+	self.Client.Upgrades:SetFor(plr, table.clone(levels))
 	return true
 end
 
