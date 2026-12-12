@@ -10,7 +10,7 @@ local TILE_ICON = "rbxassetid://111552126870501" -- the Upgrades tile (scripts/A
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the Settings tile
 local ROW_HEIGHT = 100
 
--- The upgrade shop of the lobby: a tile under Maps opens a list of the permanent upgrades with their level and price,
+-- The upgrade shop of the lobby: a tile at the middle of the right edge opens a list of the permanent upgrades with their level and price,
 -- and the Gold the player has. The client only shows state and sends the id to buy: the server decides.
 local UpgradeController = Owl.CreateController({
 	Name = "UpgradeController",
@@ -81,8 +81,8 @@ function UpgradeController:OwlStart()
 		rebuild()
 	end)
 
-	K.tile(hud, "Upgrades", {
-		slot = 4,
+	local tile = K.tile(hud, "Upgrades", {
+		slot = 1,
 		caption = "Upgrades",
 		icon = TILE_ICON,
 		burst = BURST,
@@ -91,6 +91,9 @@ function UpgradeController:OwlStart()
 			window.Toggle()
 		end,
 	})
+	-- K.tile puts tiles on the left edge, where a fourth one covers the movement thumbstick of a phone.
+	tile.AnchorPoint = Vector2.new(1, 0.5)
+	tile.Position = UDim2.new(1, -14, 0.5, 0)
 end
 
 return UpgradeController

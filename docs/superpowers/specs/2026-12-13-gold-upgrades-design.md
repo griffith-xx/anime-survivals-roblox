@@ -65,7 +65,7 @@ A gold coin pops up where the enemy died, flies to the player's own character an
 - Run server: a small reward service follows the kill count and the run clock, keeps each player's Gold of the run, saves it when the run ends or they leave, and sends each client its Gold of this run and where a coin dropped. `EnemyService` exposes its kills. No dependency cycle between services.
 - Run client: draws the coin effect and a Gold counter.
 - Run server: `LoadoutService` adds the upgrade bonus to the kit bonus when it makes the loadout. `PartyService` uses a per-player max HP and sends it to the HUD. A character can spawn before the data has loaded, so max HP has to be right by the time the run starts, not only at spawn.
-- Lobby: an Upgrades tile (slot 4, under Maps) and a window built with the `stud-ui` skill, showing the Gold balance and one row per upgrade: icon, name, level `n/5`, effect, price button. The button is greyed out when there is not enough Gold and reads `MAX` at level 5.
+- Lobby: an Upgrades tile at the middle of the right edge (a fourth tile on the left covered the thumbstick of a phone) and a window built with the `stud-ui` skill, showing the Gold balance and one row per upgrade: icon, name, level `n/5`, effect, price button. The button is greyed out when there is not enough Gold and reads `MAX` at level 5.
 - Run HUD: a small counter under the clock with the Gold collected in this run. This changes "currency is not shown on the HUD" in GAME_DESIGN.md.
 - Studio only: the Workspace attribute `StudioGold` (a number) adds that much Gold on join, to test buying.
 

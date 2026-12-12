@@ -34,6 +34,22 @@ local PlayerDataService = Owl.CreateService({
 	},
 })
 
+-- Studio only: the level to set every upgrade to, so a run with upgrades can be tried. It listens to the signal OwlData
+-- fires before the OwlOnProfileLoaded hooks: LoadoutService reads the levels in its hook, so later is too late.
+-- Module level: the profile can load before OwlInit (MISTAKE.md 3).
+if RunService:IsStudio() then
+	Data.ProfileLoaded:Connect(function(_, profile)
+		local level = workspace:GetAttribute("StudioUpgradeLevel")
+		if type(level) == "number" then
+			local levels = {}
+			for id in Config.Upgrades.Rows do
+				levels[id] = Upgrades.level({ [id] = level }, id, Config.Upgrades.Prices)
+			end
+			profile:Set("Upgrades", levels)
+		end
+	end)
+end
+
 local function ownedIds(profile): { string }
 	local owned = profile:Get("Kits") or {}
 	local ids = {}
@@ -85,18 +101,10 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 			if type(unlock) == "string" and Config.Maps[unlock] then
 				profile:Set("Maps." .. unlock, true)
 			end
-			-- Studio only: Gold to add, and a level to set every upgrade to, so the shop and a run with upgrades can be tried.
+			-- Studio only: Gold to add, so the shop can be tried.
 			local gold = if RunService:IsStudio() then workspace:GetAttribute("StudioGold") else nil
 			if type(gold) == "number" then
 				profile:Set("Gold", (profile:Get("Gold") or 0) + gold)
-			end
-			local level = if RunService:IsStudio() then workspace:GetAttribute("StudioUpgradeLevel") else nil
-			if type(level) == "number" then
-				local levels = {}
-				for id in Config.Upgrades.Rows do
-					levels[id] = Upgrades.level({ [id] = level }, id, Config.Upgrades.Prices)
-				end
-				profile:Set("Upgrades", levels)
 			end
 			self:_publish(plr, profile)
 		end)
