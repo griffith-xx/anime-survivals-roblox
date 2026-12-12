@@ -6,6 +6,7 @@ local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 
+local TILE_ICON = "rbxassetid://111552126870501" -- the Upgrades tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the Settings tile
 local ROW_HEIGHT = 100
 
@@ -45,7 +46,7 @@ function UpgradeController:OwlStart()
 				child:Destroy()
 			end
 		end
-		local balance = K.row(list, { id = "Balance", name = `Gold: {gold}`, height = 60 })
+		local balance = K.row(list, { id = "Balance", icon = Config.CoinFx.Icon, name = `Gold: {gold}`, height = 60 })
 		balance.LayoutOrder = 0
 		for i, id in ids do
 			local upgrade = cfg.Rows[id]
@@ -83,7 +84,7 @@ function UpgradeController:OwlStart()
 	K.tile(hud, "Upgrades", {
 		slot = 4,
 		caption = "Upgrades",
-		icon = cfg.Rows.Might.Icon,
+		icon = TILE_ICON,
 		burst = BURST,
 		color = palette.orange,
 		onClick = function()

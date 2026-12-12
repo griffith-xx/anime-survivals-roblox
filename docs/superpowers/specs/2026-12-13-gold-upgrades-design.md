@@ -71,8 +71,7 @@ A gold coin pops up where the enemy died, flies to the player's own character an
 
 ## Builder's calls
 
-- Icons reuse the item icons (HP uses Guard's, Gold and the tile use a stand-in). New art is uploaded only if the owner asks.
-- The coin is made from parts. It is silent until the owner's sound is uploaded and recorded in `scripts/ASSETS.md`.
+- Upgrade icons reuse the item icons (HP uses Guard's). The coin icon, the tile icon, the coin model (`Assets/Coin`) and the coin sound are the owner's.
 - Layout and colours follow the Kits window.
 - Service and method names beyond those above.
 

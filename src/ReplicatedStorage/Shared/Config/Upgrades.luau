@@ -1,7 +1,7 @@
 -- Permanent upgrades bought with Gold in the lobby (docs/superpowers/specs/2026-12-13-gold-upgrades-design.md). Keys are
 -- saved in the player's data, so never rename one. Stat is hp (max HP), damage, cooldown, speed (as in Items) or gold
 -- (more Gold from a run). Prices[n] buys level n. The numbers are proposals. This file requires nothing: the spec loads
--- it. Icons reuse the items' (Hp: Guard, Greed: Magnet).
+-- it. Icons reuse the items' (Hp: Guard); Greed shows the coin.
 return {
 	Prices = { 50, 100, 200, 350, 500 },
 	Rows = {
@@ -43,7 +43,7 @@ return {
 			PerLevel = 0.1,
 			Order = 5,
 			Info = "+10% Gold earned",
-			Icon = "rbxassetid://93885028726166",
+			Icon = "rbxassetid://88152766470211",
 		},
 	},
 }

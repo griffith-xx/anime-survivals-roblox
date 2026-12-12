@@ -27,12 +27,11 @@ function CoinController:OwlStart()
 	folder.Parent = workspace
 
 	local fx = Config.CoinFx
-	local template = Instance.new("Part")
+	-- The owner's coin model (Assets/Coin): one textured MeshPart, its face along Z.
+	local model = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Coin"):WaitForChild("Coin")
+	local template = (model:FindFirstChildWhichIsA("MeshPart", true) :: MeshPart):Clone()
 	template.Name = "Coin"
-	template.Shape = Enum.PartType.Cylinder
-	template.Size = Vector3.new(fx.Size * 0.2, fx.Size, fx.Size)
-	template.Color = fx.Color
-	template.Material = Enum.Material.Metal
+	template.Size *= fx.Size / template.Size.X
 	template.Anchored = true
 	template.CanCollide = false
 	template.CanQuery = false

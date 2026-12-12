@@ -8,6 +8,8 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
+| Coin_icon | `88152766470211` | `Config.CoinFx.Icon` (Gold counter, shop balance) and `Config.Upgrades.Rows.Greed.Icon`, from `ui/icons/Coin_icon.png` (owner gave it) | 2026-12-13 |
+| Upgrade_icon | `111552126870501` | the Upgrades tile in `UpgradeController`, from `ui/icons/buttons/Upgrade_icon.png` (owner gave it) | 2026-12-13 |
 | ExitButton_icon_ink | `130595613700921` | the Lobby tile in `ExitController`, from `ui/icons/buttons/ExitButton_icon_ink.png` (the owner's `ExitButton_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`, size 512) | 2026-12-11 |
 | MapSelect_icon_ink | `107947215945244` | the Maps tile in `MapController`, from `ui/icons/buttons/MapSelect_icon_ink.png` (the owner's `MapSelect_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`) | 2026-12-11 |
 | PistolKit_icon | `135494036134802` | `Config.Kits.Pistol.Icon`, from `ui/icons/kits/PistolKit_Icon.png` (owner gave it) | 2026-12-10 |
@@ -62,6 +64,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | tier_rare | `77742321246936` | `Config.Sound.Chest.Rare` (owner gave it) | 2026-12-12 |
 | tier_legendary | `105955310250494` | `Config.Sound.Chest.Legendary` (owner gave it) | 2026-12-12 |
 | evolution | `108391672892514` | `Config.Sound.Chest.Evolution` (owner gave it) | 2026-12-12 |
+| coin_pickup | `123388033790221` | `Config.Sound.Coin` (owner gave it) | 2026-12-13 |
 | katana_hit | `134645482510411` | `Config.Weapons.Katana.Sound.Id` | 2026-12-09 |
 | katana_swing | `136124541023423` | Not used (replaced by `93887081644125`) | 2026-12-09 |
 | katana_hit | `106382239250821` | Not used (replaced by `134645482510411`) | 2026-12-09 |

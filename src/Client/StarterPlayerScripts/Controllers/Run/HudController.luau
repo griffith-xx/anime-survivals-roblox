@@ -143,10 +143,17 @@ function HudController:OwlStart()
 	gold.Size = UDim2.fromOffset(160, 28)
 	gold.TextSize = 24
 	gold.TextColor3 = Config.CoinFx.Color
-	gold.Text = "Gold 0"
+	gold.Text = "0"
 	gold.Parent = gui
+	local coin = Instance.new("ImageLabel")
+	coin.AnchorPoint = Vector2.new(1, 0.5)
+	coin.Position = UDim2.new(0.5, -28, 0.5, 0) -- left of the number, which is centred
+	coin.Size = UDim2.fromOffset(26, 26)
+	coin.BackgroundTransparency = 1
+	coin.Image = Config.CoinFx.Icon
+	coin.Parent = gold
 	self.RewardService.Gold:Observe(function(value: number)
-		gold.Text = `Gold {value}`
+		gold.Text = tostring(value)
 	end)
 
 	self.RunDirectorService.Seconds:Observe(function(seconds: number)
