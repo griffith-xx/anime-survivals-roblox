@@ -193,3 +193,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** OwlData calls the `OwlOnProfileLoaded` hooks before the load promise resolves.
 - **Fix:** The override runs on the `Data.ProfileLoaded` signal, which fires before the hooks.
 - **How to avoid:** To change a profile before Services read it, use `Data.ProfileLoaded`, not the promise. Check a new test attribute on its first Play, with a value that differs from the saved one.
+
+## 28. Lights that were fine one at a time washed the floor out together
+
+- **What happened:** Each Gold coin had a `PointLight`. Once coins circled the player, a dozen of them met at one point and the floor around turned pale yellow, right after the light had been turned down for the same complaint.
+- **Why:** The light values were judged with the coins spread out. Lights add up where their ranges overlap.
+- **Fix:** A coin's light goes off while it circles.
+- **How to avoid:** Judge a light, a glow or an additive effect with the most copies it can have at the same spot, not one at a time (`/coindemo 30`).
