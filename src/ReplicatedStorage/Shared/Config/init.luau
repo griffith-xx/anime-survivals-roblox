@@ -191,17 +191,23 @@ Config.Gem = {
 	TrailTransparency = 0.7, -- at the orb; the tail fades to 1
 }
 
--- 2D sounds: parented to SoundService, heard by one client only.
--- The coin that flies to the player when a kill pays Gold (proposals). Max is how many are drawn at once.
+-- The coin of a kill that pays Gold (proposals, Shared/CoinFx): it pops up, then is sucked into the player, spinning
+-- and lit. Max is how many are in the air at once.
 Config.CoinFx = {
 	Max = 30,
-	Seconds = 0.6,
+	PopSeconds = 0.2,
+	FlySeconds = 0.55,
+	Pop = 3, -- studs it jumps up before it is pulled in
+	SpinSpeed = 14, -- radians a second
+	TrailSeconds = 0.15,
+	LightRange = 9,
+	LightBrightness = 3,
 	Size = 1.6, -- studs across; the model is Assets/Coin
 	Icon = "rbxassetid://88152766470211", -- the Gold counter and the shop (scripts/ASSETS.md)
-	Pop = 4, -- studs it jumps up on the way
 	Color = Color3.fromRGB(255, 200, 40),
 }
 
+-- 2D sounds: parented to SoundService, heard by one client only.
 Config.Sound = {
 	Coin = "rbxassetid://123388033790221", -- a Gold coin reaching the player (owner gave it)
 	XpPickup = "rbxassetid://126178956649038", -- a player hears only their own pickups

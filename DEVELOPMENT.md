@@ -66,6 +66,7 @@ tests/                     Lune specs for pure modules in Shared
 - Studio only: the Workspace attribute `StudioStartAt` (seconds, for example 1680) starts a run that far in, skipping the bosses already passed and never saving the map unlocks it passes, and `StudioFullLoadout` (true) gives every weapon and item at its top level as far as the slots go, to test the late game and Death. Remove both to play normally.
 - Gold and permanent upgrades: `Config/Upgrades.luau` (rows and prices) and `Config.Gold`, rules in `Shared/Upgrades.luau` (spec `tests/Upgrades.spec`). `RewardService` saves a run's Gold through `RunDirectorService:OnPayout`; `PlayerDataService` holds the balance and sells levels in the lobby.
 - Studio only: the Workspace attributes `StudioGold` (adds that much Gold on join) and `StudioUpgradeLevel` (sets every upgrade to that level, 0 to 5), to test the shop and a run with upgrades. Both write the player's data.
+- Chat command `/coindemo [1-30]` (lobby and run): flies that many Gold coins (`Shared/CoinFx`) to the player, to judge the effect. Client only, no Gold is given.
 - Studio only: the Workspace attribute `StudioGrant` (a kit id) adds that kit to the player's data, so equipping can be tried. Studio has data store API access off, so data lives for one Play session; to test saving across sessions turn on Game Settings, Security, Enable Studio Access to API Services.
 
 ### Enemy models and animation
