@@ -60,9 +60,6 @@ local function step(dt: number)
 	local fx = Config.CoinFx
 	local char = Players.LocalPlayer.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local omega = fx.SwirlTurns * 2 * math.pi / fx.SwirlSeconds
-	-- The angle the pull turns through, so it reaches the ring already at the swirl's speed.
-	local lead = omega * fx.FlySeconds / 3
 	for i = #flying, 1, -1 do
 		local coin = flying[i]
 		coin.t += dt
@@ -80,6 +77,9 @@ local function step(dt: number)
 					coin.angle = math.atan2(away.Z, away.X)
 				end
 				local since = coin.t - fx.PopSeconds
+				local omega = coin.turns * 2 * math.pi / fx.SwirlSeconds
+				-- The angle the pull turns through, so it reaches the ring already at the swirl's speed.
+				local lead = omega * fx.FlySeconds / 3
 				if since < fx.FlySeconds then
 					local u = since / fx.FlySeconds
 					local alpha = TweenService:GetValue(u, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
@@ -137,7 +137,9 @@ function CoinFx.spawn(from: Vector3)
 	local part = (template :: BasePart):Clone()
 	part.CFrame = CFrame.new(from)
 	part.Parent = folder
-	table.insert(flying, { part = part, from = from, t = 0 })
+	local fx = Config.CoinFx
+	local turns = fx.SwirlTurnsMin + math.random() * (fx.SwirlTurnsMax - fx.SwirlTurnsMin)
+	table.insert(flying, { part = part, from = from, t = 0, turns = turns })
 end
 
 return CoinFx
