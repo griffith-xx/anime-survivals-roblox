@@ -179,3 +179,17 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** `Arena.spawnOutside` took a point on a ring around the player and pushed it out through the nearest wall, so the ring was squashed onto that wall. A point already outside was clamped to the deepest row, which stacks them on one line.
 - **Fix:** `Arena.edgeSpawn` picks a uniform spot round the whole edge (spec in `tests/Arena.spec`), `EnemyService:_spawnAt` retries up to 8 spots to keep `Config.Enemy.SpawnMinDistance` from the player, and `Config.Timeline.SpawnPerTick` is 4. The same simulation now gives about 25% of 200 on each of E/W and 30% on each of S/N, wherever the player stands, none closer than 20 studs.
 - **How to avoid:** Test a placement rule by counting where 200 of them land for several player positions, not by checking one point. Any rule that moves a point to the nearest border or clamps it concentrates points there.
+
+## 26. A new Property hit the Service's rate limit
+
+- **What happened:** A lobby Play logged `hit rate limit on "PlayerDataService" - 4/4 in 1.0s`. The Service went from 3 Properties to 5 and its limit stayed at 4 requests a second.
+- **Why:** A client reads every Property by sending its remote once, and a Service's `Middleware.Inbound` applies to those reads too (see 9). The read over the limit is dropped, so that value can stay at its default.
+- **Fix:** `RateLimiter.perPlayer(12, 1)`.
+- **How to avoid:** When a Property is added to a Service with a rate limit, count its Properties against the limit and read the console of a clean Play.
+
+## 27. A Studio test attribute applied one Play late
+
+- **What happened:** `StudioUpgradeLevel` was written to the profile in `Data.Load(...):andThen`, but `LoadoutService` had already made the loadout from the old levels. The first Play ran without the upgrades.
+- **Why:** OwlData calls the `OwlOnProfileLoaded` hooks before the load promise resolves.
+- **Fix:** The override runs on the `Data.ProfileLoaded` signal, which fires before the hooks.
+- **How to avoid:** To change a profile before Services read it, use `Data.ProfileLoaded`, not the promise. Check a new test attribute on its first Play, with a value that differs from the saved one.

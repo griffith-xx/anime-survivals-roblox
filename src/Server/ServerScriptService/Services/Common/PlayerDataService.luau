@@ -20,7 +20,8 @@ local PlayerDataService = Owl.CreateService({
 	Name = "PlayerDataService",
 	Middleware = {
 		Inbound = {
-			RateLimiter.perPlayer(4, 1, "PlayerDataService"),
+			-- A client reads each Property with one request (5 here) before it asks for anything (MISTAKE.md 26).
+			RateLimiter.perPlayer(12, 1, "PlayerDataService"),
 			-- Optional: this also guards the empty request a client sends to read a Property (MISTAKE.md 9).
 			TypeChecker.args("string?"),
 		},
