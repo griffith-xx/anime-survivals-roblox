@@ -214,6 +214,7 @@ Config.CoinFx = {
 -- 2D sounds: parented to SoundService, heard by one client only.
 Config.Sound = {
 	Coin = "rbxassetid://123388033790221", -- a Gold coin reaching the player (owner gave it)
+	CoinVolume = 0.25, -- half of Volume (owner, 2026-12-13)
 	XpPickup = "rbxassetid://126178956649038", -- a player hears only their own pickups
 	LevelUp = "rbxassetid://112449095891156", -- the party levels together, so everyone hears it
 	Volume = 0.5,

@@ -113,7 +113,7 @@ local function setup()
 	sound = Instance.new("Sound")
 	sound.Name = "Coin"
 	sound.SoundId = Config.Sound.Coin
-	sound.Volume = Config.Sound.Volume
+	sound.Volume = Config.Sound.CoinVolume
 	sound.Parent = SoundService
 
 	local last = os.clock()
