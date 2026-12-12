@@ -192,7 +192,17 @@ Config.Gem = {
 }
 
 -- 2D sounds: parented to SoundService, heard by one client only.
+-- The coin that flies to the player when a kill pays Gold (proposals). Max is how many are drawn at once.
+Config.CoinFx = {
+	Max = 30,
+	Seconds = 0.6,
+	Size = 1.6,
+	Pop = 4, -- studs it jumps up on the way
+	Color = Color3.fromRGB(255, 200, 40),
+}
+
 Config.Sound = {
+	Coin = "", -- the owner's coin sound, not uploaded yet: silent until it has an id
 	XpPickup = "rbxassetid://126178956649038", -- a player hears only their own pickups
 	LevelUp = "rbxassetid://112449095891156", -- the party levels together, so everyone hears it
 	Volume = 0.5,

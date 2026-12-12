@@ -15,6 +15,7 @@ function HudController:OwlInit()
 	self.RunDirectorService = Owl.GetService("RunDirectorService")
 	self.XpService = Owl.GetService("XpService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
+	self.RewardService = Owl.GetService("RewardService")
 end
 
 -- Built in OwlStart, not OwlOnLocalPlayerReady: that hook can fire before OwlInit has set the proxies.
@@ -134,6 +135,19 @@ function HudController:OwlStart()
 	clock.TextStrokeTransparency = 0
 	clock.Text = "00:00"
 	clock.Parent = gui
+
+	-- The Gold of this run, under the clock. Made after the end overlay, so it stays readable on the end screen.
+	local gold = clock:Clone()
+	gold.Name = "RunGold"
+	gold.Position = UDim2.new(0.5, 0, 0, 48)
+	gold.Size = UDim2.fromOffset(160, 28)
+	gold.TextSize = 24
+	gold.TextColor3 = Config.CoinFx.Color
+	gold.Text = "Gold 0"
+	gold.Parent = gui
+	self.RewardService.Gold:Observe(function(value: number)
+		gold.Text = `Gold {value}`
+	end)
 
 	self.RunDirectorService.Seconds:Observe(function(seconds: number)
 		clock.Text = string.format("%02d:%02d", seconds // 60, seconds % 60)
