@@ -138,8 +138,18 @@ function HudController:OwlStart()
 	self.RunDirectorService.Seconds:Observe(function(seconds: number)
 		clock.Text = string.format("%02d:%02d", seconds // 60, seconds % 60)
 	end)
-	self.PartyService.Hp:Observe(function(hp: number)
-		fill.Size = UDim2.fromScale(math.clamp(hp / Config.Player.MaxHp, 0, 1), 1)
+	-- HP and max HP arrive on their own, in either order.
+	local hp, maxHp = 0, Config.Player.MaxHp
+	local function drawHp()
+		fill.Size = UDim2.fromScale(math.clamp(hp / maxHp, 0, 1), 1)
+	end
+	self.PartyService.Hp:Observe(function(value: number)
+		hp = value
+		drawHp()
+	end)
+	self.PartyService.MaxHp:Observe(function(value: number)
+		maxHp = value
+		drawHp()
 	end)
 	self.XpService.Progress:Observe(function(progress: number)
 		xpFill.Size = UDim2.fromScale(math.clamp(progress, 0, 1), 1)

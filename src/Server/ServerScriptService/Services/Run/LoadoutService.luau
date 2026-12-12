@@ -6,10 +6,12 @@ local Kit = require(ReplicatedStorage.Shared.Kit)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Evolution = require(ReplicatedStorage.Shared.Evolution)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
+local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 
 -- Module level: player hooks run before OwlInit (MISTAKE.md 3). Per run, not per character, so a
 -- respawn keeps the loadout (MISTAKE.md 4).
 local loadouts: { [Player]: any } = {}
+local maxHp: { [Player]: number } = {} -- with the player's permanent HP upgrade
 
 -- Weapons and items each player holds. Properties carry a flat array: id, level, id, level, ...
 local LoadoutService = Owl.CreateService({
@@ -43,7 +45,10 @@ function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
 	end
 	local id = Kit.resolveEquipped(profile:Get("Kits") or {}, profile:Get("Equipped"), Config.Kits)
 	local kit = Config.Kits[id]
-	loadouts[plr] = Loadout.new({ kit.Weapon }, kit.Items, kit.Bonus)
+	-- The permanent upgrades add to the same stats as the kit; Loadout.mods ignores their hp and gold.
+	local bought = Upgrades.bonus(profile:Get("Upgrades") or {}, Config.Upgrades.Rows, Config.Upgrades.Prices)
+	loadouts[plr] = Loadout.new({ kit.Weapon }, kit.Items, Upgrades.add(kit.Bonus, bought))
+	maxHp[plr] = Config.Player.MaxHp + (bought.hp or 0)
 	print(`[LoadoutService] loadout user={plr.UserId} kit={id}`)
 	self:_send(plr)
 	if RunService:IsStudio() and workspace:GetAttribute("StudioFullLoadout") then
@@ -71,6 +76,12 @@ end
 
 function LoadoutService:OwlOnPlayerRemoving(plr: Player)
 	loadouts[plr] = nil
+	maxHp[plr] = nil
+end
+
+-- The player's max HP in this run, the base one until their data has loaded.
+function LoadoutService:MaxHp(plr: Player): number
+	return maxHp[plr] or Config.Player.MaxHp
 end
 
 function LoadoutService:Get(plr: Player)

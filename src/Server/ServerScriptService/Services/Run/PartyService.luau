@@ -15,6 +15,7 @@ local PartyService = Owl.CreateService({
 	Dependencies = { "EnemyService", "RunDirectorService", "LoadoutService" },
 	Client = {
 		Hp = Owl.CreateProperty(0),
+		MaxHp = Owl.CreateProperty(Config.Player.MaxHp), -- with the permanent HP upgrade, for the HP bar
 		Hurt = Owl.CreateSignal(), -- UserId of a player taking damage, at most once every Config.Hurt.Every
 		CameraLock = Owl.CreateProperty({}), -- {} when free, { x, z } while anyone is down
 	},
@@ -25,6 +26,7 @@ function PartyService:OwlInit()
 	self.RunDirector = Owl.GetService("RunDirectorService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self._hp = {} -- Player -> exact HP
+	self._max = {} -- Player -> max HP
 	self._alive = {} -- Player -> boolean
 	self._shown = {} -- Player -> last whole HP sent to the client
 	self._hurtAt = {} -- Player -> os.clock() of the last Hurt sent
@@ -59,6 +61,7 @@ function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
 			joinAt = Vector3.new(x, 3.5, z) -- shortcut: flat ground at y = 0, as for coffins
 		end
 		self._hp[plr] = Config.Player.MaxHp
+		self._max[plr] = Config.Player.MaxHp -- raised by _syncMaxHp once the data has loaded
 		self._alive[plr] = true
 		self._shown[plr] = Config.Player.MaxHp
 		table.insert(self._order, plr)
@@ -166,7 +169,7 @@ end
 
 function PartyService:_revive(plr: Player, corpse: Vector3)
 	self:_removeCoffin(plr)
-	local hp = Config.Player.MaxHp * Config.Party.ReviveHp
+	local hp = self._max[plr] * Config.Party.ReviveHp
 	self._hp[plr] = hp
 	self._alive[plr] = true
 	self._shown[plr] = math.ceil(hp)
@@ -207,6 +210,7 @@ end
 function PartyService:OwlOnPlayerRemoving(plr: Player)
 	self:_removeCoffin(plr)
 	self._hp[plr], self._alive[plr], self._shown[plr] = nil, nil, nil
+	self._max[plr] = nil
 	self._hurtAt[plr] = nil
 	self._standing[plr], self._returnTo[plr] = nil, nil
 	local at = table.find(self._order, plr)
@@ -231,10 +235,29 @@ function PartyService:_checkWipe()
 	end
 end
 
+-- The character can spawn before the data has loaded, so the upgraded max HP arrives later: the difference is added to
+-- a living player, which keeps a full bar full.
+function PartyService:_syncMaxHp()
+	for plr, alive in self._alive do
+		local max = self.LoadoutService:MaxHp(plr)
+		local old = self._max[plr]
+		if max ~= old then
+			self._max[plr] = max
+			self.Client.MaxHp:SetFor(plr, max)
+			if alive then
+				self._hp[plr] += max - old
+				self._shown[plr] = math.ceil(self._hp[plr])
+				self.Client.Hp:SetFor(plr, self._shown[plr])
+			end
+		end
+	end
+end
+
 function PartyService:_tick()
 	local now = os.clock()
 	local dt = math.min(now - self._lastTick, MAX_DT)
 	self._lastTick = now -- updated while paused too, so a pause never becomes one huge dt
+	self:_syncMaxHp()
 	if not self.RunDirector:IsActive() then
 		-- Players other than the chooser still walk in a level-up pause: keep checking the arena edge.
 		if self.RunDirector:IsRunning() and self.RunDirector:HasStarted() then
