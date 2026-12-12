@@ -62,6 +62,7 @@ function EnemyService:OwlInit()
 	self._seen = {} -- scratch: enemy index -> already hit by this splash
 	self._dead = {}
 	self._kills = 0
+	self._coinSpots = {} -- x, z pairs of the kills that paid a coin, not yet taken by RewardService
 	self._bosses = 0 -- spawned so far
 	self._minis = 0
 	self._finalSpawned = false
@@ -322,6 +323,10 @@ function EnemyService:_strike(
 			self._graveShown[sim.ids[i]] = nil
 		else
 			drops += 1
+			if (self._kills + drops) % Config.Gold.KillsPer == 0 then
+				table.insert(self._coinSpots, sim.xs[i])
+				table.insert(self._coinSpots, sim.zs[i])
+			end
 			deadXZ[2 * drops - 1], deadXZ[2 * drops] = sim.xs[i], sim.zs[i]
 			if sim.kinds[i] == BOSS_KIND or sim.kinds[i] == MINI_KIND then
 				table.insert(self._bossDeaths, sim.xs[i])
@@ -333,6 +338,18 @@ function EnemyService:_strike(
 	self._kills += drops
 	self.Client.Killed:FireAll(ids)
 	return hits, drops
+end
+
+-- The party's kills in this run. A destroyed grave is not one.
+function EnemyService:Kills(): number
+	return self._kills
+end
+
+-- Where the kills that paid a coin happened (x, z pairs) since the last call.
+function EnemyService:TakeCoinSpots(): { number }
+	local spots = self._coinSpots
+	self._coinSpots = {}
+	return spots
 end
 
 -- A spot on the edge of the arena, in the trees, at least `minDistance` from (ox, oz). It tries a few spots and takes

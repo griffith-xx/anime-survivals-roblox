@@ -14,6 +14,8 @@ local MAX_DT = 0.25
 
 -- UserIds teleported here together. Module level: player hooks run before OwlInit (MISTAKE.md 3).
 local expected: { number } = {}
+-- Called for a player whose run is over, to save what it earned them (RewardService).
+local payoutHooks: { (Player) -> () } = {}
 
 local RunDirectorService = Owl.CreateService({
 	Name = "RunDirectorService",
@@ -39,6 +41,7 @@ function RunDirectorService:OwlInit()
 	self._firstArrival = nil
 	self._paused = false
 	self._elapsed = 0
+	self._skipped = 0 -- seconds StudioStartAt jumped over, which pay no Gold
 	self._shownSeconds = 0 -- what the Seconds property holds
 	self._survived = false -- the end mark was reached
 	self._lastTick = os.clock()
@@ -81,6 +84,7 @@ function RunDirectorService:_tryStart(now: number)
 		local startAt = if RunService:IsStudio() then workspace:GetAttribute("StudioStartAt") else nil
 		if type(startAt) == "number" then
 			self._elapsed = startAt
+			self._skipped = startAt
 			for _, next in MapUnlock.unlocksAt(Config.Run.Map, Config.Maps) do
 				if startAt >= next.Seconds then
 					self._granted[next.Id] = true
@@ -140,6 +144,25 @@ end
 -- Seconds of active run time.
 function RunDirectorService:Elapsed(): number
 	return self._elapsed
+end
+
+-- Seconds of the run that were played: Elapsed without what StudioStartAt skipped.
+function RunDirectorService:PlayedSeconds(): number
+	return self._elapsed - self._skipped
+end
+
+function RunDirectorService:OnPayout(hook: (Player) -> ())
+	table.insert(payoutHooks, hook)
+end
+
+-- One failing hook must not stop the others, nor the way back to the lobby.
+local function payout(plr: Player)
+	for _, hook in payoutHooks do
+		local ok, err = pcall(hook, plr)
+		if not ok then
+			warn(`[RunDirectorService] payout of {plr.Name} failed: {tostring(err)}`)
+		end
+	end
 end
 
 function RunDirectorService:IsRunning(): boolean
@@ -207,6 +230,7 @@ end
 -- (rejoining is not built). The server closes by itself when the last player has left. false = the teleport failed.
 function RunDirectorService.Client:Leave(plr: Player): boolean
 	print(`[RunDirectorService] {plr.Name} leaves for the lobby`)
+	payout(plr) -- pressing Lobby ends the run for this player (owner, 2026-12-13)
 	local ok, err = pcall(function()
 		TeleportService:TeleportAsync(game.PlaceId, { plr })
 	end)
@@ -224,6 +248,9 @@ function RunDirectorService:EndRun(reason: string)
 	self:Resume()
 	self._running = false
 	print("[RunDirectorService] run ended:", reason)
+	for _, plr in Players:GetPlayers() do
+		payout(plr)
+	end
 	self.Client.State:Set(if reason == "won" or self._survived then "Won" else "Ended")
 	task.spawn(sendHome)
 end
