@@ -40,7 +40,7 @@ Luck (in a run or outside it), Gems, Robux purchases, new kits, gacha, refunds o
 
 ### Coin effect
 
-A gold coin pops up where the enemy died, spinning and lit, is sucked into the player's own character from any distance, as an XP orb is, and vanishes there with a sound. Every player sees coins fly to themselves only. It is drawn on the client and only shows the count the server keeps, so a coin that is not drawn loses nothing. The owner gives the coin sound; the SFX switch mutes it.
+A gold coin pops up where the enemy died, spinning and lit, is sucked to the player's own character from any distance, circles it a few times as XP orbs do in Minecraft, goes in and vanishes with a sound. Every player sees coins fly to themselves only. It is drawn on the client and only shows the count the server keeps, so a coin that is not drawn loses nothing. The owner gives the coin sound; the SFX switch mutes it.
 
 ## Upgrades (numbers are proposals)
 

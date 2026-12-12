@@ -191,15 +191,18 @@ Config.Gem = {
 	TrailTransparency = 0.7, -- at the orb; the tail fades to 1
 }
 
--- The coin of a kill that pays Gold (proposals, Shared/CoinFx): it pops up, then is sucked into the player, spinning
--- and lit. Max is how many are in the air at once.
+-- The coin of a kill that pays Gold (proposals, Shared/CoinFx): it pops up, is sucked to the player, circles them
+-- and goes in, spinning and lit. Max is how many are in the air at once.
 Config.CoinFx = {
 	Max = 30,
 	PopSeconds = 0.2,
-	FlySeconds = 0.55,
+	FlySeconds = 0.45, -- the pull from where it popped up to the circle
+	SwirlSeconds = 0.6, -- circling the player, the circle closing at the end
+	SwirlTurns = 1.5,
+	SwirlRadius = 4, -- studs
 	Pop = 3, -- studs it jumps up before it is pulled in
 	SpinSpeed = 14, -- radians a second
-	TrailSeconds = 0.15,
+	TrailSeconds = 0.1,
 	LightRange = 6,
 	LightBrightness = 1,
 	Size = 1.6, -- studs across; the model is Assets/Coin

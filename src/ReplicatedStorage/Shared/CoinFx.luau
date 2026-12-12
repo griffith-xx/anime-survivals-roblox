@@ -1,5 +1,5 @@
--- The Gold coin effect, client only: a coin pops up where an enemy died, spins and glows, and is sucked into the local
--- player from any distance, like an XP orb. It never lies on the ground and nothing is picked up: it only shows what
+-- The Gold coin effect, client only: a coin pops up where an enemy died, spins and glows, is sucked to the local player
+-- from any distance, circles them a few times and goes in, as XP orbs do in Minecraft. It never lies on the ground and nothing is picked up: it only shows what
 -- the server already counts. Used by the run's CoinController and by the /coindemo command. Numbers: Config.CoinFx.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,8 +8,6 @@ local TweenService = game:GetService("TweenService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
-
-local BACK_DIP = 20 -- past this many studs the pull's step backwards stops growing with the distance
 
 local CoinFx = { paused = false }
 
@@ -54,15 +52,22 @@ local function build(): BasePart
 	return part
 end
 
+local function ring(angle: number, radius: number): Vector3
+	return Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+end
+
 local function step(dt: number)
 	local fx = Config.CoinFx
 	local char = Players.LocalPlayer.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local omega = fx.SwirlTurns * 2 * math.pi / fx.SwirlSeconds
+	-- The angle the pull turns through, so it reaches the ring already at the swirl's speed.
+	local lead = omega * fx.FlySeconds / 3
 	for i = #flying, 1, -1 do
 		local coin = flying[i]
 		coin.t += dt
 		-- The previous t, so the frame that reaches the player is drawn before the coin goes (MISTAKE.md 14).
-		if root and coin.t - dt < fx.PopSeconds + fx.FlySeconds then
+		if root and coin.t - dt < fx.PopSeconds + fx.FlySeconds + fx.SwirlSeconds then
 			local at
 			if coin.t < fx.PopSeconds then
 				local up =
@@ -70,13 +75,22 @@ local function step(dt: number)
 				at = coin.from + Vector3.new(0, fx.Pop * up, 0)
 			else
 				local top = coin.from + Vector3.new(0, fx.Pop, 0)
-				local progress = math.min((coin.t - fx.PopSeconds) / fx.FlySeconds, 1)
-				-- Back/In, as the XP orbs: the coin pulls back a little and then rushes in.
-				local alpha = TweenService:GetValue(progress, Enum.EasingStyle.Back, Enum.EasingDirection.In)
-				if alpha < 0 then
-					alpha *= math.min(1, BACK_DIP / math.max(1, (root.Position - top).Magnitude))
+				if coin.angle == nil then -- the side of the player it comes in from
+					local away = top - root.Position
+					coin.angle = math.atan2(away.Z, away.X)
 				end
-				at = top:Lerp(root.Position, alpha)
+				local since = coin.t - fx.PopSeconds
+				if since < fx.FlySeconds then
+					local u = since / fx.FlySeconds
+					local alpha = TweenService:GetValue(u, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+					at = top:Lerp(root.Position + ring(coin.angle + lead * u ^ 3, fx.SwirlRadius), alpha)
+				else
+					local v = math.min((since - fx.FlySeconds) / fx.SwirlSeconds, 1)
+					local angle = coin.angle + lead + omega * v * fx.SwirlSeconds
+					-- Many lit coins round one player wash the floor out, so the light goes off for the circling.
+					coin.part.PointLight.Enabled = false
+					at = root.Position + ring(angle, fx.SwirlRadius * (1 - v ^ 3))
+				end
 			end
 			coin.part.CFrame = CFrame.new(at) * CFrame.Angles(0, coin.t * fx.SpinSpeed, 0)
 		else
