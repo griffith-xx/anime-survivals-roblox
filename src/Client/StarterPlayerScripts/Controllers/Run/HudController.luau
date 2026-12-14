@@ -119,6 +119,7 @@ function HudController:OwlStart()
 	overlay.BackgroundTransparency = 0.4
 	overlay.TextColor3 = Color3.new(1, 1, 1)
 	overlay.TextSize = 48
+	overlay.Text = "Waiting for your party..."
 	overlay.Visible = false
 	overlay.Parent = gui
 
@@ -136,8 +137,7 @@ function HudController:OwlStart()
 	clock.Text = "00:00"
 	clock.Parent = gui
 
-	-- The Gold of this run, in the top right corner: the number, then the coin. Made after the end overlay, so it stays
-	-- readable on the end screen.
+	-- The Gold of this run, in the top right corner: the number, then the coin.
 	local gold = clock:Clone()
 	gold.Name = "RunGold"
 	gold.AnchorPoint = Vector2.new(1, 0)
@@ -198,18 +198,7 @@ function HudController:OwlStart()
 		fillRow(itemRow, Config.Items, 32, flat)
 	end)
 	self.RunDirectorService.State:Observe(function(state: string)
-		overlay.Visible = state ~= "Running"
-		if state == "Waiting" then
-			overlay.Text = "Waiting for your party..."
-		elseif state ~= "Running" then
-			local title = if state == "Won" then "You win" else "Run over"
-			task.spawn(function()
-				for left = Config.Run.ReturnSeconds, 0, -1 do
-					overlay.Text = `{title}\nBack to lobby in {left}`
-					task.wait(1)
-				end
-			end)
-		end
+		overlay.Visible = state == "Waiting" -- the end of the run is RunSummaryController's
 	end)
 end
 

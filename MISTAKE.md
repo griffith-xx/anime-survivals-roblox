@@ -207,3 +207,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** `K.row` sized the icon from the row's height (82% of it) but started the text at 16% of the row's width. A tall row, or a narrow screen, makes the icon wider than that gap.
 - **Fix:** The icon's width is a part of the row (13%); `ScaleType = Fit` keeps the picture's shape.
 - **How to avoid:** Do not size one element from the height and place its neighbour by the width. Look at every new window in a capture before calling it done; lint and specs cannot see overlap.
+
+## 30. A count-up on the end screen stopped part of the way
+
+- **What happened:** The end screen showed `+2` or `+3` Gold when the HUD and the server log said `4`. A capture with sample data (1584) looked right.
+- **Why:** The number was a `NumberValue` with a tween and a `Changed` listener, and nothing held them after `Show` returned. The likely cause is that they were collected before the tween ended (inferred: the server value and its arrival order on the client were correct, checked with prints).
+- **Fix:** A thread counts the number up and ends on the exact value.
+- **How to avoid:** For a value that must end right, do not leave a tween on an unparented instance that nothing holds. Test a count-up with real data and read the label after it ends, then compare it with the source. `K.money` in `KitUI` uses the same pattern and was not checked.

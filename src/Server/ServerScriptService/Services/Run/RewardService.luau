@@ -21,6 +21,7 @@ local RewardService = Owl.CreateService({
 	Client = {
 		Gold = Owl.CreateProperty(0), -- this player's Gold of the run
 		Coins = Owl.CreateSignal(), -- flat array x, z: where the kills that paid a coin happened
+		Kills = Owl.CreateProperty(0), -- the party's, sent when a run's payout runs, for the end screen
 	},
 })
 
@@ -61,6 +62,7 @@ end
 
 function RewardService:OwlStart()
 	self.RunDirector:OnPayout(function(plr: Player)
+		self.Client.Kills:Set(self.EnemyService:Kills())
 		self:_save(plr)
 	end)
 	Owl.Util.Scheduler:Every(AUTOSAVE_SECONDS, function()
