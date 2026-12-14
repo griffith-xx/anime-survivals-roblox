@@ -59,7 +59,7 @@ function StatsController:OwlStart()
 	}
 	local names, values = {}, {}
 	for i, row in StatSheet.rows({}, base) do
-		local y = 0.13 + (i - 1) * 0.095
+		local y = 0.13 + (i - 1) * 0.085
 		local name = K.label(panel, row.label, UDim2.fromScale(0.52, 0.07), "body", WHITE)
 		name.Position = UDim2.fromScale(0.06, y)
 		name.TextXAlignment = Enum.TextXAlignment.Left

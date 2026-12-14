@@ -30,6 +30,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Guard_icon | `130180744541179` | `Config.Items.Guard.Icon` | 2026-12-09 |
 | Insight_icon | `115585335236846` | `Config.Items.Insight.Icon`, from `ui/icons/items/PowerInsight_icon.png` (owner gave it) | 2026-12-14 |
 | Fortune_icon | `117528472087655` | `Config.Items.Fortune.Icon`, from `ui/icons/items/PowerFortune_icon.png` (owner gave it) | 2026-12-14 |
+| Clover_icon | `95255966291978` | `Config.Items.Clover.Icon`, from `ui/icons/items/PowerLuck_icon.png` (owner gave it) | 2026-12-14 |
 | Insight_icon (inked) | `121474348394311` | Not used (item icons are not inked) | 2026-12-14 |
 | Fortune_icon (inked) | `130613065848918` | Not used (item icons are not inked) | 2026-12-14 |
 | Blue_icon | `134144631887709` | `Config.Weapons.Blue.Icon`, from `ui/icons/weapons/Blue_icon.png` | 2026-12-09 |

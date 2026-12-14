@@ -92,7 +92,8 @@ function ChestService:_openChest(chest, plr: Player)
 	local evolved = nil
 	local loadout = self.LoadoutService:Get(plr)
 	if loadout then
-		local count = Loadout.chestCount(Config.Chest.Odds, math.random())
+		local luck = self.LoadoutService:Mods(plr).luck - 1 -- the opener's own
+		local count = Loadout.luckyCount(Config.Chest.Odds, luck, math.random)
 		-- A recipe that is ready takes one of the rolled results (owner's decision, 2026-12-10); the rest are upgrades.
 		local recipe = Evolution.ready(loadout, Config.Evolutions, Config.maxLevel)
 		if recipe and self.LoadoutService:Evolve(plr, recipe) then

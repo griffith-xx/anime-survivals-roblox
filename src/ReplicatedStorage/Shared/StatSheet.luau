@@ -56,6 +56,7 @@ function StatSheet.rows(stats: { [string]: number }, base: Base): { Row }
 	share("Damage taken", "armor")
 	share("XP gained", "xp")
 	share("Gold earned", "gold")
+	share("Luck", "luck")
 	return rows
 end
 

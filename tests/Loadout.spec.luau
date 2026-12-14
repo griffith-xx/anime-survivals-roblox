@@ -110,6 +110,21 @@ assert(Loadout.chestCount(odds, 0) == 1 and Loadout.chestCount(odds, 0.4999) == 
 assert(Loadout.chestCount(odds, 0.5) == 2 and Loadout.chestCount(odds, 0.75) == 3)
 assert(Loadout.chestCount(odds, 0.98) == 6 and Loadout.chestCount(odds, 0.9999) == 6)
 
+-- Luck (the Clover item): with that chance the count is drawn twice and the higher one stands.
+local function draws(...: number): () -> number
+	local list, i = { ... }, 0
+	return function()
+		i += 1
+		return assert(list[i], "drew more numbers than expected")
+	end
+end
+assert(Loadout.luckyCount(odds, 0, draws(0, 0)) == 1, "no luck: one draw")
+assert(Loadout.luckyCount(odds, 0.3, draws(0, 0.3)) == 1, "the luck roll fails: one draw")
+assert(Loadout.luckyCount(odds, 0.3, draws(0, 0.29, 0.98)) == 6, "lucky: the higher second draw stands")
+assert(Loadout.luckyCount(odds, 0.3, draws(0.98, 0.29, 0)) == 6, "lucky: a lower second draw changes nothing")
+local lucky = Loadout.mods(Loadout.new({ "Bolt" }, { Clover = 3 }), { Clover = { Stat = "luck", PerLevel = 0.1 } })
+assert(math.abs(lucky.luck - 1.3) < 1e-9, "Clover raises luck by level")
+
 local c = Loadout.new({ "Bolt", "Lance" })
 Loadout.grant(c, "item", "Might", 6, 5)
 local function first(): number

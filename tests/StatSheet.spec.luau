@@ -26,12 +26,14 @@ local all = read({
 	armor = 0.84,
 	xp = 1.08,
 	gold = 1.3,
+	luck = 1.3,
 })
 assert(all["Max HP"].value == "120" and all["Move speed"].value == "18.9  +18%", "HP and speed")
 assert(all.Damage.value == "x1.45" and all.Cooldown.value == "-16%", "damage and cooldown")
 assert(all["Attack size"].value == "+20%" and all["Pickup range"].value == "14", "size and pickup")
 assert(all["Damage taken"].value == "-16%", "armor")
 assert(all["XP gained"].value == "+8%" and all["Gold earned"].value == "+30%", "XP and Gold")
+assert(all.Luck.value == "+30%", "luck")
 for _, row in all do
 	assert(row.boosted, "every changed stat is marked")
 end

@@ -67,4 +67,12 @@ return {
 		Icon = "rbxassetid://117528472087655",
 		Description = "You earn more Gold from the moment you hold it.", -- what the item does, in a sentence
 	},
+	Clover = {
+		Name = "Clover",
+		Stat = "luck",
+		PerLevel = 0.1,
+		Info = "chest luck",
+		Icon = "rbxassetid://95255966291978",
+		Description = "Chests you open tend to give more upgrades.", -- what the item does, in a sentence
+	},
 }

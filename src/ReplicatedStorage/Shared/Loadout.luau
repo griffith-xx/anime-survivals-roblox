@@ -6,7 +6,7 @@ export type Entry = { id: string, level: number }
 -- bonus is what the equipped kit adds to a stat (damage = 0.15 is +15%), in the unit of an item's PerLevel.
 export type Loadout = { weapons: { Entry }, items: { Entry }, bonus: { [string]: number } }
 -- speed multiplies walking speed, size the hit area of every weapon, armor the damage taken, xp the gems the player
--- collects and gold the Gold earned.
+-- collects and gold the Gold earned. luck - 1 is the chance of a chest drawing its count twice.
 export type Mods = {
 	damage: number,
 	cooldown: number,
@@ -16,6 +16,7 @@ export type Mods = {
 	armor: number,
 	xp: number,
 	gold: number,
+	luck: number,
 }
 
 local MIN_COOLDOWN = 0.1
@@ -102,6 +103,16 @@ function Loadout.chestCount(odds: { number }, r: number): number
 	return #odds
 end
 
+-- The count of a chest opened with `luck` (0 to 1): with that chance it is drawn a second time and the higher one
+-- stands. `random` returns a number in [0, 1).
+function Loadout.luckyCount(odds: { number }, luck: number, random: () -> number): number
+	local count = Loadout.chestCount(odds, random())
+	if random() < luck then
+		count = math.max(count, Loadout.chestCount(odds, random()))
+	end
+	return count
+end
+
 -- Up to `count` different upgradable entries. `pick` returns an integer 1..n.
 function Loadout.chestRoll(
 	l: Loadout,
@@ -119,7 +130,7 @@ end
 
 -- Each stat is a multiplier: 1 plus the kit's bonus plus PerLevel * level for every held item that has that Stat.
 function Loadout.neutral(): Mods
-	return { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1, armor = 1, xp = 1, gold = 1 }
+	return { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1, armor = 1, xp = 1, gold = 1, luck = 1 }
 end
 
 function Loadout.mods(l: Loadout, items: { [string]: { Stat: string, PerLevel: number } }): Mods
