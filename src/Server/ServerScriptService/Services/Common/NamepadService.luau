@@ -9,8 +9,8 @@ local COLORS = {
 	Owner = Color3.fromRGB(255, 50, 50),
 	Tester = Color3.fromRGB(170, 80, 255),
 }
-local NAME_HEIGHT, ROLE_HEIGHT = 34, 22 -- pixels: the username is big, the tag over it smaller
-local WIDTH = 240
+local NAME_HEIGHT, ROLE_HEIGHT = 20, 14 -- pixels: the username, and the smaller tag over it
+local WIDTH = 180
 
 -- Over every player's head (owner, 2026-12-12): the username in big white letters, and over it the tag of the owner
 -- (red) or a tester (purple). It is made on the server so it replicates to everyone, in the lobby and in a run, and
