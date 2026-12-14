@@ -1,4 +1,5 @@
 {
   "files.eol": "\n",
-  "luau-lsp.sourcemap.useVSCodeWatcher": true
+  "luau-lsp.sourcemap.useVSCodeWatcher": true,
+  "stylua.targetReleaseVersion": "latest"
 }
