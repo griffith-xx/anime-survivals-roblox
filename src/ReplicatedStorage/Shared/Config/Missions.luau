@@ -5,4 +5,7 @@ return {
 	UnlockPistol = { Goal = "survive", Value = 300, Reward = { Weapon = "Pistol" } },
 	UnlockBlue = { Goal = "level", Value = 10, Reward = { Weapon = "Blue" } },
 	UnlockRed = { Goal = "kills", Value = 1000, Reward = { Weapon = "Red" } },
+	UnlockSeal = { Goal = "survive", Value = 600, Reward = { Weapon = "Seal" } },
+	UnlockGaleRing = { Goal = "level", Value = 20, Reward = { Weapon = "GaleRing" } },
+	UnlockEmberSteps = { Goal = "kills", Value = 3000, Reward = { Weapon = "EmberSteps" } },
 }

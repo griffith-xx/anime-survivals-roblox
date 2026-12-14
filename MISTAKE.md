@@ -214,3 +214,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** The number was a `NumberValue` with a tween and a `Changed` listener, and nothing held them after `Show` returned. The likely cause is that they were collected before the tween ended (inferred: the server value and its arrival order on the client were correct, checked with prints).
 - **Fix:** A thread counts the number up and ends on the exact value.
 - **How to avoid:** For a value that must end right, do not leave a tween on an unparented instance that nothing holds. Test a count-up with real data and read the label after it ends, then compare it with the source. `K.money` in `KitUI` uses the same pattern and was not checked.
+
+## 31. An uploaded icon read as a swastika and the account was warned
+
+- **What happened:** The Gale Ring icon, a pinwheel of four arms each bent the same way, was uploaded as `WindChakram_icon`. Roblox moderation read it as a discriminatory symbol within minutes and warned the owner's account.
+- **Why:** The picture was checked for its outline and transparency only, not for what its shape could be read as.
+- **Fix:** The id is not used anywhere and is marked in `scripts/ASSETS.md`. The owner makes a new model and icon.
+- **How to avoid:** Before any upload, look at the silhouette alone and ask what else it looks like. Never upload four arms bent in rotation around a centre, in any colour or angle. The same applies to a model or mesh that spins in game. When in doubt, show the picture to the owner and name the worry before uploading.

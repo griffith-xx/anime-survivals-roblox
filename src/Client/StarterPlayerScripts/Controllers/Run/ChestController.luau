@@ -191,7 +191,7 @@ function ChestController:OwlStart()
 			local def = (if u.kind == "weapon" then Config.Weapons else Config.Items)[u.id]
 			table.insert(list, {
 				icon = def.Icon,
-				name = def.Name,
+				name = def.Title or def.Name,
 				sub = `Lv {u.level - 1} → {u.level}`,
 			})
 		end

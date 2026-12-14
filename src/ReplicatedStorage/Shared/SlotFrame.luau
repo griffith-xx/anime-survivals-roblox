@@ -86,7 +86,7 @@ return function(id: string, level: number?, showLevel: boolean?): (Frame, ImageL
 	end
 
 	if not def.Icon then
-		text(def.Name, UDim2.fromScale(0.95, 0.7), UDim2.fromScale(0.9, 0.35), Color3.new(1, 1, 1))
+		text(def.Title or def.Name, UDim2.fromScale(0.95, 0.7), UDim2.fromScale(0.9, 0.35), Color3.new(1, 1, 1))
 	end
 	-- An evolved weapon has no levels.
 	if showLevel and level and name ~= "evolved" then

@@ -221,6 +221,37 @@ function EnemyService:HitCircle(
 	return self:_strike(n, damage, struck, deadXZ)
 end
 
+-- Damages once everyone within `radius` of any of the (x, z) pairs in `spots`: overlapping circles do not add up.
+-- Enemies whose id is in `skip` are left out and those hit are put in it, for a weapon that hits each only once.
+function EnemyService:HitSpots(
+	spots: { number },
+	radius: number,
+	damage: number,
+	struck: { number },
+	deadXZ: { number },
+	skip: { [number]: boolean }?
+): (number, number)
+	local sim, idx, seen = self._sim, self._hitIdx, self._seen
+	table.clear(seen)
+	local n = 0
+	for k = 1, #spots, 2 do
+		n = EnemySim.addInCircle(sim, spots[k], spots[k + 1], radius, idx, n, seen)
+	end
+	if skip then
+		local kept = 0
+		for k = 1, n do
+			local id = sim.ids[idx[k]]
+			if not skip[id] then
+				skip[id] = true
+				kept += 1
+				idx[kept] = idx[k]
+			end
+		end
+		n = kept
+	end
+	return self:_strike(n, damage, struck, deadXZ)
+end
+
 -- Damages every enemy in a lane from (x, z) along the unit vector (dx, dz), `length` long and 2 * halfWidth wide,
 -- and carries the ones that are not bosses along it to the end of the lane in `carrySeconds` (0 carries nothing).
 -- With `knockback` they are instead slid that many studs along the lane (over Config.Knockback.Seconds); bosses are

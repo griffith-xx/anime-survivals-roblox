@@ -175,7 +175,7 @@ return function()
 			for i, id in run.unlocked do
 				local def = Config.Weapons[id]
 				slot(f, id, i * 2 - 1)
-				local name = K.label(f, def.Name, UDim2.fromScale(0.12, 0.8), "title", WHITE)
+				local name = K.label(f, def.Title or def.Name, UDim2.fromScale(0.12, 0.8), "title", WHITE)
 				name.LayoutOrder = i * 2
 			end
 		end

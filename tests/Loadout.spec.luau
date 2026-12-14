@@ -228,3 +228,15 @@ do
 	def.Splash = 2
 	assert(Loadout.weaponStats(def, 5, mods).Splash == 2, "no PerLevel.Splash keeps Splash")
 end
+
+-- A weapon that leaves things behind or flies: its time grows by level, its flying width by Reach.
+local left = {
+	Damage = 1,
+	Cooldown = 1,
+	Range = 0,
+	Duration = 2,
+	HitRadius = 3,
+	PerLevel = { Damage = 0, Cooldown = 0, Duration = 0.5 },
+}
+local grown = Loadout.weaponStats(left, 3, { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 2, armor = 1 })
+assert(grown.Duration == 3 and grown.HitRadius == 6, "Duration grows by level and HitRadius by Reach")

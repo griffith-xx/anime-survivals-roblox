@@ -108,6 +108,9 @@ Config.Weapons = {
 	Blue = require(script.Weapons.Blue),
 	Red = require(script.Weapons.Red),
 	Katana = require(script.Weapons.Katana),
+	Seal = require(script.Weapons.Seal),
+	GaleRing = require(script.Weapons.GaleRing),
+	EmberSteps = require(script.Weapons.EmberSteps),
 	Purple = require(script.Weapons.Purple),
 }
 Config.WeaponFxSeconds = 0.1

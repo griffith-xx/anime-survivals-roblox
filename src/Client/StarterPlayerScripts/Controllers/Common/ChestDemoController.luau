@@ -47,7 +47,7 @@ local function results(count: number, evo: boolean)
 	while #list < count and #ids > 0 do
 		local def = table.remove(ids, math.random(#ids)).def
 		local level = math.random(2, 5)
-		table.insert(list, { icon = def.Icon, name = def.Name, sub = `Lv {level - 1} → {level}` })
+		table.insert(list, { icon = def.Icon, name = def.Title or def.Name, sub = `Lv {level - 1} → {level}` })
 	end
 	return list
 end

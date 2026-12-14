@@ -142,6 +142,8 @@ function Loadout.weaponStats(
 		Radius: number?, -- hits everything within it of the player
 		Width: number?, -- with Range as its length, a lane in front of the player
 		Knockback: number?, -- studs a hit enemy is pushed away
+		Duration: number?, -- seconds a thing left on the ground lasts
+		HitRadius: number?, -- of a thing that flies (Gale Ring)
 		ReachScale: number?,
 		PerLevel: {
 			Damage: number,
@@ -151,6 +153,7 @@ function Loadout.weaponStats(
 			Radius: number?,
 			Targets: number?,
 			Splash: number?,
+			Duration: number?,
 		},
 	},
 	level: number,
@@ -165,6 +168,8 @@ function Loadout.weaponStats(
 	Radius: number?,
 	Width: number?,
 	Knockback: number?,
+	Duration: number?,
+	HitRadius: number?,
 }
 	local up = level - 1
 	local range = def.Range + (def.PerLevel.Range or 0) * up
@@ -186,6 +191,8 @@ function Loadout.weaponStats(
 		Radius = if def.Radius then (def.Radius + (def.PerLevel.Radius or 0) * up) * grow else nil,
 		Width = if def.Width then def.Width * grow else nil,
 		Knockback = def.Knockback,
+		Duration = if def.Duration then def.Duration + (def.PerLevel.Duration or 0) * up else nil,
+		HitRadius = if def.HitRadius then def.HitRadius * grow else nil,
 	}
 end
 

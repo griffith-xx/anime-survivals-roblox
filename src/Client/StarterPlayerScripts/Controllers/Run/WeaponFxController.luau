@@ -5,6 +5,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Boomerang = require(ReplicatedStorage.Shared.Boomerang)
 local Config = require(ReplicatedStorage.Shared.Config)
 local SwingPose = require(ReplicatedStorage.Shared.SwingPose)
 
@@ -22,6 +23,13 @@ local KATANA = ReplicatedStorage.Assets.Weapons.Katana.Katana:FindFirstChildWhic
 local BLUE_ORB = ReplicatedStorage.Assets.Weapons.Blue.BlueVFX :: BasePart
 local RED_ORB = ReplicatedStorage.Assets.Weapons.Red.RedVFX :: BasePart
 local PURPLE_ORB = ReplicatedStorage.Assets.Weapons.Purple.PurpleVFX :: BasePart
+-- Gale_Ring.rbxm is one MeshPart standing up (thin along Z), so it is laid flat to fly. Seal.rbxm is one MeshPart,
+-- already lying the right way up.
+local GALE = ReplicatedStorage.Assets.Weapons.Gale_Ring:FindFirstChildWhichIsA("MeshPart", true) :: MeshPart
+local SEAL = ReplicatedStorage.Assets.Weapons.Seal:FindFirstChildWhichIsA("MeshPart", true) :: MeshPart
+-- Particle textures that ship with Roblox.
+local FIRE = "rbxasset://textures/particles/fire_main.dds"
+local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 -- The look settings of each weapon live in its Config/Weapons file, under Fx.
 local KATANA_FX = Config.Weapons.Katana.Fx
 local GUN_FX = Config.Weapons.Pistol.Fx
@@ -52,6 +60,10 @@ function WeaponFxController:OwlInit()
 	self._winds = {} -- UserId -> Purple wind-up in progress: { player, blue, red, purple, born, seconds }
 	self._blasts = {} -- Purple blasts still growing: { held, born, from, to }
 	self._running = false
+	self._marks = {} -- Seals and fire patches on the ground
+	self._rings = {} -- Gale Rings in the air
+	self._paused = false
+	self._time = 0 -- seconds that stand still while the run is paused, as the server's zones do
 end
 
 -- How each weapon is drawn when the server says it fired, by weapon id: (self, folder, flat, swing, area, again).
@@ -85,6 +97,33 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 	Lance = function(self, _, flat, swing)
 		if swing then
 			self:_thrust(flat[1], swing[1], swing[2], swing[3])
+		end
+	end,
+	-- The three below send what they leave behind with a swing; a Fired without one is only damage, and draws nothing.
+	Seal = function(self, folder, flat, swing, area)
+		local radius = area or 0
+		-- A pulse where it lands, and again each time it hits something.
+		self:_wave(folder, flat[2], flat[3], radius, Config.Weapons.Seal.Fx.Color)
+		if swing then
+			self:_seal(folder, flat, swing[1], radius)
+			if flat[1] == Players.LocalPlayer.UserId then
+				self:_play("Seal")
+			end
+		end
+	end,
+	EmberSteps = function(self, folder, flat, swing, area)
+		if swing then
+			self:_burn(folder, flat, swing[1], area or 0)
+			local gap = Config.Weapons.EmberSteps.Sound.Gap
+			if flat[1] == Players.LocalPlayer.UserId and os.clock() - self._emberSoundAt >= gap then
+				self._emberSoundAt = os.clock()
+				self:_play("EmberSteps")
+			end
+		end
+	end,
+	GaleRing = function(self, folder, flat, swing, area)
+		if swing then
+			self:_throw(folder, flat, swing, area or 0)
 		end
 	end,
 }
@@ -281,6 +320,7 @@ function WeaponFxController:OwlStart()
 		end
 	end
 	self._shotSoundAt = -math.huge -- when the pistol sound last played
+	self._emberSoundAt = -math.huge -- and Ember Steps'
 
 	self.WeaponService.Charge:Connect(function(userId: number, seconds: number)
 		self:_charge(folder, userId, seconds)
@@ -299,10 +339,18 @@ function WeaponFxController:OwlStart()
 	self.RunDirectorService.State:Observe(function(state: string)
 		self._running = state == "Running"
 	end)
+	self.RunDirectorService.Paused:Observe(function(paused: boolean)
+		self._paused = paused
+	end)
 
 	-- OnRender is one-shot unless it has an Interval; 0 runs it every frame.
 	Owl.Util.Scheduler:OnRender(function()
 		local now = os.clock()
+		local dt = if self._paused or not self._last then 0 else now - self._last
+		self._last = now
+		self._time += dt
+		self:_fadeMarks()
+		self:_flyRings(dt)
 		for player, katana in self._katanas do
 			if player.Parent then
 				self:_pose(folder, player, katana, now)
@@ -731,6 +779,266 @@ function WeaponFxController:_spin(now: number)
 					pulse.z + math.sin(angle) * pulse.radius
 				)
 			end
+		end
+	end
+end
+
+-- A new ParticleEmitter in `parent`, set up from `props`.
+local function emit(parent: Instance, props: { [string]: any }): ParticleEmitter
+	local emitter = Instance.new("ParticleEmitter")
+	for name, value in props do
+		(emitter :: any)[name] = value
+	end
+	emitter.Parent = parent
+	return emitter
+end
+
+-- An invisible flat part over a circle on the ground, to hold emitters that spread over the circle and rise from it.
+local function field(folder: Instance, x: number, z: number, radius: number): Part
+	local part = neonPart(folder, Color3.new(), Vector3.new(radius * 2, 0.1, radius * 2), CFrame.new(x, 0.3, z))
+	part.Transparency = 1
+	return part
+end
+
+local function rising(props: { [string]: any }): { [string]: any }
+	props.Shape = Enum.ParticleEmitterShape.Disc
+	props.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	props.EmissionDirection = Enum.NormalId.Top
+	return props
+end
+
+-- A flat circle of light that opens to `radius` and fades.
+function WeaponFxController:_wave(folder: Folder, x: number, z: number, radius: number, color: Color3)
+	local at = CFrame.new(x, 0.4, z) * CFrame.Angles(0, 0, math.pi / 2)
+	local disc = neonPart(folder, color, Vector3.new(0.05, 1, 1), at)
+	disc.Shape = Enum.PartType.Cylinder
+	disc.Transparency = 0.6
+	TweenService:Create(disc, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(0.05, radius * 2, radius * 2),
+		Transparency = 1,
+	}):Play()
+	Debris:AddItem(disc, 0.35)
+end
+
+-- A Seal for `seconds`: its model turning, as wide as the circle that hits, with motes rising off it.
+function WeaponFxController:_seal(folder: Folder, flat: { number }, seconds: number, radius: number)
+	local player = Players:GetPlayerByUserId(flat[1])
+	if not player then
+		return
+	end
+	local fx = Config.Weapons.Seal.Fx
+	local holder = field(folder, flat[2], flat[3], radius)
+	local seal = SEAL:Clone()
+	seal.Anchored = true
+	seal.CanCollide, seal.CanQuery, seal.CanTouch, seal.CastShadow = false, false, false, false
+	seal.Size = Vector3.new(radius * 2, fx.Height, radius * 2)
+	-- Standing on the ground (top at y = 0), a hair of random height so seals that overlap do not flicker.
+	seal.CFrame = CFrame.new(flat[2], fx.Height / 2 + RANDOM:NextNumber(0, 0.04), flat[3])
+	seal.Transparency = fx.Transparency
+	seal.Parent = holder
+	local motes = emit(
+		holder,
+		rising({
+			Texture = SPARK,
+			Color = ColorSequence.new(fx.Color, fx.Accent),
+			LightEmission = 0.6,
+			Size = NumberSequence.new(0.9, 0),
+			Lifetime = NumberRange.new(0.6, 1.1),
+			Speed = NumberRange.new(3, 7),
+			Rate = fx.Motes,
+		})
+	)
+	motes:Emit(fx.Motes)
+	table.insert(self._marks, {
+		root = holder,
+		part = seal,
+		emitters = { motes },
+		player = player,
+		fade = fx.Transparency,
+		ends = self._time + seconds,
+		spin = fx.Spin,
+		base = seal.CFrame,
+	})
+end
+
+-- A patch of Ember Steps for `seconds`: scorched ground as wide as what burns, with flames and sparks. No model.
+function WeaponFxController:_burn(folder: Folder, flat: { number }, seconds: number, radius: number)
+	local player = Players:GetPlayerByUserId(flat[1])
+	if not player then
+		return
+	end
+	local fx = Config.Weapons.EmberSteps.Fx
+	local holder = field(folder, flat[2], flat[3], radius)
+	local at = CFrame.new(flat[2], 0.05 + RANDOM:NextNumber(0, 0.04), flat[3]) * CFrame.Angles(0, 0, math.pi / 2)
+	local scorch = neonPart(holder, fx.Scorch, Vector3.new(0.08, radius * 2, radius * 2), at)
+	scorch.Shape = Enum.PartType.Cylinder
+	scorch.Material = Enum.Material.SmoothPlastic
+	scorch.Transparency = fx.Transparency
+	local flames = emit(
+		holder,
+		rising({
+			Texture = FIRE,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 220, 90)),
+				ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 120, 20)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 30, 10)),
+			}),
+			LightEmission = 0.4, -- more turns red to cream over the green ground (MISTAKE.md 22)
+			Size = NumberSequence.new(radius * 0.6, 0),
+			Transparency = NumberSequence.new(0.1, 1),
+			Lifetime = NumberRange.new(0.45, 0.8),
+			Speed = NumberRange.new(2, 5),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-90, 90),
+			Rate = fx.Flames,
+		})
+	)
+	local sparks = emit(
+		holder,
+		rising({
+			Texture = SPARK,
+			Color = ColorSequence.new(Color3.fromRGB(255, 170, 40)),
+			LightEmission = 1,
+			Size = NumberSequence.new(0.45, 0),
+			Lifetime = NumberRange.new(0.6, 1.1),
+			Speed = NumberRange.new(5, 9),
+			SpreadAngle = Vector2.new(15, 15),
+			Rate = fx.Sparks,
+		})
+	)
+	flames:Emit(6)
+	table.insert(self._marks, {
+		root = holder,
+		part = scorch,
+		emitters = { flames, sparks },
+		player = player,
+		fade = fx.Transparency,
+		ends = self._time + seconds,
+	})
+end
+
+-- A mark goes when its time is up, when its player is down or when the run stops; its part fades over its last moments
+-- and the particles already out finish by themselves.
+function WeaponFxController:_fadeMarks()
+	for n = #self._marks, 1, -1 do
+		local mark = self._marks[n]
+		local left = mark.ends - self._time
+		if left <= 0 or not self._running or mark.player:GetAttribute("Down") or not mark.player.Parent then
+			for _, emitter in mark.emitters do
+				emitter.Enabled = false
+			end
+			mark.part.Transparency = 1
+			Debris:AddItem(mark.root, 1.2) -- the longest particle
+			table.remove(self._marks, n)
+			continue
+		end
+		if left < 0.4 then
+			mark.part.Transparency = 1 - (1 - mark.fade) * left / 0.4
+		end
+		if mark.spin then
+			mark.part.CFrame = mark.base * CFrame.Angles(0, self._time * mark.spin, 0)
+		end
+	end
+end
+
+-- Gale Ring: its model, as wide as the circle that hits, flying as the server's does (Shared/Boomerang), spinning, with
+-- a swirl off each spike and a wake behind.
+function WeaponFxController:_throw(folder: Folder, flat: { number }, shot: { number }, radius: number)
+	local player = Players:GetPlayerByUserId(flat[1])
+	if not player then
+		return
+	end
+	local fx = Config.Weapons.GaleRing.Fx
+	local from = Vector3.new(flat[2], Config.Enemy.Y, flat[3])
+	local part = GALE:Clone()
+	part.Anchored = true
+	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
+	part.Size = GALE.Size * (radius * 2 / GALE.Size.X)
+	local hub = fx.Hub * part.Size.X
+	for spike = 0, 2 do
+		local angle = math.pi / 2 + spike * 2 * math.pi / 3
+		local out = Vector3.new(math.cos(angle), math.sin(angle), 0) * fx.Tip * part.Size.X
+		local outer, inner = Instance.new("Attachment"), Instance.new("Attachment")
+		outer.Position = Vector3.new(0, -hub, 0) + out
+		inner.Position = Vector3.new(0, -hub, 0) + out * 0.7
+		outer.Parent, inner.Parent = part, part
+		local swirl = Instance.new("Trail")
+		swirl.Attachment0, swirl.Attachment1 = outer, inner
+		swirl.Color = ColorSequence.new(Color3.new(1, 1, 1), fx.Color)
+		swirl.Transparency = NumberSequence.new(0.2, 1)
+		swirl.LightEmission = 0.5
+		swirl.Lifetime = fx.SwirlSeconds
+		swirl.Parent = part
+	end
+	-- The wake keeps its own part, which follows the ring without turning: its ribbon lies across the throw.
+	local facing = CFrame.lookAlong(Vector3.zero, Vector3.new(shot[1], 0, shot[2]))
+	local wake = neonPart(folder, fx.Color, Vector3.one * 0.1, facing + from)
+	wake.Transparency = 1
+	local left, right = Instance.new("Attachment"), Instance.new("Attachment")
+	left.Position, right.Position = Vector3.new(-radius * 0.8, 0, 0), Vector3.new(radius * 0.8, 0, 0)
+	left.Parent, right.Parent = wake, wake
+	local ribbon = Instance.new("Trail")
+	ribbon.Attachment0, ribbon.Attachment1 = left, right
+	ribbon.Color = ColorSequence.new(fx.Color)
+	ribbon.Transparency = NumberSequence.new(0.65, 1)
+	ribbon.LightEmission = 0.5
+	ribbon.WidthScale = NumberSequence.new(1, 0.3)
+	ribbon.Lifetime = fx.WakeSeconds
+	ribbon.Parent = wake
+	local dust = emit(wake, {
+		Texture = SPARK,
+		Color = ColorSequence.new(fx.Color),
+		LightEmission = 0.5,
+		Size = NumberSequence.new(0.8, 0),
+		Lifetime = NumberRange.new(0.2, 0.4),
+		Speed = NumberRange.new(2, 5),
+		SpreadAngle = Vector2.new(180, 180),
+		Rate = 30,
+	})
+	local ring = {
+		part = part,
+		wake = wake,
+		ribbon = ribbon,
+		dust = dust,
+		facing = facing,
+		hub = hub,
+		player = player,
+		flight = Boomerang.new(flat[2], flat[3], shot[1], shot[2], shot[3]),
+	}
+	self:_placeRing(ring)
+	part.Parent, wake.Parent = folder, folder
+	table.insert(self._rings, ring)
+	if player == Players.LocalPlayer then
+		self:_play("GaleRing")
+	end
+end
+
+-- Spinning about the middle of the ring, which is not the middle of the mesh.
+function WeaponFxController:_placeRing(ring)
+	local at = Vector3.new(ring.flight.x, Config.Enemy.Y, ring.flight.z)
+	ring.part.CFrame = CFrame.new(at)
+		* CFrame.Angles(0, self._time * Config.Weapons.GaleRing.Fx.Spin, 0)
+		* LAY_FLAT
+		* CFrame.new(0, ring.hub, 0)
+	ring.wake.CFrame = ring.facing + at
+end
+
+function WeaponFxController:_flyRings(dt: number)
+	local def = Config.Weapons.GaleRing
+	for n = #self._rings, 1, -1 do
+		local ring = self._rings[n]
+		local root = ring.player.Character and ring.player.Character:FindFirstChild("HumanoidRootPart")
+		if
+			not (self._running and root)
+			or ring.player:GetAttribute("Down")
+			or Boomerang.step(ring.flight, root.Position.X, root.Position.Z, def.Speed * dt)
+		then
+			ring.part:Destroy()
+			ring.dust.Enabled = false
+			Debris:AddItem(ring.wake, 0.5) -- the end of the wake
+			table.remove(self._rings, n)
+		else
+			self:_placeRing(ring)
 		end
 	end
 end

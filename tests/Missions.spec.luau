@@ -27,7 +27,17 @@ assert(Missions.describe(missions.B) == "Reach party level 10", "level text")
 assert(Missions.describe(missions.C) == "Defeat 1000 enemies in one run", "kills text")
 
 local rules = {
-	weapons = { Katana = {}, Lance = {}, Lightning = {}, Pistol = {}, Blue = {}, Red = {} },
+	weapons = {
+		Katana = {},
+		Lance = {},
+		Lightning = {},
+		Pistol = {},
+		Blue = {},
+		Red = {},
+		Seal = {},
+		GaleRing = {},
+		EmberSteps = {},
+	},
 	start = start,
 	kits = { Broken = { Free = true, Weapon = "Katana" }, Pistol = { Weapon = "Pistol" } },
 }

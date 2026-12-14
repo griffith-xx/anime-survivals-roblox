@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Boomerang = require(ReplicatedStorage.Shared.Boomerang)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
 
@@ -13,6 +14,8 @@ local WeaponService = Owl.CreateService({
 		-- flat array: shooter UserId, px, pz, then id, x, z, damage of each target hit.
 		-- A swing also sends { aim angle, range, arc in degrees }; a lane weapon sends { dx, dz, length } of its shot. Then the weapon id, the splash or pulse radius (nil without one)
 		-- and true for a later round of a pulse.
+		-- A weapon that leaves something behind sends it with no targets: { seconds } for a Seal or a fire patch at
+		-- (px, pz), { dx, dz, length } for a thrown ring. Its hits then come as a Fired with no swing.
 		Fired = Owl.CreateSignal(),
 		-- A weapon with Charge starts its wind-up: (shooter UserId, seconds until the blast). The blast comes as a Fired of
 		-- that weapon, with no swing, and is sent even when nothing was hit.
@@ -29,6 +32,9 @@ function WeaponService:OwlInit()
 	self._next = {} -- Player -> weapon id -> os.clock() time it may fire again
 	self._struck = {}
 	self._deadXZ = {}
+	self._zones = {} -- Seals on the ground
+	self._trails = {} -- UserId -> { x, z of the last patch, patches } of Ember Steps
+	self._rings = {} -- Gale Rings in flight
 end
 
 function WeaponService:OwlStart()
@@ -39,6 +45,7 @@ end
 
 function WeaponService:OwlOnPlayerRemoving(plr: Player)
 	self._next[plr] = nil
+	self._trails[plr.UserId] = nil
 end
 
 function WeaponService:_tick()
@@ -46,6 +53,13 @@ function WeaponService:_tick()
 		return
 	end
 	local now = os.clock()
+	-- What is on the ground or in the air ages by the run clock, which stands still while the run is paused.
+	local elapsed = self.RunDirector:Elapsed()
+	local dt = math.clamp(elapsed - (self._elapsed or elapsed), 0, 0.25)
+	self._elapsed = elapsed
+	self:_stepZones(dt)
+	self:_stepTrails(dt)
+	self:_stepRings(dt)
 	for _, plr in Players:GetPlayers() do
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -58,10 +72,117 @@ function WeaponService:_tick()
 				self._next[plr] = next
 			end
 			for _, held in loadout.weapons do
+				if Config.Weapons[held.id].Steps then
+					self:_dropPatch(plr.UserId, root.Position, held, mods)
+				end
 				if now >= (next[held.id] or 0) then
 					self:_fire(plr.UserId, root.CFrame, held, mods, next, now)
 				end
 			end
+		end
+	end
+end
+
+-- The root of a player whose weapons still act: in the game, standing and not down.
+function WeaponService:_rootOf(userId: number): BasePart?
+	local plr = Players:GetPlayerByUserId(userId)
+	local root = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	return if root and self.PartyService:IsAlive(plr) then root else nil
+end
+
+-- Drops the gems of what a Seal, a patch or a ring killed and sends its hits, if any.
+function WeaponService:_report(userId: number, x: number, z: number, hits: number, kills: number, id: string, area)
+	local struck, deadXZ = self._struck, self._deadXZ
+	for k = 1, kills do
+		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
+	end
+	if hits > 0 then
+		self.Client.Fired:FireAll({ userId, x, z, table.unpack(struck, 1, 4 * hits) }, nil, id, area)
+	end
+end
+
+function WeaponService:_stepZones(dt: number)
+	for n = #self._zones, 1, -1 do
+		local zone = self._zones[n]
+		local alive = self:_rootOf(zone.userId) ~= nil
+		zone.left -= dt
+		zone.wait -= dt
+		if alive and zone.wait <= 0 then
+			zone.wait += zone.tick
+			local hits, kills = self.EnemyService:HitSpots(
+				{ zone.x, zone.z },
+				zone.stats.Radius,
+				zone.stats.Damage,
+				self._struck,
+				self._deadXZ
+			)
+			self:_report(zone.userId, zone.x, zone.z, hits, kills, zone.id, zone.stats.Radius)
+		end
+		if not alive or zone.left <= 0 then
+			table.remove(self._zones, n)
+		end
+	end
+end
+
+-- Ember Steps: a new patch once the player has walked Spacing studs from the last one.
+function WeaponService:_dropPatch(userId: number, at: Vector3, held, mods)
+	local def = Config.Weapons[held.id]
+	local trail = self._trails[userId]
+	if trail == nil then
+		self._trails[userId] = { x = at.X, z = at.Z, patches = {} }
+		return
+	end
+	if (at.X - trail.x) ^ 2 + (at.Z - trail.z) ^ 2 < def.Spacing ^ 2 then
+		return
+	end
+	local stats = Loadout.weaponStats(def, held.level, mods)
+	trail.x, trail.z = at.X, at.Z
+	table.insert(trail.patches, { x = at.X, z = at.Z, left = stats.Duration })
+	self.Client.Fired:FireAll({ userId, at.X, at.Z }, { stats.Duration }, held.id, stats.Radius)
+end
+
+function WeaponService:_stepTrails(dt: number)
+	for userId, trail in self._trails do
+		if not self:_rootOf(userId) then
+			self._trails[userId] = nil
+			continue
+		end
+		for n = #trail.patches, 1, -1 do
+			trail.patches[n].left -= dt
+			if trail.patches[n].left <= 0 then
+				table.remove(trail.patches, n)
+			end
+		end
+	end
+end
+
+function WeaponService:_stepRings(dt: number)
+	for n = #self._rings, 1, -1 do
+		local ring = self._rings[n]
+		local root = self:_rootOf(ring.userId)
+		if not root then
+			table.remove(self._rings, n)
+			continue
+		end
+		local flight = ring.flight
+		local wasBack = flight.back
+		-- shortcut: hits are tested where the ring ends each tick (4 studs apart at 15 Hz, inside its width); test
+		-- the path between if Speed grows past twice HitRadius a tick.
+		local done = Boomerang.step(flight, root.Position.X, root.Position.Z, ring.speed * dt)
+		local hits, kills = self.EnemyService:HitSpots(
+			{ flight.x, flight.z },
+			ring.stats.HitRadius,
+			ring.stats.Damage,
+			self._struck,
+			self._deadXZ,
+			ring.skip
+		)
+		self:_report(ring.userId, flight.x, flight.z, hits, kills, ring.id, ring.stats.HitRadius)
+		if flight.back and not wasBack then
+			table.clear(ring.skip) -- it cuts everyone once more on the way home
+		end
+		if done then
+			table.remove(self._rings, n)
 		end
 	end
 end
@@ -125,6 +246,52 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 	end
 	local struck, deadXZ = self._struck, self._deadXZ
 	local px, pz = cf.Position.X, cf.Position.Z
+	if def.Zone then
+		table.insert(self._zones, {
+			userId = userId,
+			id = held.id,
+			x = px,
+			z = pz,
+			stats = stats,
+			tick = def.Tick,
+			wait = def.Tick,
+			left = stats.Duration,
+		})
+		self.Client.Fired:FireAll({ userId, px, pz }, { stats.Duration }, held.id, stats.Radius)
+		next[held.id] = now + stats.Cooldown
+		return
+	elseif def.Steps then
+		-- All of the player's patches burn together, so an enemy standing on two is hurt once. The cooldown runs only
+		-- after a burn that hit something.
+		local trail = self._trails[userId]
+		local spots = {}
+		for _, patch in if trail then trail.patches else {} do
+			table.insert(spots, patch.x)
+			table.insert(spots, patch.z)
+		end
+		local hits, kills = self.EnemyService:HitSpots(spots, stats.Radius, stats.Damage, struck, deadXZ)
+		self:_report(userId, px, pz, hits, kills, held.id, stats.Radius)
+		if hits > 0 then
+			next[held.id] = now + stats.Cooldown
+		end
+		return
+	elseif def.Boomerang then
+		-- Thrown only when an enemy is in reach, at the nearest one all round.
+		local dx, dz = self.EnemyService:AimAhead(px, pz, stats.Range, 1, 0, 180)
+		if dx then
+			table.insert(self._rings, {
+				userId = userId,
+				id = held.id,
+				stats = stats,
+				speed = def.Speed,
+				flight = Boomerang.new(px, pz, dx, dz, stats.Range),
+				skip = {},
+			})
+			self.Client.Fired:FireAll({ userId, px, pz }, { dx, dz, stats.Range }, held.id, stats.HitRadius)
+			next[held.id] = now + stats.Cooldown
+		end
+		return
+	end
 	local hits, kills, swing
 	if stats.Arc then
 		local angle
