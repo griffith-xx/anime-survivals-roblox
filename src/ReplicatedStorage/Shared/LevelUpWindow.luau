@@ -4,12 +4,17 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 
-local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon (scripts/ASSETS.md)
-local CARD_RATIO = 0.74 -- card width over height
+local CARD_RATIO = 0.56 -- card width over height
 local GAP = 0.025 -- of the row, between cards
 
--- The level-up screen (stud-ui kit, DEVELOPMENT.md "UI"): three cards, a weapon blue and an item green (owner,
--- 2026-12-11). Each card has the icon over a turning burst, a banner with its kind, the name, what it does and a
+local CARD = Color3.fromRGB(28, 30, 54)
+local WELL = Color3.fromRGB(18, 19, 36) -- the icon box and the banner's middle
+local EDGE = Color3.fromRGB(64, 66, 112)
+local INK = Color3.fromRGB(8, 8, 18)
+local NEW = Color3.fromRGB(255, 208, 64)
+
+-- The level-up screen (stud-ui kit, DEVELOPMENT.md "UI"): three dark cards, a weapon's banner blue and an item's
+-- green (owner, 2026-12-14). Each card has a banner with its kind, the icon in a box, the name, what it does and a
 -- level badge. It only shows what the server offered and reports the click; the server decides everything.
 -- Used by LevelUpController; it can also be called alone to look at the screen (no run needed).
 --
@@ -25,20 +30,44 @@ local function describe(offer, def): string
 	return `{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info or def.Name} per level`
 end
 
--- "NEW" for something the player does not hold, else "Lv 2 → 3".
+-- "NEW!" for something the player does not hold, else "Lv 2 → 3".
 local function badge(offer): string
 	if offer.level == 1 then
-		return "NEW"
+		return "NEW!"
 	end
 	return `Lv {offer.level - 1} → {offer.level}`
 end
 
-local function lighten(c: Color3, k: number): Color3
-	return c:Lerp(Color3.new(1, 1, 1), k)
+-- A flat box with slightly rounded corners and an edge.
+local function box(f: GuiObject, color: Color3, edge: Color3, px: number)
+	f.BackgroundColor3 = color
+	f.BorderSizePixel = 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 4)
+	corner.Parent = f
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = edge
+	stroke.Thickness = px
+	stroke.Parent = f
 end
 
-local function darken(c: Color3, k: number): Color3
-	return c:Lerp(Color3.new(0, 0, 0), k)
+-- A frame centred on (0.5, y) of its parent.
+local function frame(parent: GuiObject, y: number, size: UDim2): Frame
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(0.5, y)
+	f.Size = size
+	f.Parent = parent
+	return f
+end
+
+-- A line of card text centred on (0.5, y).
+local function line(parent: GuiObject, text: string, y: number, size: UDim2, role: string, color: Color3): TextLabel
+	local label = K.label(parent, text, size, role, color)
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, y)
+	return label
 end
 
 return function()
@@ -46,7 +75,7 @@ return function()
 	local gui = K.screen("LevelUp", 15)
 	gui.Enabled = false
 
-	-- A soft dark wash so the cards read over the arena.
+	-- A dark wash so the cards read over the arena.
 	local wash = Instance.new("Frame")
 	wash.Size = UDim2.fromScale(1, 1)
 	wash.BackgroundColor3 = Color3.new(0, 0, 0)
@@ -61,7 +90,7 @@ return function()
 	local row = Instance.new("Frame")
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
 	row.Position = UDim2.fromScale(0.5, 0.5)
-	row.Size = UDim2.fromScale(0.86, 0.56)
+	row.Size = UDim2.fromScale(0.86, 0.66)
 	row.BackgroundTransparency = 1
 	row.Parent = gui
 	local ratio = Instance.new("UIAspectRatioConstraint")
@@ -75,9 +104,9 @@ return function()
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = row
 
-	local countdown = K.label(gui, "", UDim2.fromScale(0.5, 0.06), "small")
+	local countdown = K.label(gui, "", UDim2.fromScale(0.5, 0.05), "small")
 	countdown.AnchorPoint = Vector2.new(0.5, 0)
-	countdown.Position = UDim2.fromScale(0.5, 0.8)
+	countdown.Position = UDim2.fromScale(0.5, 0.85)
 
 	local waiting = K.label(gui, "Another player is choosing...", UDim2.fromScale(0.4, 0.07), "body")
 	waiting.AnchorPoint = Vector2.new(0.5, 0)
@@ -114,87 +143,48 @@ return function()
 		card.Text = ""
 		card.LayoutOrder = index
 		card.Size = UDim2.fromScale(CARD_RATIO / (3 * CARD_RATIO + 2 * GAP * 3 * CARD_RATIO), 1)
-		card.ZIndex = 2
+		box(card, CARD, INK, 4)
 		card.Parent = row
-		K.block(card, color, 18, 4)
 
-		-- Everything on the card sits above the block's face (ZIndex 1), in sibling order.
-		local function add(inst: GuiObject, z: number?): GuiObject
-			inst.ZIndex = z or 4
-			inst.Parent = card
-			return inst
-		end
+		local inner = frame(card, 0.5, UDim2.new(1, -8, 1, -8))
+		box(inner, CARD, EDGE, 3)
 
-		local rays = Instance.new("ImageLabel")
-		rays.BackgroundTransparency = 1
-		rays.Image = BURST
-		rays.ImageColor3 = lighten(color, 0.55)
-		rays.ImageTransparency = 0.35
-		rays.AnchorPoint = Vector2.new(0.5, 0.5)
-		rays.Position = UDim2.fromScale(0.5, 0.25)
-		rays.Size = UDim2.fromScale(0.95, 0.95)
-		add(rays, 3)
-		local rayRatio = Instance.new("UIAspectRatioConstraint")
-		rayRatio.Parent = rays
-		K.spin(rays, 12)
+		local banner = frame(card, 0.075, UDim2.fromScale(0.54, 0.065))
+		box(banner, color, INK, 2)
+		local stripe = frame(banner, 0.14, UDim2.fromScale(1, 0.14))
+		stripe.BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.75)
+		stripe.BorderSizePixel = 0
+		local middle = frame(banner, 0.52, UDim2.fromScale(0.9, 0.62))
+		middle.BackgroundColor3 = WELL
+		middle.BorderSizePixel = 0
+		local kind = if offer.kind == "weapon" then "Weapon" else "Item"
+		line(banner, kind, 0.52, UDim2.fromScale(0.86, 0.72), "body", Color3.new(1, 1, 1))
 
+		local slot = frame(card, 0.255, UDim2.fromScale(0.38, 0.38))
+		box(slot, WELL, EDGE, 4)
+		local square = Instance.new("UIAspectRatioConstraint")
+		square.Parent = slot
 		local icon = Instance.new("ImageLabel")
 		icon.BackgroundTransparency = 1
 		icon.Image = def.Icon or ""
 		icon.ScaleType = Enum.ScaleType.Fit
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromScale(0.5, 0.25)
-		icon.Size = UDim2.fromScale(0.62, 0.62)
-		add(icon, 5)
-		local iconRatio = Instance.new("UIAspectRatioConstraint")
-		iconRatio.Parent = icon
-		K.bob(icon, 4, 2)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+		icon.Size = UDim2.fromScale(0.82, 0.82)
+		icon.Parent = slot
 
-		local levelBack = Instance.new("Frame")
-		levelBack.AnchorPoint = Vector2.new(1, 0)
-		levelBack.Position = UDim2.fromScale(0.96, 0.03)
-		levelBack.Size = UDim2.fromScale(0.2, 0.0425)
-		add(levelBack, 6)
-		K.block(levelBack, if offer.level == 1 then palette.orange else darken(color, 0.25), 6, 2)
-		local level = Instance.new("TextLabel")
-		level.Text = badge(offer)
-		level.Size = UDim2.fromScale(1, 0.84)
-		level.ZIndex = 7
-		K.text(level, "body")
-		level.Parent = levelBack
-
-		local kind = Instance.new("TextLabel")
-		kind.Text = if offer.kind == "weapon" then "WEAPON" else "ITEM"
-		K.text(kind, "small", Color3.new(1, 1, 1))
-		local banner = Instance.new("Frame")
-		banner.AnchorPoint = Vector2.new(0.5, 0.5)
-		banner.Position = UDim2.fromScale(0.5, 0.55)
-		banner.Size = UDim2.fromScale(0.86, 0.085)
-		add(banner, 4)
-		K.block(banner, lighten(color, 0.25), 8, 3)
-		kind.Size = UDim2.fromScale(1, 0.8)
-		kind.Position = UDim2.fromScale(0, 0.04)
-		kind.ZIndex = 5
-		kind.Parent = banner
-
-		local name = Instance.new("TextLabel")
-		name.Text = def.Name
-		name.AnchorPoint = Vector2.new(0.5, 0.5)
-		name.Position = UDim2.fromScale(0.5, 0.67)
-		name.Size = UDim2.fromScale(0.92, 0.11)
-		K.text(name, "head")
-		add(name, 5)
-
-		local body = Instance.new("TextLabel")
-		body.Text = describe(offer, def)
+		line(card, def.Name, 0.45, UDim2.fromScale(0.88, 0.08), "head", Color3.new(1, 1, 1))
+		local body = line(card, describe(offer, def), 0.615, UDim2.fromScale(0.84, 0.22), "body", Color3.new(1, 1, 1))
 		body.TextWrapped = true
-		body.AnchorPoint = Vector2.new(0.5, 0)
-		body.Position = UDim2.fromScale(0.5, 0.76)
-		body.Size = UDim2.fromScale(0.86, 0.19)
-		K.text(body, "body")
-		add(body, 5)
-
-		K.shine(card, 4, index * 0.6)
+		body.TextYAlignment = Enum.TextYAlignment.Top
+		line(
+			card,
+			badge(offer),
+			0.88,
+			UDim2.fromScale(0.84, 0.055),
+			"body",
+			if offer.level == 1 then NEW else Color3.new(1, 1, 1)
+		)
 
 		local grow = Instance.new("UIScale")
 		grow.Parent = card
