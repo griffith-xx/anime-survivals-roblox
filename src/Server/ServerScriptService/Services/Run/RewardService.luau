@@ -6,14 +6,15 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 
 local TICK = 0.2
+local AUTOSAVE_SECONDS = 60
 
 -- Module level: player hooks run before OwlInit (MISTAKE.md 3).
 local shown: { [Player]: number } = {} -- the Gold last sent to each client
 local paid: { [number]: number } = {} -- UserId -> Gold of this run already saved
 
--- The Gold of a run: what the party's time and kills are worth to each player, shown while the run goes on and saved
--- when it ends for them (docs/superpowers/specs/2026-12-13-gold-upgrades-design.md). A player who disconnects gets
--- nothing.
+-- The Gold of a run: what the party's time and kills are worth to each player, shown while the run goes on, saved
+-- every AUTOSAVE_SECONDS and when it ends for them (docs/superpowers/specs/2026-12-13-gold-upgrades-design.md). A player
+-- who disconnects keeps what was saved.
 local RewardService = Owl.CreateService({
 	Name = "RewardService",
 	Dependencies = { "RunDirectorService", "EnemyService", "PlayerDataService" },
@@ -61,6 +62,11 @@ end
 function RewardService:OwlStart()
 	self.RunDirector:OnPayout(function(plr: Player)
 		self:_save(plr)
+	end)
+	Owl.Util.Scheduler:Every(AUTOSAVE_SECONDS, function()
+		for _, plr in Players:GetPlayers() do
+			self:_save(plr)
+		end
 	end)
 	Owl.Util.Scheduler:Every(TICK, function()
 		for _, plr in Players:GetPlayers() do
