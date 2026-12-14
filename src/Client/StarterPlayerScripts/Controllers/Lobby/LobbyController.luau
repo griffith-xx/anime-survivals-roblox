@@ -13,6 +13,7 @@ local LobbyController = Owl.CreateController({
 
 function LobbyController:OwlInit()
 	self.LobbyService = Owl.GetService("LobbyService")
+	self.PlayerDataService = Owl.GetService("PlayerDataService")
 end
 
 -- Built in OwlStart, not a player hook (MISTAKE.md 3).
@@ -88,6 +89,22 @@ function LobbyController:OwlStart()
 		Parent = face,
 	}, { K.make("UICorner", { CornerRadius = round }) })
 	K.setKind(play, "money")
+	-- The Gold the player has, in the bottom right corner: the number, then the coin.
+	local setGold, goldBox = K.money(playGui, {
+		icon = Config.CoinFx.Icon,
+		anchor = Vector2.new(1, 1),
+		position = UDim2.new(1, -16, 1, -12),
+	})
+	goldBox.Size = UDim2.fromOffset(180, 45)
+	-- The kit puts the icon left of the number; here the number grows leftwards from the coin.
+	local coin = goldBox:FindFirstChild("Icon") :: ImageLabel
+	coin.AnchorPoint = Vector2.new(1, 0.5)
+	coin.Position = UDim2.fromScale(1, 0.5)
+	local amount = goldBox:FindFirstChildOfClass("TextLabel") :: TextLabel
+	amount.Position = UDim2.fromScale(0, 0.5)
+	amount.TextXAlignment = Enum.TextXAlignment.Right
+	self.PlayerDataService.Gold:Observe(setGold)
+
 	local starting = 0 -- counts presses, so an old timeout cannot unlock a newer one
 	local function ready()
 		starting += 1
