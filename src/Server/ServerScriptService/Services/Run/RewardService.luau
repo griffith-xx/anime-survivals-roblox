@@ -11,13 +11,14 @@ local AUTOSAVE_SECONDS = 60
 -- Module level: player hooks run before OwlInit (MISTAKE.md 3).
 local shown: { [Player]: number } = {} -- the Gold last sent to each client
 local paid: { [number]: number } = {} -- UserId -> Gold of this run already saved
+local earned: { [number]: { base: number, gold: number } } = {} -- UserId -> Gold of this run so far (Upgrades.accrue)
 
 -- The Gold of a run: what the party's time and kills are worth to each player, shown while the run goes on, saved
 -- every AUTOSAVE_SECONDS and when it ends for them (docs/superpowers/specs/2026-12-13-gold-upgrades-design.md). A player
 -- who disconnects keeps what was saved.
 local RewardService = Owl.CreateService({
 	Name = "RewardService",
-	Dependencies = { "RunDirectorService", "EnemyService", "PlayerDataService" },
+	Dependencies = { "RunDirectorService", "EnemyService", "PlayerDataService", "LoadoutService" },
 	Client = {
 		Gold = Owl.CreateProperty(0), -- this player's Gold of the run
 		Coins = Owl.CreateSignal(), -- flat array x, z: where the kills that paid a coin happened
@@ -29,12 +30,22 @@ function RewardService:OwlInit()
 	self.RunDirector = Owl.GetService("RunDirectorService")
 	self.EnemyService = Owl.GetService("EnemyService")
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
+	self.LoadoutService = Owl.GetService("LoadoutService")
 end
 
+-- The multiplier is the permanent upgrade and the Fortune item together (Loadout.mods). Nothing builds up until the
+-- player has a loadout, so their upgrade is not missed.
 function RewardService:_total(plr: Player): number
-	local bought =
-		Upgrades.bonus(self.PlayerDataService:UpgradeLevels(plr), Config.Upgrades.Rows, Config.Upgrades.Prices)
-	return Upgrades.earned(self.RunDirector:PlayedSeconds(), self.EnemyService:Kills(), bought.gold or 0, Config.Gold)
+	local mine = earned[plr.UserId]
+	if mine == nil then
+		mine = { base = 0, gold = 0 }
+		earned[plr.UserId] = mine
+	end
+	local base = mine.base
+	if self.LoadoutService:Get(plr) then
+		base = Upgrades.earned(self.RunDirector:PlayedSeconds(), self.EnemyService:Kills(), 0, Config.Gold)
+	end
+	return Upgrades.accrue(mine, base, self.LoadoutService:Mods(plr).gold)
 end
 
 function RewardService:_show(plr: Player, total: number)

@@ -105,7 +105,7 @@ Build every new screen, window, HUD piece or prize animation with the `stud-ui` 
 
 Record every asset uploaded to Roblox in [scripts/ASSETS.md](scripts/ASSETS.md).
 
-**Icons get an ink outline before upload (owner, 2026-12-14).** Never upload an icon as it was given: make the ink copy, look at it, upload that one and keep the original file unchanged. For `ui/icons/<folder>/<Name>_icon.png`, the script writes `<Name>_icon_sticker.png`; rename it to `<Name>_icon_ink.png`:
+**Only button icons get an ink outline before upload (owner, 2026-12-14).** Item icons are uploaded as the owner gave them. For a button icon, never upload it as it was given: make the ink copy, look at it, upload that one and keep the original file unchanged. For `ui/icons/<folder>/<Name>_icon.png`, the script writes `<Name>_icon_sticker.png`; rename it to `<Name>_icon_ink.png`:
 
 ```sh
 python .claude/skills/stud-ui/scripts/make_stickers.py ui/icons/<folder>/<Name>_icon.png ui/icons/<folder> --size 512 --white 0 --ink 0.025 --color 1.0 --contrast 1.0

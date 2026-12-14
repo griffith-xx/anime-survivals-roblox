@@ -51,4 +51,20 @@ return {
 		Icon = "rbxassetid://130180744541179",
 		Description = "You take less damage from enemies and their shots.", -- what the item does, in a sentence
 	},
+	Insight = {
+		Name = "Insight",
+		Stat = "xp",
+		PerLevel = 0.08,
+		Info = "XP gained",
+		Icon = "rbxassetid://115585335236846",
+		Description = "XP orbs you collect are worth more.", -- what the item does, in a sentence
+	},
+	Fortune = {
+		Name = "Fortune",
+		Stat = "gold",
+		PerLevel = 0.1,
+		Info = "Gold earned",
+		Icon = "rbxassetid://117528472087655",
+		Description = "You earn more Gold from the moment you hold it.", -- what the item does, in a sentence
+	},
 }

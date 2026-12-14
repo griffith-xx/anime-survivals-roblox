@@ -77,8 +77,10 @@ function GemService:_tick()
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if root and self.PartyService:IsAlive(plr) then
-			local radius = Config.Gem.PickupRadius * self.LoadoutService:Mods(plr).pickup
-			xp += GemField.collect(self._field, root.Position.X, root.Position.Z, radius, onCollect)
+			local mods = self.LoadoutService:Mods(plr)
+			local radius = Config.Gem.PickupRadius * mods.pickup
+			-- The XP bar is the party's, but Insight raises only what its holder collects.
+			xp += GemField.collect(self._field, root.Position.X, root.Position.Z, radius, onCollect) * mods.xp
 		end
 	end
 	if xp > 0 then

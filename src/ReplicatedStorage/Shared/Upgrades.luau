@@ -75,4 +75,12 @@ function Upgrades.earned(
 	return math.floor(base * (1 + goldBonus) + 1e-6)
 end
 
+-- Gold that builds up over a run: only what `base` has grown by since the last call is multiplied, so a bonus picked
+-- up late (the Fortune item) does not pay for the minutes before it. `mine` starts as { base = 0, gold = 0 }.
+function Upgrades.accrue(mine: { base: number, gold: number }, base: number, multiplier: number): number
+	mine.gold += (base - mine.base) * multiplier
+	mine.base = base
+	return math.floor(mine.gold + 1e-6)
+end
+
 return Upgrades

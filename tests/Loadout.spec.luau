@@ -240,3 +240,10 @@ local left = {
 }
 local grown = Loadout.weaponStats(left, 3, { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 2, armor = 1 })
 assert(grown.Duration == 3 and grown.HitRadius == 6, "Duration grows by level and HitRadius by Reach")
+
+local learner = Loadout.mods(
+	Loadout.new({ "Bolt" }, { Insight = 2, Fortune = 3 }, { gold = 0.2 }),
+	{ Insight = { Stat = "xp", PerLevel = 0.08 }, Fortune = { Stat = "gold", PerLevel = 0.1 } }
+)
+assert(math.abs(learner.xp - 1.16) < 1e-9, "Insight raises XP by level")
+assert(math.abs(learner.gold - 1.5) < 1e-9, "Fortune adds to the Gold upgrade")

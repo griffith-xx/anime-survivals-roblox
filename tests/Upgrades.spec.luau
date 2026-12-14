@@ -38,4 +38,14 @@ assert(Upgrades.earned(60, 100, 0, gold) == 20, "time and kills")
 assert(Upgrades.earned(600, 600, 0.5, gold) == 240, "Gold bonus")
 assert(Upgrades.earned(60, 0, 0.3, gold) == 13, "Gold bonus without rounding loss")
 
+local mine = { base = 0, gold = 0 }
+assert(Upgrades.accrue(mine, 100, 1) == 100, "no bonus yet")
+assert(Upgrades.accrue(mine, 100, 1.5) == 100, "a new bonus pays nothing for what is already earned")
+assert(Upgrades.accrue(mine, 110, 1.5) == 115, "it raises what comes after")
+local steps = { base = 0, gold = 0 }
+for base = 1, 60 do
+	Upgrades.accrue(steps, base, 1.3)
+end
+assert(Upgrades.accrue(steps, 60, 1.3) == 78, "small steps add up without rounding loss")
+
 print("Upgrades ok")

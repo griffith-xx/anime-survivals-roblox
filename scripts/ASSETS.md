@@ -28,6 +28,10 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Swift_icon | `118723414128332` | `Config.Items.Swift.Icon` | 2026-12-09 |
 | Reach_icon | `97090207090859` | `Config.Items.Reach.Icon` | 2026-12-09 |
 | Guard_icon | `130180744541179` | `Config.Items.Guard.Icon` | 2026-12-09 |
+| Insight_icon | `115585335236846` | `Config.Items.Insight.Icon`, from `ui/icons/items/PowerInsight_icon.png` (owner gave it) | 2026-12-14 |
+| Fortune_icon | `117528472087655` | `Config.Items.Fortune.Icon`, from `ui/icons/items/PowerFortune_icon.png` (owner gave it) | 2026-12-14 |
+| Insight_icon (inked) | `121474348394311` | Not used (item icons are not inked) | 2026-12-14 |
+| Fortune_icon (inked) | `130613065848918` | Not used (item icons are not inked) | 2026-12-14 |
 | Blue_icon | `134144631887709` | `Config.Weapons.Blue.Icon`, from `ui/icons/weapons/Blue_icon.png` | 2026-12-09 |
 | Red_icon | `125193042584683` | `Config.Weapons.Red.Icon`, from `ui/icons/weapons/Red_icon.png` | 2026-12-10 |
 | Purple_icon | `76477323225896` | `Config.Weapons.Purple.Icon`, from `ui/icons/weapons/Purple_icon.png` | 2026-12-10 |

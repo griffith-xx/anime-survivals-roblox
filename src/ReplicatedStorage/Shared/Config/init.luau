@@ -362,7 +362,8 @@ end
 
 -- Catches a typo in the weapon, item and evolution tables when the server starts, instead of in the middle of a run.
 -- The stat keys are the ones of Loadout.neutral(); add a key there first when an item gets a new Stat.
-local ITEM_STATS = { damage = true, cooldown = true, pickup = true, speed = true, size = true, armor = true }
+local ITEM_STATS =
+	{ damage = true, cooldown = true, pickup = true, speed = true, size = true, armor = true, xp = true, gold = true }
 
 function Config.validate()
 	for id, def in Config.Weapons do

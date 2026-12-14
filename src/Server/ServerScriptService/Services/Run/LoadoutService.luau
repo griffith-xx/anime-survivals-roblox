@@ -45,7 +45,7 @@ function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
 	end
 	local id = Kit.resolveEquipped(profile:Get("Kits") or {}, profile:Get("Equipped"), Config.Kits)
 	local kit = Config.Kits[id]
-	-- The permanent upgrades add to the same stats as the kit; Loadout.mods ignores their hp and gold.
+	-- The permanent upgrades add to the same stats as the kit; Loadout.mods ignores their hp.
 	local bought = Upgrades.bonus(profile:Get("Upgrades") or {}, Config.Upgrades.Rows, Config.Upgrades.Prices)
 	loadouts[plr] = Loadout.new({ kit.Weapon }, kit.Items, Upgrades.add(kit.Bonus, bought))
 	maxHp[plr] = Config.Player.MaxHp + (bought.hp or 0)
