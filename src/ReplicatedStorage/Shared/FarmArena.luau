@@ -1,7 +1,7 @@
 --!strict
--- The farm arena: an open fighting yard closed in by a fence, a wall of hay bales, cornfield rows, and a barn and
--- a silo on the north side. layout() is plain maths so a Lune spec can run it (tests/FarmArena.spec); build() needs
--- Roblox. Made by MapService when a run starts, from the owner's Farm.luau.
+-- The farm arena: an open fighting yard with low walk-through veg plots and hay stacks, closed in by a fence, a wall
+-- of hay bales, cornfield rows, and a barn and a silo on the north side. layout() is plain maths so a Lune spec can run it (tests/FarmArena.spec); build() needs
+-- Roblox. Made by MapService when a run starts, from the owner's Farm.luau (yard added 2026-12-14).
 -- The arena floor is at y = 0, as the enemy, gem and coffin heights assume; the band and the ground past it are a
 -- little lower, so no two tops are on the same plane. X is east, Z is south.
 local FarmArena = {}
@@ -13,7 +13,7 @@ local BASE = -0.25 -- the top of the band floor: props outside the fence stand o
 
 export type Cfg = { HalfX: number, HalfZ: number, Margin: number, BandDepth: number, Seed: number }
 -- A box, cylinder or ball: s is "Block", "CylY" or "Ball"; x, y, z the centre; sx, sy, sz the size; c = { r, g, b };
--- m the Enum.Material name; cc whether it collides.
+-- m the Enum.Material name; cc whether it collides; deco a yard prop, also ignored by raycasts.
 export type Item = {
 	n: string,
 	s: string,
@@ -28,6 +28,7 @@ export type Item = {
 	c: { number },
 	m: string,
 	cc: boolean,
+	deco: boolean?,
 }
 
 -- Every prop of the farm, from `random` (a function that gives a number from 0 up to but not including 1).
@@ -47,7 +48,7 @@ function FarmArena.layout(cfg: Cfg, random: () -> number): { Item }
 		sz: number,
 		c: { number },
 		m: string,
-		o: { yaw: number?, rx: number?, cc: boolean? }?
+		o: { yaw: number?, rx: number?, cc: boolean?, deco: boolean? }?
 	)
 		local opt = o or {}
 		table.insert(items, {
@@ -64,6 +65,7 @@ function FarmArena.layout(cfg: Cfg, random: () -> number): { Item }
 			c = c,
 			m = m,
 			cc = opt.cc ~= false,
+			deco = opt.deco,
 		})
 	end
 
@@ -215,6 +217,73 @@ function FarmArena.layout(cfg: Cfg, random: () -> number): { Item }
 		xc += 5
 	end
 
+	-- the yard: veg plots and small hay stacks in a checkerboard, all walked through
+	local function deco(
+		n: string,
+		s: string,
+		x: number,
+		y: number,
+		z: number,
+		sx: number,
+		sy: number,
+		sz: number,
+		c: { number },
+		m: string,
+		yaw: number?,
+		rx: number?
+	)
+		add(n, s, x, y, z, sx, sy, sz, c, m, { yaw = yaw, rx = rx, cc = false, deco = true })
+	end
+	local function cabbage(x: number, z: number)
+		deco("Leaves", "Block", x, 0.4, z, 2.2, 0.25, 2.2, { 58, 118, 62 }, "Grass", rand(0, 90))
+		deco("Cabbage", "Ball", x, 1, z, 1.5, 1.5, 1.5, { 150, 196, 110 }, "SmoothPlastic")
+	end
+	local function pumpkin(x: number, z: number)
+		deco("Pumpkin", "Ball", x, 1.1, z, 1.8, 1.8, 1.8, { 224, 128, 40 }, "SmoothPlastic")
+		deco("Stem", "Block", x, 2.2, z, 0.35, 0.6, 0.35, { 70, 110, 45 }, "Wood")
+	end
+	local function beet(x: number, z: number)
+		local yaw = rand(0, 180)
+		deco("Beet", "Ball", x, 0.55, z, 0.9, 0.9, 0.9, { 150, 40, 70 }, "SmoothPlastic")
+		for _, rx in { -22, 22 } do
+			deco("Leaf", "Block", x, 1.4, z, 0.8, 1.6, 0.2, { 60, 134, 52 }, "Grass", yaw, rx)
+		end
+	end
+	local crops = { cabbage, pumpkin, beet }
+	local straw = { 214, 178, 84 }
+	local function hayStack(x: number, z: number)
+		local yaw = rand(0, 180)
+		local a = math.rad(yaw)
+		local function bit(dx: number, y: number, dz: number, sx: number, sy: number, sz: number, turn: number?)
+			local wx, wz = x + dx * math.cos(a) + dz * math.sin(a), z - dx * math.sin(a) + dz * math.cos(a)
+			deco("Straw", "Block", wx, y, wz, sx, sy, sz, straw, "Fabric", yaw + (turn or 0))
+		end
+		bit(0, 0.6, -1.05, 3.6, 1.2, 2)
+		bit(0, 0.6, 1.05, 3.6, 1.2, 2)
+		bit(0, 1.8, 0, 3.6, 1.2, 2, rand(-12, 12))
+		bit(3.6, 0.6, rand(-1, 1), 3.6, 1.2, 2, rand(50, 100))
+		for _ = 1, 8 do -- loose straw on the ground
+			bit(rand(-5, 6), 0.06, rand(-4, 4), 1.5, 0.12, 0.3, rand(0, 180))
+		end
+	end
+	local plots = 0
+	for i, x in { -115, -69, -23, 23, 69, 115 } do
+		for k, z in { -76, -38, 0, 38, 76 } do
+			if (i + k) % 2 == 0 then
+				plots += 1
+				deco("Soil", "Block", x, 0.15, z, 22, 0.3, 14, { 105, 74, 48 }, "Ground")
+				local crop = crops[plots % 3 + 1]
+				for _, dz in { -4.5, 0, 4.5 } do
+					for p = 0, 5 do
+						crop(x - 8.75 + p * 3.5, z + dz)
+					end
+				end
+			else
+				hayStack(x + rand(-5, 5), z + rand(-5, 5))
+			end
+		end
+	end
+
 	return items
 end
 
@@ -285,6 +354,9 @@ function FarmArena.build(map: Cfg, parent: Instance): (Folder, number)
 			end
 		end
 		p.CFrame = cf
+		if it.deco then -- ignored by raycasts so it never blocks attacks
+			p.CanQuery, p.CanTouch, p.CastShadow = false, false, false
+		end
 		p.Parent = props
 	end
 	props.Parent = folder
