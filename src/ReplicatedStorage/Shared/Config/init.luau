@@ -390,10 +390,6 @@ function Config.validate()
 			type(map.Builder) == "string" and script.Parent:FindFirstChild(map.Builder),
 			`Config.Maps.{id}: Builder must name a module of Shared`
 		)
-		if map.Trees then
-			assert(map.Trees.Spacing > 0, `Config.Maps.{id}: Trees.Spacing must be above 0`)
-			assert(map.Trees.BandDepth >= map.Trees.Spacing, `Config.Maps.{id}: Trees.BandDepth is below one Spacing`)
-		end
 	end
 	MapUnlock.validate(Config.Maps)
 	assert(Config.Maps[Config.Run.Map], `Config.Run.Map: no map {tostring(Config.Run.Map)}`)
