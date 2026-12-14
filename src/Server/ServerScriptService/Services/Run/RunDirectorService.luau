@@ -19,7 +19,7 @@ local payoutHooks: { (Player) -> () } = {}
 
 local RunDirectorService = Owl.CreateService({
 	Name = "RunDirectorService",
-	Dependencies = { "LoadoutService", "PlayerDataService" },
+	Dependencies = { "LoadoutService", "PlayerDataService", "TrackingService" },
 	Middleware = {
 		-- Leave takes no argument, so there is nothing to type-check (MISTAKE.md 9: a schema must also accept the empty call).
 		Inbound = { RateLimiter.perPlayer(8, 10, "RunDirectorService") },
@@ -34,6 +34,9 @@ local RunDirectorService = Owl.CreateService({
 function RunDirectorService:OwlInit()
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
+	self.TrackingService = Owl.GetService("TrackingService")
+	self._inRun = {} -- players whose run is open, for TrackingService
+	self._party = 0 -- how many began the run
 	self._solo = false -- the run began with one player: only then does surviving unlock a map (owner, 2026-12-11)
 	self._granted = {} -- map id -> true, once its unlock has been tried
 	self._running = true
@@ -79,6 +82,13 @@ function RunDirectorService:_tryStart(now: number)
 	if RunStart.ready(expected, arrived, now - self._firstArrival, Config.Run.WaitSeconds) then
 		self._started = true
 		self._solo = #arrived == 1
+		self._party = #arrived
+		for _, plr in Players:GetPlayers() do
+			if table.find(arrived, plr.UserId) then
+				self._inRun[plr] = true
+				self.TrackingService:RunStarted(plr, Config.Run.Map, self._party)
+			end
+		end
 		-- Studio only: the Workspace attribute StudioStartAt (seconds) starts the run that far in, to test the late game.
 		-- The unlocks it passes are marked tried, so a test never writes the player's saved data.
 		local startAt = if RunService:IsStudio() then workspace:GetAttribute("StudioStartAt") else nil
@@ -116,11 +126,26 @@ function RunDirectorService:OwlStart()
 			self.Client.Seconds:Set(whole)
 		end
 		self:_grantUnlocks()
+		for plr in self._inRun do
+			self.TrackingService:RunReached(plr, self:PlayedSeconds())
+		end
 		-- Surviving to the end mark is the win (owner, 2026-12-12); Death spawns then and the run goes on until the party is dead.
 		if self._elapsed >= Config.Timeline.EndAt then
 			self._survived = true
 		end
 	end, { BudgetCost = 0.1 })
+end
+
+-- Sends how this player's run ended, once.
+function RunDirectorService:_track(plr: Player, reason: string)
+	if self._inRun[plr] then
+		self._inRun[plr] = nil
+		self.TrackingService:RunEnded(plr, reason, self:PlayedSeconds(), Config.Run.Map, self._party)
+	end
+end
+
+function RunDirectorService:OwlOnPlayerRemoving(plr: Player)
+	self:_track(plr, "disconnected")
 end
 
 -- A solo player who is alive when the run has lasted long enough unlocks the maps that follow this one. Each map is
@@ -231,11 +256,15 @@ end
 function RunDirectorService.Client:Leave(plr: Player): boolean
 	print(`[RunDirectorService] {plr.Name} leaves for the lobby`)
 	payout(plr) -- pressing Lobby ends the run for this player (owner, 2026-12-13)
+	-- Before the teleport, so that leaving the server is not counted as a disconnect.
+	local wasInRun = RunDirectorService._inRun[plr]
+	RunDirectorService:_track(plr, "lobby button")
 	local ok, err = pcall(function()
 		TeleportService:TeleportAsync(game.PlaceId, { plr })
 	end)
 	if not ok then
 		warn("[RunDirectorService] leave teleport failed:", err)
+		RunDirectorService._inRun[plr] = wasInRun
 	end
 	return ok
 end
@@ -248,10 +277,12 @@ function RunDirectorService:EndRun(reason: string)
 	self:Resume()
 	self._running = false
 	print("[RunDirectorService] run ended:", reason)
+	local won = reason == "won" or self._survived == true
 	for _, plr in Players:GetPlayers() do
 		payout(plr)
+		self:_track(plr, if won then "won" else reason)
 	end
-	self.Client.State:Set(if reason == "won" or self._survived then "Won" else "Ended")
+	self.Client.State:Set(if won then "Won" else "Ended")
 	task.spawn(sendHome)
 end
 
