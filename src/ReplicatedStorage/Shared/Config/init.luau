@@ -1,5 +1,6 @@
 -- Every tunable lives here. Values marked (proposal) in the plan are builder choices, not owner decisions.
 local MapUnlock = require(script.Parent.MapUnlock)
+local Missions = require(script.Parent.Missions)
 
 local Config = {}
 
@@ -156,10 +157,12 @@ Config.Loadout = {
 	MaxLevel = 5,
 }
 
--- Stand-in for play-based unlocks (meta project): a weapon not listed here never appears in offers.
+-- The weapons a new player has (owner, 2026-12-14). The others are unlocked by the missions of Config/Missions.luau; a
+-- weapon a player has not unlocked never appears in their offers.
 Config.Unlocked = {
-	Weapons = { "Lightning", "Lance", "Pistol", "Katana", "Blue", "Red" },
+	Weapons = { "Katana", "Lance", "Lightning" },
 }
+Config.Missions = require(script.Missions)
 
 Config.Knockback = {
 	Seconds = 0.25, -- how long a push takes; the speed falls evenly to 0 over it
@@ -397,6 +400,10 @@ function Config.validate()
 	for _, id in Config.Unlocked.Weapons do
 		assert(Config.Weapons[id], `Config.Unlocked.Weapons: no weapon {id}`)
 	end
+	Missions.validate(
+		Config.Missions,
+		{ weapons = Config.Weapons, start = Config.Unlocked.Weapons, kits = Config.Kits }
+	)
 	for _, recipe in Config.Evolutions do
 		assert(Config.Weapons[recipe.To], `Config.Evolutions: no weapon {recipe.To}`)
 		for _, id in recipe.Weapons or { recipe.Weapon } do
