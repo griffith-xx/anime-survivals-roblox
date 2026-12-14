@@ -172,6 +172,7 @@ return function()
 		icon.Position = UDim2.fromScale(0.5, 0.5)
 		icon.Size = UDim2.fromScale(0.82, 0.82)
 		icon.Parent = slot
+		K.bob(icon, 4, 2) -- floats up and down while the choice is open (owner, 2026-12-14)
 
 		line(card, def.Name, 0.45, UDim2.fromScale(0.88, 0.08), "head", Color3.new(1, 1, 1))
 		local body = line(card, describe(offer, def), 0.615, UDim2.fromScale(0.84, 0.22), "body", Color3.new(1, 1, 1))
