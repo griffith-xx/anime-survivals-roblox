@@ -75,7 +75,7 @@ end
 
 return function()
 	GameStyle.use()
-	-- Under ExitHud (5), so the Lobby tile stays bright and can be pressed.
+	-- Under ExitHud (5), so the Exit tile stays bright and can be pressed.
 	local gui = K.screen("RunSummary", 4)
 	gui.Enabled = false
 

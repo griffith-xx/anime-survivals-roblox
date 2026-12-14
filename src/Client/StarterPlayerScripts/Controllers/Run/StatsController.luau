@@ -80,9 +80,9 @@ function StatsController:OwlStart()
 	local button = K.button(hud, "Stats", "Stats", UDim2.fromScale(0.11, 0.055), "main")
 	button.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	button.AnchorPoint = Vector2.new(1, 0.5)
-	button.Position = UDim2.new(1, -14, 0.37, 0) -- above the Lobby tile, clear of a phone's jump button
+	button.Position = UDim2.new(1, -14, 0.37, 0) -- clear of a phone's jump button
 
-	-- Next to the button, leaving it and the Lobby tile free to press. During a level-up they are under the screen's
+	-- Next to the button, leaving it free to press. During a level-up they are under the screen's
 	-- wash, so the panel goes to the very edge, clear of the cards.
 	local function apply()
 		local right = if choosing then 8 else button.AbsoluteSize.X + 38

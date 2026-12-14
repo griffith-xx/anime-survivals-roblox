@@ -5,10 +5,10 @@ local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 
 -- Kit images, uploaded 2026-12-11 (scripts/ASSETS.md).
-local DOOR = "rbxassetid://130595613700921" -- the Lobby tile icon
+local DOOR = "rbxassetid://130595613700921" -- the Exit tile icon
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon
 
--- A "Lobby" tile at the middle of the right edge (owner, 2026-12-11). It asks first; Leave sends only this player
+-- An "Exit" tile on the left edge, under Settings (owner, 2026-12-14). It asks first; Leave sends only this player
 -- back to the lobby, the server decides nothing from the client but the intent.
 local ExitController = Owl.CreateController({
 	Name = "ExitController",
@@ -59,17 +59,14 @@ function ExitController:OwlStart()
 			end)
 	end)
 
-	local tile = K.tile(hud, "Exit", {
-		slot = 1,
-		caption = "Lobby",
+	K.tile(hud, "Exit", {
+		slot = 2, -- under the Settings tile
+		caption = "Exit",
 		icon = DOOR,
 		burst = BURST,
 		color = palette.red,
 		onClick = window.Open,
 	})
-	-- K.tile puts tiles on the left edge; this one goes to the middle of the right edge.
-	tile.AnchorPoint = Vector2.new(1, 0.5)
-	tile.Position = UDim2.new(1, -14, 0.5, 0)
 end
 
 return ExitController
