@@ -1,6 +1,6 @@
 # Weapon unlock through missions (design)
 
-Date: 2026-12-14. Status: draft, waiting for the owner's approval.
+Date: 2026-12-14. Status: approved by the owner and built on 2026-12-14; plan in `docs/superpowers/plans/2026-12-14-weapon-unlock.md`.
 
 ## Intent
 

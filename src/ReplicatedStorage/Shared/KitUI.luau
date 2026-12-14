@@ -1354,10 +1354,11 @@ function K.row(list: Instance, r: any): (Frame, TextButton?)
 	K.card(row)
 	local x = 0.03
 	if r.icon then
-		local ic = K.icon(row, r.icon, UDim2.fromScale(0.82, 0.82))
+		-- Width as a part of the row, so a tall or narrow row cannot push the icon under the name (the image keeps its
+		-- shape, ScaleType Fit).
+		local ic = K.icon(row, r.icon, UDim2.fromScale(0.13, 0.82))
 		ic.AnchorPoint = Vector2.new(0, 0.5)
 		ic.Position = UDim2.fromScale(0.02, 0.5)
-		ic.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		ic.ZIndex = 13
 		x = 0.16
 	end

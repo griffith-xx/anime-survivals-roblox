@@ -200,3 +200,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** The light values were judged with the coins spread out. Lights add up where their ranges overlap.
 - **Fix:** A coin's light goes off while it circles.
 - **How to avoid:** Judge a light, a glow or an additive effect with the most copies it can have at the same spot, not one at a time (`/coindemo 30`).
+
+## 29. A list row's icon covered the name
+
+- **What happened:** In the Weapons window the icons lay over the weapon names and the "Unlocked" line.
+- **Why:** `K.row` sized the icon from the row's height (82% of it) but started the text at 16% of the row's width. A tall row, or a narrow screen, makes the icon wider than that gap.
+- **Fix:** The icon's width is a part of the row (13%); `ScaleType = Fit` keeps the picture's shape.
+- **How to avoid:** Do not size one element from the height and place its neighbour by the width. Look at every new window in a capture before calling it done; lint and specs cannot see overlap.
