@@ -9,7 +9,11 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
 | Coin_icon | `88152766470211` | `Config.CoinFx.Icon` (Gold counter, shop balance) and `Config.Upgrades.Rows.Greed.Icon`, from `ui/icons/Coin_icon.png` (owner gave it) | 2026-12-13 |
-| Upgrade_icon | `111552126870501` | the Upgrades tile in `UpgradeController`, from `ui/icons/buttons/Upgrade_icon.png` (owner gave it) | 2026-12-13 |
+| Unlock_icon_ink | `76645124774370` | the Unlocks tile in `UnlockController`, from `ui/icons/buttons/Unlock_icon_ink.png` (the owner's `Unlock_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`, size 512) | 2026-12-14 |
+| Unlock_icon | `132114516840843` | not used (replaced by the ink one, 2026-12-14) | 2026-12-14 |
+| Upgrade_icon_ink | `104092606612092` | the Upgrades tile in `UpgradeController`, from `ui/icons/buttons/Upgrade_icon_ink.png` (the owner's new `Upgrade_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`, size 512) | 2026-12-14 |
+| Upgrade_icon | `72360287653816` | not used (replaced by the ink one, 2026-12-14) | 2026-12-14 |
+| Upgrade_icon | `111552126870501` | not used (replaced by `72360287653816`, 2026-12-14) | 2026-12-13 |
 | ExitButton_icon_ink | `130595613700921` | the Lobby tile in `ExitController`, from `ui/icons/buttons/ExitButton_icon_ink.png` (the owner's `ExitButton_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`, size 512) | 2026-12-11 |
 | MapSelect_icon_ink | `107947215945244` | the Maps tile in `MapController`, from `ui/icons/buttons/MapSelect_icon_ink.png` (the owner's `MapSelect_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`) | 2026-12-11 |
 | PistolKit_icon | `135494036134802` | `Config.Kits.Pistol.Icon`, from `ui/icons/kits/PistolKit_Icon.png` (owner gave it) | 2026-12-10 |

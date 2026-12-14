@@ -104,6 +104,12 @@ Build every new screen, window, HUD piece or prize animation with the `stud-ui` 
 
 Record every asset uploaded to Roblox in [scripts/ASSETS.md](scripts/ASSETS.md).
 
+**Icons get an ink outline before upload (owner, 2026-12-14).** Never upload an icon as it was given: make the ink copy, look at it, upload that one and keep the original file unchanged. For `ui/icons/<folder>/<Name>_icon.png`, the script writes `<Name>_icon_sticker.png`; rename it to `<Name>_icon_ink.png`:
+
+```sh
+python .claude/skills/stud-ui/scripts/make_stickers.py ui/icons/<folder>/<Name>_icon.png ui/icons/<folder> --size 512 --white 0 --ink 0.025 --color 1.0 --contrast 1.0
+```
+
 ### Luau
 
 - Use `--!strict` only in files that are pure Luau and do not use OwlKnit. OwlKnit ships no type declarations, so strict mode does not work in files that require it.

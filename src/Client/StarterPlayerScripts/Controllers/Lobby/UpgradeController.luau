@@ -6,7 +6,7 @@ local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 
-local TILE_ICON = "rbxassetid://111552126870501" -- the Upgrades tile (scripts/ASSETS.md)
+local TILE_ICON = "rbxassetid://104092606612092" -- the Upgrades tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the Settings tile
 local ROW_HEIGHT = 100
 
