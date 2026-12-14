@@ -1,6 +1,21 @@
 return {
 	Name = "Forest",
 	Builder = "ForestArena", -- the module of Shared that builds it: build(map, parent)
+	-- The enemies of this map: model names in Assets/Enemies (chasers, the shooter and the miniboss in Minions, the
+	-- boss in Bosses). BossScale fits the boss model's own size. Death is the same on every map (Config.Enemy.FinalLook).
+	Enemies = {
+		Chasers = { "Goblin", "CaveBat", "RockBeetle" },
+		ModelBoxes = 50, -- boxes drawn per minion, the shooter and miniboss too (owner, for now)
+		Shooter = "GoblinArcher",
+		ShooterWholeBones = { bow = true, arrow = true }, -- bones that keep all their boxes (ModelBoxes would cut them)
+		ShotBone = "arrow", -- the bone of the shooter's model that flies
+		ShotScale = 1, -- at the data's own size: smaller was too thin to see
+		Miniboss = "CaveBat",
+		Boss = "GoblinKing",
+		BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
+	},
+	-- Multiplies enemy Hp (not Death's) and the damage enemies do, on top of the growth over the run. The first map.
+	Difficulty = { Hp = 1, Damage = 1 },
 	Music = "rbxassetid://71955604916604", -- loops during a run on this map (owner gave it, 2026-12-11)
 	HalfX = 150, -- the arena is 2 * HalfX by 2 * HalfZ studs, centred on the origin
 	HalfZ = 105,

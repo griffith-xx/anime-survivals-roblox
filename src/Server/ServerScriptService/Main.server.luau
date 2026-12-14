@@ -53,6 +53,29 @@ Kit.validate(Config.Kits, {
 	itemSlots = Config.Loadout.ItemSlots,
 	maxLevel = Config.maxLevel,
 })
+-- A map's enemy model that does not exist would leave every client waiting for it, so say so at start.
+local enemyAssets = ReplicatedStorage.Assets.Enemies
+for id, map in Config.Maps do
+	local enemies = map.Enemies
+	for _, name in { enemies.Shooter, enemies.Miniboss, table.unpack(enemies.Chasers) } do
+		local folder = enemyAssets.Minions:FindFirstChild(name)
+		assert(
+			folder and folder:FindFirstChild(name .. "Data") and folder:FindFirstChild(name .. "Clips"),
+			`Config.Maps.{id}: Assets/Enemies/Minions/{name} needs {name}Data and {name}Clips`
+		)
+	end
+	local shooter = require(enemyAssets.Minions[enemies.Shooter][enemies.Shooter .. "Data"])
+	local shot = false
+	for _, box in shooter.Boxes do
+		shot = shot or box[1] == enemies.ShotBone
+	end
+	assert(shot, `Config.Maps.{id}: {enemies.Shooter} has no part on the bone {enemies.ShotBone}`)
+	local boss = enemyAssets.Bosses:FindFirstChild(enemies.Boss)
+	assert(
+		boss and boss:FindFirstChild(enemies.Boss) and boss:FindFirstChild(enemies.Boss .. "Clips"),
+		`Config.Maps.{id}: Assets/Enemies/Bosses/{enemies.Boss} needs its model and {enemies.Boss}Clips`
+	)
+end
 assert(type(Config.Data.StoreName) == "string" and #Config.Data.StoreName > 0, "Config.Data.StoreName is empty")
 
 -- Loaded in both modes: the lobby edits the player's data, a run reads it.

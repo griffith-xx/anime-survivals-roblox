@@ -81,7 +81,10 @@ Minions and bosses are built and animated in different ways. Both are drawn on t
 | Files | `<Name>Data.luau`, `<Name>Clips.luau` | `<Name>.rbxm`, `<Name>Clips.luau` |
 | Model | built from boxes by `Shared/ModelBuild` | MeshParts held by `Motor6D` |
 | Animation | `Shared/ModelAnimator` | `Shared/BossAnimator` |
-| Config | `Config.Enemy.Looks`, `ModelScale`, `ModelBoxes`; shooter: `ShooterLook`, `ShooterBoxes`, `ShooterWholeBones` | `Config.Enemy.BossLook`, `BossScale` |
+| Which models a map uses | `Enemies.Chasers`, `Shooter`, `Miniboss` in `Config/Maps/<Id>.luau` | `Enemies.Boss`, `BossScale` in the same file |
+| Shared config | `Config.Enemy.ModelScale`, `ModelBoxes` (a map's `Enemies.ModelBoxes` overrides the box limit of all its minions); shooter: `ShooterBoxes` | `Config.Enemy.FinalLook`, `FinalScale` (Death, every map) |
+
+A shooter model needs a bone for what flies (the map's `ShotBone`, drawn at `ShotScale`; `ShooterWholeBones` keeps all boxes of small bones) and an `Attack` clip timed to `Config.Shooter.AttackSeconds` and `ReleaseSeconds`. A map's `Difficulty` (`Hp`, `Damage`) multiplies the enemies on it.
 
 - **New boss:** the model generator (`D:\CLAUDE\lihfolk-stud-voxel`) writes `<Name>_rig_srgb.glb` with every build. Use that file, not `<Name>_rig.glb` (it stores linear vertex colours and Studio shows them as they are, so the model comes out dark). In Studio use Import 3D on it (unit Stud, keep the pieces separate), then Save to File as `<Name>.rbxm` into the boss folder and delete the imported copy from Workspace. A `.obj` has no rig and Rojo does not sync it.
 - **Boss animation:** a generated boss `<Name>Clips.luau` also has `Clips.Play(model, "Walk", speed)`, which returns `stop()`. It drives `Bone` objects. The Importer turns a rig with one piece per bone into `Motor6D` joints without those Bones, so the game does not call it. Use `BossAnimator.new(model, Clips.Walk, scale)` and call `:Step(dt)` each frame.

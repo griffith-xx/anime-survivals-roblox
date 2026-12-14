@@ -1,6 +1,21 @@
 return {
 	Name = "Farm",
 	Builder = "FarmArena", -- the module of Shared that builds it: build(map, parent)
+	-- The enemies of this map: model names in Assets/Enemies (chasers, the shooter and the miniboss in Minions, the
+	-- boss in Bosses). BossScale fits the boss model's own size. Death is the same on every map (Config.Enemy.FinalLook).
+	Enemies = {
+		Chasers = { "CarrotGrunt", "CabbageCrawler" },
+		ModelBoxes = 50, -- boxes drawn per minion, the shooter and miniboss too (owner, for now)
+		Shooter = "CornGunner",
+		ShooterWholeBones = { sling = true, stone = true, ["band.L"] = true, ["band.R"] = true },
+		ShotBone = "stone", -- the bone of the shooter's model that flies
+		ShotScale = 2.5, -- the stone is 0.4 studs in the data, 1 stud in flight (proposal)
+		Miniboss = "CabbageCrawler",
+		Boss = "GoblinKing",
+		BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
+	},
+	-- Multiplies enemy Hp (not Death's) and the damage enemies do: later maps are harder (owner). Proposals.
+	Difficulty = { Hp = 1.3, Damage = 1.2 },
 	Music = "rbxassetid://93987057282859", -- loops during a run on this map (owner gave it, 2026-12-11)
 	HalfX = 150, -- the arena is 2 * HalfX by 2 * HalfZ studs, centred on the origin, the size of the forest
 	HalfZ = 105,

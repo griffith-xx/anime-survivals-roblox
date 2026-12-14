@@ -103,12 +103,14 @@ end
 
 function EnemyRenderController:OwlStart()
 	local interp = self._interp
-	for i, name in Config.Enemy.Looks do
-		self._looks[i] = buildLook(name, Config.Enemy.ModelBoxes)
+	local enemies = Config.Maps[Config.pickMap(ReplicatedStorage:GetAttribute("Map"))].Enemies
+	for i, name in enemies.Chasers do
+		self._looks[i] = buildLook(name, enemies.ModelBoxes or Config.Enemy.ModelBoxes)
 	end
-	self._shooter = buildLook(Config.Enemy.ShooterLook, Config.Enemy.ShooterBoxes, Config.Enemy.ShooterWholeBones)
-	self._mini = buildLook(Config.Enemy.MiniLook, Config.Enemy.MiniBoxes, nil, Config.Enemy.MiniScale)
-	self._boss = buildBoss(Config.Enemy.BossLook, Config.Enemy.BossScale)
+	self._shooter =
+		buildLook(enemies.Shooter, enemies.ModelBoxes or Config.Enemy.ShooterBoxes, enemies.ShooterWholeBones)
+	self._mini = buildLook(enemies.Miniboss, enemies.ModelBoxes or Config.Enemy.MiniBoxes, nil, Config.Enemy.MiniScale)
+	self._boss = buildBoss(enemies.Boss, enemies.BossScale)
 	self._final = buildBoss(Config.Enemy.FinalLook, Config.Enemy.FinalScale)
 	self._grave = buildGrave(Config.Party.GraveScale)
 

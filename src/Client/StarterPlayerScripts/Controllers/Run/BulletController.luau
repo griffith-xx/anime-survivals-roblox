@@ -6,15 +6,17 @@ local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 
 local MAX_DT = 0.25
 
--- The arrow is the "arrow" bone of the shooter's model, moved so its shaft is at the origin and its tip at -Z.
+-- A bullet is the map's ShotBone of its shooter model (an arrow, a stone), moved so its first box (an arrow's shaft)
+-- is at the origin and its front at -Z.
 local function buildArrow(): Model
-	local name = Config.Enemy.ShooterLook
+	local enemies = Config.Maps[Config.pickMap(ReplicatedStorage:GetAttribute("Map"))].Enemies
+	local name, shot = enemies.Shooter, enemies.ShotBone
 	local folder =
 		ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Enemies"):WaitForChild("Minions"):WaitForChild(name)
 	local data = require(folder:WaitForChild(name .. "Data"))
 	local boxes, shaft = {}, nil
 	for _, box in data.Boxes do
-		if box[1] == "arrow" then
+		if box[1] == shot then
 			shaft = shaft or box[4]
 			local copy = table.clone(box)
 			copy[4] -= shaft
@@ -22,11 +24,11 @@ local function buildArrow(): Model
 		end
 	end
 	local template = ModelBuild(
-		{ Bones = { { "arrow", nil, Vector3.zero } }, Boxes = boxes, Colors = data.Colors, Glow = {} },
+		{ Bones = { { shot, nil, Vector3.zero } }, Boxes = boxes, Colors = data.Colors, Glow = {} },
 		CFrame.identity,
 		"Arrow"
 	)
-	template:ScaleTo(Config.Shooter.ArrowScale)
+	template:ScaleTo(enemies.ShotScale)
 	for _, part in template:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.CastShadow = false

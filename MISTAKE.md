@@ -221,3 +221,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** The picture was checked for its outline and transparency only, not for what its shape could be read as.
 - **Fix:** The id is not used anywhere and is marked in `scripts/ASSETS.md`. The owner makes a new model and icon.
 - **How to avoid:** Before any upload, look at the silhouette alone and ask what else it looks like. Never upload four arms bent in rotation around a centre, in any colour or angle. The same applies to a model or mesh that spins in game. When in doubt, show the picture to the owner and name the worry before uploading.
+
+## 32. New enemy models lost their limbs to the box limit
+
+- **What happened:** The Farm carrot looked like a pumpkin with a stick floating beside it, and the cabbage had no legs.
+- **Why:** Chasers are built from their `Config.Enemy.ModelBoxes` (20) biggest boxes, one per bone at least. The carrot has 95 boxes, so its leaves, arms and most of its rake went. The models were wired in after checking their data and lint only.
+- **Fix:** A map can set `Enemies.ModelBoxes` (both maps: 50).
+- **How to avoid:** Look at a new enemy model in game as the game builds it, next to the full one, before calling it wired.

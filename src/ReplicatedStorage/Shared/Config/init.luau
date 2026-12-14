@@ -24,16 +24,11 @@ Config.Enemy = {
 	StopRadius = 2.5,
 	Speeds = { 6, 5, 4, 50, 0, 5 }, -- studs per second; the player walks 16. It was { 10, 8, 6 }: they closed in too fast. Death outruns a player
 	Y = 1.5, -- chaser centre height, used by weapon effects
-	Looks = { "Goblin", "CaveBat", "RockBeetle" }, -- chaser models in Assets/Enemies/Minions
-	ShooterLook = "GoblinArcher", -- shooter model, also in Minions
+	-- Which models walk on a map, and how tough it is, are in Config/Maps/<Id>.luau (Enemies, Difficulty).
 	ShooterBoxes = 60, -- its ModelBoxes: more, since the bow is kept whole and at 40 the top of the head was lost
-	ShooterWholeBones = { bow = true, arrow = true },
 	ModelScale = 0.5, -- the models are about twice the size of a chaser
-	BossLook = "GoblinKing", -- boss model in Assets/Enemies/Bosses, used by every boss
-	BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
 	FinalLook = "Death", -- the model of the final boss, also in Assets/Enemies/Bosses
 	FinalScale = 0.33, -- about 43 studs tall in the file (the scythe included), about 14 in game (proposal)
-	MiniLook = "CaveBat", -- the miniboss is a CaveBat from Assets/Enemies/Minions, drawn bigger
 	MiniScale = 1.5, -- its ModelScale: 3 times a chaser (proposal)
 	MiniBoxes = 40, -- its ModelBoxes: more than a chaser, since it is big and there are few
 	ModelBoxes = 20, -- parts drawn per model, biggest first (the data has 53 to 69)
@@ -75,7 +70,6 @@ Config.Shooter = {
 	Damage = 5, -- per bullet, grown by run time
 	HitRadius = 1.5,
 	Capacity = 120, -- live bullets
-	ArrowScale = 1, -- of the arrow in the shooter's model data; at the model's own scale it is too thin to see
 	Y = 1.5,
 }
 
@@ -402,6 +396,21 @@ function Config.validate()
 		assert(
 			type(map.Builder) == "string" and script.Parent:FindFirstChild(map.Builder),
 			`Config.Maps.{id}: Builder must name a module of Shared`
+		)
+		local enemies, difficulty = map.Enemies, map.Difficulty
+		assert(enemies and #enemies.Chasers > 0, `Config.Maps.{id}: Enemies.Chasers needs a model name`)
+		assert(
+			type(enemies.Shooter) == "string"
+				and type(enemies.Miniboss) == "string"
+				and type(enemies.Boss) == "string"
+				and type(enemies.BossScale) == "number"
+				and type(enemies.ShotBone) == "string"
+				and type(enemies.ShotScale) == "number",
+			`Config.Maps.{id}: Enemies needs Shooter, ShotBone, ShotScale, Miniboss, Boss and BossScale`
+		)
+		assert(
+			difficulty and difficulty.Hp > 0 and difficulty.Damage > 0,
+			`Config.Maps.{id}: Difficulty.Hp and Damage are above 0`
 		)
 	end
 	MapUnlock.validate(Config.Maps)

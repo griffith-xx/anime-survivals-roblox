@@ -49,6 +49,7 @@ function EnemyService:OwlInit()
 	-- Players stop at the limit. Enemies appear in the trees, up to SpawnDepthMax past it, and stay within that.
 	self._limitX, self._limitZ = map.HalfX - map.Margin, map.HalfZ - map.Margin
 	self._reachX, self._reachZ = self._limitX + Config.Enemy.SpawnDepthMax, self._limitZ + Config.Enemy.SpawnDepthMax
+	self._difficulty = map.Difficulty
 	self._grid = SpatialGrid.new(Config.Enemy.GridCell)
 	self._rng = Random.new(1)
 	self._random = function(): number
@@ -97,7 +98,7 @@ function EnemyService:ContactDamage(x: number, z: number, radius: number): numbe
 		party.CorpseRadius,
 		party.CorpseBuff
 	)
-	return dps * damageMul
+	return dps * damageMul * self._difficulty.Damage
 end
 
 -- Where the downed players lie: enemies near a corpse are stronger.
@@ -155,7 +156,7 @@ function EnemyService:TakeBulletHits(x: number, z: number): number
 	end
 	self.Client.BulletsGone:FireAll(table.move(out, 1, n, 1, {}))
 	local _, _, damageMul = Timeline.at(Config.Timeline, self.RunDirector:Elapsed())
-	return n * Config.Shooter.Damage * damageMul
+	return n * Config.Shooter.Damage * damageMul * self._difficulty.Damage
 end
 
 -- Damages the `count` nearest enemies within `range` (with `random`, `count` enemies chosen at random within it), and
@@ -402,6 +403,7 @@ end
 function EnemyService:_spawnWave(ox: number, oz: number)
 	local cfg, elapsed = Config.Enemy, self.RunDirector:Elapsed()
 	local count, hpMul = Timeline.at(Config.Timeline, elapsed)
+	hpMul *= self._difficulty.Hp
 	if not self._waveStarted then
 		-- A run that starts late (the Studio attribute StudioStartAt) skips the bosses it has already passed.
 		self._waveStarted = true
