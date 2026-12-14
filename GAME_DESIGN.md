@@ -47,6 +47,8 @@ The run screen shows these three things (owner's decision): an HP bar, an XP bar
 
 **End of a run (owner, 2026-12-14):** a dark panel in the middle of the screen (`Shared/RunSummaryWindow`) shows `YOU WIN!` or `RUN OVER`, the time survived, the party's kills and level, the player's Gold counting up from 0, the weapons and items held with their levels, what a mission unlocked in this run (only when something was), and the countdown back to the lobby. It shows no next goal. A player who leaves with the Lobby button does not see it.
 
+**Weapon and item frames (owner, 2026-12-14):** on the HUD, the level-up cards and the end screen a weapon or item sits in a thick pixel-style frame with `+level` in the corner (`Shared/SlotFrame`). The colour shows how far it is levelled: gold at levels 1 and 2, red from 3, teal at the top level, and a shining silver band for an evolved weapon (`Shared/SlotTier`). The chest screen does not use it.
+
 ## Music
 
 One OST track loops during a run (owner's decision, 2026-12-08), and each map has its own track (owner, 2026-12-11: `Music` in `Config/Maps/<Id>.luau`). It starts when the run starts, keeps playing while a level-up or chest pauses the game, and stops when the run is won or lost. The lobby has its own track that loops (owner gave it, 2026-12-10). A Settings window, in the lobby and in a run, has a Music switch and an SFX switch that mutes every sound except the music (owner, 2026-12-10); the switches set in the lobby carry into the run but are not saved after the player leaves the game.

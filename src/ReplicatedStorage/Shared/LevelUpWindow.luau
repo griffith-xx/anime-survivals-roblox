@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
+local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
 
 local CARD_RATIO = 0.56 -- card width over height
 local GAP = 0.025 -- of the row, between cards
@@ -160,18 +161,13 @@ return function()
 		local kind = if offer.kind == "weapon" then "Weapon" else "Item"
 		line(banner, kind, 0.52, UDim2.fromScale(0.86, 0.72), "body", Color3.new(1, 1, 1))
 
-		local slot = frame(card, 0.255, UDim2.fromScale(0.38, 0.38))
-		box(slot, WELL, EDGE, 4)
+		local slot, icon = SlotFrame(offer.id, offer.level)
+		slot.AnchorPoint = Vector2.new(0.5, 0.5)
+		slot.Position = UDim2.fromScale(0.5, 0.255)
+		slot.Size = UDim2.fromScale(0.38, 0.38)
+		slot.Parent = card
 		local square = Instance.new("UIAspectRatioConstraint")
 		square.Parent = slot
-		local icon = Instance.new("ImageLabel")
-		icon.BackgroundTransparency = 1
-		icon.Image = def.Icon or ""
-		icon.ScaleType = Enum.ScaleType.Fit
-		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromScale(0.5, 0.5)
-		icon.Size = UDim2.fromScale(0.82, 0.82)
-		icon.Parent = slot
 		K.bob(icon, 4, 2) -- floats up and down while the choice is open (owner, 2026-12-14)
 
 		line(card, def.Name, 0.45, UDim2.fromScale(0.88, 0.08), "head", Color3.new(1, 1, 1))

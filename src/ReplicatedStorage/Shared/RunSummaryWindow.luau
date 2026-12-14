@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
+local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
 
 local CARD = Color3.fromRGB(28, 30, 54) -- the level-up card colours
 local WELL = Color3.fromRGB(18, 19, 36)
@@ -63,26 +64,13 @@ local function row(parent: GuiObject, y: number, height: number): Frame
 	return f
 end
 
--- A square icon as high as its row; a def with no icon shows its name.
-local function slot(parent: Frame, def, order: number, level: number?)
-	local f = Instance.new("Frame")
+-- A weapon or item frame as high as its row.
+local function slot(parent: Frame, id: string, order: number, level: number?)
+	local f = SlotFrame(id, level, true)
 	f.LayoutOrder = order
 	f.Size = UDim2.fromScale(1, 1)
 	f.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	box(f, WELL, EDGE, 2)
 	f.Parent = parent
-	local icon = Instance.new("ImageLabel")
-	icon.BackgroundTransparency = 1
-	icon.Size = UDim2.fromScale(1, 1)
-	icon.ScaleType = Enum.ScaleType.Fit
-	icon.Image = def.Icon or ""
-	icon.Parent = f
-	if not def.Icon then
-		line(f, def.Name, 0.5, 0.35, UDim2.fromScale(0.9, 0.4), WHITE)
-	end
-	if level then
-		line(f, `Lv {level}`, 0.66, 0.8, UDim2.fromScale(0.66, 0.36), WHITE)
-	end
 end
 
 return function()
@@ -170,13 +158,13 @@ return function()
 
 		for _, held in
 			{
-				{ flat = run.weapons, defs = Config.Weapons, y = 0.645, height = 0.1 },
-				{ flat = run.items, defs = Config.Items, y = 0.75, height = 0.08 },
+				{ flat = run.weapons, y = 0.645, height = 0.095 },
+				{ flat = run.items, y = 0.755, height = 0.08 },
 			}
 		do
 			local f = row(panel, held.y, held.height)
 			for k = 1, #held.flat, 2 do
-				slot(f, held.defs[held.flat[k]], k, held.flat[k + 1])
+				slot(f, held.flat[k], k, held.flat[k + 1])
 			end
 		end
 
@@ -186,7 +174,7 @@ return function()
 			title.LayoutOrder = 0
 			for i, id in run.unlocked do
 				local def = Config.Weapons[id]
-				slot(f, def, i * 2 - 1)
+				slot(f, id, i * 2 - 1)
 				local name = K.label(f, def.Name, UDim2.fromScale(0.12, 0.8), "title", WHITE)
 				name.LayoutOrder = i * 2
 			end

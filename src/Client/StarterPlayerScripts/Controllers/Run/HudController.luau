@@ -4,6 +4,7 @@ local SoundService = game:GetService("SoundService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
+local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
 
 -- Placeholder look: the HUD screens are not designed yet (GAME_DESIGN.md).
 local HudController = Owl.CreateController({
@@ -65,51 +66,32 @@ function HudController:OwlStart()
 	local weaponRow = Instance.new("Frame")
 	weaponRow.AnchorPoint = Vector2.new(0, 1)
 	weaponRow.Position = UDim2.new(0, 16, 1, -24)
-	weaponRow.Size = UDim2.fromOffset(320, 44)
+	weaponRow.Size = UDim2.fromOffset(360, 54)
 	weaponRow.BackgroundTransparency = 1
 	weaponRow.Parent = gui
 	local rowLayout = Instance.new("UIListLayout")
 	rowLayout.FillDirection = Enum.FillDirection.Horizontal
 	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	rowLayout.Padding = UDim.new(0, 4)
+	rowLayout.Padding = UDim.new(0, 6) -- the frames have an outline
 	rowLayout.Parent = weaponRow
 
-	-- Items sit in a smaller row above the weapons.
+	-- Items sit in a row above the weapons, the same size (owner, 2026-12-14).
 	local itemRow = weaponRow:Clone()
-	itemRow.Position = UDim2.new(0, 16, 1, -72)
-	itemRow.Size = UDim2.fromOffset(320, 32)
+	itemRow.Position = UDim2.new(0, 16, 1, -84)
 	itemRow.Parent = gui
 
-	-- A weapon or item with an icon shows it with its level; one without shows its name.
-	local function slotFor(row: Frame, defs, size: number, order: number, id: string, level: number)
-		local def = defs[id]
-		local slot = Instance.new("ImageLabel")
-		slot.LayoutOrder = order
-		slot.Size = UDim2.fromOffset(size, size)
-		slot.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-		slot.Image = def.Icon or ""
-		local label = Instance.new("TextLabel")
-		label.Size = UDim2.fromScale(1, 1)
-		label.BackgroundTransparency = 1
-		label.TextColor3 = Color3.new(1, 1, 1)
-		label.TextStrokeTransparency = 0
-		label.TextSize = 12
-		label.TextXAlignment = if def.Icon then Enum.TextXAlignment.Right else Enum.TextXAlignment.Center
-		label.TextYAlignment = if def.Icon then Enum.TextYAlignment.Bottom else Enum.TextYAlignment.Center
-		label.Text = if def.Icon then tostring(level) else `{def.Name}\n{level}`
-		label.Parent = slot
-		slot.Parent = row
-	end
-
 	-- The Properties are flat arrays: id, level, id, level, ...
-	local function fillRow(row: Frame, defs, size: number, flat: { any })
+	local function fillRow(row: Frame, size: number, flat: { any })
 		for _, child in row:GetChildren() do
-			if child:IsA("ImageLabel") then
+			if child:IsA("Frame") then
 				child:Destroy()
 			end
 		end
 		for k = 1, #flat, 2 do
-			slotFor(row, defs, size, k, flat[k], flat[k + 1])
+			local slot = SlotFrame(flat[k], flat[k + 1], true)
+			slot.LayoutOrder = k
+			slot.Size = UDim2.fromOffset(size, size)
+			slot.Parent = row
 		end
 	end
 
@@ -192,10 +174,10 @@ function HudController:OwlStart()
 		shownLevel = level
 	end)
 	self.LoadoutService.Weapons:Observe(function(flat: { any })
-		fillRow(weaponRow, Config.Weapons, 44, flat)
+		fillRow(weaponRow, 54, flat)
 	end)
 	self.LoadoutService.Items:Observe(function(flat: { any })
-		fillRow(itemRow, Config.Items, 32, flat)
+		fillRow(itemRow, 54, flat)
 	end)
 	self.RunDirectorService.State:Observe(function(state: string)
 		overlay.Visible = state == "Waiting" -- the end of the run is RunSummaryController's
