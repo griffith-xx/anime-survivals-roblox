@@ -13,9 +13,9 @@ local kits = {
 	Alpha = { Name = "Alpha", Tier = "Basic", Free = true, Weapon = "Katana" },
 }
 local items = {
-	Might = { Stat = "damage", PerLevel = 0.15 },
-	Haste = { Stat = "cooldown", PerLevel = -0.08 },
-	Guard = { Stat = "armor", PerLevel = -0.08 },
+	Might = { Stat = "damage", PerLevel = 0.15, Info = "damage dealt" },
+	Haste = { Stat = "cooldown", PerLevel = -0.08, Info = "weapon cooldown" },
+	Guard = { Stat = "armor", PerLevel = -0.08, Info = "damage taken" },
 }
 
 local free = Kit.freeIds(kits)
@@ -42,9 +42,10 @@ assert(not Kit.owns({ Gone = true }, "Gone", kits), "an id missing from Config i
 assert(Kit.resolveEquipped({}, "Broken", kits) == "Broken", "a free kit can be equipped from old data")
 
 local lines = Kit.bonusLines({ damage = 0.15 }, items)
-assert(#lines == 1 and lines[1] == "+15% Might", "a damage bonus reads as Might")
+assert(#lines == 1 and lines[1] == "+15% damage dealt", "a bonus says what it does")
 lines = Kit.bonusLines({ cooldown = -0.08 }, items)
-assert(#lines == 1 and lines[1] == "+8% Haste", "a negative PerLevel stat reads as a plus")
+assert(#lines == 1 and lines[1] == "8% less weapon cooldown", "a negative bonus reads as less")
+assert(Kit.bonusLines({ armor = -0.15 }, items)[1] == "15% less damage taken", "less damage taken")
 assert(#Kit.bonusLines(nil, items) == 0, "no bonus: no lines")
 assert(#Kit.bonusLines({ pickup = 0.2 }, items) == 0, "a stat no item has is skipped")
 
@@ -136,5 +137,32 @@ assert(
 	end),
 	"a row with no Name is refused"
 )
+
+-- buying a kit with Gold: it needs a price, its weapon unlocked and enough Gold
+local shop = {
+	Broken = kits.Broken,
+	Lancer = { Name = "Lancer Kit", Tier = "Basic", Weapon = "Lance", Price = 300 },
+	Pistol = kits.Pistol, -- no price: not for sale
+}
+local unlocked = { "Katana", "Lance" }
+assert(Kit.buy({}, "Lancer", 300, shop, unlocked) == 0, "the price is taken from the Gold")
+assert(Kit.buy({}, "Lancer", 450, shop, unlocked) == 150, "the rest is kept")
+assert(Kit.buy({}, "Lancer", 299, shop, unlocked) == nil, "not enough Gold")
+assert(Kit.buy({ Lancer = true }, "Lancer", 999, shop, unlocked) == nil, "owned already")
+assert(Kit.buy({}, "Lancer", 999, shop, { "Katana" }) == nil, "its weapon is not unlocked")
+assert(Kit.buy({}, "Broken", 999, shop, unlocked) == nil, "a free kit is not sold")
+assert(Kit.buy({}, "Pistol", 999, shop, { "Pistol" }) == nil, "no price: not sold")
+assert(Kit.buy({}, "Nope", 999, shop, unlocked) == nil and Kit.buy({}, nil, 999, shop, unlocked) == nil, "no such kit")
+
+assert(
+	bad(function(r)
+		r.Price = 100
+	end),
+	"a free kit with a price is refused"
+)
+for _, price in { 0, -5, 1.5, "300" } do
+	local priced = { Broken = kits.Broken, Sold = { Name = "Sold", Tier = "Basic", Weapon = "Katana", Price = price } }
+	assert(not pcall(Kit.validate, priced, rules), "a price is a whole number above 0")
+end
 
 print("Kit ok")

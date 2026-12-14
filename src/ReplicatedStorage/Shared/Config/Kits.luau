@@ -1,7 +1,8 @@
 -- A kit is what a player equips before a run (GAME_DESIGN.md, Meta progression). Keys are saved in the player's data, so
 -- never rename one. Weapon is the weapon the run starts with, Items are held from the start (id -> level, in item slots,
 -- they level up as usual) and Bonus adds to a stat of Loadout.neutral() in the unit of Items.PerLevel (0.15 = +15%).
--- Free kits belong to every player. Kit.validate checks the rows when the server starts.
+-- Free kits belong to every player; one with a Price is bought with Gold in the lobby, once its weapon is unlocked
+-- (Kit.buy). Kit.validate checks the rows when the server starts. The prices and bonuses are proposals.
 return {
 	Broken = { -- the id is saved in player data: it keeps this name although the shown name is Starter Kit
 		Name = "Starter Kit",
@@ -12,13 +13,36 @@ return {
 		Items = { Guard = 1 },
 		Bonus = { damage = 0.15 }, -- Might +15% (owner, 2026-12-10)
 	},
-	-- Not free: nobody owns it until a gacha box gives it (not built); in Studio the Workspace attribute StudioGrant
-	-- says "Pistol" to grant it.
+	Lancer = {
+		Name = "Lancer Kit",
+		Tier = "Basic",
+		Price = 300,
+		Weapon = "Lance",
+		Items = { Reach = 1 },
+		Bonus = { armor = -0.15 }, -- 15% less damage taken
+	},
+	Storm = {
+		Name = "Storm Kit",
+		Tier = "Basic",
+		Price = 500,
+		Weapon = "Lightning",
+		Items = { Magnet = 1 },
+		Bonus = { xp = 0.15 },
+	},
 	Pistol = {
 		Name = "Pistol Kit",
 		Tier = "Basic",
+		Price = 500,
 		Weapon = "Pistol",
 		Icon = "rbxassetid://135494036134802",
 		Bonus = { cooldown = -0.15 }, -- Haste +15%, the cooldown is shorter (owner: fast fire, 2026-12-10)
+	},
+	Gale = {
+		Name = "Gale Kit",
+		Tier = "Gold",
+		Price = 1500,
+		Weapon = "GaleRing",
+		Items = { Clover = 1 },
+		Bonus = { speed = 0.2, gold = 0.2 },
 	},
 }

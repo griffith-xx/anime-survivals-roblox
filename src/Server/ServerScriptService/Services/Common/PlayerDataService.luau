@@ -228,6 +228,28 @@ function PlayerDataService.Client:Buy(plr: Player, upgradeId: string?): boolean
 	return true
 end
 
+-- Buys a kit with Gold (Kit.buy). Lobby only. False changes nothing. Nothing yields between reading the Gold and
+-- writing both values, so two purchases cannot spend the same Gold.
+function PlayerDataService.Client:BuyKit(plr: Player, kitId: string?): boolean
+	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" then
+		return false
+	end
+	local profile = Data.Get(plr)
+	if profile == nil then
+		return false
+	end
+	local gold =
+		Kit.buy(profile:Get("Kits") or {}, kitId, profile:Get("Gold") or 0, Config.Kits, self:UnlockedWeapons(plr))
+	if gold == nil then
+		return false
+	end
+	profile:Set("Gold", gold)
+	profile:Set("Kits." .. kitId :: string, true)
+	self.Client.Gold:SetFor(plr, gold)
+	self.Client.Owned:SetFor(plr, ownedIds(profile))
+	return true
+end
+
 -- Equips an owned kit. Lobby only: a run never changes it. False changes nothing.
 function PlayerDataService.Client:Equip(plr: Player, kitId: string?): boolean
 	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(kitId) ~= "string" then

@@ -7,6 +7,7 @@ export type Row = {
 	Name: string,
 	Tier: string,
 	Free: boolean?,
+	Price: number?, -- in Gold; a kit that is not free and has none cannot be bought
 	Weapon: string,
 	Icon: string?,
 	Items: { [string]: number }?,
@@ -68,23 +69,43 @@ function Kit.resolveEquipped(owned: { [string]: boolean }, equipped: string?, ki
 	return Kit.freeIds(kits)[1]
 end
 
--- "+15% Might" for each stat of a bonus, in stat order. The percent is the size of the number: a Haste bonus is
--- stored negative (it shortens the cooldown) and reads as a plus. A stat no item has is skipped.
+-- The Gold left after buying `id`, or nil when it cannot be bought: not for sale, owned already, its weapon not
+-- among `weapons` (the ones the player has unlocked), or not enough Gold.
+function Kit.buy(
+	owned: { [string]: boolean },
+	id: string?,
+	gold: number,
+	kits: { [string]: Row },
+	weapons: { string }
+): number?
+	local row = if id then kits[id] else nil
+	if row == nil or row.Price == nil or Kit.owns(owned, id :: string, kits) then
+		return nil
+	end
+	if not table.find(weapons, row.Weapon) or gold < row.Price then
+		return nil
+	end
+	return gold - row.Price
+end
+
+-- What each stat of a bonus does, in stat order: "+15% damage dealt", and for a negative one (cooldown, damage taken)
+-- "15% less damage taken". The words are the Info of the item with that stat; a stat no item has is skipped.
 function Kit.bonusLines(
 	bonus: { [string]: number }?,
-	items: { [string]: { Stat: string, PerLevel: number } }
+	items: { [string]: { Stat: string, PerLevel: number, Info: string } }
 ): { string }
 	local out = {}
 	for _, stat in sortedKeys((bonus or {}) :: any) do
-		local name = nil
 		for _, id in sortedKeys(items) do
 			if items[id].Stat == stat then
-				name = id
+				local value = (bonus :: any)[stat]
+				local percent = math.floor(math.abs(value) * 100 + 0.5)
+				table.insert(
+					out,
+					if value < 0 then `{percent}% less {items[id].Info}` else `+{percent}% {items[id].Info}`
+				)
 				break
 			end
-		end
-		if name then
-			table.insert(out, `+{math.floor(math.abs((bonus :: any)[stat]) * 100 + 0.5)}% {name}`)
 		end
 	end
 	return out
@@ -100,6 +121,11 @@ function Kit.validate(kits: { [string]: Row }, rules: Rules)
 		assert(type(row.Name) == "string", `Config.Kits.{id}: Name is a string`)
 		assert(tiers[row.Tier], `Config.Kits.{id}: unknown Tier {tostring(row.Tier)}`)
 		assert(rules.weapons[row.Weapon], `Config.Kits.{id}: no weapon {tostring(row.Weapon)}`)
+		local price: any = row.Price
+		assert(
+			price == nil or (not row.Free and type(price) == "number" and price >= 1 and price % 1 == 0),
+			`Config.Kits.{id}: Price is a whole number above 0, and only on a kit that is not free`
+		)
 		local count = 0
 		for itemId, level in row.Items or {} do
 			count += 1
