@@ -14,11 +14,13 @@ local loadouts: { [Player]: any } = {}
 local maxHp: { [Player]: number } = {} -- with the player's permanent HP upgrade
 
 -- Weapons and items each player holds. Properties carry a flat array: id, level, id, level, ...
+-- Stats is what their kit, upgrades and items add up to: Loadout.mods plus `hp`, the max HP (the Stats panel).
 local LoadoutService = Owl.CreateService({
 	Name = "LoadoutService",
 	Client = {
 		Weapons = Owl.CreateProperty({}),
 		Items = Owl.CreateProperty({}),
+		Stats = Owl.CreateProperty({}),
 	},
 })
 
@@ -35,6 +37,9 @@ function LoadoutService:_send(plr: Player)
 	local l = loadouts[plr]
 	self.Client.Weapons:SetFor(plr, flat(l.weapons))
 	self.Client.Items:SetFor(plr, flat(l.items))
+	local stats = Loadout.mods(l, Config.Items)
+	stats.hp = maxHp[plr]
+	self.Client.Stats:SetFor(plr, stats)
 end
 
 -- A player has no loadout until the data has loaded (PlayerDataService), then the one the equipped kit gives. It

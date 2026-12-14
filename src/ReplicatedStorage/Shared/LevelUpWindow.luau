@@ -91,7 +91,7 @@ return function()
 	local row = Instance.new("Frame")
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
 	row.Position = UDim2.fromScale(0.5, 0.5)
-	row.Size = UDim2.fromScale(0.86, 0.66)
+	row.Size = UDim2.fromScale(0.66, 0.66) -- leaves the right side for the Stats panel
 	row.BackgroundTransparency = 1
 	row.Parent = gui
 	local ratio = Instance.new("UIAspectRatioConstraint")
