@@ -136,19 +136,22 @@ function HudController:OwlStart()
 	clock.Text = "00:00"
 	clock.Parent = gui
 
-	-- The Gold of this run, under the clock. Made after the end overlay, so it stays readable on the end screen.
+	-- The Gold of this run, in the top right corner: the number, then the coin. Made after the end overlay, so it stays
+	-- readable on the end screen.
 	local gold = clock:Clone()
 	gold.Name = "RunGold"
-	gold.Position = UDim2.new(0.5, 0, 0, 48)
-	gold.Size = UDim2.fromOffset(160, 28)
-	gold.TextSize = 24
+	gold.AnchorPoint = Vector2.new(1, 0)
+	gold.Position = UDim2.new(1, -64, 0, 10) -- leaves room for the coin
+	gold.Size = UDim2.fromOffset(200, 44)
+	gold.TextXAlignment = Enum.TextXAlignment.Right
+	gold.TextSize = 38
 	gold.TextColor3 = Config.CoinFx.Color
 	gold.Text = "0"
 	gold.Parent = gui
 	local coin = Instance.new("ImageLabel")
-	coin.AnchorPoint = Vector2.new(1, 0.5)
-	coin.Position = UDim2.new(0.5, -28, 0.5, 0) -- left of the number, which is centred
-	coin.Size = UDim2.fromOffset(26, 26)
+	coin.AnchorPoint = Vector2.new(0, 0.5)
+	coin.Position = UDim2.new(1, 8, 0.5, 0) -- right of the number
+	coin.Size = UDim2.fromOffset(40, 40)
 	coin.BackgroundTransparency = 1
 	coin.Image = Config.CoinFx.Icon
 	coin.Parent = gold
