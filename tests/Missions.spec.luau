@@ -17,6 +17,10 @@ assert(table.concat(Missions.weapons(start, {}, missions), ",") == "Katana,Lance
 local got = Missions.weapons(start, { C = true, A = true, Gone = true }, missions)
 assert(table.concat(got, ",") == "Katana,Lance,Lightning,Pistol,Red", "rewards by mission id, unknown id ignored")
 assert(#start == 3, "the starting list is not changed")
+local kept = Missions.weapons(start, { A = true, B = true, C = true }, missions, { "Blue", "Red" })
+assert(table.concat(kept, ",") == "Katana,Lance,Lightning,Pistol", "a locked reward is not offered even when saved")
+assert(table.concat(Missions.locked(missions, { "Red", "Blue" }), ",") == "B,C", "the locked missions, sorted")
+assert(#Missions.locked(missions, {}) == 0, "nothing locked")
 
 assert(Missions.describe(missions.A) == "Survive 5:00", "survive text")
 assert(Missions.describe(missions.B) == "Reach party level 10", "level text")

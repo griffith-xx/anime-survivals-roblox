@@ -45,13 +45,29 @@ function Missions.met(missions: { [string]: Mission }, stats: { [string]: number
 	return out
 end
 
+-- Sorted ids of the missions whose reward is one of the locked weapons.
+function Missions.locked(missions: { [string]: Mission }, weapons: { string }): { string }
+	local out = {}
+	for _, id in sortedIds(missions) do
+		if table.find(weapons, missions[id].Reward.Weapon) then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
 -- The weapons a player may be offered: the starting ones, then the rewards of the finished missions. A saved id that is
--- no longer a mission is ignored.
-function Missions.weapons(start: { string }, done: { [string]: boolean }, missions: { [string]: Mission }): { string }
+-- no longer a mission is ignored, and so is one whose reward is locked for this player.
+function Missions.weapons(
+	start: { string },
+	done: { [string]: boolean },
+	missions: { [string]: Mission },
+	locked: { string }?
+): { string }
 	local out = table.clone(start)
 	for _, id in sortedIds(missions) do
 		local weapon = missions[id].Reward.Weapon
-		if done[id] == true and table.find(out, weapon) == nil then
+		if done[id] == true and table.find(out, weapon) == nil and not (locked and table.find(locked, weapon)) then
 			table.insert(out, weapon)
 		end
 	end

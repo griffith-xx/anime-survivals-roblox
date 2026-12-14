@@ -1,5 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Kit = require(ReplicatedStorage.Shared.Kit)
@@ -7,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
+local DevConfig = require(ServerStorage.Config.Dev)
 
 local Data = Owl.Util.Data
 local RateLimiter = Owl.Util.RateLimiter
@@ -21,7 +23,7 @@ local PlayerDataService = Owl.CreateService({
 	Name = "PlayerDataService",
 	Middleware = {
 		Inbound = {
-			-- A client reads each Property with one request (6 here) before it asks for anything (MISTAKE.md 26).
+			-- A client reads each Property with one request (7 here) before it asks for anything (MISTAKE.md 26).
 			RateLimiter.perPlayer(12, 1, "PlayerDataService"),
 			-- Optional: this also guards the empty request a client sends to read a Property (MISTAKE.md 9).
 			TypeChecker.args("string?"),
@@ -34,6 +36,7 @@ local PlayerDataService = Owl.CreateService({
 		Gold = Owl.CreateProperty(0), -- saved Gold, to spend in the lobby
 		Upgrades = Owl.CreateProperty({}), -- upgrade id -> bought level
 		Missions = Owl.CreateProperty({}), -- ids of the finished missions, sorted
+		LockedMissions = Owl.CreateProperty({}), -- ids of the missions this player cannot finish for now, sorted
 	},
 })
 
@@ -77,10 +80,18 @@ local function unlockedIds(profile): { string }
 	return ids
 end
 
-local function missionIds(profile): { string }
+-- The weapons this player cannot unlock for now (ServerStorage/Config/Dev).
+local function lockedWeapons(plr: Player): { string }
+	return if plr.UserId == DevConfig.Owner then DevConfig.OwnerLocked else {}
+end
+
+local function missionIds(plr: Player, profile): { string }
+	local locked = Missions.locked(Config.Missions, lockedWeapons(plr))
 	local ids = {}
 	for id in profile:Get("Missions") or {} do
-		table.insert(ids, id)
+		if not table.find(locked, id) then
+			table.insert(ids, id)
+		end
 	end
 	table.sort(ids)
 	return ids
@@ -93,7 +104,8 @@ function PlayerDataService:_publish(plr: Player, profile)
 	self.Client.Equipped:SetFor(plr, equipped)
 	self.Client.Gold:SetFor(plr, profile:Get("Gold") or 0)
 	self.Client.Upgrades:SetFor(plr, table.clone(profile:Get("Upgrades") or {}))
-	self.Client.Missions:SetFor(plr, missionIds(profile))
+	self.Client.Missions:SetFor(plr, missionIds(plr, profile))
+	self.Client.LockedMissions:SetFor(plr, Missions.locked(Config.Missions, lockedWeapons(plr)))
 	print(`[PlayerDataService] loaded user={plr.UserId} equipped={equipped}`)
 end
 
@@ -156,18 +168,21 @@ end
 function PlayerDataService:UnlockedWeapons(plr: Player): { string }
 	local profile = Data.Get(plr)
 	local done = if profile then profile:Get("Missions") or {} else {}
-	return Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions)
+	return Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions, lockedWeapons(plr))
 end
 
--- Saves that the player has finished a mission. False when their data is not loaded, the mission does not exist, or it
--- is already saved.
+-- Saves that the player has finished a mission. False when their data is not loaded, the mission does not exist or is
+-- locked for them, or it is already saved.
 function PlayerDataService:CompleteMission(plr: Player, id: string): boolean
 	local profile = Data.Get(plr)
 	if profile == nil or Config.Missions[id] == nil or (profile:Get("Missions") or {})[id] == true then
 		return false
 	end
+	if table.find(Missions.locked(Config.Missions, lockedWeapons(plr)), id) then
+		return false
+	end
 	profile:Set("Missions." .. id, true)
-	self.Client.Missions:SetFor(plr, missionIds(profile))
+	self.Client.Missions:SetFor(plr, missionIds(plr, profile))
 	return true
 end
 

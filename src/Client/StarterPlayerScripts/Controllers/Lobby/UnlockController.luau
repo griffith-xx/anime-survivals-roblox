@@ -80,7 +80,10 @@ function UnlockController:OwlStart()
 	end
 	table.sort(ids)
 
-	local function rebuild(done: { [string]: boolean })
+	local done: { [string]: boolean } = {}
+	local locked: { [string]: boolean } = {}
+
+	local function rebuild()
 		for _, child in list:GetChildren() do
 			if child:IsA("GuiObject") then
 				child:Destroy()
@@ -106,27 +109,37 @@ function UnlockController:OwlStart()
 				tick.TextColor3 = GOLD
 			end
 
-			local what = text(row, `{Missions.describe(mission)}.`, 24)
+			-- A locked mission says nothing about itself (owner, 2026-12-14).
+			local what = text(row, if locked[id] then "????" else `{Missions.describe(mission)}.`, 24)
 			what.Position = UDim2.fromOffset(58, 0)
 			what.Size = UDim2.new(1, -130, 1, 0)
 			what.TextXAlignment = Enum.TextXAlignment.Left
 
-			local reward = K.icon(
-				square(row, UDim.new(1, -34), 52),
-				Config.Weapons[mission.Reward.Weapon].Icon,
-				UDim2.fromScale(1, 1)
-			)
-			reward.ZIndex = 14
+			local prize = square(row, UDim.new(1, -34), 52)
+			if locked[id] then
+				text(prize, "?", 34).Size = UDim2.fromScale(1, 1)
+			else
+				local reward = K.icon(prize, Config.Weapons[mission.Reward.Weapon].Icon, UDim2.fromScale(1, 1))
+				reward.ZIndex = 14
+			end
 		end
 		count.Text = `Unlocked: {finished} of {#ids}`
 	end
-	rebuild({})
-	self.PlayerDataService.Missions:Observe(function(finished: { string })
-		local done = {}
-		for _, id in finished do
-			done[id] = true
+	local function set(values: { string }): { [string]: boolean }
+		local out = {}
+		for _, id in values do
+			out[id] = true
 		end
-		rebuild(done)
+		return out
+	end
+	rebuild()
+	self.PlayerDataService.Missions:Observe(function(values: { string })
+		done = set(values)
+		rebuild()
+	end)
+	self.PlayerDataService.LockedMissions:Observe(function(values: { string })
+		locked = set(values)
+		rebuild()
 	end)
 
 	local tile = K.tile(hud, "Unlocks", {
