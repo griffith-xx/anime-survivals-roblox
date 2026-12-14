@@ -21,6 +21,11 @@ function XpService:OwlInit()
 	self._xp = 0
 end
 
+-- The party's level.
+function XpService:Level(): number
+	return self._level
+end
+
 function XpService:Add(amount: number)
 	local level, xp, gained = XpCurve.add(Config.Xp, self._level, self._xp, amount)
 	self._level, self._xp = level, xp

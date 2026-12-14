@@ -19,7 +19,7 @@ end
 -- random for them at once, with no pause and no screen (owner, 2026-12-11).
 local LevelUpService = Owl.CreateService({
 	Name = "LevelUpService",
-	Dependencies = { "RunDirectorService", "PartyService", "LoadoutService" },
+	Dependencies = { "RunDirectorService", "PartyService", "LoadoutService", "PlayerDataService" },
 	Middleware = {
 		Inbound = {
 			RateLimiter.perPlayer(5, 1, "LevelUpService"),
@@ -37,6 +37,7 @@ function LevelUpService:OwlInit()
 	self.RunDirector = Owl.GetService("RunDirectorService")
 	self.PartyService = Owl.GetService("PartyService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
+	self.PlayerDataService = Owl.GetService("PlayerDataService")
 	self._pending = 0 -- level-ups still to resolve, including the open one
 	self._cursor = 0 -- roster index of the last chooser
 	self._current = nil -- { plr, offers, deadline } while a choice is open
@@ -109,7 +110,7 @@ function LevelUpService:_begin(exclude: Player?)
 				gone[id] = true
 			end
 			local weaponPool = {}
-			for _, id in Config.Unlocked.Weapons do
+			for _, id in self.PlayerDataService:UnlockedWeapons(plr) do
 				if not gone[id] then
 					table.insert(weaponPool, id)
 				end

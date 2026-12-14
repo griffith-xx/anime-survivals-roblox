@@ -5,6 +5,7 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Kit = require(ReplicatedStorage.Shared.Kit)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
+local Missions = require(ReplicatedStorage.Shared.Missions)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 
 local Data = Owl.Util.Data
@@ -14,13 +15,13 @@ local TypeChecker = Owl.Util.TypeChecker
 -- A player's saved data (ProfileStore through OwlData), loaded in the lobby and in a run: the lobby edits it, a run
 -- reads it (docs/superpowers/specs/2026-12-10-kit-system-design.md). Nothing loads or releases a profile by itself,
 -- so this Service does both. The profile holds Kits (id -> true) and Equipped (id), see Kit.newProfile, and Maps
--- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock), Gold (number) and Upgrades
--- (id -> level, see Shared/Upgrades).
+-- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock), Gold (number), Upgrades
+-- (id -> level, see Shared/Upgrades) and Missions (id -> true, the finished ones, see Shared/Missions).
 local PlayerDataService = Owl.CreateService({
 	Name = "PlayerDataService",
 	Middleware = {
 		Inbound = {
-			-- A client reads each Property with one request (5 here) before it asks for anything (MISTAKE.md 26).
+			-- A client reads each Property with one request (6 here) before it asks for anything (MISTAKE.md 26).
 			RateLimiter.perPlayer(12, 1, "PlayerDataService"),
 			-- Optional: this also guards the empty request a client sends to read a Property (MISTAKE.md 9).
 			TypeChecker.args("string?"),
@@ -32,6 +33,7 @@ local PlayerDataService = Owl.CreateService({
 		Unlocked = Owl.CreateProperty({}), -- ids of the maps the player may play, sorted
 		Gold = Owl.CreateProperty(0), -- saved Gold, to spend in the lobby
 		Upgrades = Owl.CreateProperty({}), -- upgrade id -> bought level
+		Missions = Owl.CreateProperty({}), -- ids of the finished missions, sorted
 	},
 })
 
@@ -75,6 +77,15 @@ local function unlockedIds(profile): { string }
 	return ids
 end
 
+local function missionIds(profile): { string }
+	local ids = {}
+	for id in profile:Get("Missions") or {} do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	return ids
+end
+
 function PlayerDataService:_publish(plr: Player, profile)
 	self.Client.Owned:SetFor(plr, ownedIds(profile))
 	self.Client.Unlocked:SetFor(plr, unlockedIds(profile))
@@ -82,6 +93,7 @@ function PlayerDataService:_publish(plr: Player, profile)
 	self.Client.Equipped:SetFor(plr, equipped)
 	self.Client.Gold:SetFor(plr, profile:Get("Gold") or 0)
 	self.Client.Upgrades:SetFor(plr, table.clone(profile:Get("Upgrades") or {}))
+	self.Client.Missions:SetFor(plr, missionIds(profile))
 	print(`[PlayerDataService] loaded user={plr.UserId} equipped={equipped}`)
 end
 
@@ -90,6 +102,7 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 	schema.Maps = {}
 	schema.Gold = 0
 	schema.Upgrades = {}
+	schema.Missions = {}
 	Data.Load(plr, { storeName = Config.Data.StoreName, schema = schema })
 		:andThen(function(profile)
 			-- Studio only: a kit the player does not own yet, so equipping can be tried.
@@ -136,6 +149,25 @@ function PlayerDataService:Unlock(plr: Player, id: string): boolean
 	profile:Set("Maps." .. id, true)
 	self.Client.Unlocked:SetFor(plr, unlockedIds(profile))
 	print(`[PlayerDataService] unlocked user={plr.UserId} map={id}`)
+	return true
+end
+
+-- The weapons a player may be offered on a level-up: only the starting ones until their data has loaded.
+function PlayerDataService:UnlockedWeapons(plr: Player): { string }
+	local profile = Data.Get(plr)
+	local done = if profile then profile:Get("Missions") or {} else {}
+	return Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions)
+end
+
+-- Saves that the player has finished a mission. False when their data is not loaded, the mission does not exist, or it
+-- is already saved.
+function PlayerDataService:CompleteMission(plr: Player, id: string): boolean
+	local profile = Data.Get(plr)
+	if profile == nil or Config.Missions[id] == nil or (profile:Get("Missions") or {})[id] == true then
+		return false
+	end
+	profile:Set("Missions." .. id, true)
+	self.Client.Missions:SetFor(plr, missionIds(profile))
 	return true
 end
 
