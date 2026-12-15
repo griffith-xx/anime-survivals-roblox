@@ -25,14 +25,15 @@ return {
 	Outside = Color3.fromRGB(28, 60, 28), -- the ground past the band, so no grey plate or void shows
 	-- The light of the map, set once when a run starts (MapService); the lobby keeps the place's own. Properties are
 	-- those of Lighting; Effects maps a class name to the properties of the one effect of that class (made if missing).
-	-- A warm afternoon in a forest: lit ground, a light green haze, soft glow. Proposals, judged on screen.
+	-- Six in the evening, getting dark: a low red sun, a blue-grey haze and cool ambient light, so the blue glow stones
+	-- are the light of the map. Proposals, judged on screen.
 	Lighting = {
 		Properties = {
-			ClockTime = 14,
-			Brightness = 3,
-			Ambient = Color3.fromRGB(95, 105, 90),
-			OutdoorAmbient = Color3.fromRGB(115, 130, 105),
-			ColorShift_Top = Color3.fromRGB(255, 240, 205),
+			ClockTime = 18,
+			Brightness = 1.6,
+			Ambient = Color3.fromRGB(58, 68, 88),
+			OutdoorAmbient = Color3.fromRGB(78, 92, 116),
+			ColorShift_Top = Color3.fromRGB(255, 160, 110),
 			EnvironmentDiffuseScale = 0.5,
 			EnvironmentSpecularScale = 0.3,
 		},
@@ -40,8 +41,8 @@ return {
 			Atmosphere = {
 				Density = 0.3,
 				Offset = 0.25,
-				Color = Color3.fromRGB(190, 215, 190),
-				Decay = Color3.fromRGB(110, 140, 110),
+				Color = Color3.fromRGB(150, 165, 190),
+				Decay = Color3.fromRGB(80, 78, 100),
 				Glare = 0,
 				Haze = 1.2,
 			},
@@ -49,10 +50,10 @@ return {
 				Saturation = 0.15,
 				Contrast = 0.08,
 				Brightness = 0.02,
-				TintColor = Color3.fromRGB(255, 250, 235),
+				TintColor = Color3.fromRGB(232, 238, 255),
 			},
-			BloomEffect = { Intensity = 0.4, Size = 24, Threshold = 1.2 }, -- high threshold: the orbs and sparks glow, the ground does not
-			SunRaysEffect = { Intensity = 0.08, Spread = 0.6 },
+			BloomEffect = { Intensity = 0.55, Size = 24, Threshold = 0.95 }, -- threshold under 1 so the blue stones glow in the dusk; the sunlit ground stays under it
+			SunRaysEffect = { Intensity = 0.1, Spread = 0.6 },
 		},
 	},
 	Trees = {

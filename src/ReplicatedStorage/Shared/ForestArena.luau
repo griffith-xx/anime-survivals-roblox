@@ -80,6 +80,80 @@ function ForestArena.decorLayout(cfg: Cfg, random: () -> number): { Patch }
 	return patches
 end
 
+-- The light of the map: clusters of glowing blue stones (a Neon stone on a dark rock, with a blue PointLight), walked
+-- through. Scattered over the whole yard like the grass and flowers, but only one cluster per big grid cell.
+local ROCK = { 70, 80, 96 }
+local GLOW = { 90, 170, 255 }
+local LIGHT_STEP = 48 -- size of a grid cell: about 20 clusters on the yard
+
+export type Piece = {
+	n: string,
+	x: number,
+	y: number,
+	z: number,
+	sx: number,
+	sy: number,
+	sz: number,
+	c: { number },
+	m: string,
+	yaw: number,
+	rx: number,
+	light: boolean,
+}
+
+-- Every piece of every stone cluster, one cluster per grid cell moved at random inside it. Plain maths, so a Lune spec
+-- can run it.
+function ForestArena.lights(cfg: Cfg, random: () -> number): { Piece }
+	local walkX, walkZ = cfg.HalfX - cfg.Margin, cfg.HalfZ - cfg.Margin
+	local pieces: { Piece } = {}
+	local function cluster(x: number, z: number)
+		local yaw = (#pieces * 137) % 360 -- a different turn for each cluster, no random needed
+		local function add(
+			n: string,
+			dx: number,
+			y: number,
+			dz: number,
+			sx: number,
+			sy: number,
+			c: { number },
+			m: string,
+			rx: number,
+			light: boolean
+		)
+			table.insert(pieces, {
+				n = n,
+				x = x + dx,
+				y = y,
+				z = z + dz,
+				sx = sx,
+				sy = sy,
+				sz = sx,
+				c = c,
+				m = m,
+				yaw = yaw,
+				rx = rx,
+				light = light,
+			})
+		end
+		add("StoneBase", 0, 0.5, 0, 2.6, 1.0, ROCK, "Slate", 0, false)
+		add("StoneGlow", 0, 1.9, 0, 1.4, 2.8, GLOW, "Neon", 8, true)
+		add("StoneGlowSmall", 1.1, 1.2, 0.6, 0.9, 1.5, GLOW, "Neon", -10, false)
+		add("StoneGlowSmall", -1.0, 1.1, -0.6, 0.8, 1.3, GLOW, "Neon", 12, false)
+	end
+	local halfX, halfZ = walkX - 4, walkZ - 4 -- a cluster reaches about 2 studs from its centre
+	local nx, nz = math.floor(2 * halfX / LIGHT_STEP), math.floor(2 * halfZ / LIGHT_STEP)
+	for i = 0, nx - 1 do
+		for k = 0, nz - 1 do
+			local x = -halfX + 2 * halfX * (i + random()) / nx
+			local z = -halfZ + 2 * halfZ * (k + random()) / nz
+			if x * x + z * z > cfg.DecorSpawnClear ^ 2 then
+				cluster(x, z)
+			end
+		end
+	end
+	return pieces
+end
+
 local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material)
 	local p = Instance.new("Part")
 	p.Name, p.Size, p.CFrame, p.Color, p.Material = name, size, cf, color, mat
@@ -249,6 +323,32 @@ function ForestArena.build(row: Map, parent: Instance): (Folder, number)
 	decorFolder.Name = "Decor"
 	decorate(decorFolder, patches, decorRandom)
 	decorFolder.Parent = map
+
+	local lightFolder = Instance.new("Folder")
+	lightFolder.Name = "Lights"
+	local lightRandom = Random.new(row.Trees.Seed + 2)
+	for _, pc in
+		ForestArena.lights(cfg, function()
+			return lightRandom:NextNumber()
+		end)
+	do
+		local p = part(
+			lightFolder,
+			pc.n,
+			Vector3.new(pc.sx, pc.sy, pc.sz),
+			CFrame.new(pc.x, pc.y, pc.z) * CFrame.Angles(0, math.rad(pc.yaw), 0) * CFrame.Angles(math.rad(pc.rx), 0, 0),
+			Color3.fromRGB(pc.c[1], pc.c[2], pc.c[3]),
+			(Enum.Material :: any)[pc.m]
+		)
+		-- walked through and ignored by raycasts, like the floor decoration
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+		if pc.light then
+			local glow = Instance.new("PointLight")
+			glow.Color, glow.Range, glow.Brightness, glow.Shadows = Color3.fromRGB(110, 180, 255), 14, 1.5, false
+			glow.Parent = p
+		end
+	end
+	lightFolder.Parent = map
 
 	map.Parent = parent
 	return map, #trees

@@ -56,4 +56,13 @@ for i, p in patches do
 end
 assert(kinds.grass and kinds.flower and kinds.rock, "grass, flowers and rocks")
 
-print("ForestArena.spec ok", #trees, #patches)
+local lights, heads = ForestArena.lights(cfg, generator(1339)), 0
+for i, pc in lights do
+	assert(pc.c[1] and pc.sx > 0 and pc.sy > 0 and pc.sz > 0, `light piece {i} has no size or colour`)
+	assert(math.abs(pc.x) < walkX and math.abs(pc.z) < walkZ, `light piece {i} is outside the arena`)
+	assert(pc.x * pc.x + pc.z * pc.z > cfg.DecorSpawnClear ^ 2, `light piece {i} is on the spawn point`)
+	heads += if pc.n == "StoneGlow" then 1 else 0
+end
+assert(heads >= 10 and heads <= 30, `too few glow stones: {heads}`)
+
+print("ForestArena.spec ok", #trees, #patches, #lights)
