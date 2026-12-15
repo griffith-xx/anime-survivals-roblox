@@ -1,51 +1,40 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 local Missions = require(ReplicatedStorage.Shared.Missions)
+local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
+local WindowCard = require(ReplicatedStorage.Shared.WindowCard)
 
 local TILE_ICON = "rbxassetid://76645124774370" -- the Unlocks tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the other tiles
 
-local SLATE = Color3.fromRGB(74, 79, 116)
-local WELL = Color3.fromRGB(34, 34, 58)
-local GOLD = Color3.fromRGB(232, 190, 84)
-local FONT = Font.fromEnum(Enum.Font.Code)
+local BLUE = Color3.fromRGB(20, 168, 244)
+local WELL = Color3.fromRGB(0, 20, 36)
+local EDGE = Color3.fromRGB(0, 104, 156)
+local GREY = Color3.fromRGB(150, 160, 170)
+local WHITE = Color3.new(1, 1, 1)
 
--- A line of white text with a dark edge, shrinking to fit up to `max`.
-local function text(parent: Instance, value: string, max: number): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.FontFace = FONT
-	label.Text = value
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
-	label.TextScaled = true
-	label.TextWrapped = true
-	label.ZIndex = 13
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = max
-	limit.Parent = label
-	label.Parent = parent
-	return label
-end
-
--- A square with a gold edge, `size` pixels, its middle `x` from the left (scale, offset) of a row.
-local function square(parent: Instance, x: UDim, size: number): Frame
+-- A rounded square `size` of the row's height, its middle `x` of the row's width from the left.
+local function square(row: Instance, x: number, size: number): Frame
 	local f = Instance.new("Frame")
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.Position = UDim2.new(x, UDim.new(0.5, 0))
-	f.Size = UDim2.fromOffset(size, size)
+	f.Position = UDim2.fromScale(x, 0.5)
+	f.Size = UDim2.fromScale(size, size)
+	f.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	f.BackgroundColor3 = WELL
 	f.BorderSizePixel = 0
-	f.ZIndex = 13
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = f
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = GOLD
+	stroke.Color = EDGE
 	stroke.Thickness = 3
 	stroke.Parent = f
-	f.Parent = parent
+	f.Parent = row
 	return f
 end
 
@@ -61,18 +50,15 @@ function UnlockController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("UnlockHud", 5)
 	local wins = K.screen("UnlockWindows", 20)
-	local window = K.window(wins, "Unlocks", "Unlocks", 0.7, 1.05, { color = palette.red })
+	local window = BannerWindow(wins, "Unlocks", 0.74, 0.7)
+	local panel = window.Body
 
-	local panel = Instance.new("Frame")
-	panel.Size = UDim2.fromScale(1, 1)
-	panel.BackgroundColor3 = SLATE
-	panel.BorderSizePixel = 0
-	panel.ZIndex = 11
-	panel.Parent = window.Body
-	local count = text(panel, "", 34)
-	count.Position = UDim2.fromScale(0.04, 0.03)
-	count.Size = UDim2.fromScale(0.92, 0.12)
-	local list = K.list(panel, 0.18, 12)
+	local count = K.label(panel, "", UDim2.fromScale(0.9, 0.07), "head", BLUE)
+	count.Position = UDim2.fromScale(0.05, 0)
+	local list = K.list(panel, 0, 10)
+	list.Position = UDim2.fromScale(0.02, 0.1)
+	list.Size = UDim2.fromScale(0.96, 0.89)
+	list.ScrollBarImageColor3 = EDGE
 
 	local ids = {}
 	for id in Config.Missions do
@@ -93,34 +79,40 @@ function UnlockController:OwlStart()
 		for i, id in ids do
 			local mission = Config.Missions[id]
 
-			local row = Instance.new("Frame")
+			local row = WindowCard(list)
 			row.Name = id
 			row.LayoutOrder = i
-			row.Size = UDim2.new(1, -8, 0, 60)
-			row.BackgroundTransparency = 1
-			row.ZIndex = 12
-			row.Parent = list
+			row.Size = UDim2.fromScale(0.95, 0.115)
+			row.SizeConstraint = Enum.SizeConstraint.RelativeXX
 
-			local box = square(row, UDim.new(0, 28), 34)
+			local box = square(row, 0.065, 0.56)
 			if done[id] then
 				finished += 1
-				local tick = text(box, "✓", 34)
-				tick.Size = UDim2.fromScale(1, 1)
-				tick.TextColor3 = GOLD
+				box.BackgroundColor3 = BLUE
+				K.label(box, "✓", UDim2.fromScale(1, 1), "head", WHITE)
 			end
 
 			-- A locked mission says nothing about itself (owner, 2026-12-14).
-			local what = text(row, if locked[id] then "????" else `{Missions.describe(mission)}.`, 24)
-			what.Position = UDim2.fromOffset(58, 0)
-			what.Size = UDim2.new(1, -130, 1, 0)
+			local what = K.label(
+				row,
+				if locked[id] then "????" else `{Missions.describe(mission)}.`,
+				UDim2.fromScale(0.71, 0.4),
+				"body",
+				if locked[id] then GREY else WHITE
+			)
+			what.Position = UDim2.fromScale(0.13, 0.3)
 			what.TextXAlignment = Enum.TextXAlignment.Left
 
-			local prize = square(row, UDim.new(1, -34), 52)
 			if locked[id] then
-				text(prize, "?", 34).Size = UDim2.fromScale(1, 1)
+				K.label(square(row, 0.93, 0.78), "?", UDim2.fromScale(1, 1), "head", GREY)
 			else
-				local reward = K.icon(prize, Config.Weapons[mission.Reward.Weapon].Icon, UDim2.fromScale(1, 1))
-				reward.ZIndex = 14
+				-- The same frame as a weapon in the Backpack and in a run.
+				local prize = SlotFrame(mission.Reward.Weapon)
+				prize.AnchorPoint = Vector2.new(0.5, 0.5)
+				prize.Position = UDim2.fromScale(0.93, 0.5)
+				prize.Size = UDim2.fromScale(0.78, 0.78)
+				prize.SizeConstraint = Enum.SizeConstraint.RelativeYY
+				prize.Parent = row
 			end
 		end
 		count.Text = `Unlocked: {finished} of {#ids}`

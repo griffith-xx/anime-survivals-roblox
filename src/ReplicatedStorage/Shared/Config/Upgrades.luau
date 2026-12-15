@@ -11,6 +11,7 @@ return {
 			PerLevel = 10,
 			Order = 1,
 			Info = "+10 max HP",
+			Description = "You can take more hits in a run.",
 			Icon = "rbxassetid://130180744541179",
 		},
 		Might = {
@@ -19,6 +20,7 @@ return {
 			PerLevel = 0.04,
 			Order = 2,
 			Info = "+4% damage",
+			Description = "Your weapons hit harder.",
 			Icon = "rbxassetid://132306759447614",
 		},
 		Haste = {
@@ -27,6 +29,7 @@ return {
 			PerLevel = -0.03,
 			Order = 3,
 			Info = "3% shorter cooldown",
+			Description = "Your weapons fire more often.",
 			Icon = "rbxassetid://133823759143810",
 		},
 		Swift = {
@@ -35,6 +38,7 @@ return {
 			PerLevel = 0.02,
 			Order = 4,
 			Info = "+2% move speed",
+			Description = "You walk faster in a run.",
 			Icon = "rbxassetid://118723414128332",
 		},
 		Greed = {
@@ -43,6 +47,7 @@ return {
 			PerLevel = 0.1,
 			Order = 5,
 			Info = "+10% Gold earned",
+			Description = "You earn more Gold from every run.",
 			Icon = "rbxassetid://88152766470211",
 		},
 	},

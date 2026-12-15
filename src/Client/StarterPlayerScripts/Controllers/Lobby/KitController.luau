@@ -1,6 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Kit = require(ReplicatedStorage.Shared.Kit)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -89,7 +90,7 @@ function KitController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("KitHud", 5)
 	local wins = K.screen("KitWindows", 20)
-	local window = K.window(wins, "Kits", "Kits", 0.6, 1.2, { color = palette.violet })
+	local window = BannerWindow(wins, "Kits", 0.74, 0.65)
 	local list = K.list(window.Body, 0, 16)
 
 	local owned: { string } = {}

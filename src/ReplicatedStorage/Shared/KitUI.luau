@@ -1015,6 +1015,40 @@ local function blurTo(px: number)
 	end
 	tw(b :: BlurEffect, S.motion.time, { Size = px })
 end
+-- The square X button of a window, in the skin's close style. The caller places and sizes it.
+function K.closeButton(parent: Instance): TextButton
+	local C = S.close
+	local close = make("TextButton", {
+		Name = "Close",
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 22,
+		Parent = parent,
+		BorderSizePixel = 0,
+	}) :: TextButton
+	make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = close })
+	if C.style == "text" then
+		close.BackgroundTransparency = 1
+	else
+		close.BackgroundColor3 = Color3.new(1, 1, 1)
+		local cc = C.color or S.color.bad -- Claude 2026-12-08: themes give a close colour that shows on their bar
+		grad(close, lighten(cc, 0.2), darken(cc, 0.15))
+		corner(close, if C.style == "round" then UDim.new(0.5, 0) else UDim.new(0.18, 0))
+		stroke(close, C.edgePx or S.panel.stroke, C.edge or S.color.ink, 0, true)
+	end
+	local x = make("TextLabel", {
+		Name = "X",
+		Text = "X",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.62, 0.62),
+		ZIndex = 23,
+		Parent = close,
+	}) :: TextLabel
+	K.text(x, "head", if C.style == "text" then S.color.bad else S.color.buttonText)
+	return close
+end
+
 -- height = part of the screen height, aspect = width / height; opts.sub = a line under the title
 function K.window(gui: ScreenGui, name: string, title: string, height: number, aspect: number, opts: any?)
 	local o = opts or {}
@@ -1163,43 +1197,16 @@ function K.window(gui: ScreenGui, name: string, title: string, height: number, a
 	-- close button
 	local C = S.close
 	local cs = 0.1
-	local close = make("TextButton", {
-		Name = "Close",
-		Text = "",
-		AutoButtonColor = false,
-		ZIndex = 22,
-		Parent = holder,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = if C.place == "corner" then UDim2.fromScale(0.985, 0.0) else UDim2.fromScale(0.93, 0.07),
-		Size = UDim2.fromScale(cs, cs),
-		BorderSizePixel = 0,
-	}) :: TextButton
-	make("UIAspectRatioConstraint", { AspectRatio = 1, Parent = close })
+	local close = K.closeButton(holder)
+	close.AnchorPoint = Vector2.new(0.5, 0.5)
+	close.Position = if C.place == "corner" then UDim2.fromScale(0.985, 0.0) else UDim2.fromScale(0.93, 0.07)
+	close.Size = UDim2.fromScale(cs, cs)
 	if C.place == "bar" then
 		close.AnchorPoint = Vector2.new(1, 0.5)
 		close.Position = UDim2.new(1, -6, th / 2, 0)
 		close.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		close.Size = UDim2.fromScale(th * 0.74, th * 0.74)
 	end
-	if C.style == "text" then
-		close.BackgroundTransparency = 1
-	else
-		close.BackgroundColor3 = Color3.new(1, 1, 1)
-		local cc = C.color or S.color.bad -- Claude 2026-12-08: themes give a close colour that shows on their bar
-		grad(close, lighten(cc, 0.2), darken(cc, 0.15))
-		corner(close, if C.style == "round" then UDim.new(0.5, 0) else UDim.new(0.18, 0))
-		stroke(close, C.edgePx or S.panel.stroke, C.edge or S.color.ink, 0, true)
-	end
-	local x = make("TextLabel", {
-		Name = "X",
-		Text = "X",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.62, 0.62),
-		ZIndex = 23,
-		Parent = close,
-	}) :: TextLabel
-	K.text(x, "head", if C.style == "text" then S.color.bad else S.color.buttonText)
 	local body = make("Frame", {
 		Name = "Body",
 		BackgroundTransparency = 1,

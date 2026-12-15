@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
@@ -26,7 +27,7 @@ function MapController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("MapHud", 5)
 	local wins = K.screen("MapWindows", 20)
-	local window = K.window(wins, "Maps", "Maps", 0.6, 1.2, { color = palette.green })
+	local window = BannerWindow(wins, "Maps", 0.74, 0.65)
 	local list = K.list(window.Body, 0, 16)
 
 	-- How many maps lie before this one in the chain of Unlock.After; the first map is 0.

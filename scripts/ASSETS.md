@@ -11,6 +11,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Coin_icon | `88152766470211` | `Config.CoinFx.Icon` (Gold counter, shop balance) and `Config.Upgrades.Rows.Greed.Icon`, from `ui/icons/Coin_icon.png` (owner gave it) | 2026-12-13 |
 | Unlock_icon_ink | `76645124774370` | the Unlocks tile in `UnlockController`, from `ui/icons/buttons/Unlock_icon_ink.png` (the owner's `Unlock_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`, size 512) | 2026-12-14 |
 | Unlock_icon | `132114516840843` | not used (replaced by the ink one, 2026-12-14) | 2026-12-14 |
+| UpgradeBanner | `118266497031892` | the title banner of the lobby windows (Upgrades, Backpack, Unlocks, Kits, Maps) in `Shared/BannerWindow`, from `ui/icons/UpgradeBanner.png` (drawn by Claude after the owner's reference picture) | 2026-12-15 |
 | Backpacks_icon_ink | `87666993815558` | the Backpack tile in `BackpackController`, from `ui/icons/buttons/Backpacks_icon_ink.png` (the owner's `Backpacks_icon_512.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`, size 512) | 2026-12-15 |
 | Upgrade_icon_ink | `104092606612092` | the Upgrades tile in `UpgradeController`, from `ui/icons/buttons/Upgrade_icon_ink.png` (the owner's new `Upgrade_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`, size 512) | 2026-12-14 |
 | Upgrade_icon | `72360287653816` | not used (replaced by the ink one, 2026-12-14) | 2026-12-14 |

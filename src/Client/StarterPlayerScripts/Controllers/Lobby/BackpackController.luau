@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
@@ -11,9 +12,8 @@ local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
 local TILE_ICON = "rbxassetid://87666993815558" -- the Backpack tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the other tiles
 
-local SLATE = Color3.fromRGB(74, 79, 116)
-local CARD = Color3.fromRGB(28, 30, 54) -- the level-up cards' colour
-local INK = Color3.fromRGB(8, 8, 18)
+local CARD = Color3.fromRGB(0, 30, 48) -- the Upgrades cards' colours
+local EDGE = Color3.fromRGB(0, 104, 156)
 local WHITE = Color3.new(1, 1, 1)
 
 local function label(parent: Instance, value: string, y: number, height: number, role: string): TextLabel
@@ -37,14 +37,8 @@ function BackpackController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("BackpackHud", 5)
 	local wins = K.screen("BackpackWindows", 20)
-	local window = K.window(wins, "Backpack", "BACKPACK", 0.65, 1.6, { color = palette.blue })
-
-	local panel = Instance.new("Frame")
-	panel.Size = UDim2.fromScale(1, 1)
-	panel.BackgroundColor3 = SLATE
-	panel.BorderSizePixel = 0
-	panel.ZIndex = 11
-	panel.Parent = window.Body
+	local window = BannerWindow(wins, "Backpack", 1.04, 0.65)
+	local panel = window.Body
 
 	local card = Instance.new("Frame")
 	card.Position = UDim2.fromScale(0.66, 0.04)
@@ -55,8 +49,8 @@ function BackpackController:OwlStart()
 	card.Visible = false
 	card.Parent = panel
 	local edge = Instance.new("UIStroke")
-	edge.Color = INK
-	edge.Thickness = 4
+	edge.Color = EDGE
+	edge.Thickness = 3
 	edge.Parent = card
 
 	local kind = label(card, "", 0.03, 0.08, "body")
