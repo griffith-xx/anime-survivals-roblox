@@ -1,6 +1,6 @@
 # Run loop gate results
 
-Gate for milestone M1 of [the run loop plan](superpowers/plans/2026-12-06-run-loop.md). Thresholds are the builder's proposal; the design doc sets none.
+Gate for milestone M1 of [the run loop plan](../plans/2026-12-06-run-loop.md). Thresholds are the builder's proposal; the design doc sets none.
 
 ## M1 horde prototype, 2026-12-06
 

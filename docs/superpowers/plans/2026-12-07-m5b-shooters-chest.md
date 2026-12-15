@@ -155,7 +155,7 @@ assert(#Loadout.upgradable(u, 1) == 0) -- everything at max
 
 ### Task 7: Studio check and design record
 
-**Files:** Modify `docs/run-loop-gate.md`, `GAME_DESIGN.md`.
+**Files:** Modify `docs/superpowers/checks/run-loop-gate.md`, `GAME_DESIGN.md`.
 
 - [ ] **Step 1:** Ask the user to run `rojo serve`, connect Studio and approve Play. Temporarily set `BossEvery = 20`, boss HP `100`, `Shooter.From = 0`, low contact damage. Never commit these.
 - [ ] **Step 2:** Check and record:

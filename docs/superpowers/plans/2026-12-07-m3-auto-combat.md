@@ -53,7 +53,7 @@ src/Client/StarterPlayerScripts/Controllers/
   WeaponFxController.luau     new: bolt lines
   HudController.luau          + XP bar, weapon label
 tests/ SpatialGrid, XpCurve, GemField specs; EnemySim and SnapshotInterpolator specs extended
-docs/run-loop-gate.md         + M3 section
+docs/superpowers/checks/run-loop-gate.md         + M3 section
 ```
 
 ---
@@ -468,7 +468,7 @@ git commit -m "feat: add XP bar and weapon slot to the HUD"
 ### Task 9: Gate run and M3 check
 
 **Files:**
-- Modify: `docs/run-loop-gate.md`, `MISTAKE.md` (only if a mistake is found and fixed)
+- Modify: `docs/superpowers/checks/run-loop-gate.md`, `MISTAKE.md` (only if a mistake is found and fixed)
 
 **Interfaces:**
 - Consumes everything above. Produces the written record that M4 depends on.
@@ -490,7 +490,7 @@ Thresholds are the M1 ones plus the M3 behaviour rows (proposal):
 - [ ] **Step 1:** Ask the user, in a full sentence, to restart `rojo serve` from the main folder (now on `feature/m3-auto-combat`), reconnect Studio, and approve a Play started through MCP. Do not start either.
 - [ ] **Step 2:** Lower `Config.Enemy.ContactDps` temporarily (for example 0.2) so the player survives 60 s. Restore the file with `git checkout -- <file>` afterwards and never commit the test value (MISTAKE.md 5). Start the recorders from a Client `execute_luau` script with `task.spawn` and drive input inside it with `Humanoid:Move`. Collect the `[EnemyService]` and `[GemService]` lines with `get_console_output`, count `workspace.Enemies` and `workspace.Gems` children on the client, and take a `screen_capture` during fire.
 - [ ] **Step 3:** Check the HP, respawn and death paths still hold with the weapon on: after death the weapon stops, the run overlay shows, no more `[EnemyService]` lines (MISTAKE.md 4: also test Reset Character).
-- [ ] **Step 4:** Add a dated "M3 check" section to `docs/run-loop-gate.md` with the measured values and pass or fail per row, plus the limits (one player, Studio 60 FPS cap, no mobile, smoothness by statistics, a late joiner sees no earlier gems). If a row fails, change one lever at a time: `Enemy.GridCell` or `SeparationMaxNeighbors` first, cell-table reuse in `SpatialGrid` second, then ask the owner. Record each attempt.
+- [ ] **Step 4:** Add a dated "M3 check" section to `docs/superpowers/checks/run-loop-gate.md` with the measured values and pass or fail per row, plus the limits (one player, Studio 60 FPS cap, no mobile, smoothness by statistics, a late joiner sees no earlier gems). If a row fails, change one lever at a time: `Enemy.GridCell` or `SeparationMaxNeighbors` first, cell-table reuse in `SpatialGrid` second, then ask the owner. Record each attempt.
 - [ ] **Step 5:** Add a `MISTAKE.md` entry for every mistake found and fixed in M3, in the existing format.
 - [ ] **Step 6: Commit**
 

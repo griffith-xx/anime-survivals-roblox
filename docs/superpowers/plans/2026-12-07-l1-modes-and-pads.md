@@ -137,7 +137,7 @@ print("PartyPads ok")
 
 ### Task 6: Studio check
 
-**Files:** Create `docs/lobby-checks.md`.
+**Files:** Create `docs/superpowers/checks/lobby-checks.md`.
 
 - [ ] **Step 1:** Ask the user to run `rojo serve`, reconnect, and approve: a Play, setting and then removing the Workspace attribute `StudioMode`, and later a local server with 3 players.
 - [ ] **Step 2:** Check and record:

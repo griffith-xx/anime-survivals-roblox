@@ -143,7 +143,7 @@ assert(EnemySim.sumWithin(w2, 100, 100, 3, { 1, 10 }) == 0)
 ### Task 5: Studio check
 
 **Files:**
-- Modify: `docs/run-loop-gate.md`
+- Modify: `docs/superpowers/checks/run-loop-gate.md`
 
 - [ ] **Step 1:** Ask the user to run `rojo serve`, reconnect Studio and approve a Play through MCP.
 - [ ] **Step 2:** Edit `Config.luau` temporarily: `BossEvery = 20`, `EndAt = 90`, `PeakAt = 40`, `ContactDps = { 0.1, 1 }`. Never commit these.
@@ -159,5 +159,5 @@ assert(EnemySim.sumWithin(w2, 100, 100, 3, { 1, 10 }) == 0)
 | Wipe (second Play) | `Humanoid.Health = 0`: overlay "Run over", no boss line afterwards |
 | Gate at 300 | server tick avg at most 2 ms; payload at most 40 KB/s |
 
-- [ ] **Step 4:** Restore `Config.luau` with `git checkout -- src/ReplicatedStorage/Shared/Config.luau`. Add a dated "M5a check" section to `docs/run-loop-gate.md`, and a `MISTAKE.md` entry for any mistake found.
+- [ ] **Step 4:** Restore `Config.luau` with `git checkout -- src/ReplicatedStorage/Shared/Config.luau`. Add a dated "M5a check" section to `docs/superpowers/checks/run-loop-gate.md`, and a `MISTAKE.md` entry for any mistake found.
 - [ ] **Step 5:** Commit: `docs: record M5a check`.
