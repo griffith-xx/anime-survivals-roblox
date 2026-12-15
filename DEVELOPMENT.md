@@ -96,13 +96,13 @@ Weapons (config, hit rules, looks, sounds, evolution), maps, the dev `/give` com
 
 ### UI
 
-Build every new screen, window, HUD piece or prize animation with the `stud-ui` skill (`.claude/skills/stud-ui/SKILL.md`). Load it before starting UI work.
+Design every new screen, window, HUD piece or prize animation with the `roblox-ui-packs` skill (a personal skill in `~/.claude/skills/`). Load it before starting UI work. For game icons and store thumbnails use the `roblox-thumbnails` skill.
 
-- The kit is `Shared/KitUI`, `Shared/KitSkins` and `Shared/ChestBox`; the skill's art is in `.claude/skills/stud-ui/assets/`.
-- Write the UI as a Controller (see "Adding code"), not as the skill's `StudUI` LocalScript in `StarterPlayerScripts` or its `example_StudDemo`. Use the demo only as a reference for how to call the kit.
+- The code kit is `Shared/KitUI`, `Shared/KitSkins` and `Shared/ChestBox` (the old `stud-ui` skill was removed, 2026-12-15). Build new screens with it and match the existing windows (`Shared/BannerWindow`, `Shared/SettingsWindow`); the skill only supplies the design and the assets.
+- Write the UI as a Controller (see "Adding code"), never as a LocalScript in `StarterPlayerScripts`. A Figma design from the skill is a reference, not the thing that ships.
 - The kit is client-only and only shows state. Money, prices, spins and prize rolls are decided by the server (see Security); a client number is never the truth.
-- Upload the kit's PNGs with `scripts/upload_asset.py` (each at most 1024 x 1024), record the ids in `scripts/ASSETS.md`, and put the ids in the Controller. Do not use the skill's local preview folder (`KitPreview_TEMP`) for the game.
-- Studio changes and playtests still need the user's OK first (see Testing). Ignore the skill's rules about Google Drive.
+- Upload PNGs with `scripts/upload_asset.py` (each at most 1024 x 1024), record the ids in `scripts/ASSETS.md`, and put the ids in the Controller.
+- Studio changes and playtests still need the user's OK first (see Testing). Ignore the skills' rules about Figma files or Google Drive when they conflict with this file.
 
 ### Uploaded assets
 
@@ -111,7 +111,7 @@ Record every asset uploaded to Roblox in [scripts/ASSETS.md](scripts/ASSETS.md).
 **Only button icons get an ink outline before upload (owner, 2026-12-14).** Item icons are uploaded as the owner gave them. For a button icon, never upload it as it was given: make the ink copy, look at it, upload that one and keep the original file unchanged. For `ui/icons/<folder>/<Name>_icon.png`, the script writes `<Name>_icon_sticker.png`; rename it to `<Name>_icon_ink.png`:
 
 ```sh
-python .claude/skills/stud-ui/scripts/make_stickers.py ui/icons/<folder>/<Name>_icon.png ui/icons/<folder> --size 512 --white 0 --ink 0.025 --color 1.0 --contrast 1.0
+python scripts/make_stickers.py ui/icons/<folder>/<Name>_icon.png ui/icons/<folder> --size 512 --white 0 --ink 0.025 --color 1.0 --contrast 1.0
 ```
 
 ### Luau
