@@ -19,8 +19,8 @@ Ninja on 2026-12-15; use `Config/Maps/Ninja.luau` and `Shared/NinjaArena.luau` a
    the ground round it and the outside plate must be solid (MISTAKE.md 24). Keep a 10 stud strip beyond the walkable edge
    empty: enemies appear there (MISTAKE.md 25).
 3. **The row: `src/ReplicatedStorage/Shared/Config/Maps/<Id>.luau`.** Copy `Ninja.luau` or `Farm.luau`. Fields:
-   `Name`, `Builder` (the module name in `Shared`), `Enemies` (model names in `Assets/Enemies`; see the table in
-   DEVELOPMENT.md), `Power` (at least 1, 1 is normal), `GoldMultiplier` (at least `Power`), `Music`, `HalfX`, `HalfZ`,
+   `Name`, `Builder` (the module name in `Shared`), `Enemies` (model names in `Assets/Enemies`; see
+   [ADD_ENEMY.md](ADD_ENEMY.md)), `Power` (at least 1, 1 is normal), `GoldMultiplier` (at least `Power`), `Music`, `HalfX`, `HalfZ`,
    `Margin`, `BandDepth`, `Seed`, `Unlock = { After = "<map id>", Seconds = n }` (leave it out for an open map) and
    `Lighting`. `Config` checks `Power` and `GoldMultiplier` at start, and `MapUnlock.validate` checks the chain.
 4. **Register it** in `Config/init.luau`: `Config.Maps = { ..., <Id> = require(script.Maps.<Id>) }`.

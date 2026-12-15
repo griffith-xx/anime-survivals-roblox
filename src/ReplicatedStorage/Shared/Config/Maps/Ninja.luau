@@ -1,16 +1,19 @@
 return {
 	Name = "Ninja",
 	Builder = "NinjaArena", -- the module of Shared that builds it: build(map, parent)
-	-- The enemies of this map: model names in Assets/Enemies. These are the forest's, a stand-in until the ninja
-	-- enemies are made (owner, 2026-12-15). Death is the same on every map (Config.Enemy.FinalLook).
+	-- The enemies of this map: model names in Assets/Enemies. The three chasers are the owner's (2026-12-15); the Toad
+	-- is also the miniboss, drawn big like the Farm's Cabbage Crawler. The shooter and the boss are the forest's, a
+	-- stand-in until the owner makes them (the new models have only a Walk clip). Death is the same on every map
+	-- (Config.Enemy.FinalLook).
 	Enemies = {
-		Chasers = { "Goblin", "CaveBat", "RockBeetle" },
-		ModelBoxes = 50,
+		Chasers = { "RogueNinja", "PuppetWarrior", "ToadSummon" },
+		Sizes = { RogueNinja = 1.4 }, -- drawn 1.4 times the usual chaser size (it is narrow); the hit area is unchanged
+		ModelBoxes = 50, -- the new models have 68 to 82 boxes: look in game that no limb is lost (MISTAKE.md 32)
 		Shooter = "GoblinArcher",
 		ShooterWholeBones = { bow = true, arrow = true },
 		ShotBone = "arrow",
 		ShotScale = 1,
-		Miniboss = "CaveBat",
+		Miniboss = "ToadSummon",
 		Boss = "GoblinKing",
 		BossScale = 0.42,
 	},
@@ -18,7 +21,7 @@ return {
 	Power = 1.4,
 	-- The Gold of a run on this map, never less than its Power (a harder map pays more). Proposal.
 	GoldMultiplier = 2,
-	Music = "rbxassetid://93987057282859", -- the farm's track, a stand-in until this map has its own
+	Music = "rbxassetid://103690647950907", -- the owner's ninja track (2026-12-15)
 	HalfX = 150, -- the arena is 2 * HalfX by 2 * HalfZ studs, centred on the origin, the size of the forest
 	HalfZ = 105,
 	Margin = 4, -- players and enemies stop this far inside the edge

@@ -105,7 +105,9 @@ function EnemyRenderController:OwlStart()
 	local interp = self._interp
 	local enemies = Config.Maps[Config.pickMap(ReplicatedStorage:GetAttribute("Map"))].Enemies
 	for i, name in enemies.Chasers do
-		self._looks[i] = buildLook(name, enemies.ModelBoxes or Config.Enemy.ModelBoxes)
+		local size = enemies.Sizes and enemies.Sizes[name] or 1 -- a map can draw one chaser bigger or smaller
+		self._looks[i] =
+			buildLook(name, enemies.ModelBoxes or Config.Enemy.ModelBoxes, nil, Config.Enemy.ModelScale * size)
 	end
 	self._shooter =
 		buildLook(enemies.Shooter, enemies.ModelBoxes or Config.Enemy.ShooterBoxes, enemies.ShooterWholeBones)

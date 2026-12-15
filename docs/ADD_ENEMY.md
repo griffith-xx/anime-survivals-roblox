@@ -1,0 +1,74 @@
+# Putting an enemy model on a map
+
+Enemy models are drawn on the client only (`EnemyRenderController`); the server only knows an enemy's kind, position and
+Hp. A map picks its models by name in its row of `Config.Maps`, so adding a model to a map is two things: the files in
+`Assets/Enemies`, then the names in `Config/Maps/<Id>.luau`. Done for Ninja on 2026-12-15 (`RogueNinja`, `PuppetWarrior`,
+`ToadSummon`). The model tables are in DEVELOPMENT.md ("Enemy models and animation"); this page is the checklist.
+
+## 1. The files
+
+| | Minions (chasers, shooter, miniboss) | Bosses |
+|---|---|---|
+| Folder | `src/ReplicatedStorage/Assets/Enemies/Minions/<Name>/` | `src/ReplicatedStorage/Assets/Enemies/Bosses/<Name>/` |
+| Files | `<Name>Data.luau` and `<Name>Clips.luau` | `<Name>.rbxm` and `<Name>Clips.luau` |
+
+- A minion's two files come from the model generator (`studlib.py`, `D:\CLAUDE\lihfolk-stud-voxel`). Rojo syncs a new
+  folder by itself (`init.meta.json` keeps unknown children); there is no registration step.
+- A boss is an imported rigged model: see "New boss" in DEVELOPMENT.md (use the `_rig_srgb.glb`, not `_rig.glb`).
+- The name of the folder, of both files and the model must be the same word, and is what the map row uses.
+
+## 2. Which role a model can have
+
+| Role in `Enemies` | Needs | Notes |
+|---|---|---|
+| `Chasers` (a list, at least one) | a `Walk` clip | the common enemy; `Speeds`, `Hp`, damage are in `Config.Enemy`, the same for every model |
+| `Miniboss` | a `Walk` clip | any chaser model, drawn `Config.Enemy.MiniScale` (3 times a chaser); Ninja uses the Toad, Farm its Cabbage Crawler |
+| `Shooter` | an `Attack` clip and a bone for what flies | `ShotBone`, `ShotScale`, `ShooterWholeBones`; the clip is timed to `Config.Shooter.AttackSeconds` and `ReleaseSeconds` |
+| `Boss` | a boss model | with `BossScale`; Death (30:00) is the same on every map |
+
+A model with only a `Walk` clip can be a chaser or the miniboss, not the shooter. The map row must name all of
+`Shooter`, `ShotBone`, `ShotScale`, `Miniboss`, `Boss` and `BossScale`; `Config` refuses to start without them, and
+`Main.server` checks that every named model exists and that the shooter has a part on its shot bone. Until a map has its
+own shooter or boss, name the forest's as a stand-in and say so in a comment.
+
+## 3. The map row
+
+```lua
+Enemies = {
+	Chasers = { "RogueNinja", "PuppetWarrior", "ToadSummon" },
+	ModelBoxes = 50, -- boxes drawn per minion, the shooter and the miniboss too
+	Shooter = "GoblinArcher",
+	ShooterWholeBones = { bow = true, arrow = true },
+	ShotBone = "arrow",
+	ShotScale = 1,
+	Miniboss = "ToadSummon",
+	Boss = "GoblinKing",
+	BossScale = 0.42,
+},
+```
+
+## 4. Boxes and speed
+
+A minion is built from boxes (`Shared/ModelBuild`) and the biggest ones are kept: `Config.Enemy.ModelBoxes` (20), or the
+map's `Enemies.ModelBoxes` for all its minions. At 150 enemies every box is a part (MISTAKE.md 15), but too few boxes lose
+limbs (MISTAKE.md 32).
+
+- Count a model's boxes: `grep -cE '^\s*\{ "[A-Za-z.]+", "[A-Za-z0-9]+", Vector3' <Name>Data.luau` (Ninja's three: 76 to
+  89; the eyes, iris, mouth and teeth plates are always kept and not counted in the limit).
+- Forest and Farm use 50. Raising it costs frames: measure with 150 enemies (`Config.Timeline.PeakCount`) before and after.
+- A map can draw one chaser bigger or smaller with `Enemies.Sizes = { <Name> = 1.4 }` (a multiplier of
+  `ModelScale`, default 1). It changes the picture only: the hit area and Hp are the same.
+- Size: models are about 7 studs tall in the data and drawn at `Config.Enemy.ModelScale` (0.5); check a new one against a
+  Goblin. Only the `Config.Enemy.AnimatedModels` nearest to a player animate every frame.
+
+## 5. Check it
+
+```sh
+stylua src
+selene src
+```
+
+Specs cannot see a model. In Studio (ask the user first, see DEVELOPMENT.md Testing): set `Config.Run.Map` to the map for
+the test only (never commit it; `StudioMode` must be `Run` and is not yours to change), Play, and look at each model next to
+the others: no lost limb, the right size, walking. Read the client console, then the FPS at 150 enemies. Record uploads
+and the stand-ins in the map row's comments and in `GAME_DESIGN.md` under the map.
