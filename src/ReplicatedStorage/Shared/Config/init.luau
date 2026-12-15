@@ -121,6 +121,7 @@ Config.Evolutions = {
 -- Shown on a hit (proposals). Numbers are only for the player who dealt them (owner, 2026-12-08).
 Config.HitFx = {
 	FlashSeconds = 0.1,
+	FlashPerFrame = 25, -- most enemies that start a flash in one frame, so a blast on 150 does not repaint 7,500 parts (owner, 2026-12-15; the number is a proposal)
 	FlashColor = Color3.new(1, 1, 1),
 	NumberTextSize = 15,
 	NumberSeconds = 0.6,

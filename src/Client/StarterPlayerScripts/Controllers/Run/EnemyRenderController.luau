@@ -88,6 +88,7 @@ function EnemyRenderController:OwlInit()
 	self._looks = {}
 	self._skins = {} -- moved Part -> { parts, colors } that a hit paints white
 	self._flashEnds = {} -- moved Part -> os.clock() its colours come back
+	self._flashLeft = Config.HitFx.FlashPerFrame -- new flashes allowed until the next frame
 	self._partList = {} -- reused every frame for BulkMoveTo
 	self._cfList = {}
 	self._listLen = 0
@@ -200,6 +201,7 @@ function EnemyRenderController:OwlStart()
 	-- OnRender is one-shot unless it has an Interval; 0 runs it every frame.
 	Owl.Util.Scheduler:OnRender(function()
 		local now = os.clock()
+		self._flashLeft = Config.HitFx.FlashPerFrame
 		for root, ends in self._flashEnds do
 			if now >= ends then
 				self._flashEnds[root] = nil
@@ -357,7 +359,15 @@ end
 function EnemyRenderController:_flash(id: number)
 	local root = self._parts[id]
 	if root then
-		self:_paint(root, true)
+		-- Already white: only keep it white longer. A repaint sets every part (up to 50 each) for nothing, and a
+		-- blast hits the same enemy through Fired and Killed.
+		if self._flashEnds[root] == nil then
+			if self._flashLeft <= 0 then
+				return -- a blast on 150 enemies flashes only the first FlashPerFrame of them (owner, 2026-12-15)
+			end
+			self._flashLeft -= 1
+			self:_paint(root, true)
+		end
 		self._flashEnds[root] = os.clock() + Config.HitFx.FlashSeconds
 	end
 end

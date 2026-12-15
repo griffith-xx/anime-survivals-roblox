@@ -193,6 +193,8 @@ function ChestController:OwlStart()
 				icon = def.Icon,
 				name = def.Title or def.Name,
 				sub = `Lv {u.level - 1} → {u.level}`,
+				level = u.level,
+				max = Config.maxLevel(u.id),
 			})
 		end
 		self._mine = userId == plr.UserId

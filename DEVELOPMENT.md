@@ -94,6 +94,8 @@ A shooter model needs a bone for what flies (the map's `ShotBone`, drawn at `Sho
 
 Weapons (config, hit rules, looks, sounds, evolution), maps, the dev `/give` command and the debug camera: [WEAPONS.md](WEAPONS.md).
 
+Hit flash (owner, 2026-12-15): `EnemyRenderController:_flash` starts at most `Config.HitFx.FlashPerFrame` new white flashes in one frame; an enemy already white only has its timer extended. A blast on a whole horde therefore flashes only some of them. Not yet measured with a big area hit: see [the code review](docs/reviews/2026-12-15-code-review.md), Client 1.
+
 A new map: [docs/ADD_MAP.md](docs/ADD_MAP.md) (the steps and the files to touch). Putting an enemy model on a map: [docs/ADD_ENEMY.md](docs/ADD_ENEMY.md).
 
 ### UI

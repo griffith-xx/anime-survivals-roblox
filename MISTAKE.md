@@ -228,3 +228,10 @@ Mistakes that were found and fixed, so they are not made again. Read this before
 - **Why:** Chasers are built from their `Config.Enemy.ModelBoxes` (20) biggest boxes, one per bone at least. The carrot has 95 boxes, so its leaves, arms and most of its rake went. The models were wired in after checking their data and lint only.
 - **Fix:** A map can set `Enemies.ModelBoxes` (both maps: 50).
 - **How to avoid:** Look at a new enemy model in game as the game builds it, next to the full one, before calling it wired.
+
+## 33. A bad constructor argument in a window stopped a whole controller and its chat command
+
+- **What happened:** After the chest screen's title was redrawn, `/chestdemo 2` showed nothing, and a real chest would not have shown its screen either. The Studio test of the earlier version had passed, and `selene` and `stylua` passed on the new one.
+- **Why:** The title's side lines were given `NumberSequence.new({ 1, 0 })`. `NumberSequence.new` takes a number, two numbers or a list of `NumberSequenceKeypoint`, not a list of numbers, so it raised when `ChestWindow` was built. `ChestDemoController` and `ChestController` both build it in `OwlStart`, so the error stopped that controller before `/chestdemo` was registered. Lint cannot see a wrong argument to a Roblox constructor.
+- **Fix:** `NumberSequence.new(1, 0)` and `NumberSequence.new(0, 1)`.
+- **How to avoid:** Do not hand over a UI change as done without running its code once: Play and open the screen, then read the Output. A window that is built in `OwlStart` can take its whole controller down, so a silent command or a missing screen after a UI edit means look at the Output first. Check the argument types of Roblox constructors (`NumberSequence`, `ColorSequence`, `UDim2`) when they are written.
