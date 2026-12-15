@@ -4,7 +4,6 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
-local WindowCard = require(ReplicatedStorage.Shared.WindowCard)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 
@@ -22,6 +21,10 @@ local COLORS = {
 	Greed = Color3.fromRGB(226, 164, 32),
 }
 local EDGE = Color3.fromRGB(0, 104, 156)
+local PANEL = Color3.fromRGB(0, 31, 51) -- an upgrade's card; the same panel, pill and edge colours as the Backpack window
+local PILL = Color3.fromRGB(0, 58, 90)
+local PILL_EDGE = Color3.fromRGB(26, 125, 184)
+local PILL_TEXT = Color3.fromRGB(143, 208, 255)
 local GLOW = Color3.fromRGB(110, 196, 255)
 local BLUE = Color3.fromRGB(20, 168, 244)
 local OFF = Color3.fromRGB(0, 66, 100) -- a pill that cannot be pressed
@@ -79,12 +82,38 @@ function UpgradeController:OwlStart()
 	local wins = K.screen("UpgradeWindows", 20)
 	local window = BannerWindow(wins, "Upgrades", 0.8, 0.72)
 
-	local balance = text(window.Body, "", "head", BLUE, 0.05, 0, 0.9, 0.07)
+	-- A heading and the Gold in a pill straight on the window (no panel around the list: the window is the box).
+	text(window.Body, "PERMANENT UPGRADES", "head", WHITE, 0.04, 0.005, 0.55, 0.075).TextXAlignment =
+		Enum.TextXAlignment.Left
+
+	local pill = round(window.Body, "Frame", PILL, UDim.new(0.5, 0), PILL_EDGE, 1)
+	pill.Position = UDim2.fromScale(0.74, 0.005)
+	pill.Size = UDim2.fromScale(0.23, 0.075)
+	local goldIcon = Instance.new("ImageLabel")
+	goldIcon.AnchorPoint = Vector2.new(0, 0.5)
+	goldIcon.Position = UDim2.fromScale(0.08, 0.5)
+	goldIcon.Size = UDim2.fromScale(0.85, 0.85)
+	goldIcon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	goldIcon.BackgroundTransparency = 1
+	goldIcon.Image = Config.CoinFx.Icon
+	goldIcon.Parent = pill
+	local balance = text(pill, "", "head", PILL_TEXT, 0.3, 0.1, 0.62, 0.8)
 
 	local list = K.list(window.Body, 0, 14)
 	list.Position = UDim2.fromScale(0.02, 0.1)
 	list.Size = UDim2.fromScale(0.96, 0.89)
 	list.ScrollBarImageColor3 = EDGE
+	-- The cards are as tall as a part of their width, and the window grows while it opens, so the automatic canvas
+	-- stays too short (the last card was cut off): the canvas follows the content instead.
+	local layout = list:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+	local padding = list:FindFirstChildOfClass("UIPadding") :: UIPadding
+	list.AutomaticCanvasSize = Enum.AutomaticSize.None
+	local function fit()
+		list.CanvasSize =
+			UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + padding.PaddingTop.Offset + padding.PaddingBottom.Offset)
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
+	fit()
 
 	local cfg = Config.Upgrades
 	local ids = {}
@@ -148,7 +177,7 @@ function UpgradeController:OwlStart()
 				child:Destroy()
 			end
 		end
-		balance.Text = `You have {gold} Gold!`
+		balance.Text = tostring(gold)
 
 		for i, id in ids do
 			local upgrade = cfg.Rows[id]
@@ -156,7 +185,7 @@ function UpgradeController:OwlStart()
 			local price = Upgrades.price(level, cfg.Prices)
 			local on = price ~= nil and gold >= price
 
-			local row = WindowCard(list)
+			local row = round(list, "Frame", PANEL, UDim.new(0, 12), EDGE, 2)
 			row.Name = id
 			row.LayoutOrder = i
 			row.Size = UDim2.fromScale(0.95, 0.26)
