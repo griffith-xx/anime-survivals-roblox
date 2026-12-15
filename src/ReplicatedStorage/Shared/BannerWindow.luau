@@ -100,6 +100,7 @@ return function(gui: ScreenGui, title: string, width: number, height: number)
 
 	return {
 		Body = body,
+		Set = set, -- window.Set(true) opens it, window.Set(false) closes it
 		Toggle = function()
 			set(not gui.Enabled)
 		end,

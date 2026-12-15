@@ -11,8 +11,9 @@ local K = require(ReplicatedStorage.Shared.KitUI)
 local KIT_ICON = "rbxassetid://89446841379071" -- the Kits tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the Settings tile
 
--- The kits window of the lobby: a tile under Settings opens a list of the kits the player owns or can buy, with the
--- weapon the run starts with, the items held from the start and the stat bonus, and an Equip or a price button. A kit
+-- The kits window of the lobby (the look of the Backpack and Maps windows, owner, 2026-12-15): a tile under Settings opens
+-- a card for each kit the player owns or can buy, with the weapon the run starts with, the items held from the start and
+-- the stat bonus, and an Equip or a price button. A kit
 -- whose weapon is not unlocked says which mission gives it. The client only shows state and sends intent: the
 -- Properties of PlayerDataService decide what the list says, and the server decides a purchase.
 local KitController = Owl.CreateController({
@@ -23,20 +24,64 @@ function KitController:OwlInit()
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
 end
 
--- The frame of a row by tier: Basic is white (owner, 2026-12-10); the colours of the others are proposals.
+-- The colour of a kit's tier label; Basic is white (owner, 2026-12-10), the colours of the others are proposals.
 local TIER_COLOR = {
 	Basic = Color3.fromRGB(255, 255, 255),
 	Gold = Color3.fromRGB(255, 200, 0),
 	Rainbow = Color3.fromRGB(255, 80, 200),
 	Secret = Color3.fromRGB(150, 60, 255),
 }
--- The background of a row by tier, light at the top and dark at the bottom. Basic is grey (owner, 2026-12-10); a tier
--- not listed keeps the kit's blue card.
-local TIER_BACK = {
-	Basic = { Color3.fromRGB(176, 181, 196), Color3.fromRGB(122, 128, 146) },
-}
-local ROW_HEIGHT = 140
-local TEXT_X = 130 -- pixels from the row's left edge: past the icon, which K.row makes 82% of the row height
+local PANEL = Color3.fromRGB(0, 31, 51) -- the same card, pill and edge colours as the Backpack, Upgrades and Maps windows
+local EDGE = Color3.fromRGB(11, 74, 110)
+local PILL = Color3.fromRGB(0, 58, 90)
+local PILL_EDGE = Color3.fromRGB(26, 125, 184)
+local PILL_TEXT = Color3.fromRGB(143, 208, 255)
+local GOLD = Color3.fromRGB(255, 200, 0)
+local DIM = Color3.fromRGB(150, 180, 200)
+local LOCKED = Color3.fromRGB(127, 147, 163)
+local BAD = Color3.fromRGB(255, 107, 126)
+local WHITE = Color3.new(1, 1, 1)
+local INK = Color3.fromRGB(26, 16, 32)
+
+-- A frame with rounded corners and, with `px`, an edge.
+local function round(parent: Instance, color: Color3, radius: UDim, edge: Color3?, px: number?): Frame
+	local f = Instance.new("Frame")
+	f.BackgroundColor3 = color
+	f.BorderSizePixel = 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = radius
+	corner.Parent = f
+	if edge then
+		local stroke = Instance.new("UIStroke")
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Color = edge
+		stroke.Thickness = px or 2
+		stroke.Parent = f
+	end
+	f.Parent = parent
+	return f
+end
+
+local function place(f: GuiObject, x: number, y: number, w: number, h: number)
+	f.Position = UDim2.fromScale(x, y)
+	f.Size = UDim2.fromScale(w, h)
+end
+
+local function text(
+	parent: Instance,
+	value: string,
+	role: string,
+	color: Color3,
+	x: number,
+	y: number,
+	w: number,
+	h: number
+)
+	local label = K.label(parent, value, UDim2.fromScale(w, h), role, color)
+	label.Position = UDim2.fromScale(x, y)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	return label
+end
 
 local function weaponName(id: string): string
 	return Config.Weapons[id].Title or Config.Weapons[id].Name
@@ -90,8 +135,37 @@ function KitController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("KitHud", 5)
 	local wins = K.screen("KitWindows", 20)
-	local window = BannerWindow(wins, "Kits", 0.74, 0.65)
-	local list = K.list(window.Body, 0, 16)
+	local window = BannerWindow(wins, "Kits", 0.82, 0.65)
+
+	-- A heading and the Gold in a pill straight on the window, as in the Upgrades window.
+	text(window.Body, "YOUR KITS", "head", WHITE, 0.04, 0.005, 0.55, 0.075)
+	local pill = round(window.Body, PILL, UDim.new(0.5, 0), PILL_EDGE, 1)
+	place(pill, 0.74, 0.005, 0.23, 0.075)
+	local goldIcon = Instance.new("ImageLabel")
+	goldIcon.AnchorPoint = Vector2.new(0, 0.5)
+	goldIcon.Position = UDim2.fromScale(0.08, 0.5)
+	goldIcon.Size = UDim2.fromScale(0.85, 0.85)
+	goldIcon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	goldIcon.BackgroundTransparency = 1
+	goldIcon.Image = Config.CoinFx.Icon
+	goldIcon.Parent = pill
+	local balance = text(pill, "", "head", PILL_TEXT, 0.3, 0.1, 0.62, 0.8)
+
+	local list = K.list(window.Body, 0, 14)
+	list.Position = UDim2.fromScale(0.02, 0.1)
+	list.Size = UDim2.fromScale(0.96, 0.89)
+	list.ScrollBarImageColor3 = EDGE
+	-- The cards are as tall as a part of their width, and the window grows while it opens, so the automatic canvas
+	-- stays too short: the canvas follows the content instead (as in the Upgrades window).
+	local layout = list:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+	local padding = list:FindFirstChildOfClass("UIPadding") :: UIPadding
+	list.AutomaticCanvasSize = Enum.AutomaticSize.None
+	local function fit()
+		list.CanvasSize =
+			UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + padding.PaddingTop.Offset + padding.PaddingBottom.Offset)
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
+	fit()
 
 	local owned: { string } = {}
 	local equipped = ""
@@ -104,77 +178,74 @@ function KitController:OwlStart()
 				child:Destroy()
 			end
 		end
+		balance.Text = tostring(gold)
 		if equipped == "" then
-			K.row(list, { id = "Loading", name = "Loading...", height = 60 })
-			return
+			return -- the data has not arrived yet
 		end
-		local balance = K.row(list, { id = "Balance", icon = Config.CoinFx.Icon, name = `Gold: {gold}`, height = 60 })
-		balance.LayoutOrder = 0
 		local weapons = Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions)
 		for i, id in shownIds(owned) do
 			local kit = Config.Kits[id]
 			local isOwned = table.find(owned, id) ~= nil
 			local isEquipped = id == equipped
 			local locked = not isOwned and not table.find(weapons, kit.Weapon)
-			local action = nil
-			if isOwned and not isEquipped then
-				action = {
-					text = "Equip",
-					kind = "money",
-					onClick = function()
-						self.PlayerDataService:Equip(id):catch(warn)
-					end,
-				}
-			elseif not isOwned then
-				action = {
-					text = if locked then "Locked" else `{kit.Price} Gold`,
-					kind = if not locked and gold >= kit.Price then "money" else "off",
-					onClick = function()
-						self.PlayerDataService:BuyKit(id):catch(warn)
-					end,
-				}
+
+			local card =
+				round(list, PANEL, UDim.new(0, 12), if isEquipped then GOLD else EDGE, if isEquipped then 4 else 2)
+			card.Name = id
+			card.LayoutOrder = i
+			card.Size = UDim2.fromScale(0.95, 0.27)
+			card.SizeConstraint = Enum.SizeConstraint.RelativeXX
+
+			-- The weapon's picture in a dark box, then the name and tier, then one line per fact.
+			local box = round(card, Color3.fromRGB(0, 20, 34), UDim.new(0, 10), INK, 3)
+			box.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			place(box, 0.025, 0.1, 0.8, 0.8)
+			local icon = K.icon(box, kit.Icon or Config.Weapons[kit.Weapon].Icon, UDim2.fromScale(0.82, 0.82))
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.Position = UDim2.fromScale(0.5, 0.5)
+			if locked then
+				icon.ImageTransparency = 0.6
 			end
-			local row = K.row(list, {
-				id = id,
-				icon = kit.Icon or Config.Weapons[kit.Weapon].Icon,
-				name = if isEquipped then `{kit.Name} (equipped)` else kit.Name,
-				height = ROW_HEIGHT,
-				action = action,
-			})
-			row.LayoutOrder = i
-			local tierColor = TIER_COLOR[kit.Tier]
-			local back = TIER_BACK[kit.Tier]
-			local gradient = row:FindFirstChildWhichIsA("UIGradient")
-			if back and gradient then
-				gradient.Color = ColorSequence.new(back[1], back[2])
-			end
-			local frame = row:FindFirstChildWhichIsA("UIStroke")
-			if frame then
-				frame.Color = tierColor
-				frame.Thickness = 4
-			end
-			local nameLabel = row:FindFirstChild("Name") :: TextLabel -- the child label, not the row's own Name
-			nameLabel.Size = UDim2.fromScale(0.5, 0.28)
-			nameLabel.Position = UDim2.new(0, TEXT_X, 0.04, 0)
-			local lines = { string.upper(kit.Tier) }
-			for _, line in details(kit) do
-				table.insert(lines, line)
+			text(card, kit.Name, "head", if locked then LOCKED else WHITE, 0.27, 0.05, 0.4, 0.22)
+			text(card, string.upper(kit.Tier), "small", TIER_COLOR[kit.Tier], 0.27, 0.29, 0.3, 0.1)
+			local lines = details(kit)
+			local at = 0.43
+			for _, line in lines do
+				text(card, line, "small", DIM, 0.27, at, 0.47, 0.12)
+				at += 0.135
 			end
 			if locked then
-				table.insert(lines, `To unlock: {unlockText(kit.Weapon)}`)
+				text(card, `To unlock: {unlockText(kit.Weapon)}`, "small", BAD, 0.27, at, 0.47, 0.12)
 			end
-			local lineHeight = math.min(0.17, 0.6 / #lines)
-			for n, text in lines do
-				local label = K.label(
-					row,
-					text,
-					UDim2.fromScale(0.5, lineHeight),
-					"small",
-					if n == 1 then tierColor else Color3.new(1, 1, 1)
-				)
-				label.Position = UDim2.new(0, TEXT_X, 0.36 + (n - 1) * lineHeight, 0)
-				label.TextXAlignment = Enum.TextXAlignment.Left
-				label.ZIndex = 13
+
+			if locked then
+				local tag = round(card, Color3.fromRGB(14, 42, 61), UDim.new(0, 12), EDGE, 2)
+				place(tag, 0.755, 0.33, 0.225, 0.3)
+				local label = K.label(tag, "LOCKED", UDim2.fromScale(0.8, 0.5), "head", LOCKED)
+				label.AnchorPoint = Vector2.new(0.5, 0.5)
+				label.Position = UDim2.fromScale(0.5, 0.5)
+			else
+				local label, kind, click
+				if isEquipped then
+					label, kind = "EQUIPPED", "off"
+				elseif isOwned then
+					label, kind = "EQUIP", "money"
+					click = function()
+						self.PlayerDataService:Equip(id):catch(warn)
+					end
+				else
+					label, kind = `{kit.Price} Gold`, if gold >= kit.Price then "money" else "off"
+					click = function()
+						self.PlayerDataService:BuyKit(id):catch(warn)
+					end
+				end
+				local b = K.button(card, "Action", label, UDim2.fromScale(0.225, 0.3), kind)
+				b.AnchorPoint = Vector2.new(0, 0.5)
+				b.Position = UDim2.fromScale(0.755, 0.5)
+				K.studs(b.Face, 0.55)
+				if click then
+					b.Activated:Connect(click)
+				end
 			end
 		end
 	end

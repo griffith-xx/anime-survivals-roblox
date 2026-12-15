@@ -2,7 +2,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TeleportService = game:GetService("TeleportService")
+local TweenService = game:GetService("TweenService")
 
+local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
@@ -11,6 +13,10 @@ local K = require(ReplicatedStorage.Shared.KitUI)
 local GEAR = "rbxassetid://122265599603846" -- the Settings tile icon
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon
 local TILE_GREY = Color3.fromRGB(110, 116, 132) -- the Settings tile (owner, 2026-12-10); the palette has no grey
+local PANEL = Color3.fromRGB(0, 31, 51) -- a card of the window, the same as the other lobby windows
+local EDGE = Color3.fromRGB(11, 74, 110)
+local OFF = Color3.fromRGB(96, 108, 122) -- a switch that is off
+local INK = Color3.fromRGB(26, 16, 32)
 
 -- A Settings tile at the top left that opens a window with the Music, SFX and Auto level-up switches (stud-ui kit, DEVELOPMENT.md "UI").
 -- Used by the SettingsController of the lobby and of the run, so the window is the same in both.
@@ -57,29 +63,92 @@ return function()
 		return saved ~= false
 	end
 
-	local function toggle(name: string, color: Color3, key: string)
-		return {
-			kind = "toggle",
-			name = name,
-			color = color,
-			value = toggleValue(key),
-			onChange = function(on: boolean)
-				TeleportService:SetTeleportSetting(key, on)
-				plr:SetAttribute(key, on)
-			end,
-		}
-	end
+	local window = BannerWindow(wins, "Settings", 0.62, 0.46)
+	local rows = Instance.new("UIListLayout")
+	rows.Padding = UDim.new(0.04, 0)
+	rows.SortOrder = Enum.SortOrder.LayoutOrder
+	rows.Parent = window.Body
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight, pad.PaddingTop = UDim.new(0.04, 0), UDim.new(0.04, 0), UDim.new(0.05, 0)
+	pad.Parent = window.Body
 
-	local window = K.settings(wins, "Settings", {
-		title = "Settings",
-		color = palette.blue,
-		height = 0.5,
-		items = {
-			toggle("Music", palette.violet, Config.Pref.Music),
-			toggle("SFX", palette.orange, Config.Pref.Sfx),
-			toggle("Auto level-up", palette.green, Config.Pref.Auto),
-		},
-	})
+	-- A navy card (the same as the Backpack, Upgrades and Maps windows) with the name and an ON / OFF switch. Pressing it
+	-- keeps the setting for the teleport into a run and sets the LocalPlayer attribute the music and sound read.
+	local function toggle(order: number, name: string, key: string)
+		local on = toggleValue(key)
+		local card = Instance.new("Frame")
+		card.LayoutOrder = order
+		card.Size = UDim2.fromScale(1, 0.26)
+		card.BackgroundColor3 = PANEL
+		card.BorderSizePixel = 0
+		card.Parent = window.Body
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 12)
+		corner.Parent = card
+		local edge = Instance.new("UIStroke")
+		edge.Color = EDGE
+		edge.Thickness = 2
+		edge.Parent = card
+
+		local label = K.label(card, name, UDim2.fromScale(0.55, 0.5), "head", Color3.new(1, 1, 1))
+		label.AnchorPoint = Vector2.new(0, 0.5)
+		label.Position = UDim2.fromScale(0.05, 0.5)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+
+		local switch = Instance.new("TextButton")
+		switch.Text = ""
+		switch.AutoButtonColor = false
+		switch.AnchorPoint = Vector2.new(1, 0.5)
+		switch.Position = UDim2.fromScale(0.95, 0.5)
+		switch.Size = UDim2.fromScale(0.24, 0.58)
+		switch.BorderSizePixel = 0
+		switch.Parent = card
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = switch
+		local ink = Instance.new("UIStroke")
+		ink.Color = INK
+		ink.Thickness = 3
+		ink.Parent = switch
+		local state = K.label(switch, "", UDim2.fromScale(0.5, 0.6), "body", Color3.new(1, 1, 1))
+		state.AnchorPoint = Vector2.new(0.5, 0.5)
+		local knob = Instance.new("Frame")
+		knob.AnchorPoint = Vector2.new(0.5, 0.5)
+		knob.Size = UDim2.fromScale(0.8, 0.8)
+		knob.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		knob.BackgroundColor3 = Color3.new(1, 1, 1)
+		knob.Parent = switch
+		local knobRound = Instance.new("UICorner")
+		knobRound.CornerRadius = UDim.new(0.5, 0)
+		knobRound.Parent = knob
+		local knobInk = Instance.new("UIStroke")
+		knobInk.Color = INK
+		knobInk.Thickness = 2
+		knobInk.Parent = knob
+
+		local function show(instant: boolean)
+			switch.BackgroundColor3 = if on then palette.green else OFF
+			state.Text = if on then "ON" else "OFF"
+			local knobAt = UDim2.fromScale(if on then 0.76 else 0.24, 0.5)
+			state.Position = UDim2.fromScale(if on then 0.36 else 0.64, 0.5)
+			if instant then
+				knob.Position = knobAt
+			else
+				TweenService:Create(knob, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Position = knobAt }):Play()
+			end
+		end
+		show(true)
+		switch.Activated:Connect(function()
+			K.play("Click")
+			on = not on
+			show(false)
+			TeleportService:SetTeleportSetting(key, on)
+			plr:SetAttribute(key, on)
+		end)
+	end
+	toggle(1, "Music", Config.Pref.Music)
+	toggle(2, "SFX", Config.Pref.Sfx)
+	toggle(3, "Auto level-up", Config.Pref.Auto)
 	K.tile(hud, "Settings", {
 		slot = 1,
 		caption = "Settings",

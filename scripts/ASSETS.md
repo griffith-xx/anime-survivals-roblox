@@ -18,6 +18,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Upgrade_icon | `111552126870501` | not used (replaced by `72360287653816`, 2026-12-14) | 2026-12-13 |
 | ExitButton_icon_ink | `130595613700921` | the Lobby tile in `ExitController`, from `ui/icons/buttons/ExitButton_icon_ink.png` (the owner's `ExitButton_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`, size 512) | 2026-12-11 |
 | MapSelect_icon_ink | `107947215945244` | the Maps tile in `MapController`, from `ui/icons/buttons/MapSelect_icon_ink.png` (the owner's `MapSelect_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`) | 2026-12-11 |
+| Skull_icon | `108132052655525` | the enemy power chip of the Maps window (`MapController`), from `ui/icons/ui/Skull_icon.png`: the `skull` art of the roblox-ui-packs pack "you-died" (universe 10774725421, Intelfy), eyes recoloured dark; it already has its own ink outline, so no sticker copy; moderation state was Reviewing at upload | 2026-12-15 |
 | PistolKit_icon | `135494036134802` | `Config.Kits.Pistol.Icon`, from `ui/icons/kits/PistolKit_Icon.png` (owner gave it) | 2026-12-10 |
 | StarterKit_icon | `107820441298495` | `Config.Kits.Broken.Icon` (the Starter Kit row in the Kits window), from `ui/icons/kits/StarterKit_icon.png` (owner gave it) | 2026-12-10 |
 | BrokenKit_icon | `87404658771257` | not used (replaced by StarterKit_icon, 2026-12-10), from the owner's old `BrokenKit_icon.png` | 2026-12-10 |
