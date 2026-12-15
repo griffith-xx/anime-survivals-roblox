@@ -12,21 +12,68 @@ local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
 local TILE_ICON = "rbxassetid://87666993815558" -- the Backpack tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the other tiles
 
-local CARD = Color3.fromRGB(0, 30, 48) -- the Upgrades cards' colours
+local PANEL = Color3.fromRGB(0, 31, 51) -- a section panel and the card, a little lighter than the window
 local EDGE = Color3.fromRGB(0, 104, 156)
+local PILL = Color3.fromRGB(0, 58, 90)
+local PILL_EDGE = Color3.fromRGB(26, 125, 184)
+local PILL_TEXT = Color3.fromRGB(143, 208, 255)
+local EMPTY = Color3.fromRGB(0, 37, 58)
+local EMPTY_EDGE = Color3.fromRGB(11, 74, 110)
+local SOFT = Color3.fromRGB(188, 215, 234)
+local HINT = Color3.fromRGB(94, 138, 168)
 local WHITE = Color3.new(1, 1, 1)
+local SLOTS = 12 -- two rows of six in each section; a slot with nothing in it stays an empty outline
 
-local function label(parent: Instance, value: string, y: number, height: number, role: string): TextLabel
-	local out = K.label(parent, value, UDim2.fromScale(0.9, height), role, WHITE)
-	out.Position = UDim2.fromScale(0.05, y)
+local function label(
+	parent: Instance,
+	value: string,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	role: string,
+	color: Color3
+)
+	local out = K.label(parent, value, UDim2.fromScale(w, h), role, color)
+	out.Position = UDim2.fromScale(x, y)
 	out.TextWrapped = true
 	out.ZIndex = 14
 	return out
 end
 
+-- A box with rounded corners and an edge; sizes are parts of its parent.
+local function box(
+	parent: Instance,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	color: Color3,
+	edgeColor: Color3,
+	round: UDim,
+	z: number
+)
+	local f = Instance.new("Frame")
+	f.Position = UDim2.fromScale(x, y)
+	f.Size = UDim2.fromScale(w, h)
+	f.BackgroundColor3 = color
+	f.BorderSizePixel = 0
+	f.ZIndex = z
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = round
+	corner.Parent = f
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = edgeColor
+	stroke.Thickness = 2
+	stroke.Parent = f
+	f.Parent = parent
+	return f
+end
+
 -- The Backpack window of the lobby (owner, 2026-12-15): every weapon this player has unlocked and every item, which
--- is what a level-up can offer them. Pointing at one (a tap on a phone) shows its card. How to unlock a weapon is in
--- the Unlocks window, not here.
+-- is what a level-up can offer them. Pointing at one (a tap on a phone) shows its card, and the card stays on the last
+-- one pointed at. How to unlock a weapon is in the Unlocks window, not here.
 local BackpackController = Owl.CreateController({
 	Name = "BackpackController",
 })
@@ -40,81 +87,87 @@ function BackpackController:OwlStart()
 	local window = BannerWindow(wins, "Backpack", 1.04, 0.65)
 	local panel = window.Body
 
-	local card = Instance.new("Frame")
-	card.Position = UDim2.fromScale(0.66, 0.04)
-	card.Size = UDim2.fromScale(0.32, 0.92)
-	card.BackgroundColor3 = CARD
-	card.BorderSizePixel = 0
-	card.ZIndex = 13
-	card.Visible = false
-	card.Parent = panel
-	local edge = Instance.new("UIStroke")
-	edge.Color = EDGE
-	edge.Thickness = 3
-	edge.Parent = card
-
-	local kind = label(card, "", 0.03, 0.08, "body")
-	local art = Instance.new("ImageLabel")
-	art.AnchorPoint = Vector2.new(0.5, 0)
-	art.Position = UDim2.fromScale(0.5, 0.13)
-	art.Size = UDim2.fromScale(0.8, 0.34)
-	art.BackgroundTransparency = 1
-	art.ScaleType = Enum.ScaleType.Fit
-	art.ZIndex = 14
-	art.Parent = card
-	local name = label(card, "", 0.49, 0.11, "head")
-	local body = label(card, "", 0.63, 0.34, "body")
+	-- The card on the right: always there, showing the last weapon or item pointed at.
+	local card = box(panel, 0.629, 0.0335, 0.353, 0.933, PANEL, EDGE, UDim.new(0, 12), 13)
+	local kindPill = box(card, 0.323, 0.04, 0.355, 0.063, palette.blue, WHITE, UDim.new(0.5, 0), 14)
+	kindPill.UIStroke.Enabled = false
+	local kind = label(kindPill, "", 0, 0.1, 1, 0.8, "body", WHITE)
+	local hero = Instance.new("Frame")
+	hero.AnchorPoint = Vector2.new(0.5, 0)
+	hero.Position = UDim2.fromScale(0.5, 0.139)
+	hero.Size = UDim2.fromScale(0.387, 0.27)
+	hero.BackgroundTransparency = 1
+	hero.ZIndex = 14
+	hero.Parent = card
+	local square = Instance.new("UIAspectRatioConstraint")
+	square.Parent = hero
+	local name = label(card, "", 0.05, 0.455, 0.9, 0.1, "head", WHITE)
+	local divider = box(card, 0.129, 0.58, 0.742, 0.004, EDGE, EDGE, UDim.new(0, 0), 14)
+	divider.UIStroke.Enabled = false
+	local body = label(card, "", 0.08, 0.615, 0.84, 0.27, "body", SOFT)
 	body.TextYAlignment = Enum.TextYAlignment.Top
+	label(card, "Point at a weapon or item to see it here", 0.05, 0.9, 0.9, 0.05, "small", HINT)
 
-	local shown: string? = nil
-	local function show(id: string?)
-		shown = id
-		card.Visible = id ~= nil
-		if not id then
-			return
-		end
+	local function show(id: string)
 		local weapon = Config.Weapons[id]
 		local def = weapon or Config.Items[id]
-		kind.Text = if weapon then "Weapon" else "Item"
-		kind.TextColor3 = if weapon then palette.blue else palette.green
-		art.Image = def.Icon or ""
+		kind.Text = if weapon then "WEAPON" else "ITEM"
+		kindPill.BackgroundColor3 = if weapon then palette.blue else palette.green
+		for _, child in hero:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+		local slot = SlotFrame(id)
+		slot.Size = UDim2.fromScale(1, 1)
+		slot.ZIndex = 15
+		slot.Parent = hero
 		name.Text = def.Title or def.Name
 		body.Text = if weapon
 			then def.Description or ""
 			else `{def.Description}\n{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info} per level`
 	end
 
-	-- A heading and a grid of square slots under it.
-	local function section(title: string, y: number): Frame
-		local heading = K.label(panel, title, UDim2.fromScale(0.6, 0.08), "head", WHITE)
-		heading.Position = UDim2.fromScale(0.03, y)
+	-- A panel with a heading, a count pill and a grid of square slots; returns the grid and the count label.
+	local function section(title: string, y: number): (Frame, TextLabel)
+		local sect = box(panel, 0.018, y, 0.592, 0.452, PANEL, EDGE, UDim.new(0, 12), 11)
+		local heading = label(sect, title, 0.042, 0.065, 0.5, 0.13, "head", WHITE)
 		heading.TextXAlignment = Enum.TextXAlignment.Left
-		heading.ZIndex = 12
+		local pill = box(sect, 0.8154, 0.065, 0.142, 0.13, PILL, PILL_EDGE, UDim.new(0.5, 0), 12)
+		pill.UIStroke.Thickness = 1
+		local count = label(pill, "", 0, 0.12, 1, 0.76, "body", PILL_TEXT)
 
 		local grid = Instance.new("Frame")
-		grid.Position = UDim2.fromScale(0.03, y + 0.1)
-		grid.Size = UDim2.fromScale(0.6, 0.37)
+		grid.Position = UDim2.fromScale(0.05, 0.2685)
+		grid.Size = UDim2.fromScale(0.9, 0.685)
 		grid.BackgroundTransparency = 1
 		grid.ZIndex = 12
-		grid.Parent = panel
+		grid.Parent = sect
 		local layout = Instance.new("UIGridLayout")
-		-- Made square by the constraint below; the height leaves room for two rows.
-		layout.CellSize = UDim2.fromScale(0.17, 0.47)
-		layout.CellPadding = UDim2.fromScale(0.0375, 0.06)
+		-- Made square by the constraint below; two rows of six fit the grid.
+		layout.CellSize = UDim2.fromScale(0.1453, 0.4595)
+		layout.CellPadding = UDim2.fromScale(0.0256, 0.081)
 		layout.SortOrder = Enum.SortOrder.LayoutOrder
 		layout.Parent = grid
-		local square = Instance.new("UIAspectRatioConstraint")
-		square.Parent = layout
-		return grid
+		local cell = Instance.new("UIAspectRatioConstraint")
+		cell.Parent = layout
+		return grid, count
 	end
 
-	local function fill(grid: Frame, ids: { string })
+	local function fill(grid: Frame, count: TextLabel, ids: { string }, total: number)
 		for _, child in grid:GetChildren() do
 			if child:IsA("GuiObject") then
 				child:Destroy()
 			end
 		end
-		for i, id in ids do
+		count.Text = `{#ids} / {total}`
+		for i = 1, SLOTS do
+			local id = ids[i]
+			if not id then
+				local empty = box(grid, 0, 0, 1, 1, EMPTY, EMPTY_EDGE, UDim.new(0, 8), 12)
+				empty.LayoutOrder = i
+				continue
+			end
 			local button = Instance.new("TextButton")
 			button.Name = id
 			button.LayoutOrder = i
@@ -127,46 +180,52 @@ function BackpackController:OwlStart()
 			slot.ZIndex = 13
 			slot.Parent = button
 
-			local function touch(): boolean
-				return UserInputService.PreferredInput == Enum.PreferredInput.Touch
-			end
 			local function point()
-				if not touch() then
-					show(id)
-				end
+				show(id)
 			end
-			local function leave()
-				if not touch() and shown == id then
-					show(nil)
+			button.MouseEnter:Connect(function()
+				if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
+					point()
 				end
-			end
-			button.MouseEnter:Connect(point)
-			button.MouseLeave:Connect(leave)
-			button.SelectionGained:Connect(point)
-			button.SelectionLost:Connect(leave)
-			button.Activated:Connect(function()
-				show(if touch() and shown == id then nil else id)
 			end)
+			button.SelectionGained:Connect(point)
+			button.Activated:Connect(point)
 		end
 	end
 
-	local weapons = section("WEAPONS", 0.02)
-	local items = section("ITEMS", 0.5)
+	local weapons, weaponCount = section("WEAPONS", 0.0335)
+	local items, itemCount = section("ITEMS", 0.515)
 
 	local itemIds = {}
 	for id in Config.Items do
 		table.insert(itemIds, id)
 	end
 	table.sort(itemIds)
-	fill(items, itemIds)
+	fill(items, itemCount, itemIds, #itemIds)
+
+	-- What a player can unlock: every weapon but the ones an evolution makes.
+	local evolved: { [string]: boolean } = {}
+	for _, recipe in Config.Evolutions do
+		evolved[recipe.To] = true
+	end
+	local weaponTotal = 0
+	for id in Config.Weapons do
+		if not evolved[id] then
+			weaponTotal += 1
+		end
+	end
 
 	-- The same rule the server offers by (PlayerDataService:UnlockedWeapons).
 	local done: { [string]: boolean } = {}
 	local locked: { string } = {}
+	local first = itemIds[1]
 	local function refresh()
-		fill(weapons, Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions, locked))
+		local ids = Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions, locked)
+		first = ids[1] or itemIds[1]
+		fill(weapons, weaponCount, ids, weaponTotal)
 	end
 	refresh()
+	show(first)
 	self.PlayerDataService.Missions:Observe(function(ids: { string })
 		done = {}
 		for _, id in ids do
@@ -186,7 +245,7 @@ function BackpackController:OwlStart()
 		burst = BURST,
 		color = palette.yellow,
 		onClick = function()
-			show(nil)
+			show(first)
 			window.Toggle()
 		end,
 	})
