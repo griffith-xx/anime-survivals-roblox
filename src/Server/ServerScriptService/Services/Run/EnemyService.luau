@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Arena = require(ReplicatedStorage.Shared.Arena)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Difficulty = require(ReplicatedStorage.Shared.Difficulty)
 local EnemyCodec = require(ReplicatedStorage.Shared.EnemyCodec)
 local EnemySim = require(ReplicatedStorage.Shared.EnemySim)
 local Projectiles = require(ReplicatedStorage.Shared.Projectiles)
@@ -49,7 +50,7 @@ function EnemyService:OwlInit()
 	-- Players stop at the limit. Enemies appear in the trees, up to SpawnDepthMax past it, and stay within that.
 	self._limitX, self._limitZ = map.HalfX - map.Margin, map.HalfZ - map.Margin
 	self._reachX, self._reachZ = self._limitX + Config.Enemy.SpawnDepthMax, self._limitZ + Config.Enemy.SpawnDepthMax
-	self._difficulty = map.Difficulty
+	self._difficulty = Difficulty.of(map.Power, Config.Enemy.HpShare)
 	self._grid = SpatialGrid.new(Config.Enemy.GridCell)
 	self._rng = Random.new(1)
 	self._random = function(): number

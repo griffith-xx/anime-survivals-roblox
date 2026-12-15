@@ -15,7 +15,8 @@ return {
 		BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
 	},
 	-- Multiplies enemy Hp (not Death's) and the damage enemies do, on top of the growth over the run. The first map.
-	Difficulty = { Hp = 1, Damage = 1 },
+	Power = 1, -- enemy power, 1 is normal (see Farm.luau)
+	GoldMultiplier = 1, -- the Gold of a run on this map, 1 is normal
 	Music = "rbxassetid://71955604916604", -- loops during a run on this map (owner gave it, 2026-12-11)
 	HalfX = 150, -- the arena is 2 * HalfX by 2 * HalfZ studs, centred on the origin
 	HalfZ = 105,

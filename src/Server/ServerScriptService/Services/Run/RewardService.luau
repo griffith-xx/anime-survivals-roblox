@@ -33,7 +33,7 @@ function RewardService:OwlInit()
 	self.LoadoutService = Owl.GetService("LoadoutService")
 end
 
--- The multiplier is the permanent upgrade and the Fortune item together (Loadout.mods). Nothing builds up until the
+-- The multiplier is the permanent upgrade and the Fortune item together (Loadout.mods), times the map's GoldMultiplier. Nothing builds up until the
 -- player has a loadout, so their upgrade is not missed.
 function RewardService:_total(plr: Player): number
 	local mine = earned[plr.UserId]
@@ -45,7 +45,7 @@ function RewardService:_total(plr: Player): number
 	if self.LoadoutService:Get(plr) then
 		base = Upgrades.earned(self.RunDirector:PlayedSeconds(), self.EnemyService:Kills(), 0, Config.Gold)
 	end
-	return Upgrades.accrue(mine, base, self.LoadoutService:Mods(plr).gold)
+	return Upgrades.accrue(mine, base, self.LoadoutService:Mods(plr).gold * Config.Maps[Config.Run.Map].GoldMultiplier)
 end
 
 function RewardService:_show(plr: Player, total: number)

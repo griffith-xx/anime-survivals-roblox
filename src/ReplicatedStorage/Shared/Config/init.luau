@@ -17,6 +17,7 @@ Config.Net = {
 -- bat every MiniEvery seconds that drops a chest, owner, 2026-12-12).
 Config.Enemy = {
 	Capacity = 1024,
+	HpShare = 0.5, -- a map's Power raises enemy damage by all of its bonus and Hp by this share of it, so Hp stays below damage (Shared/Difficulty; proposal)
 	SpawnMinDistance = 20, -- an enemy never appears closer than this to the player it is sent after (it tries another spot)
 	BossSpawnMinDistance = 70, -- the same for a boss
 	SpawnDepthMin = 2, -- an enemy appears this far to this far past the edge a player can walk to (owner, 2026-12-11), in the trees
@@ -24,7 +25,7 @@ Config.Enemy = {
 	StopRadius = 2.5,
 	Speeds = { 6, 5, 4, 50, 0, 5 }, -- studs per second; the player walks 16. It was { 10, 8, 6 }: they closed in too fast. Death outruns a player
 	Y = 1.5, -- chaser centre height, used by weapon effects
-	-- Which models walk on a map, and how tough it is, are in Config/Maps/<Id>.luau (Enemies, Difficulty).
+	-- Which models walk on a map, and how tough it is, are in Config/Maps/<Id>.luau (Enemies, Power).
 	ShooterBoxes = 60, -- its ModelBoxes: more, since the bow is kept whole and at 40 the top of the head was lost
 	ModelScale = 0.5, -- the models are about twice the size of a chaser
 	FinalLook = "Death", -- the model of the final boss, also in Assets/Enemies/Bosses
@@ -397,7 +398,7 @@ function Config.validate()
 			type(map.Builder) == "string" and script.Parent:FindFirstChild(map.Builder),
 			`Config.Maps.{id}: Builder must name a module of Shared`
 		)
-		local enemies, difficulty = map.Enemies, map.Difficulty
+		local enemies = map.Enemies
 		assert(enemies and #enemies.Chasers > 0, `Config.Maps.{id}: Enemies.Chasers needs a model name`)
 		assert(
 			type(enemies.Shooter) == "string"
@@ -408,9 +409,10 @@ function Config.validate()
 				and type(enemies.ShotScale) == "number",
 			`Config.Maps.{id}: Enemies needs Shooter, ShotBone, ShotScale, Miniboss, Boss and BossScale`
 		)
+		assert(type(map.Power) == "number" and map.Power >= 1, `Config.Maps.{id}: Power is a number, at least 1`)
 		assert(
-			difficulty and difficulty.Hp > 0 and difficulty.Damage > 0,
-			`Config.Maps.{id}: Difficulty.Hp and Damage are above 0`
+			type(map.GoldMultiplier) == "number" and map.GoldMultiplier >= map.Power,
+			`Config.Maps.{id}: GoldMultiplier is a number, at least Power (a harder map pays more)`
 		)
 	end
 	MapUnlock.validate(Config.Maps)

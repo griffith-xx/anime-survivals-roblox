@@ -14,8 +14,12 @@ return {
 		Boss = "GoblinKing",
 		BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
 	},
-	-- Multiplies enemy Hp (not Death's) and the damage enemies do: later maps are harder (owner). Proposals.
-	Difficulty = { Hp = 1.3, Damage = 1.2 },
+	-- Enemy power (owner, 2026-12-15): enemies do this times the damage and get a smaller Hp bonus (Shared/Difficulty,
+	-- Config.Enemy.HpShare); Death's Hp is not changed. Later maps are harder (owner). Proposal.
+	Power = 1.2,
+	-- Multiplies the Gold a run on this map pays (owner, 2026-12-15): a harder map pays more, never less than its Power.
+	-- It adds to the Gold upgrade and the Fortune item by multiplying. Proposal.
+	GoldMultiplier = 1.5,
 	Music = "rbxassetid://93987057282859", -- loops during a run on this map (owner gave it, 2026-12-11)
 	HalfX = 150, -- the arena is 2 * HalfX by 2 * HalfZ studs, centred on the origin, the size of the forest
 	HalfZ = 105,
