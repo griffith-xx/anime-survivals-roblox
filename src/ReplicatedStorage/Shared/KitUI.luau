@@ -4356,6 +4356,10 @@ function K.money(gui: ScreenGui, o: any?): any
 	t.ZIndex = 6
 	local pop = make("UIScale", { Parent = t }) :: UIScale
 	local shown = 0
+	local counting: thread? = nil
+	local function write(x: number)
+		t.Text = (p.prefix or "") .. (if p.short then K.short(x) else K.fmt(x))
+	end
 	-- returns set(n) and the box (a target for K.fly)
 	return function(n: number)
 		local from = shown
@@ -4364,15 +4368,18 @@ function K.money(gui: ScreenGui, o: any?): any
 			pop.Scale = 1.15
 			tw(pop, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 		end
-		local v = Instance.new("NumberValue")
-		v.Value = from
-		v.Changed:Connect(function(x)
-			t.Text = (p.prefix or "") .. (if p.short then K.short(x) else K.fmt(x))
-		end)
-		local tween = tw(v, 0.4, { Value = n })
-		tween.Completed:Once(function()
-			t.Text = (p.prefix or "") .. (if p.short then K.short(n) else K.fmt(n))
-			v:Destroy()
+		-- Counted by a thread, not a tween on a NumberValue that nothing holds (MISTAKE 30).
+		if counting then
+			task.cancel(counting)
+		end
+		counting = task.spawn(function()
+			local start = os.clock()
+			repeat
+				task.wait()
+				local a = math.min((os.clock() - start) / 0.4, 1)
+				write(from + (n - from) * a)
+			until a == 1
+			write(n)
 		end)
 	end,
 		box

@@ -271,13 +271,6 @@ Config.Xp = {
 	Step = 10,
 }
 
--- Back tilts the view away from straight down (about 35 degrees here); W still moves to screen-up.
--- Keep Back above 0, or default controls lose their screen-up direction.
-Config.Camera = {
-	Height = 49, -- was 65 and 45: zoomed in by a quarter at the same angle (owner, 2026-12-10)
-	Back = 34,
-}
-
 -- Shown when a player takes damage: a white flash and red voxel drops (owner, 2026-12-08). Numbers are proposals.
 Config.Hurt = {
 	Every = 0.5, -- seconds between effects while the damage goes on
@@ -423,11 +416,26 @@ function Config.validate()
 				and type(enemies.ShotScale) == "number",
 			`Config.Maps.{id}: Enemies needs Shooter, ShotBone, ShotScale, Miniboss, Boss and BossScale`
 		)
+		for name in enemies.Sizes or {} do
+			assert(
+				table.find(enemies.Chasers, name),
+				`Config.Maps.{id}: Enemies.Sizes.{name} is not one of the Chasers`
+			)
+		end
 		assert(type(map.Power) == "number" and map.Power >= 1, `Config.Maps.{id}: Power is a number, at least 1`)
 		assert(
 			type(map.GoldMultiplier) == "number" and map.GoldMultiplier >= map.Power,
 			`Config.Maps.{id}: GoldMultiplier is a number, at least Power (a harder map pays more)`
 		)
+	end
+	-- A mistyped Stat would be sold in the shop and do nothing (Loadout.mods skips stats it does not know).
+	local lastPrice = 0
+	for level, price in Config.Upgrades.Prices do
+		assert(type(price) == "number" and price > lastPrice, `Config.Upgrades.Prices[{level}]: must rise`)
+		lastPrice = price
+	end
+	for id, row in Config.Upgrades.Rows do
+		assert(ITEM_STATS[row.Stat] or row.Stat == "hp", `Config.Upgrades.{id}: unknown Stat {tostring(row.Stat)}`)
 	end
 	MapUnlock.validate(Config.Maps)
 	assert(Config.Maps[Config.Run.Map], `Config.Run.Map: no map {tostring(Config.Run.Map)}`)

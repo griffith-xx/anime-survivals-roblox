@@ -5,13 +5,9 @@ local cfg = {
 	HalfZ = 105,
 	Margin = 4,
 	BandDepth = 100,
-	Rows = {
-		{ off = 16, step = 24, hMin = 16, hMax = 26, pine = false },
-		{ off = 45, step = 13, hMin = 28, hMax = 42, pine = true },
-		{ off = 80, step = 20, hMin = 50, hMax = 72, pine = true },
-	},
-	DecorStep = 14,
-	DecorSpawnClear = 10,
+	Rows = ForestArena.ROWS,
+	DecorStep = ForestArena.DECOR_STEP,
+	DecorSpawnClear = ForestArena.DECOR_SPAWN_CLEAR,
 }
 
 -- A seeded generator for the spec (Lune has no Random).

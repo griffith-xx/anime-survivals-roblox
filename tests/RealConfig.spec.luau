@@ -1,0 +1,31 @@
+-- Config.Kits and Config.Items as shipped (Config.validate runs only when a server starts in Studio).
+local fs = require("@lune/fs")
+local Kit = require("../src/ReplicatedStorage/Shared/Kit")
+local Loadout = require("../src/ReplicatedStorage/Shared/Loadout")
+local kits = require("../src/ReplicatedStorage/Shared/Config/Kits")
+local items = require("../src/ReplicatedStorage/Shared/Config/Items")
+
+-- The weapon files use Color3, which Lune does not have: the ids come from the file names.
+local weapons = {}
+for _, file in fs.readDir("src/ReplicatedStorage/Shared/Config/Weapons") do
+	weapons[file:gsub("%.luau$", "")] = {}
+end
+
+-- The numbers of Config.Tiers and Config.Loadout (Config/init needs Roblox, so they are repeated here).
+Kit.validate(kits, {
+	weapons = weapons,
+	items = items,
+	stats = Loadout.neutral(),
+	tiers = { "Basic", "Gold", "Rainbow", "Secret" },
+	itemSlots = 6,
+	maxLevel = function(id: string): number
+		local def = weapons[id] or items[id]
+		return if def and def.MaxLevel then def.MaxLevel else 5
+	end,
+})
+for id, def in items do
+	assert(def.Name == id, `Config.Items.{id}: Name must be "{id}"`)
+	assert(type(def.PerLevel) == "number", `Config.Items.{id}: PerLevel is a number`)
+	assert((Loadout.neutral() :: any)[def.Stat] ~= nil, `Config.Items.{id}: unknown Stat {tostring(def.Stat)}`)
+end
+print("RealConfig ok")

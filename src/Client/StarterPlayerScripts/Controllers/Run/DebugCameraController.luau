@@ -19,8 +19,7 @@ local ZOOM_STEP = 0.1 -- share of the distance per wheel notch
 local LAST = 2000 -- Enum.RenderPriority.Last: runs after the game's own camera writes, so the debug view wins
 
 -- Studio-only camera for looking at models and effects up close. F8 switches it on, right-button drag or the arrow keys orbit,
--- the wheel zooms, G changes what it looks at. While it is on, the fixed game camera is overridden, so
--- the numbers are printed on every change: copy them into Config.Camera when a new angle is wanted.
+-- the wheel zooms, G changes what it looks at. While it is on, Roblox's default camera is overridden.
 local DebugCameraController = Owl.CreateController({
 	Name = "DebugCameraController",
 })

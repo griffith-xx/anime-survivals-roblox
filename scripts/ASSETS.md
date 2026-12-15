@@ -82,6 +82,12 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | tier_nice | `115047896760461` | `Config.Sound.Chest.Nice` (owner gave it) | 2026-12-12 |
 | tier_rare | `77742321246936` | `Config.Sound.Chest.Rare` (owner gave it) | 2026-12-12 |
 | tier_legendary | `105955310250494` | `Config.Sound.Chest.Legendary` (owner gave it) | 2026-12-12 |
+| lobby_music | `106601284532915` | `Config.LobbyMusic` (owner gave it) | 2026-12-10 |
+| ninja_music | `103690647950907` | `Config.Maps.Ninja.Music` (owner gave it) | 2026-12-15 |
+| blue_pulse | `114282486144860` | `Config.Weapons.Blue.Sound.Id` (owner gave it) | 2026-12-09 |
+| pistol_shot | `134433784971088` | `Config.Weapons.Pistol.Sound.Id` | 2026-12-09 |
+| red_bolt | `76669810270235` | `Config.Weapons.Red.Sound.Id` | 2026-12-10 |
+| purple_blast | `106216387480279` | `Config.Weapons.Purple.Sound.Id` (owner gave it) | 2026-12-10 |
 | evolution | `108391672892514` | `Config.Sound.Chest.Evolution` (owner gave it) | 2026-12-12 |
 | coin_pickup | `123388033790221` | `Config.Sound.Coin` (owner gave it) | 2026-12-13 |
 | katana_hit | `134645482510411` | `Config.Weapons.Katana.Sound.Id` | 2026-12-09 |

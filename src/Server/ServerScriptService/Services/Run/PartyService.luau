@@ -17,7 +17,6 @@ local PartyService = Owl.CreateService({
 		Hp = Owl.CreateProperty(0),
 		MaxHp = Owl.CreateProperty(Config.Player.MaxHp), -- with the permanent HP upgrade, for the HP bar
 		Hurt = Owl.CreateSignal(), -- UserId of a player taking damage, at most once every Config.Hurt.Every
-		CameraLock = Owl.CreateProperty({}), -- {} when free, { x, z } while anyone is down
 	},
 })
 
@@ -36,7 +35,6 @@ function PartyService:OwlInit()
 	self._graveOf = {} -- enemy id of a grave -> Player
 	self._standing = {} -- Player -> last position above ground, where a coffin goes
 	self._returnTo = {} -- Player -> corpse to go back to once the new character exists
-	self._lock = nil -- { x, z } of the frozen frame
 	self._lastTick = os.clock()
 end
 
@@ -50,13 +48,8 @@ function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
 	local joinAt = nil
 	-- HP is per run, not per character: a respawn (Reset, falling off the map) must not heal or revive.
 	if self._hp[plr] == nil then
-		-- A late joiner starts inside the party's frame, so the spawn point never drags the party to it.
-		local x, z
-		if self._lock then
-			x, z = self._lock[1], self._lock[2]
-		else
-			x, z = self:_center()
-		end
+		-- A late joiner starts where the party stands.
+		local x, z = self:_center()
 		if x then
 			joinAt = Vector3.new(x, 3.5, z) -- shortcut: flat ground at y = 0, as for coffins
 		end
@@ -117,10 +110,6 @@ end
 
 function PartyService:_coffinsChanged()
 	self.EnemyService:SetCorpses(Coffins.flat(self._coffins))
-	if Coffins.count(self._coffins) == 0 and self._lock then
-		self._lock = nil
-		self.Client.CameraLock:Set({})
-	end
 end
 
 function PartyService:_kill(plr: Player)
@@ -131,12 +120,6 @@ function PartyService:_kill(plr: Player)
 	end
 	local root = rootOf(plr)
 	local pos = self._standing[plr] or (root and root.Position) or Vector3.new(0, 3, 0)
-	-- The frame freezes as it was at the first death, with the dying player still in it.
-	if self._lock == nil then
-		local x, z = self:_center()
-		self._lock = { x or pos.X, z or pos.Z }
-		self.Client.CameraLock:Set(self._lock)
-	end
 	self._hp[plr] = 0
 	self._alive[plr] = false
 	self._shown[plr] = 0

@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Kit = require(ReplicatedStorage.Shared.Kit)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -53,6 +54,10 @@ Kit.validate(Config.Kits, {
 	itemSlots = Config.Loadout.ItemSlots,
 	maxLevel = Config.maxLevel,
 })
+-- A typo in the owner's lock list would leave that weapon unlocked for everyone.
+for _, id in require(ServerStorage.Config.Dev).Locked do
+	assert(Config.Weapons[id], `ServerStorage.Config.Dev.Locked: no weapon {id}`)
+end
 -- A map's enemy model that does not exist would leave every client waiting for it, so say so at start.
 local enemyAssets = ReplicatedStorage.Assets.Enemies
 for id, map in Config.Maps do

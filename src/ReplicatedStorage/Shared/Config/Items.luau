@@ -1,4 +1,4 @@
--- Passive items. Stat is one of damage, cooldown, pickup; each level adds PerLevel to a multiplier that starts at 1.
+-- Passive items. Stat is one of the stats in Config.validate (ITEM_STATS); each level adds PerLevel to a multiplier that starts at 1.
 -- Each item adds PerLevel to one multiplier (Loadout.mods). Info finishes the sentence "+15% damage dealt".
 -- Icon ids: scripts/ASSETS.md. The numbers are proposals.
 return {

@@ -14,6 +14,7 @@ local ROWS = {
 }
 local DECOR_STEP = 14 -- spacing of the grass / flower / rock patches on the arena floor
 local DECOR_SPAWN_CLEAR = 10 -- no patch this close to the spawn point
+ForestArena.ROWS, ForestArena.DECOR_STEP, ForestArena.DECOR_SPAWN_CLEAR = ROWS, DECOR_STEP, DECOR_SPAWN_CLEAR -- for the spec
 local BARRIER_HEIGHT = 80
 local OUTSIDE_HALF = 700 -- the dark ground past the band, so no void shows
 local TREE_BASE = -0.25 -- the band's floor, where a trunk stands
