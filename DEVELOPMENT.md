@@ -94,6 +94,8 @@ A shooter model needs a bone for what flies (the map's `ShotBone`, drawn at `Sho
 
 Weapons (config, hit rules, looks, sounds, evolution), maps, the dev `/give` command and the debug camera: [WEAPONS.md](WEAPONS.md).
 
+A new map: [docs/ADD_MAP.md](docs/ADD_MAP.md) (the steps and the files to touch).
+
 ### UI
 
 Design every new screen, window, HUD piece or prize animation with the `roblox-ui-packs` skill (a personal skill in `~/.claude/skills/`). Load it before starting UI work. For game icons and store thumbnails use the `roblox-thumbnails` skill.

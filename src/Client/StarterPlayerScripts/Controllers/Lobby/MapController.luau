@@ -25,6 +25,7 @@ local INK = Color3.fromRGB(26, 16, 32)
 local PREVIEW = {
 	Forest = { sky = Color3.fromRGB(159, 214, 255), ground = Color3.fromRGB(79, 176, 67), art = "trees" },
 	Farm = { sky = Color3.fromRGB(191, 230, 255), ground = Color3.fromRGB(217, 177, 58), art = "barn" },
+	Ninja = { sky = Color3.fromRGB(255, 196, 150), ground = Color3.fromRGB(206, 176, 120), art = "pagoda" },
 }
 
 -- A frame with rounded corners and, with `px`, an edge.
@@ -82,6 +83,15 @@ local function picture(card: Frame, id: string?)
 				tree.SizeConstraint = Enum.SizeConstraint.RelativeYY
 				place(tree, t[1], t[2], t[3], t[3])
 			end
+		elseif look.art == "pagoda" then
+			local house = round(box, Color3.fromRGB(236, 226, 200), UDim.new(0, 2))
+			place(house, 0.36, 0.44, 0.28, 0.3)
+			local lower = round(box, Color3.fromRGB(34, 86, 92), UDim.new(0, 2))
+			place(lower, 0.28, 0.34, 0.44, 0.12)
+			local upper = round(box, Color3.fromRGB(34, 86, 92), UDim.new(0, 2))
+			place(upper, 0.34, 0.24, 0.32, 0.11)
+			local door = round(box, Color3.fromRGB(92, 60, 38), UDim.new(0, 2))
+			place(door, 0.47, 0.56, 0.06, 0.18)
 		else
 			local barn = round(box, Color3.fromRGB(216, 64, 46), UDim.new(0, 2))
 			place(barn, 0.35, 0.42, 0.3, 0.34)
