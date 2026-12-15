@@ -1,4 +1,5 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
@@ -18,6 +19,10 @@ local WELL = Color3.fromRGB(0, 20, 36)
 local EDGE = Color3.fromRGB(0, 104, 156)
 local GREY = Color3.fromRGB(150, 160, 170)
 local WHITE = Color3.new(1, 1, 1)
+
+-- Row order: unlocked missions, then the items with a goal, then everything shown as ???? (a mission, then an item).
+local FIRST_ITEM = 100
+local LAST = 1000
 
 -- A rounded square `size` of the row's height, its middle `x` of the row's width from the left.
 local function square(row: Instance, x: number, size: number): Frame
@@ -61,6 +66,95 @@ function UnlockController:OwlStart()
 	list.Size = UDim2.fromScale(0.96, 0.89)
 	list.ScrollBarImageColor3 = EDGE
 
+	-- The rows are sized by the window's width, so the automatic canvas stays too short and the last rows cannot be
+	-- reached: the canvas follows the content instead (as in the Kits and Upgrades windows).
+	local layout = list:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+	local padding = list:FindFirstChildOfClass("UIPadding") :: UIPadding
+	list.AutomaticCanvasSize = Enum.AutomaticSize.None
+	local function fit()
+		list.CanvasSize =
+			UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + padding.PaddingTop.Offset + padding.PaddingBottom.Offset)
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
+	fit()
+
+	-- What a prize does (owner, 2026-12-15): pointing at it (a tap on a phone) shows a card beside it with its name and a
+	-- sentence, the same words as the Backpack. A prize that is still ???? shows nothing.
+	local TIP_W, TIP_H = 300, 112
+	local tip = Instance.new("Frame")
+	tip.Name = "PrizeTip"
+	tip.Size = UDim2.fromOffset(TIP_W, TIP_H)
+	tip.BackgroundColor3 = Color3.fromRGB(0, 31, 51)
+	tip.BorderSizePixel = 0
+	tip.Visible = false
+	tip.ZIndex = 100
+	local tipCorner = Instance.new("UICorner")
+	tipCorner.CornerRadius = UDim.new(0, 10)
+	tipCorner.Parent = tip
+	local tipStroke = Instance.new("UIStroke")
+	tipStroke.Color = EDGE
+	tipStroke.Thickness = 2
+	tipStroke.Parent = tip
+	local tipName = K.label(tip, "", UDim2.fromScale(0.9, 0.26), "head", WHITE)
+	tipName.Position = UDim2.fromScale(0.05, 0.08)
+	tipName.TextXAlignment = Enum.TextXAlignment.Left
+	tipName.ZIndex = 101
+	local tipBody = K.label(tip, "", UDim2.fromScale(0.9, 0.56), "body", Color3.fromRGB(188, 215, 234))
+	tipBody.Position = UDim2.fromScale(0.05, 0.36)
+	tipBody.TextXAlignment = Enum.TextXAlignment.Left
+	tipBody.TextYAlignment = Enum.TextYAlignment.Top
+	tipBody.TextWrapped = true
+	tipBody.ZIndex = 101
+	local tipLimit = Instance.new("UITextSizeConstraint")
+	tipLimit.MaxTextSize = 20
+	tipLimit.Parent = tipBody
+	tip.Parent = wins
+	wins:GetPropertyChangedSignal("Enabled"):Connect(function()
+		tip.Visible = false
+	end)
+
+	local function describe(id: string): (string, string)
+		local weapon = Config.Weapons[id]
+		local def = weapon or Config.Items[id]
+		local text = def.Description or ""
+		if not weapon then
+			text ..= `\n{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info} per level`
+		end
+		return def.Title or def.Name, text
+	end
+
+	-- Shows the card to the left of the prize (it sits on the window's right edge), kept inside the screen.
+	local function point(prize: GuiObject, id: string)
+		tipName.Text, tipBody.Text = describe(id)
+		local view = wins.AbsoluteSize
+		local x = math.clamp(prize.AbsolutePosition.X - TIP_W - 10, 8, view.X - TIP_W - 8)
+		local y = math.clamp(prize.AbsolutePosition.Y + prize.AbsoluteSize.Y / 2 - TIP_H / 2, 8, view.Y - TIP_H - 8)
+		tip.Position = UDim2.fromOffset(x, y)
+		tip.Visible = true
+	end
+
+	local function attach(prize: GuiObject, id: string)
+		local hit = Instance.new("TextButton")
+		hit.Text = ""
+		hit.BackgroundTransparency = 1
+		hit.Size = UDim2.fromScale(1, 1)
+		hit.ZIndex = 40
+		hit.Parent = prize
+		hit.MouseEnter:Connect(function()
+			if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
+				point(prize, id)
+			end
+		end)
+		hit.MouseLeave:Connect(function()
+			tip.Visible = false
+		end)
+		hit.Activated:Connect(function()
+			if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+				point(prize, id)
+			end
+		end)
+	end
+
 	local ids = {}
 	for id in Config.Missions do
 		table.insert(ids, id)
@@ -86,6 +180,7 @@ function UnlockController:OwlStart()
 	local stats: { [string]: number } = {}
 
 	local function rebuild()
+		tip.Visible = false -- the prize under the pointer is about to be replaced
 		for _, child in list:GetChildren() do
 			if child:IsA("GuiObject") then
 				child:Destroy()
@@ -97,7 +192,7 @@ function UnlockController:OwlStart()
 
 			local row = WindowCard(list)
 			row.Name = id
-			row.LayoutOrder = i
+			row.LayoutOrder = if locked[id] then LAST + i else i -- the ???? rows go to the bottom
 			row.Size = UDim2.fromScale(0.95, 0.115)
 			row.SizeConstraint = Enum.SizeConstraint.RelativeXX
 
@@ -129,6 +224,7 @@ function UnlockController:OwlStart()
 				prize.Size = UDim2.fromScale(0.78, 0.78)
 				prize.SizeConstraint = Enum.SizeConstraint.RelativeYY
 				prize.Parent = row
+				attach(prize, mission.Reward.Weapon)
 			end
 		end
 
@@ -162,13 +258,14 @@ function UnlockController:OwlStart()
 				prize.Size = UDim2.fromScale(0.78, 0.78)
 				prize.SizeConstraint = Enum.SizeConstraint.RelativeYY
 				prize.Parent = card
+				attach(prize, id)
 			end
 		end
 		for i, id in itemRows do
-			itemRow(id, Config.ItemUnlocks[id], #ids + i)
+			itemRow(id, Config.ItemUnlocks[id], FIRST_ITEM + i)
 		end
 		for i, id in itemShut do
-			itemRow(id, nil, #ids + #itemRows + i)
+			itemRow(id, nil, LAST + #ids + i)
 		end
 		count.Text = `Unlocked: {finished} of {#ids + #itemRows + #itemShut}`
 	end

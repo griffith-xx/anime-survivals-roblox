@@ -1,4 +1,5 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
@@ -8,15 +9,25 @@ local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
 local CARD_RATIO = 0.56 -- card width over height
 local GAP = 0.025 -- of the row, between cards
 
-local CARD = Color3.fromRGB(28, 30, 54)
-local WELL = Color3.fromRGB(18, 19, 36) -- the icon box and the banner's middle
-local EDGE = Color3.fromRGB(64, 66, 112)
-local INK = Color3.fromRGB(8, 8, 18)
-local NEW = Color3.fromRGB(255, 208, 64)
+local BANNER = "rbxassetid://118266497031892" -- the slanted title banner with a star, as in the lobby windows
+local RAYS = "rbxassetid://138752564928244" -- the light rays turning behind an icon (scripts/ASSETS.md)
+local BANNER_RATIO = 0.656 / 0.128 -- width over height of the banner picture
 
--- The level-up screen (stud-ui kit, DEVELOPMENT.md "UI"): three dark cards, a weapon's banner blue and an item's
--- green (owner, 2026-12-14). Each card has a banner with its kind, the icon in a box, the name, what it does and a
--- level badge. It only shows what the server offered and reports the click; the server decides everything.
+local CARD = Color3.fromRGB(0, 31, 51) -- the lobby windows' navy
+local EDGE = Color3.fromRGB(11, 74, 110)
+local INK = Color3.fromRGB(8, 8, 18)
+local GOLD = Color3.fromRGB(255, 200, 0)
+local PIP_OFF = Color3.fromRGB(0, 58, 90)
+local PIP_EDGE = Color3.fromRGB(26, 125, 184)
+local LEVEL_TEXT = Color3.fromRGB(143, 208, 255)
+local SOFT = Color3.fromRGB(188, 215, 234)
+local TRACK = Color3.fromRGB(0, 31, 51)
+
+-- The level-up screen (stud-ui kit, DEVELOPMENT.md "UI"): three navy cards under the slanted "LEVEL UP!" banner
+-- (owner, 2026-12-15 draft). Each card has a pill with its kind (a weapon's blue, an item's green), the icon over turning
+-- light rays, the name, what it does and either a gold NEW! or the levels as a row of pips and `Lv 2 → 3`. Under the
+-- cards a bar runs down to the random pick. It only shows what the server offered and reports the click; the server
+-- decides everything.
 -- Used by LevelUpController; it can also be called alone to look at the screen (no run needed).
 --
 --   local window = LevelUpWindow()
@@ -31,12 +42,37 @@ local function describe(offer, def): string
 	return `{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info or def.Name} per level`
 end
 
--- "NEW!" for something the player does not hold, else "Lv 2 → 3".
-local function badge(offer): string
-	if offer.level == 1 then
-		return "NEW!"
-	end
+-- "Lv 2 → 3" for something the player already holds.
+local function levels(offer): string
 	return `Lv {offer.level - 1} → {offer.level}`
+end
+
+-- One pip per level up to the top, gold up to the level the offer gives, the new one the brightest.
+local function pips(parent: GuiObject, level: number, top: number)
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0.03, 0)
+	layout.Parent = parent
+	for i = 1, top do
+		local pip = Instance.new("Frame")
+		pip.Size = UDim2.fromScale(0.74 / top, 0.5)
+		pip.BorderSizePixel = 0
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = pip
+		if i <= level then
+			pip.BackgroundColor3 = if i == level then Color3.fromRGB(255, 243, 176) else GOLD
+		else
+			pip.BackgroundColor3 = PIP_OFF
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = PIP_EDGE
+			stroke.Thickness = 1
+			stroke.Parent = pip
+		end
+		pip.Parent = parent
+	end
 end
 
 -- A flat box with slightly rounded corners and an edge.
@@ -84,9 +120,18 @@ return function()
 	wash.BorderSizePixel = 0
 	wash.Parent = gui
 
-	local title = K.label(gui, "LEVEL UP!", UDim2.fromScale(0.4, 0.1), "title")
+	-- The same banner as the lobby windows, over the middle of the cards.
+	local title = Instance.new("ImageLabel")
 	title.AnchorPoint = Vector2.new(0.5, 0)
-	title.Position = UDim2.fromScale(0.5, 0.05)
+	title.Position = UDim2.fromScale(0.5, 0.045)
+	title.Size = UDim2.fromScale(0.11 * BANNER_RATIO, 0.11)
+	title.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	title.BackgroundTransparency = 1
+	title.Image = BANNER
+	title.Parent = gui
+	local titleText = K.label(title, "<i>LEVEL UP!</i>", UDim2.fromScale(0.6, 0.56), "title", Color3.new(1, 1, 1))
+	titleText.Position = UDim2.fromScale(0.24, 0.22)
+	titleText.TextXAlignment = Enum.TextXAlignment.Left
 
 	local row = Instance.new("Frame")
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -105,9 +150,32 @@ return function()
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = row
 
-	local countdown = K.label(gui, "", UDim2.fromScale(0.5, 0.05), "small")
+	-- A bar that runs down to the random pick, and the seconds under it.
+	local track = Instance.new("Frame")
+	track.AnchorPoint = Vector2.new(0.5, 0)
+	track.Position = UDim2.fromScale(0.5, 0.885) -- clear of the cards, also one under the pointer (scaled 1.05)
+	track.Size = UDim2.fromScale(0.3, 0.016)
+	track.BackgroundColor3 = TRACK
+	track.BorderSizePixel = 0
+	local trackCorner = Instance.new("UICorner")
+	trackCorner.CornerRadius = UDim.new(0.5, 0)
+	trackCorner.Parent = track
+	local trackStroke = Instance.new("UIStroke")
+	trackStroke.Color = EDGE
+	trackStroke.Thickness = 2
+	trackStroke.Parent = track
+	track.Parent = gui
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = palette.blue
+	fill.BorderSizePixel = 0
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(0.5, 0)
+	fillCorner.Parent = fill
+	fill.Parent = track
+	local countdown = K.label(gui, "", UDim2.fromScale(0.5, 0.04), "small", Color3.fromRGB(207, 227, 243))
 	countdown.AnchorPoint = Vector2.new(0.5, 0)
-	countdown.Position = UDim2.fromScale(0.5, 0.85)
+	countdown.Position = UDim2.fromScale(0.5, 0.915)
 
 	local waiting = K.label(gui, "Another player is choosing...", UDim2.fromScale(0.4, 0.07), "body")
 	waiting.AnchorPoint = Vector2.new(0.5, 0)
@@ -116,12 +184,13 @@ return function()
 
 	local cards = {}
 	local deadline = 0
+	local total = 1 -- the seconds the open choice lasts
 	local open = false -- the cards are showing
 	local others = false -- another player is choosing
 
 	local function apply()
 		gui.Enabled = open or others
-		for _, shown in { wash, title, row, countdown } do
+		for _, shown in { wash, title, row, track, countdown } do
 			shown.Visible = open
 		end
 		waiting.Visible = others and not open
@@ -150,16 +219,34 @@ return function()
 		local inner = frame(card, 0.5, UDim2.new(1, -8, 1, -8))
 		box(inner, CARD, EDGE, 3)
 
-		local banner = frame(card, 0.075, UDim2.fromScale(0.54, 0.065))
-		box(banner, color, INK, 2)
-		local stripe = frame(banner, 0.14, UDim2.fromScale(1, 0.14))
-		stripe.BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.75)
-		stripe.BorderSizePixel = 0
-		local middle = frame(banner, 0.52, UDim2.fromScale(0.9, 0.62))
-		middle.BackgroundColor3 = WELL
-		middle.BorderSizePixel = 0
-		local kind = if offer.kind == "weapon" then "Weapon" else "Item"
-		line(banner, kind, 0.52, UDim2.fromScale(0.86, 0.72), "body", Color3.new(1, 1, 1))
+		local pill = frame(card, 0.075, UDim2.fromScale(0.4, 0.065))
+		pill.BackgroundColor3 = color
+		pill.BorderSizePixel = 0
+		local pillCorner = Instance.new("UICorner")
+		pillCorner.CornerRadius = UDim.new(0.5, 0)
+		pillCorner.Parent = pill
+		line(
+			pill,
+			if offer.kind == "weapon" then "WEAPON" else "ITEM",
+			0.5,
+			UDim2.fromScale(0.8, 0.7),
+			"body",
+			Color3.new(1, 1, 1)
+		)
+
+		local rays = Instance.new("ImageLabel")
+		rays.AnchorPoint = Vector2.new(0.5, 0.5)
+		rays.Position = UDim2.fromScale(0.5, 0.255)
+		rays.Size = UDim2.fromScale(0.86, 0.86)
+		rays.SizeConstraint = Enum.SizeConstraint.RelativeXX
+		rays.BackgroundTransparency = 1
+		rays.Image = RAYS
+		rays.ImageColor3 = LEVEL_TEXT
+		rays.ImageTransparency = 0.55
+		rays.Parent = card
+		TweenService
+			:Create(rays, TweenInfo.new(18, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), { Rotation = 360 })
+			:Play()
 
 		local slot, icon = SlotFrame(offer.id, offer.level)
 		slot.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -171,26 +258,35 @@ return function()
 		K.bob(icon, 4, 2) -- floats up and down while the choice is open (owner, 2026-12-14)
 
 		line(card, def.Title or def.Name, 0.45, UDim2.fromScale(0.88, 0.08), "head", Color3.new(1, 1, 1))
-		local body = line(card, describe(offer, def), 0.615, UDim2.fromScale(0.84, 0.22), "body", Color3.new(1, 1, 1))
+		local body = line(card, describe(offer, def), 0.615, UDim2.fromScale(0.84, 0.22), "body", SOFT)
 		body.TextWrapped = true
 		body.TextYAlignment = Enum.TextYAlignment.Top
-		line(
-			card,
-			badge(offer),
-			0.88,
-			UDim2.fromScale(0.84, 0.055),
-			"body",
-			if offer.level == 1 then NEW else Color3.new(1, 1, 1)
-		)
+		if offer.level == 1 then
+			local badge = frame(card, 0.89, UDim2.fromScale(0.42, 0.085))
+			badge.BackgroundColor3 = GOLD
+			badge.BorderSizePixel = 0
+			local badgeCorner = Instance.new("UICorner")
+			badgeCorner.CornerRadius = UDim.new(0.5, 0)
+			badgeCorner.Parent = badge
+			line(badge, "NEW!", 0.5, UDim2.fromScale(0.8, 0.72), "body", Color3.new(1, 1, 1))
+		else
+			local pipRow = frame(card, 0.835, UDim2.fromScale(0.84, 0.04))
+			pipRow.BackgroundTransparency = 1
+			pips(pipRow, offer.level, Config.maxLevel(offer.id))
+			line(card, levels(offer), 0.915, UDim2.fromScale(0.84, 0.055), "body", LEVEL_TEXT)
+		end
 
 		local grow = Instance.new("UIScale")
 		grow.Parent = card
+		local edge = inner:FindFirstChildOfClass("UIStroke") :: UIStroke
 		card.MouseEnter:Connect(function()
 			K.tween(grow, 0.12, { Scale = 1.05 })
+			edge.Color = GOLD
 			K.play("Hover")
 		end)
 		card.MouseLeave:Connect(function()
 			K.tween(grow, 0.12, { Scale = 1 })
+			edge.Color = EDGE
 		end)
 		card.Activated:Connect(function()
 			K.play("Click")
@@ -207,6 +303,7 @@ return function()
 			makeCard(offer, index, onPick)
 		end
 		deadline = os.clock() + seconds
+		total = math.max(seconds, 0.001)
 		open = true
 		apply()
 		K.popIn(cards, 0.08, 0.6)
@@ -229,7 +326,9 @@ return function()
 	-- Called a few times a second by the controller; the text says how long is left before the random pick.
 	function window.Tick()
 		if open then
-			countdown.Text = `{math.max(0, math.ceil(deadline - os.clock()))} s left, then a random pick`
+			local left = math.max(0, deadline - os.clock())
+			countdown.Text = `{math.ceil(left)} s left, then a random pick`
+			fill.Size = UDim2.fromScale(math.min(1, left / total), 1)
 		end
 	end
 

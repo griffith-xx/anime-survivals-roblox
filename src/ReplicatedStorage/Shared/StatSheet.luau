@@ -1,7 +1,9 @@
 --!strict
 -- The lines of the Stats panel from what the server says about a player (LoadoutService.Stats): the multipliers of
--- Loadout.mods plus `hp`, their max HP. `boosted` marks a value that a kit, an upgrade or an item has changed.
-export type Row = { label: string, value: string, boosted: boolean }
+-- Loadout.mods plus `hp`, their max HP. `boosted` marks a value that a kit, an upgrade or an item has changed. A stat
+-- with a starting number (HP, speed, pickup range) shows the number as `value` and what changed it as `chip`; the
+-- others show the change itself as `value`.
+export type Row = { label: string, value: string, chip: string?, boosted: boolean }
 export type Base = { hp: number, speed: number, pickup: number }
 
 local StatSheet = {}
@@ -28,13 +30,19 @@ function StatSheet.rows(stats: { [string]: number }, base: Base): { Row }
 	end
 	local hp = stats.hp or base.hp
 	local rows: { Row } = {
-		{ label = "Max HP", value = number(hp), boosted = hp ~= base.hp },
+		{
+			label = "Max HP",
+			value = number(hp),
+			chip = if hp ~= base.hp then `{if hp > base.hp then "+" else ""}{number(hp - base.hp)}` else nil,
+			boosted = hp ~= base.hp,
+		},
 	}
 	local speed = percent(of("speed"))
 	local walk = number(base.speed * of("speed"))
 	table.insert(rows, {
 		label = "Move speed",
-		value = if speed == 0 then walk else `{walk}  {signed(speed)}`,
+		value = walk,
+		chip = if speed ~= 0 then signed(speed) else nil,
 		boosted = speed ~= 0,
 	})
 	table.insert(rows, {
@@ -48,10 +56,12 @@ function StatSheet.rows(stats: { [string]: number }, base: Base): { Row }
 	end
 	share("Cooldown", "cooldown")
 	share("Attack size", "size")
+	local pickup = percent(of("pickup"))
 	table.insert(rows, {
 		label = "Pickup range",
 		value = number(base.pickup * of("pickup")),
-		boosted = percent(of("pickup")) ~= 0,
+		chip = if pickup ~= 0 then signed(pickup) else nil,
+		boosted = pickup ~= 0,
 	})
 	share("Damage taken", "armor")
 	share("XP gained", "xp")

@@ -11,6 +11,10 @@ end
 
 local none = read({})
 assert(none["Max HP"].value == "100" and none["Move speed"].value == "16", "starting values")
+assert(
+	none["Max HP"].chip == nil and none["Move speed"].chip == nil and none["Pickup range"].chip == nil,
+	"no chip at the start"
+)
 assert(none.Damage.value == "x1.00" and none.Cooldown.value == "0%" and none["Pickup range"].value == "10", "neutral")
 for _, row in none do
 	assert(not row.boosted, "nothing is boosted at the start")
@@ -28,9 +32,11 @@ local all = read({
 	gold = 1.3,
 	luck = 1.3,
 })
-assert(all["Max HP"].value == "120" and all["Move speed"].value == "18.9  +18%", "HP and speed")
+assert(all["Max HP"].value == "120" and all["Max HP"].chip == "+20", "HP and its chip")
+assert(all["Move speed"].value == "18.9" and all["Move speed"].chip == "+18%", "speed and its chip")
 assert(all.Damage.value == "x1.45" and all.Cooldown.value == "-16%", "damage and cooldown")
 assert(all["Attack size"].value == "+20%" and all["Pickup range"].value == "14", "size and pickup")
+assert(all["Pickup range"].chip == "+40%" and all.Damage.chip == nil, "pickup has a chip, damage has none")
 assert(all["Damage taken"].value == "-16%", "armor")
 assert(all["XP gained"].value == "+8%" and all["Gold earned"].value == "+30%", "XP and Gold")
 assert(all.Luck.value == "+30%", "luck")
