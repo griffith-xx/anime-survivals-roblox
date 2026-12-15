@@ -39,7 +39,7 @@ The first camera was a fixed top-down camera above the player, tilted about 35 d
 
 Input goes through named actions (OwlAction), per [DEVELOPMENT.md](DEVELOPMENT.md).
 
-Over every player's head (owner, 2026-12-12) is the username in small white letters (owner, 2026-12-14: the big ones blocked the view) (Roblox's own name is hidden), and over it a tag for the owner (red, "Owner") or a tester (purple, "Tester"), seen by everyone in the lobby and in a run. `NamepadService`, the lists are in `ServerStorage/Config/Dev.luau`.
+Over every player's head (owner, 2026-12-12) is the username in small white letters (owner, 2026-12-14: the big ones blocked the view) (Roblox's own name is hidden), and over it a tag for the owner (red, "Owner") or a tester (purple, "Tester"), seen by everyone in the lobby and in a run. `NamepadService`, the lists are in `ServerStorage/Config/Dev.luau`. A flat deep-blue ring on the ground under the player's own character (owner, 2026-12-15; `PlayerGlowController`, `Config.PlayerGlow`) tells them which one is theirs; nobody else's character has it.
 
 ## HUD (in a run)
 

@@ -216,6 +216,15 @@ Config.CoinFx = {
 	Color = Color3.fromRGB(255, 200, 40),
 }
 
+-- A flat ring on the ground under the player's own character, so the player can tell which one is theirs (owner,
+-- 2026-12-15; Client/Controllers/Common/PlayerGlowController). A PointLight was tried and dropped. Proposals.
+Config.PlayerGlow = {
+	Color = Color3.fromRGB(30, 90, 255), -- a deep blue, from the owner's reference picture
+	RingSize = 5, -- studs across: a flat ring on the ground under the feet, as in the reference picture
+	RingFillTransparency = 0.75, -- the disc inside the ring
+	RingEdge = 0.12, -- thickness of the ring's edge, as a share of its width
+}
+
 -- 2D sounds: parented to SoundService, heard by one client only.
 Config.Sound = {
 	Coin = "rbxassetid://123388033790221", -- a Gold coin reaching the player (owner gave it)
