@@ -5,6 +5,7 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
+local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
 local K = require(ReplicatedStorage.Shared.KitUI)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
@@ -196,12 +197,14 @@ function BackpackController:OwlStart()
 	local weapons, weaponCount = section("WEAPONS", 0.0335)
 	local items, itemCount = section("ITEMS", 0.515)
 
-	local itemIds = {}
-	for id in Config.Items do
-		table.insert(itemIds, id)
+	local itemTotal = 0
+	for _ in Config.Items do
+		itemTotal += 1
 	end
+	-- The same rule the server offers by (PlayerDataService:UnlockedItems).
+	local itemIds = table.clone(Config.Unlocked.Items)
 	table.sort(itemIds)
-	fill(items, itemCount, itemIds, #itemIds)
+	fill(items, itemCount, itemIds, itemTotal)
 
 	-- What a player can unlock: every weapon but the ones an evolution makes.
 	local evolved: { [string]: boolean } = {}
@@ -236,6 +239,11 @@ function BackpackController:OwlStart()
 	self.PlayerDataService.LockedMissions:Observe(function(ids: { string })
 		locked = ids
 		refresh()
+	end)
+	self.PlayerDataService.Stats:Observe(function(stats: { [string]: number })
+		itemIds = ItemUnlocks.items(Config.Unlocked.Items, stats, Config.ItemUnlocks)
+		table.sort(itemIds)
+		fill(items, itemCount, itemIds, itemTotal)
 	end)
 
 	local tile = K.tile(hud, "Backpack", {

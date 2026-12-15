@@ -4,6 +4,7 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
+local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
 local K = require(ReplicatedStorage.Shared.KitUI)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
@@ -66,8 +67,23 @@ function UnlockController:OwlStart()
 	end
 	table.sort(ids)
 
+	-- Items to unlock: the ones with a goal, then the ones nothing unlocks yet (shown as ????).
+	local itemRows = {}
+	for id in Config.ItemUnlocks do
+		table.insert(itemRows, id)
+	end
+	table.sort(itemRows)
+	local itemShut = {}
+	for id in Config.Items do
+		if not table.find(Config.Unlocked.Items, id) and Config.ItemUnlocks[id] == nil then
+			table.insert(itemShut, id)
+		end
+	end
+	table.sort(itemShut)
+
 	local done: { [string]: boolean } = {}
 	local locked: { [string]: boolean } = {}
+	local stats: { [string]: number } = {}
 
 	local function rebuild()
 		for _, child in list:GetChildren() do
@@ -115,7 +131,46 @@ function UnlockController:OwlStart()
 				prize.Parent = row
 			end
 		end
-		count.Text = `Unlocked: {finished} of {#ids}`
+
+		-- An item: what to do, how far the player is, and the item with the same frame as in the Backpack.
+		local function itemRow(id: string, row: ItemUnlocks.Row?, order: number)
+			local card = WindowCard(list)
+			card.Name = id
+			card.LayoutOrder = order
+			card.Size = UDim2.fromScale(0.95, 0.115)
+			card.SizeConstraint = Enum.SizeConstraint.RelativeXX
+			local box = square(card, 0.065, 0.56)
+			local reached = row ~= nil and ItemUnlocks.progress(stats, row) >= row.Value
+			if reached then
+				finished += 1
+				box.BackgroundColor3 = BLUE
+				K.label(box, "✓", UDim2.fromScale(1, 1), "head", WHITE)
+			end
+			local text = if row == nil then "????" else `{ItemUnlocks.describe(row)}.`
+			if row ~= nil and not reached then
+				text ..= `  {ItemUnlocks.progress(stats, row)} / {row.Value}`
+			end
+			local what = K.label(card, text, UDim2.fromScale(0.71, 0.4), "body", if row == nil then GREY else WHITE)
+			what.Position = UDim2.fromScale(0.13, 0.3)
+			what.TextXAlignment = Enum.TextXAlignment.Left
+			if row == nil then
+				K.label(square(card, 0.93, 0.78), "?", UDim2.fromScale(1, 1), "head", GREY)
+			else
+				local prize = SlotFrame(id)
+				prize.AnchorPoint = Vector2.new(0.5, 0.5)
+				prize.Position = UDim2.fromScale(0.93, 0.5)
+				prize.Size = UDim2.fromScale(0.78, 0.78)
+				prize.SizeConstraint = Enum.SizeConstraint.RelativeYY
+				prize.Parent = card
+			end
+		end
+		for i, id in itemRows do
+			itemRow(id, Config.ItemUnlocks[id], #ids + i)
+		end
+		for i, id in itemShut do
+			itemRow(id, nil, #ids + #itemRows + i)
+		end
+		count.Text = `Unlocked: {finished} of {#ids + #itemRows + #itemShut}`
 	end
 	local function set(values: { string }): { [string]: boolean }
 		local out = {}
@@ -131,6 +186,10 @@ function UnlockController:OwlStart()
 	end)
 	self.PlayerDataService.LockedMissions:Observe(function(values: { string })
 		locked = set(values)
+		rebuild()
+	end)
+	self.PlayerDataService.Stats:Observe(function(values: { [string]: number })
+		stats = values
 		rebuild()
 	end)
 

@@ -3,6 +3,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
 local Kit = require(ReplicatedStorage.Shared.Kit)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
@@ -18,12 +19,13 @@ local TypeChecker = Owl.Util.TypeChecker
 -- reads it (docs/superpowers/specs/2026-12-10-kit-system-design.md). Nothing loads or releases a profile by itself,
 -- so this Service does both. The profile holds Kits (id -> true) and Equipped (id), see Kit.newProfile, and Maps
 -- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock), Gold (number), Upgrades
--- (id -> level, see Shared/Upgrades) and Missions (id -> true, the finished ones, see Shared/Missions).
+-- (id -> level, see Shared/Upgrades), Missions (id -> true, the finished ones, see Shared/Missions) and Stats (lifetime
+-- counters that unlock items, see Shared/ItemUnlocks).
 local PlayerDataService = Owl.CreateService({
 	Name = "PlayerDataService",
 	Middleware = {
 		Inbound = {
-			-- A client reads each Property with one request (7 here) before it asks for anything (MISTAKE.md 26).
+			-- A client reads each Property with one request (8 here) before it asks for anything (MISTAKE.md 26).
 			RateLimiter.perPlayer(12, 1, "PlayerDataService"),
 			-- Optional: this also guards the empty request a client sends to read a Property (MISTAKE.md 9).
 			TypeChecker.args("string?"),
@@ -37,6 +39,8 @@ local PlayerDataService = Owl.CreateService({
 		Upgrades = Owl.CreateProperty({}), -- upgrade id -> bought level
 		Missions = Owl.CreateProperty({}), -- ids of the finished missions, sorted
 		LockedMissions = Owl.CreateProperty({}), -- ids of the missions this player cannot finish for now, sorted
+		Stats = Owl.CreateProperty({}), -- lifetime counters (Shared/ItemUnlocks): chests, gems, goldSpent
+		ItemUnlocked = Owl.CreateSignal(), -- (itemId: string), to the player whose stats just unlocked an item
 	},
 })
 
@@ -80,9 +84,9 @@ local function unlockedIds(profile): { string }
 	return ids
 end
 
--- The weapons this player cannot unlock for now (ServerStorage/Config/Dev).
-local function lockedWeapons(plr: Player): { string }
-	return if plr.UserId == DevConfig.Owner then DevConfig.OwnerLocked else {}
+-- The weapons nobody can unlock for now (ServerStorage/Config/Dev).
+local function lockedWeapons(_plr: Player): { string }
+	return DevConfig.Locked
 end
 
 local function missionIds(plr: Player, profile): { string }
@@ -106,6 +110,7 @@ function PlayerDataService:_publish(plr: Player, profile)
 	self.Client.Upgrades:SetFor(plr, table.clone(profile:Get("Upgrades") or {}))
 	self.Client.Missions:SetFor(plr, missionIds(plr, profile))
 	self.Client.LockedMissions:SetFor(plr, Missions.locked(Config.Missions, lockedWeapons(plr)))
+	self.Client.Stats:SetFor(plr, table.clone(profile:Get("Stats") or {}))
 	print(`[PlayerDataService] loaded user={plr.UserId} equipped={equipped}`)
 end
 
@@ -115,6 +120,7 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 	schema.Gold = 0
 	schema.Upgrades = {}
 	schema.Missions = {}
+	schema.Stats = { chests = 0, gems = 0, kills = 0, goldSpent = 0 }
 	Data.Load(plr, { storeName = Config.Data.StoreName, schema = schema })
 		:andThen(function(profile)
 			-- Studio only: a kit the player does not own yet, so equipping can be tried.
@@ -171,6 +177,36 @@ function PlayerDataService:UnlockedWeapons(plr: Player): { string }
 	return Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions, lockedWeapons(plr))
 end
 
+-- The items a player may be offered on a level-up: only the starting ones until their data has loaded.
+function PlayerDataService:UnlockedItems(plr: Player): { string }
+	local profile = Data.Get(plr)
+	return ItemUnlocks.items(
+		Config.Unlocked.Items,
+		if profile then profile:Get("Stats") or {} else {},
+		Config.ItemUnlocks
+	)
+end
+
+-- Adds to a lifetime counter (ItemUnlocks.isStat) and tells the player of an item it unlocks. False when the stat is
+-- unknown, the amount is not a whole number above 0, or the player's data is not loaded.
+function PlayerDataService:AddStat(plr: Player, stat: string, amount: number): boolean
+	local profile = Data.Get(plr)
+	if profile == nil or not ItemUnlocks.isStat(stat) or amount < 1 or amount % 1 ~= 0 then
+		return false
+	end
+	local before = ItemUnlocks.items(Config.Unlocked.Items, profile:Get("Stats") or {}, Config.ItemUnlocks)
+	profile:Set("Stats." .. stat, (profile:Get("Stats." .. stat) or 0) + amount)
+	local stats = profile:Get("Stats") or {}
+	self.Client.Stats:SetFor(plr, table.clone(stats))
+	for _, id in ItemUnlocks.items(Config.Unlocked.Items, stats, Config.ItemUnlocks) do
+		if table.find(before, id) == nil then
+			print(`[PlayerDataService] unlocked user={plr.UserId} item={id}`)
+			self.Client.ItemUnlocked:Fire(plr, id)
+		end
+	end
+	return true
+end
+
 -- Saves that the player has finished a mission. False when their data is not loaded, the mission does not exist or is
 -- locked for them, or it is already saved.
 function PlayerDataService:CompleteMission(plr: Player, id: string): boolean
@@ -221,10 +257,12 @@ function PlayerDataService.Client:Buy(plr: Player, upgradeId: string?): boolean
 		return false
 	end
 	levels[upgradeId :: string] = level
+	local spent = (profile:Get("Gold") or 0) - gold
 	profile:Set("Gold", gold)
 	profile:Set("Upgrades", levels)
 	self.Client.Gold:SetFor(plr, gold)
 	self.Client.Upgrades:SetFor(plr, table.clone(levels))
+	self:AddStat(plr, "goldSpent", spent)
 	return true
 end
 
@@ -243,10 +281,12 @@ function PlayerDataService.Client:BuyKit(plr: Player, kitId: string?): boolean
 	if gold == nil then
 		return false
 	end
+	local spent = (profile:Get("Gold") or 0) - gold
 	profile:Set("Gold", gold)
 	profile:Set("Kits." .. kitId :: string, true)
 	self.Client.Gold:SetFor(plr, gold)
 	self.Client.Owned:SetFor(plr, ownedIds(profile))
+	self:AddStat(plr, "goldSpent", spent)
 	return true
 end
 

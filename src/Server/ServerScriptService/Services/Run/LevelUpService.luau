@@ -42,11 +42,6 @@ function LevelUpService:OwlInit()
 	self._cursor = 0 -- roster index of the last chooser
 	self._current = nil -- { plr, offers, deadline } while a choice is open
 	self._auto = {} -- Player -> true while their Auto level-up switch is on
-	self._itemPool = {}
-	for id in Config.Items do
-		table.insert(self._itemPool, id)
-	end
-	table.sort(self._itemPool)
 end
 
 function LevelUpService:OwlStart()
@@ -115,10 +110,12 @@ function LevelUpService:_begin(exclude: Player?)
 					table.insert(weaponPool, id)
 				end
 			end
+			local itemPool = self.PlayerDataService:UnlockedItems(plr)
+			table.sort(itemPool)
 			kind, offers = OfferRoll.round(
 				loadout,
 				weaponPool,
-				self._itemPool,
+				itemPool,
 				Config.Loadout.WeaponSlots,
 				Config.maxLevel,
 				Config.LevelUp.Offers,

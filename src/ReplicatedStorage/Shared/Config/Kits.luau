@@ -13,6 +13,9 @@ return {
 		Items = { Guard = 1 },
 		Bonus = { damage = 0.15 }, -- Might +15% (owner, 2026-12-10)
 	},
+	-- Parked (owner, 2026-12-15): only the Starter Kit for now, the kits come back with the unlock redesign. Bring a row
+	-- back by moving it out of this comment.
+	--[[
 	Lancer = {
 		Name = "Lancer Kit",
 		Tier = "Basic",
@@ -45,4 +48,5 @@ return {
 		Items = { Clover = 1 },
 		Bonus = { speed = 0.2, gold = 0.2 },
 	},
+	]]
 }

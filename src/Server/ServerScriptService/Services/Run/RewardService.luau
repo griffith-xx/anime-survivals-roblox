@@ -11,6 +11,7 @@ local AUTOSAVE_SECONDS = 60
 -- Module level: player hooks run before OwlInit (MISTAKE.md 3).
 local shown: { [Player]: number } = {} -- the Gold last sent to each client
 local paid: { [number]: number } = {} -- UserId -> Gold of this run already saved
+local paidKills: { [number]: number } = {} -- UserId -> kills of this run already added to their Stats
 local earned: { [number]: { base: number, gold: number } } = {} -- UserId -> Gold of this run so far (Upgrades.accrue)
 
 -- The Gold of a run: what the party's time and kills are worth to each player, shown while the run goes on, saved
@@ -60,6 +61,12 @@ end
 function RewardService:_save(plr: Player)
 	local total = self:_total(plr)
 	self:_show(plr, total)
+	-- The party's kills count towards unlocking Reach (Shared/ItemUnlocks), for every player, alive or dead.
+	local kills = self.EnemyService:Kills()
+	local newKills = kills - (paidKills[plr.UserId] or 0)
+	if newKills > 0 and self.PlayerDataService:AddStat(plr, "kills", newKills) then
+		paidKills[plr.UserId] = kills
+	end
 	local due = total - (paid[plr.UserId] or 0)
 	if due > 0 and self.PlayerDataService:AddGold(plr, due) then
 		paid[plr.UserId] = total

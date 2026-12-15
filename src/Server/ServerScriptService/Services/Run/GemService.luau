@@ -9,7 +9,7 @@ local GemField = require(ReplicatedStorage.Shared.GemField)
 -- snapshot stream.
 local GemService = Owl.CreateService({
 	Name = "GemService",
-	Dependencies = { "RunDirectorService", "PartyService", "XpService", "LoadoutService" },
+	Dependencies = { "RunDirectorService", "PartyService", "XpService", "LoadoutService", "PlayerDataService" },
 	Client = {
 		Added = Owl.CreateSignal(), -- flat array: id, x, z, xp, id, x, z, xp, ...
 		Changed = Owl.CreateSignal(), -- flat array: id, xp of each consolidated gem that changed colour
@@ -22,6 +22,8 @@ function GemService:OwlInit()
 	self.PartyService = Owl.GetService("PartyService")
 	self.XpService = Owl.GetService("XpService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
+	self.PlayerDataService = Owl.GetService("PlayerDataService")
+	self._picked = {} -- Player -> gems collected and not yet added to their saved Stats
 	self._field = GemField.new(Config.Gem.Capacity + 1) -- one more place for the consolidated gem
 	self._red = nil -- id of the consolidated gem, while it lies on the ground
 	self._added = {}
@@ -31,10 +33,32 @@ function GemService:OwlInit()
 	self._lastPrint = os.clock()
 end
 
+-- Gems a player collected count towards unlocking Insight (Shared/ItemUnlocks). They are added to the saved count every
+-- few seconds and when the run pays out, not on every pickup. A player whose data has not loaded is tried again later.
+function GemService:_flush(plr: Player)
+	local n = self._picked[plr]
+	if n and n > 0 and self.PlayerDataService:AddStat(plr, "gems", n) then
+		self._picked[plr] = 0
+	end
+end
+
 function GemService:OwlStart()
 	Owl.Util.Scheduler:Every(1 / Config.Net.TickRate, function()
 		self:_tick()
 	end, { BudgetCost = 0.5 })
+	Owl.Util.Scheduler:Every(10, function()
+		for _, plr in Players:GetPlayers() do
+			self:_flush(plr)
+		end
+	end)
+	self.RunDirector:OnPayout(function(plr: Player)
+		self:_flush(plr)
+	end)
+end
+
+function GemService:OwlOnPlayerRemoving(plr: Player)
+	self:_flush(plr)
+	self._picked[plr] = nil
 end
 
 -- Up to Config.Gem.Capacity gems lie around; past it the xp grows one consolidated gem (GemField.drop), which
@@ -73,6 +97,7 @@ function GemService:_tick()
 				self._red = nil
 			end
 			collected[#collected + 1], collected[#collected + 2] = id, plr.UserId
+			self._picked[plr] = (self._picked[plr] or 0) + 1
 		end
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")

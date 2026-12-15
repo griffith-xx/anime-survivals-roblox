@@ -1,4 +1,5 @@
 -- Every tunable lives here. Values marked (proposal) in the plan are builder choices, not owner decisions.
+local ItemUnlocks = require(script.Parent.ItemUnlocks)
 local MapUnlock = require(script.Parent.MapUnlock)
 local Missions = require(script.Parent.Missions)
 
@@ -155,12 +156,15 @@ Config.Loadout = {
 	MaxLevel = 5,
 }
 
--- The weapons a new player has (owner, 2026-12-14). The others are unlocked by the missions of Config/Missions.luau; a
--- weapon a player has not unlocked never appears in their offers.
+-- What a new player has (owner, 2026-12-15; the unlock rules for the rest are still to be designed). The other weapons
+-- are unlocked by the missions of Config/Missions.luau; a weapon or item a player has not unlocked never appears in their
+-- offers. Guard is here because the Starter Kit holds it from the start.
 Config.Unlocked = {
 	Weapons = { "Katana", "Lance", "Lightning" },
+	Items = { "Guard", "Haste", "Might", "Magnet", "Swift" },
 }
 Config.Missions = require(script.Missions)
+Config.ItemUnlocks = require(script.ItemUnlocks)
 
 Config.Knockback = {
 	Seconds = 0.25, -- how long a push takes; the speed falls evenly to 0 over it
@@ -419,6 +423,18 @@ function Config.validate()
 	assert(Config.Maps[Config.Run.Map], `Config.Run.Map: no map {tostring(Config.Run.Map)}`)
 	for _, id in Config.Unlocked.Weapons do
 		assert(Config.Weapons[id], `Config.Unlocked.Weapons: no weapon {id}`)
+	end
+	for _, id in Config.Unlocked.Items do
+		assert(Config.Items[id], `Config.Unlocked.Items: no item {id}`)
+	end
+	for id, row in Config.ItemUnlocks do
+		assert(Config.Items[id], `Config.ItemUnlocks: no item {id}`)
+		assert(not table.find(Config.Unlocked.Items, id), `Config.ItemUnlocks.{id}: it is a starting item already`)
+		assert(ItemUnlocks.isStat(row.Stat), `Config.ItemUnlocks.{id}: unknown Stat {tostring(row.Stat)}`)
+		assert(
+			type(row.Value) == "number" and row.Value > 0 and row.Value % 1 == 0,
+			`Config.ItemUnlocks.{id}: Value is a whole number above 0`
+		)
 	end
 	Missions.validate(
 		Config.Missions,

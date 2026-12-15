@@ -11,7 +11,7 @@ local RateLimiter = Owl.Util.RateLimiter
 -- already hold, and the whole party pauses while they are shown.
 local ChestService = Owl.CreateService({
 	Name = "ChestService",
-	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "LoadoutService" },
+	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "LoadoutService", "PlayerDataService" },
 	Middleware = {
 		Inbound = { RateLimiter.perPlayer(5, 1, "ChestService") },
 	},
@@ -29,6 +29,7 @@ function ChestService:OwlInit()
 	self.EnemyService = Owl.GetService("EnemyService")
 	self.PartyService = Owl.GetService("PartyService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
+	self.PlayerDataService = Owl.GetService("PlayerDataService")
 	self._chests = {} -- { id, x, z }
 	self._nextId = 1
 	self._open = nil -- { plr, chest, deadline } while a chest is being shown
@@ -88,6 +89,7 @@ function ChestService:_tick()
 end
 
 function ChestService:_openChest(chest, plr: Player)
+	self.PlayerDataService:AddStat(plr, "chests", 1) -- counts towards unlocking Clover (Shared/ItemUnlocks)
 	local upgrades = {}
 	local evolved = nil
 	local loadout = self.LoadoutService:Get(plr)
