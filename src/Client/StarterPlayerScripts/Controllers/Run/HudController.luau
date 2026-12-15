@@ -6,7 +6,7 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
 local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
 
--- Placeholder look: the HUD screens are not designed yet (GAME_DESIGN.md).
+-- The HP and XP bars were redrawn on 2026-12-15; the rest of the HUD is still a placeholder look (GAME_DESIGN.md).
 local HudController = Owl.CreateController({
 	Name = "HudController",
 })
@@ -27,45 +27,123 @@ function HudController:OwlStart()
 	gui.ResetOnSpawn = false
 	gui.Parent = plr:WaitForChild("PlayerGui")
 
+	-- The bars use the lobby windows' navy and edge (owner, 2026-12-15).
+	local TRACK, EDGE, GOLD = Color3.fromRGB(0, 32, 47), Color3.fromRGB(11, 74, 110), Color3.fromRGB(255, 200, 0)
+	local function round(object: GuiObject, radius: UDim)
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = radius
+		corner.Parent = object
+	end
+	local function edge(object: GuiObject, thickness: number)
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = EDGE
+		stroke.Thickness = thickness
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = object
+	end
+	-- A fill that goes light to dark from top to bottom, with a thin light stripe near the top.
+	local function fillBar(parent: GuiObject, top: Color3, mid: Color3, bottom: Color3): Frame
+		local bar = Instance.new("Frame")
+		bar.Size = UDim2.fromScale(1, 1)
+		bar.BackgroundColor3 = Color3.new(1, 1, 1)
+		bar.BorderSizePixel = 0
+		bar.Parent = parent
+		local gradient = Instance.new("UIGradient")
+		gradient.Rotation = 90
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, top),
+			ColorSequenceKeypoint.new(0.45, mid),
+			ColorSequenceKeypoint.new(1, bottom),
+		})
+		gradient.Parent = bar
+		local shine = Instance.new("Frame")
+		shine.Position = UDim2.fromOffset(6, 3)
+		shine.Size = UDim2.new(1, -12, 0, 4)
+		shine.BackgroundColor3 = Color3.new(1, 1, 1)
+		shine.BackgroundTransparency = 0.65
+		shine.BorderSizePixel = 0
+		shine.Parent = bar
+		round(shine, UDim.new(0, 2))
+		return bar
+	end
+
 	local back = Instance.new("Frame")
 	back.AnchorPoint = Vector2.new(0.5, 1)
-	back.Position = UDim2.new(0.5, 0, 1, -24)
-	back.Size = UDim2.fromOffset(300, 22)
-	back.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	back.Position = UDim2.new(0.5, 0, 1, -44)
+	back.Size = UDim2.fromOffset(320, 26)
+	back.BackgroundColor3 = TRACK
+	back.ClipsDescendants = true
 	back.Parent = gui
+	round(back, UDim.new(0.5, 0))
+	edge(back, 2)
 
-	local fill = Instance.new("Frame")
-	fill.Size = UDim2.fromScale(1, 1)
-	fill.BackgroundColor3 = Color3.fromRGB(210, 50, 50)
-	fill.BorderSizePixel = 0
-	fill.Parent = back
+	local fill = fillBar(back, Color3.fromRGB(255, 107, 107), Color3.fromRGB(224, 58, 58), Color3.fromRGB(176, 34, 34))
+
+	local hpLabel = Instance.new("TextLabel")
+	hpLabel.Size = UDim2.fromScale(1, 1)
+	hpLabel.BackgroundTransparency = 1
+	hpLabel.Font = Enum.Font.FredokaOne
+	hpLabel.TextSize = 16
+	hpLabel.TextColor3 = Color3.new(1, 1, 1)
+	hpLabel.TextStrokeTransparency = 0.3
+	hpLabel.ZIndex = 3
+	hpLabel.Parent = back
+
+	-- No heart asset exists, so the badge on the left says HP.
+	local badge = Instance.new("TextLabel")
+	badge.AnchorPoint = Vector2.new(0.5, 1)
+	badge.Position = UDim2.new(0.5, -176, 1, -40)
+	badge.Size = UDim2.fromOffset(34, 34)
+	badge.BackgroundColor3 = Color3.fromRGB(224, 58, 58)
+	badge.Font = Enum.Font.FredokaOne
+	badge.Text = "HP"
+	badge.TextSize = 15
+	badge.TextColor3 = Color3.new(1, 1, 1)
+	badge.TextStrokeTransparency = 0.3
+	badge.ZIndex = 4
+	badge.Parent = gui
+	round(badge, UDim.new(0.5, 0))
+	edge(badge, 2)
 
 	-- One XP bar for the whole party, across the bottom of the screen (GAME_DESIGN.md, HUD).
 	local xpBack = Instance.new("Frame")
 	xpBack.AnchorPoint = Vector2.new(0, 1)
 	xpBack.Position = UDim2.fromScale(0, 1)
-	xpBack.Size = UDim2.new(1, 0, 0, 18)
-	xpBack.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	xpBack.Size = UDim2.new(1, 0, 0, 26)
+	xpBack.BackgroundColor3 = TRACK
+	xpBack.ClipsDescendants = true
 	xpBack.Parent = gui
+	edge(xpBack, 2)
 
-	local xpFill = Instance.new("Frame")
+	local xpFill =
+		fillBar(xpBack, Color3.fromRGB(127, 224, 255), Color3.fromRGB(55, 182, 240), Color3.fromRGB(31, 143, 203))
 	xpFill.Size = UDim2.fromScale(0, 1)
-	xpFill.BackgroundColor3 = Color3.fromRGB(80, 200, 255)
-	xpFill.BorderSizePixel = 0
-	xpFill.Parent = xpBack
+
+	-- The level is a gold pill on the left of the XP bar.
+	local levelPill = Instance.new("Frame")
+	levelPill.AnchorPoint = Vector2.new(0, 1)
+	levelPill.Position = UDim2.new(0, 12, 1, -4)
+	levelPill.Size = UDim2.fromOffset(66, 30)
+	levelPill.BackgroundColor3 = GOLD
+	levelPill.ZIndex = 4
+	levelPill.Parent = gui
+	round(levelPill, UDim.new(0.5, 0))
+	edge(levelPill, 2)
 
 	local levelLabel = Instance.new("TextLabel")
 	levelLabel.Size = UDim2.fromScale(1, 1)
 	levelLabel.BackgroundTransparency = 1
-	levelLabel.TextColor3 = Color3.new(1, 1, 1)
-	levelLabel.TextSize = 14
+	levelLabel.Font = Enum.Font.FredokaOne
+	levelLabel.TextColor3 = Color3.fromRGB(59, 42, 0)
+	levelLabel.TextSize = 18
 	levelLabel.Text = "Lv 1"
-	levelLabel.Parent = xpBack
+	levelLabel.ZIndex = 5
+	levelLabel.Parent = levelPill
 
 	-- Held weapons as one slot each and items as one line, straight from the server's loadout.
 	local weaponRow = Instance.new("Frame")
 	weaponRow.AnchorPoint = Vector2.new(0, 1)
-	weaponRow.Position = UDim2.new(0, 16, 1, -24)
+	weaponRow.Position = UDim2.new(0, 16, 1, -42)
 	weaponRow.Size = UDim2.fromOffset(360, 54)
 	weaponRow.BackgroundTransparency = 1
 	weaponRow.Parent = gui
@@ -77,7 +155,7 @@ function HudController:OwlStart()
 
 	-- Items sit in a row above the weapons, the same size (owner, 2026-12-14).
 	local itemRow = weaponRow:Clone()
-	itemRow.Position = UDim2.new(0, 16, 1, -84)
+	itemRow.Position = UDim2.new(0, 16, 1, -102)
 	itemRow.Parent = gui
 
 	-- The Properties are flat arrays: id, level, id, level, ...
@@ -148,6 +226,7 @@ function HudController:OwlStart()
 	local hp, maxHp = 0, Config.Player.MaxHp
 	local function drawHp()
 		fill.Size = UDim2.fromScale(math.clamp(hp / maxHp, 0, 1), 1)
+		hpLabel.Text = `{math.ceil(hp)} / {math.ceil(maxHp)}`
 	end
 	self.PartyService.Hp:Observe(function(value: number)
 		hp = value
