@@ -34,6 +34,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Insight_icon | `115585335236846` | `Config.Items.Insight.Icon`, from `ui/icons/items/PowerInsight_icon.png` (owner gave it) | 2026-12-14 |
 | Fortune_icon | `117528472087655` | `Config.Items.Fortune.Icon`, from `ui/icons/items/PowerFortune_icon.png` (owner gave it) | 2026-12-14 |
 | Clover_icon | `95255966291978` | `Config.Items.Clover.Icon`, from `ui/icons/items/PowerLuck_icon.png` (owner gave it) | 2026-12-14 |
+| Vitality_icon | `119633156511747` | `Config.Items.Vitality.Icon`, from `ui/icons/items/PowerVitality_icon.png` (owner gave it, as given) | 2026-12-16 |
 | Insight_icon (inked) | `121474348394311` | Not used (item icons are not inked) | 2026-12-14 |
 | Fortune_icon (inked) | `130613065848918` | Not used (item icons are not inked) | 2026-12-14 |
 | Blue_icon | `134144631887709` | `Config.Weapons.Blue.Icon`, from `ui/icons/weapons/Blue_icon.png` | 2026-12-09 |
@@ -42,6 +43,11 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Lightning_icon | `84695497378426` | `Config.Weapons.Lightning.Icon`, from `ui/icons/weapons/Lightning_icon.png` | 2026-12-11 |
 | Lance_icon | `118693617771347` | `Config.Weapons.Lance.Icon`, from `ui/icons/weapons/Lance_icon.png` (owner gave it) | 2026-12-11 |
 | KunaiFan_icon | `99206600173394` | `Config.Weapons.KunaiFan.Icon`, from `ui/icons/weapons/KunaiFan_icon.png` (owner gave it, as given) | 2026-12-16 |
+| Whip_icon | `92422936222121` | `Config.Weapons.Whip.Icon`, from `ui/icons/weapons/Whip_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-16 |
+| WhipGust_4x4 | `71505075435211` | not used: replaced by WhipSwing_4x4 on 2026-12-16 (the Whip's wind-line flipbook) | 2026-12-16 |
+| WhipSwing_4x4 | `97324871146142` | not used: replaced by WhipSwing180_4x4 on 2026-12-16 (a library crescent that swept only part of the half circle at a time) | 2026-12-16 |
+| WhipSwing180_4x4 | `109359882685254` | not used: replaced by WhipSwing180b_4x4 on 2026-12-16 (the same swing with a thicker crescent) | 2026-12-16 |
+| WhipSwing180b_4x4 | `70827306314268` | `Config.Weapons.Whip.Fx.Swing.Texture`, drawn by `scripts/make_whip_swing.py` into `ui/vfx/WhipSwing180_4x4.png` (the half circle in front, a head sweeping across and fading; thinner crescent) | 2026-12-16 |
 | TetherSickle_icon | `91009990572231` | Not used: TetherSickle was removed, with its model and picture files (owner, 2026-12-16) | 2026-12-16 |
 | BlastTag_icon | `139714700346533` | `Config.Weapons.BlastTag.Icon`, from `ui/icons/weapons/BlastTag_icon.png` (owner gave it, as given) | 2026-12-16 |
 | NoodleBowl_icon | `133288094962217` | `Config.Items.NoodleBowl.Icon`, from `ui/icons/items/NoodleBowl_icon.png` (owner gave it, as given) | 2026-12-16 |

@@ -282,6 +282,9 @@ do
 	assert(Loadout.weaponStats(fan, 3, m).Count == 7, "CloneScroll adds its projectiles")
 	local strike = { Damage = 1, Cooldown = 1, Range = 1, Targets = 1, PerLevel = { Damage = 0, Cooldown = 0 } }
 	assert(Loadout.weaponStats(strike, 1, m).Targets == 3, "and strikes for a weapon with Targets")
+	assert(neutral.maxhp == 0, "Vitality's max HP starts at 0")
+	local vit = Loadout.mods(Loadout.new({}, { Vitality = 3 }), { Vitality = { Stat = "maxhp", PerLevel = 20 } })
+	assert(vit.maxhp == 60, "Vitality adds its flat HP for each level")
 	local plain = { Damage = 1, Cooldown = 1, Range = 1, PerLevel = { Damage = 0, Cooldown = 0 } }
 	assert(
 		Loadout.weaponStats(plain, 1, m).Count == nil and Loadout.weaponStats(plain, 1, m).Targets == nil,

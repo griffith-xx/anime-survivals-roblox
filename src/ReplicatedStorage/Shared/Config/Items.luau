@@ -96,6 +96,15 @@ return {
 		Icon = "rbxassetid://134897845884756",
 		Description = "Weapons that fire several shots or strikes fire one more.", -- what the item does, in a sentence
 	},
+	Vitality = {
+		Name = "Vitality",
+		Stat = "maxhp",
+		PerLevel = 20, -- max HP a level, a flat number (a proposal; the permanent HP upgrade gives 10 a level)
+		PerLevelText = "+20 max HP per level", -- shown instead of PerLevel and Info
+		Info = "max HP",
+		Icon = "rbxassetid://119633156511747", -- ids: scripts/ASSETS.md
+		Description = "You can take more hits.", -- what the item does, in a sentence
+	},
 	SpiritMask = {
 		Name = "SpiritMask",
 		Title = "Spirit Mask", -- shown to players

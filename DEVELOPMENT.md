@@ -98,6 +98,16 @@ Hit flash (owner, 2026-12-15): `EnemyRenderController:_flash` starts at most `Co
 
 A new map: [docs/ADD_MAP.md](docs/ADD_MAP.md) (the steps and the files to touch). Putting an enemy model on a map: [docs/ADD_ENEMY.md](docs/ADD_ENEMY.md).
 
+### VFX
+
+Make every new weapon, hit or screen effect with the `roblox-vfx` skill (a personal skill in `~/.claude/skills/roblox-vfx`; owner, 2026-12-16). Load it before starting VFX work.
+
+- Take textures from its library (`sim/textures/lib`, search with `python sim/tex/lib/find_tex.py <word> <look>`), upload the PNG with `scripts/upload_asset.py` as `Image`, keep a copy in `ui/vfx/` and record the id in `scripts/ASSETS.md`. The Whip's wind is the example: `Config.Weapons.Whip.Fx.Gust`, `WeaponFxController._lash`.
+- The effect is drawn in code by `WeaponFxController` from the weapon's `Fx` table in `Config/Weapons/<Id>.luau`, as a look only: the server has already hit.
+- Roblox's rules from the skill that matter here: `ParticleEmitter.Size` is half the drawn width, and `LightEmission` 1 adds colour to the ground behind it (see MISTAKE.md 22), so judge an effect in the game camera on the real ground.
+- **Whip test plate (owner, 2026-12-16; Studio only, not in the repo):** `Workspace.WhipTestPlate` in the lobby, at x = 60, z = 40, away from the pads. A plate with a blue marker for the player, a yellow arrow for its facing (+X), red posts on the edge of the 180 degree hit area (radius `Config.Weapons.Whip.Range`) and the swing plane drawn as `WeaponFxController._lash` does, with `UP`, `RIGHT` and `DOWN` labels under it. It shows the effect in Edit mode: select `SwingPlane.SurfaceGui.Pic` and set `ImageRectOffset` to `256 * (frame % 4), 256 * (frame // 4)` to see another frame. It is only in the place file: save the place to keep it, and delete it before the release (it is in the lobby that players see).
+- Use the skill's own checks that apply to code-built effects. Its browser sim and Studio kit export are not part of this project's flow: the result is still tested in Studio with the owner's OK (see Testing).
+
 ### UI
 
 Design every new screen, window, HUD piece or prize animation with the `roblox-ui-packs` skill (a personal skill in `~/.claude/skills/`). Load it before starting UI work. For game icons and store thumbnails use the `roblox-thumbnails` skill.

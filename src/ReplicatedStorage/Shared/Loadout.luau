@@ -7,8 +7,8 @@ export type Entry = { id: string, level: number }
 export type Loadout = { weapons: { Entry }, items: { Entry }, bonus: { [string]: number } }
 -- speed multiplies walking speed, size the hit area of every weapon, armor the damage taken, xp the gems the player
 -- collects and gold the Gold earned. luck - 1 is the chance of a chest drawing its count twice. regen is the share of
--- max HP healed each second, crit the chance of a critical hit and projectiles the extra ones a multi-shot weapon fires;
--- these three start at 0, not 1.
+-- max HP healed each second, crit the chance of a critical hit, projectiles the extra ones a multi-shot weapon fires and
+-- maxhp the extra max HP, a flat number (Vitality); these four start at 0, not 1.
 export type Mods = {
 	damage: number,
 	cooldown: number,
@@ -22,6 +22,7 @@ export type Mods = {
 	regen: number,
 	crit: number,
 	projectiles: number,
+	maxhp: number,
 }
 
 local MIN_COOLDOWN = 0.1
@@ -134,7 +135,7 @@ function Loadout.chestRoll(
 end
 
 -- Each stat is a multiplier: 1 plus the kit's bonus plus PerLevel * level for every held item that has that Stat
--- (regen, crit and projectiles are amounts that start at 0).
+-- (regen, crit, projectiles and maxhp are amounts that start at 0).
 function Loadout.neutral(): Mods
 	return {
 		damage = 1,
@@ -149,6 +150,7 @@ function Loadout.neutral(): Mods
 		regen = 0,
 		crit = 0,
 		projectiles = 0,
+		maxhp = 0,
 	}
 end
 

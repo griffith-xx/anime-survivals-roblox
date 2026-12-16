@@ -105,6 +105,7 @@ Config.Weapons = {
 	Blue = require(script.Weapons.Blue),
 	Red = require(script.Weapons.Red),
 	Katana = require(script.Weapons.Katana),
+	Whip = require(script.Weapons.Whip),
 	Seal = require(script.Weapons.Seal),
 	GaleRing = require(script.Weapons.GaleRing),
 	EmberSteps = require(script.Weapons.EmberSteps),
@@ -164,9 +165,9 @@ Config.Loadout = {
 -- are unlocked by the missions of Config/Missions.luau; a weapon or item a player has not unlocked never appears in their
 -- offers. Guard is here because the Starter Kit holds it from the start.
 Config.Unlocked = {
-	-- KunaiFan, BlastTag and the items NoodleBowl, CloneScroll and SpiritMask are here so they can be tried
+	-- KunaiFan, BlastTag and the items NoodleBowl, CloneScroll, SpiritMask and Vitality are here so they can be tried
 	-- (owner, 2026-12-16): how they are unlocked is decided later, and then they leave this list.
-	Weapons = { "Katana", "Lance", "Lightning", "KunaiFan", "BlastTag" },
+	Weapons = { "Whip", "Katana", "Lance", "Lightning", "KunaiFan", "BlastTag" },
 	Items = { "Guard", "Haste", "Might", "Magnet", "Swift", "NoodleBowl", "CloneScroll", "SpiritMask" },
 }
 Config.Missions = require(script.Missions)
@@ -387,6 +388,7 @@ local ITEM_STATS = {
 	regen = true,
 	crit = true,
 	projectiles = true,
+	maxhp = true,
 }
 
 function Config.validate()

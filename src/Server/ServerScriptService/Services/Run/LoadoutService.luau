@@ -38,7 +38,7 @@ function LoadoutService:_send(plr: Player)
 	self.Client.Weapons:SetFor(plr, flat(l.weapons))
 	self.Client.Items:SetFor(plr, flat(l.items))
 	local stats = Loadout.mods(l, Config.Items)
-	stats.hp = maxHp[plr]
+	stats.hp = self:MaxHp(plr)
 	self.Client.Stats:SetFor(plr, stats)
 end
 
@@ -84,9 +84,9 @@ function LoadoutService:OwlOnPlayerRemoving(plr: Player)
 	maxHp[plr] = nil
 end
 
--- The player's max HP in this run, the base one until their data has loaded.
+-- The player's max HP in this run: the base one and the permanent HP upgrade, plus Vitality, once their data has loaded.
 function LoadoutService:MaxHp(plr: Player): number
-	return maxHp[plr] or Config.Player.MaxHp
+	return (maxHp[plr] or Config.Player.MaxHp) + math.floor(self:Mods(plr).maxhp)
 end
 
 function LoadoutService:Get(plr: Player)

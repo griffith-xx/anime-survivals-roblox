@@ -79,6 +79,7 @@ function WeaponFxController:OwlInit()
 	self._marks = {} -- Seals and fire patches on the ground
 	self._rings = {} -- Gale Rings in the air
 	self._kunai = {} -- Kunai in flight: { part, x, z, dx, dz, length, born }
+	self._sweeps = {} -- Whip swing planes still playing: { plane, picture, born, seconds, grid }
 	self._paused = false
 	self._time = 0 -- seconds that stand still while the run is paused, as the server's zones do
 end
@@ -110,6 +111,11 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 	end,
 	Lightning = function(self, folder, flat, swing, area)
 		self:_strike(folder, flat, if swing then swing[1] else 0, area or 0)
+	end,
+	Whip = function(self, folder, flat, swing)
+		if swing then
+			self:_lash(folder, flat, swing)
+		end
 	end,
 	Lance = function(self, _, flat, swing)
 		if swing then
@@ -236,6 +242,74 @@ function WeaponFxController:_strike(folder: Folder, flat: { number }, count: num
 			TweenService:Create(flash, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Transparency = 1 }):Play()
 			Debris:AddItem(flash, seconds)
 		end
+	end
+end
+
+-- Steps each Whip swing flipbook to the frame of its age and removes it when the last frame is done.
+function WeaponFxController:_playSweeps(now: number)
+	for n = #self._sweeps, 1, -1 do
+		local sweep = self._sweeps[n]
+		local t = (now - sweep.born) / sweep.seconds
+		if t >= 1 then
+			sweep.plane:Destroy()
+			table.remove(self._sweeps, n)
+		else
+			local frame = math.min(sweep.frames - 1, math.floor(t * sweep.frames))
+			local size = sweep.picture.ImageRectSize.X
+			sweep.picture.ImageRectOffset = Vector2.new(frame % sweep.grid * size, frame // sweep.grid * size)
+			-- Stays centred on the player as they walk, or the arc is left behind and sinks into the body.
+			local root = sweep.player
+				and sweep.player.Character
+				and sweep.player.Character:FindFirstChild("HumanoidRootPart")
+			if root then
+				sweep.plane.CFrame = CFrame.new(root.Position.X, sweep.height, root.Position.Z) * sweep.turn
+			end
+		end
+	end
+end
+
+-- Whip: a flipbook of the whole half circle in front ({ angle, range, arc } in the swing slot) on a flat plane with the
+-- player at its centre. The picture's up is the facing (see the note on the CFrame below). A look only; the server already hit and blew away everything in
+-- the half circle.
+function WeaponFxController:_lash(folder: Folder, flat: { number }, shot: { number })
+	local fx = Config.Weapons.Whip.Fx.Swing
+	local facing, range = shot[1], shot[2]
+	local side = range * fx.Reach / fx.Radius -- studs across the whole cell
+	local plane = Instance.new("Part")
+	plane.Anchored = true
+	plane.Transparency = 1
+	plane.CanCollide, plane.CanQuery, plane.CanTouch, plane.CastShadow = false, false, false, false
+	plane.Size = Vector3.new(side, 0.05, side)
+	-- On a Top face the picture's up is the part's -X and its right is -Z (measured in Studio, 2026-12-16): turn the plane
+	-- so that up points along the facing, and the head starts at the player's right.
+	local turn = CFrame.Angles(0, math.pi - facing, 0)
+	plane.CFrame = CFrame.new(flat[2], fx.Height, flat[3]) * turn
+	local screen = Instance.new("SurfaceGui")
+	screen.Face = Enum.NormalId.Top
+	screen.LightInfluence = 0
+	screen.Parent = plane
+	local picture = Instance.new("ImageLabel")
+	picture.BackgroundTransparency = 1
+	picture.Size = UDim2.fromScale(1, 1)
+	picture.Image = fx.Texture
+	picture.ImageColor3 = fx.Color
+	picture.ImageRectSize = Vector2.new(256, 256)
+	picture.Parent = screen
+	table.insert(self._sweeps, {
+		plane = plane,
+		picture = picture,
+		born = self._time,
+		seconds = fx.Seconds,
+		grid = fx.Grid,
+		frames = fx.Frames,
+		player = Players:GetPlayerByUserId(flat[1]),
+		height = fx.Height,
+		turn = turn,
+	})
+	self:_playSweeps(self._time)
+	plane.Parent = folder
+	if flat[1] == Players.LocalPlayer.UserId then
+		self:_play("Whip")
 	end
 end
 
@@ -412,6 +486,7 @@ function WeaponFxController:OwlStart()
 		self:_wind(folder, self._time)
 		self:_grow(self._time)
 		self:_flyKunai(self._time)
+		self:_playSweeps(self._time)
 	end, { Interval = 0 })
 end
 

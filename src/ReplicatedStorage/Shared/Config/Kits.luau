@@ -1,3 +1,4 @@
+-- Shown to players as a Crest (owner, 2026-12-16); the code, the saved data key "Kits" and the ids keep the name kit.
 -- A kit is what a player equips before a run (GAME_DESIGN.md, Meta progression). Keys are saved in the player's data, so
 -- never rename one. Weapon is the weapon the run starts with, Items are held from the start (id -> level, in item slots,
 -- they level up as usual) and Bonus adds to a stat of Loadout.neutral() in the unit of Items.PerLevel (0.15 = +15%).
@@ -5,10 +6,10 @@
 -- (Kit.buy). Kit.validate checks the rows when the server starts. The prices and bonuses are proposals.
 return {
 	Broken = { -- the id is saved in player data: it keeps this name although the shown name is Starter Kit
-		Name = "Starter Kit",
+		Name = "Starter Crest",
 		Tier = "Basic",
 		Free = true,
-		Weapon = "Katana",
+		Weapon = "Whip", -- owner, 2026-12-16 (it was the Katana)
 		Icon = "rbxassetid://107820441298495", -- scripts/ASSETS.md; a kit without one shows its weapon's icon
 		Items = { Guard = 1 },
 		Bonus = { damage = 0.15 }, -- Might +15% (owner, 2026-12-10)
@@ -17,7 +18,7 @@ return {
 	-- back by moving it out of this comment.
 	--[[
 	Lancer = {
-		Name = "Lancer Kit",
+		Name = "Lancer Crest",
 		Tier = "Basic",
 		Price = 300,
 		Weapon = "Lance",
@@ -25,7 +26,7 @@ return {
 		Bonus = { armor = -0.15 }, -- 15% less damage taken
 	},
 	Storm = {
-		Name = "Storm Kit",
+		Name = "Storm Crest",
 		Tier = "Basic",
 		Price = 500,
 		Weapon = "Lightning",
@@ -33,7 +34,7 @@ return {
 		Bonus = { xp = 0.15 },
 	},
 	Pistol = {
-		Name = "Pistol Kit",
+		Name = "Pistol Crest",
 		Tier = "Basic",
 		Price = 500,
 		Weapon = "Pistol",
@@ -41,7 +42,7 @@ return {
 		Bonus = { cooldown = -0.15 }, -- Haste +15%, the cooldown is shorter (owner: fast fire, 2026-12-10)
 	},
 	Gale = {
-		Name = "Gale Kit",
+		Name = "Gale Crest",
 		Tier = "Gold",
 		Price = 1500,
 		Weapon = "GaleRing",

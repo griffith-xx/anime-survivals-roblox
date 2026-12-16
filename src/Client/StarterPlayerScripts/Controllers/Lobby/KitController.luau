@@ -135,7 +135,7 @@ function KitController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("KitHud", 5)
 	local wins = K.screen("KitWindows", 20)
-	local window = BannerWindow(wins, "Kits", 0.82, 0.65)
+	local window = BannerWindow(wins, "Crests", 0.82, 0.65)
 
 	-- A heading and the Gold in a pill straight on the window, as in the Upgrades window.
 	text(window.Body, "YOUR KITS", "head", WHITE, 0.04, 0.005, 0.55, 0.075)
@@ -272,7 +272,7 @@ function KitController:OwlStart()
 
 	K.tile(hud, "Kits", {
 		slot = 2,
-		caption = "Kits",
+		caption = "Crests",
 		icon = KIT_ICON,
 		burst = BURST,
 		color = palette.violet,
