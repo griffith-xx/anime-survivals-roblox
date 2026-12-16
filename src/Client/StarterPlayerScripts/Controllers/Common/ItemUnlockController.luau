@@ -1,6 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 
@@ -13,7 +14,8 @@ local ItemUnlockController = Owl.CreateController({
 function ItemUnlockController:OwlStart()
 	GameStyle.use()
 	Owl.GetService("PlayerDataService").ItemUnlocked:Connect(function(id: string)
-		K.toast(`Unlocked {id}!`, "good")
+		local def = Config.Items[id]
+		K.toast(`Unlocked {if def then def.Title or def.Name else id}!`, "good")
 	end)
 end
 

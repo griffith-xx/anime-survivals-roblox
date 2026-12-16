@@ -89,6 +89,7 @@ Config.Party = {
 	GraveScale = 1, -- of the model in Assets/Grave (6.7 x 7.7 x 9.4 studs in the file)
 	ReviveHp = 0.5, -- share of MaxHp
 	EdgeMargin = 10, -- how far past the arena limit the server tolerates before pulling a player back
+	SpeedBudget = 16, -- studs a living player may walk beyond WalkSpeed (lag bursts) before the server puts them back
 	CorpseRadius = 15,
 	CorpseBuff = 1.5, -- damage and toughness of enemies near a corpse
 }
@@ -107,6 +108,8 @@ Config.Weapons = {
 	Seal = require(script.Weapons.Seal),
 	GaleRing = require(script.Weapons.GaleRing),
 	EmberSteps = require(script.Weapons.EmberSteps),
+	KunaiFan = require(script.Weapons.KunaiFan),
+	BlastTag = require(script.Weapons.BlastTag),
 	Purple = require(script.Weapons.Purple),
 }
 Config.WeaponFxSeconds = 0.1
@@ -161,8 +164,10 @@ Config.Loadout = {
 -- are unlocked by the missions of Config/Missions.luau; a weapon or item a player has not unlocked never appears in their
 -- offers. Guard is here because the Starter Kit holds it from the start.
 Config.Unlocked = {
-	Weapons = { "Katana", "Lance", "Lightning" },
-	Items = { "Guard", "Haste", "Might", "Magnet", "Swift" },
+	-- KunaiFan, BlastTag and the items NoodleBowl, CloneScroll and SpiritMask are here so they can be tried
+	-- (owner, 2026-12-16): how they are unlocked is decided later, and then they leave this list.
+	Weapons = { "Katana", "Lance", "Lightning", "KunaiFan", "BlastTag" },
+	Items = { "Guard", "Haste", "Might", "Magnet", "Swift", "NoodleBowl", "CloneScroll", "SpiritMask" },
 }
 Config.Missions = require(script.Missions)
 Config.ItemUnlocks = require(script.ItemUnlocks)
@@ -363,6 +368,10 @@ function Config.maxLevel(id: string): number
 	return if def and def.MaxLevel then def.MaxLevel else Config.Loadout.MaxLevel
 end
 
+-- A weapon's critical hit (owner, 2026-12-16): the chance comes from SpiritMask (mods.crit), and one roll is made each
+-- time a weapon fires. The multiplier is a proposal.
+Config.Crit = { Multiplier = 2 }
+
 -- Catches a typo in the weapon, item and evolution tables when the server starts, instead of in the middle of a run.
 -- The stat keys are the ones of Loadout.neutral(); add a key there first when an item gets a new Stat.
 local ITEM_STATS = {
@@ -375,6 +384,9 @@ local ITEM_STATS = {
 	xp = true,
 	gold = true,
 	luck = true,
+	regen = true,
+	crit = true,
+	projectiles = true,
 }
 
 function Config.validate()

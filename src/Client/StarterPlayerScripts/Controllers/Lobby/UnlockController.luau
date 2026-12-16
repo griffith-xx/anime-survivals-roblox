@@ -118,7 +118,7 @@ function UnlockController:OwlStart()
 		local def = weapon or Config.Items[id]
 		local text = def.Description or ""
 		if not weapon then
-			text ..= `\n{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info} per level`
+			text ..= `\n{def.PerLevelText or `{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info} per level`}`
 		end
 		return def.Title or def.Name, text
 	end

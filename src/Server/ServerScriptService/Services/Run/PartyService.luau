@@ -8,6 +8,7 @@ local PartyCamera = require(ReplicatedStorage.Shared.PartyCamera)
 local Timeline = require(ReplicatedStorage.Shared.Timeline)
 
 local MAX_DT = 0.25
+local PIN_RADIUS = 3 -- studs a downed player may drift from the grave before being put back
 
 -- Roster, HP and contact damage for every player in the run. A solo run is a party of 1.
 local PartyService = Owl.CreateService({
@@ -20,22 +21,25 @@ local PartyService = Owl.CreateService({
 	},
 })
 
+-- State is made here, not in OwlInit: OwlOnCharacterAdded can run before OwlInit (MISTAKE 3).
+PartyService._hp = {} -- Player -> exact HP
+PartyService._max = {} -- Player -> max HP
+PartyService._alive = {} -- Player -> boolean
+PartyService._shown = {} -- Player -> last whole HP sent to the client
+PartyService._hurtAt = {} -- Player -> os.clock() of the last Hurt sent
+PartyService._order = {} -- Players in join order, for the level-up rotation
+PartyService._coffins = Coffins.new()
+PartyService._graves = {} -- Player -> enemy id of their grave
+PartyService._graveOf = {} -- enemy id of a grave -> Player
+PartyService._standing = {} -- Player -> last position above ground, where a coffin goes
+PartyService._returnTo = {} -- Player -> corpse to go back to once the new character exists
+PartyService._good = {} -- Player -> { pos: Vector3, at: number }, last position the speed check accepted
+PartyService._lastTick = os.clock()
+
 function PartyService:OwlInit()
 	self.EnemyService = Owl.GetService("EnemyService")
 	self.RunDirector = Owl.GetService("RunDirectorService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
-	self._hp = {} -- Player -> exact HP
-	self._max = {} -- Player -> max HP
-	self._alive = {} -- Player -> boolean
-	self._shown = {} -- Player -> last whole HP sent to the client
-	self._hurtAt = {} -- Player -> os.clock() of the last Hurt sent
-	self._order = {} -- Players in join order, for the level-up rotation
-	self._coffins = Coffins.new()
-	self._graves = {} -- Player -> enemy id of their grave
-	self._graveOf = {} -- enemy id of a grave -> Player
-	self._standing = {} -- Player -> last position above ground, where a coffin goes
-	self._returnTo = {} -- Player -> corpse to go back to once the new character exists
-	self._lastTick = os.clock()
 end
 
 function PartyService:OwlStart()
@@ -77,8 +81,10 @@ function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
 		self._returnTo[plr] = nil
 		task.delay(0.1, function() -- after Roblox has placed the character at a spawn
 			char:PivotTo(CFrame.new(back))
+			self._good[plr] = nil -- a move by the server, not a jump by the client
 		end)
 	end
+	self._good[plr] = nil -- a new character starts at a spawn
 end
 
 -- Players in the order they joined. The list is shared: do not change it.
@@ -163,6 +169,7 @@ function PartyService:_revive(plr: Player, corpse: Vector3)
 	if humanoid and humanoid.Health > 0 then
 		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed
 		char:PivotTo(CFrame.new(corpse))
+		self._good[plr] = nil
 	else
 		self._returnTo[plr] = corpse -- respawning right now
 	end
@@ -170,18 +177,42 @@ end
 
 -- ArenaController stops the local character at the arena limit; this pulls back whoever ignores that. It allows
 -- Config.Party.EdgeMargin more, so a client that is only lagging is never pulled back.
-function PartyService:_keepInArena()
+--
+-- It also checks speed (a client sets its own character's position) and pins a downed player to the grave: a living
+-- player may walk Config.Party.SpeedBudget studs more than WalkSpeed allows (lag), and is put back past that.
+function PartyService:_keepInArena(dt: number)
 	local map = Config.Maps[Config.Run.Map]
 	local limitX = map.HalfX - map.Margin + Config.Party.EdgeMargin
 	local limitZ = map.HalfZ - map.Margin + Config.Party.EdgeMargin
 	for plr, alive in self._alive do
 		local root = rootOf(plr)
-		if alive and root then
+		if root and not alive then
+			local coffin = Coffins.get(self._coffins, plr.UserId)
+			if coffin and (root.Position.X - coffin.x) ^ 2 + (root.Position.Z - coffin.z) ^ 2 > PIN_RADIUS ^ 2 then
+				plr.Character:PivotTo(CFrame.new(coffin.x, coffin.y, coffin.z))
+			end
+		elseif alive and root then
 			local pos = root.Position
+			local good = self._good[plr]
+			if good == nil then
+				good = { pos = pos, budget = Config.Party.SpeedBudget }
+				self._good[plr] = good
+			end
+			local max = StarterPlayer.CharacterWalkSpeed * self.LoadoutService:Mods(plr).speed
+			good.budget = math.min(good.budget + max * dt, Config.Party.SpeedBudget)
+			local moved = math.sqrt((pos.X - good.pos.X) ^ 2 + (pos.Z - good.pos.Z) ^ 2)
+			if moved > good.budget then
+				plr.Character:PivotTo(root.CFrame + Vector3.new(good.pos.X - pos.X, 0, good.pos.Z - pos.Z))
+				pos = Vector3.new(good.pos.X, pos.Y, good.pos.Z)
+			else
+				good.budget -= moved
+				good.pos = pos
+			end
 			local x, z = math.clamp(pos.X, -limitX, limitX), math.clamp(pos.Z, -limitZ, limitZ)
 			if x ~= pos.X or z ~= pos.Z then
 				plr.Character:PivotTo(root.CFrame + Vector3.new(x - pos.X, 0, z - pos.Z))
 				pos = Vector3.new(x, pos.Y, z)
+				good.pos = pos
 			end
 			if pos.Y >= 2 then
 				self._standing[plr] = pos
@@ -195,7 +226,7 @@ function PartyService:OwlOnPlayerRemoving(plr: Player)
 	self._hp[plr], self._alive[plr], self._shown[plr] = nil, nil, nil
 	self._max[plr] = nil
 	self._hurtAt[plr] = nil
-	self._standing[plr], self._returnTo[plr] = nil, nil
+	self._standing[plr], self._returnTo[plr], self._good[plr] = nil, nil, nil
 	local at = table.find(self._order, plr)
 	if at then
 		table.remove(self._order, at)
@@ -244,7 +275,7 @@ function PartyService:_tick()
 	if not self.RunDirector:IsActive() then
 		-- Players other than the chooser still walk in a level-up pause: keep checking the arena edge.
 		if self.RunDirector:IsRunning() and self.RunDirector:HasStarted() then
-			self:_keepInArena()
+			self:_keepInArena(dt)
 		end
 		return
 	end
@@ -275,6 +306,9 @@ function PartyService:_tick()
 			local dps = self.EnemyService:ContactDamage(pos.X, pos.Z, Config.Player.ContactRadius)
 			local hits = self.EnemyService:TakeBulletHits(pos.X, pos.Z)
 			local hp = math.max(0, self._hp[plr] - (dps * dt + hits) * mods.armor)
+			if hp > 0 and mods.regen > 0 then
+				hp = math.min(self._max[plr], hp + self._max[plr] * mods.regen * dt) -- NoodleBowl
+			end
 			self._hp[plr] = hp
 			-- contact damage lands every tick, so the effect is spaced out here
 			if (dps > 0 or hits > 0) and now - (self._hurtAt[plr] or 0) >= Config.Hurt.Every then
@@ -291,7 +325,7 @@ function PartyService:_tick()
 			end
 		end
 	end
-	self:_keepInArena()
+	self:_keepInArena(dt)
 	self:_checkWipe()
 end
 

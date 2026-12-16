@@ -41,6 +41,12 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Purple_icon | `76477323225896` | `Config.Weapons.Purple.Icon`, from `ui/icons/weapons/Purple_icon.png` | 2026-12-10 |
 | Lightning_icon | `84695497378426` | `Config.Weapons.Lightning.Icon`, from `ui/icons/weapons/Lightning_icon.png` | 2026-12-11 |
 | Lance_icon | `118693617771347` | `Config.Weapons.Lance.Icon`, from `ui/icons/weapons/Lance_icon.png` (owner gave it) | 2026-12-11 |
+| KunaiFan_icon | `99206600173394` | `Config.Weapons.KunaiFan.Icon`, from `ui/icons/weapons/KunaiFan_icon.png` (owner gave it, as given) | 2026-12-16 |
+| TetherSickle_icon | `91009990572231` | Not used: TetherSickle was removed, with its model and picture files (owner, 2026-12-16) | 2026-12-16 |
+| BlastTag_icon | `139714700346533` | `Config.Weapons.BlastTag.Icon`, from `ui/icons/weapons/BlastTag_icon.png` (owner gave it, as given) | 2026-12-16 |
+| NoodleBowl_icon | `133288094962217` | `Config.Items.NoodleBowl.Icon`, from `ui/icons/items/NoodleBowl_icon.png` (owner gave it, as given) | 2026-12-16 |
+| CloneScroll_icon | `134897845884756` | `Config.Items.CloneScroll.Icon`, from `ui/icons/items/CloneScroll_icon.png` (owner gave it, as given) | 2026-12-16 |
+| SpiritMask_icon | `90663128310597` | `Config.Items.SpiritMask.Icon`, from `ui/icons/items/SpiritMask_icon.png` (owner gave it, as given) | 2026-12-16 |
 | Lightning_sheet | `14197146644` | `Config.Weapons.Lightning.Fx.Texture` (flipbook of 20 lightning frames, 8 x 8 grid). Not uploaded by us: a public image by another creator on Roblox, chosen by the owner | 2026-12-11 |
 | Pistol_icon | `140650649143220` | `Config.Weapons.Pistol.Icon`, from `ui/icons/weapons/Pistol_icon.png` | 2026-12-09 |
 | SealCircle_icon | `132304314400075` | `Config.Weapons.Seal.Icon`, from `ui/icons/weapons/SealCircle_icon_ink.png` (owner gave the picture) | 2026-12-14 |

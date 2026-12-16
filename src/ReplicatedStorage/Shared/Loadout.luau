@@ -6,7 +6,9 @@ export type Entry = { id: string, level: number }
 -- bonus is what the equipped kit adds to a stat (damage = 0.15 is +15%), in the unit of an item's PerLevel.
 export type Loadout = { weapons: { Entry }, items: { Entry }, bonus: { [string]: number } }
 -- speed multiplies walking speed, size the hit area of every weapon, armor the damage taken, xp the gems the player
--- collects and gold the Gold earned. luck - 1 is the chance of a chest drawing its count twice.
+-- collects and gold the Gold earned. luck - 1 is the chance of a chest drawing its count twice. regen is the share of
+-- max HP healed each second, crit the chance of a critical hit and projectiles the extra ones a multi-shot weapon fires;
+-- these three start at 0, not 1.
 export type Mods = {
 	damage: number,
 	cooldown: number,
@@ -17,6 +19,9 @@ export type Mods = {
 	xp: number,
 	gold: number,
 	luck: number,
+	regen: number,
+	crit: number,
+	projectiles: number,
 }
 
 local MIN_COOLDOWN = 0.1
@@ -128,9 +133,23 @@ function Loadout.chestRoll(
 	return out
 end
 
--- Each stat is a multiplier: 1 plus the kit's bonus plus PerLevel * level for every held item that has that Stat.
+-- Each stat is a multiplier: 1 plus the kit's bonus plus PerLevel * level for every held item that has that Stat
+-- (regen, crit and projectiles are amounts that start at 0).
 function Loadout.neutral(): Mods
-	return { damage = 1, cooldown = 1, pickup = 1, speed = 1, size = 1, armor = 1, xp = 1, gold = 1, luck = 1 }
+	return {
+		damage = 1,
+		cooldown = 1,
+		pickup = 1,
+		speed = 1,
+		size = 1,
+		armor = 1,
+		xp = 1,
+		gold = 1,
+		luck = 1,
+		regen = 0,
+		crit = 0,
+		projectiles = 0,
+	}
 end
 
 function Loadout.mods(l: Loadout, items: { [string]: { Stat: string, PerLevel: number } }): Mods
@@ -158,6 +177,7 @@ function Loadout.weaponStats(
 		Cooldown: number,
 		Range: number,
 		Targets: number?,
+		Count: number?, -- how many shots a fan fires
 		Arc: number?,
 		Splash: number?,
 		Radius: number?, -- hits everything within it of the player
@@ -173,6 +193,7 @@ function Loadout.weaponStats(
 			Arc: number?,
 			Radius: number?,
 			Targets: number?,
+			Count: number?,
 			Splash: number?,
 			Duration: number?,
 		},
@@ -184,6 +205,7 @@ function Loadout.weaponStats(
 	Cooldown: number,
 	Range: number,
 	Targets: number?,
+	Count: number?,
 	Arc: number?,
 	Splash: number?,
 	Radius: number?,
@@ -206,7 +228,13 @@ function Loadout.weaponStats(
 		Damage = (def.Damage + def.PerLevel.Damage * up) * mods.damage,
 		Cooldown = math.max(MIN_COOLDOWN, (def.Cooldown + def.PerLevel.Cooldown * up) * mods.cooldown),
 		Range = range,
-		Targets = if def.Targets then math.floor(def.Targets + (def.PerLevel.Targets or 0) * up) else nil,
+		-- CloneScroll's extra projectiles: one more strike for a weapon with Targets, one more shot for a fan.
+		Targets = if def.Targets
+			then math.floor(def.Targets + (def.PerLevel.Targets or 0) * up) + math.floor(mods.projectiles or 0)
+			else nil,
+		Count = if def.Count
+			then math.floor(def.Count + (def.PerLevel.Count or 0) * up) + math.floor(mods.projectiles or 0)
+			else nil,
 		Arc = arc,
 		Splash = if def.Splash then (def.Splash + (def.PerLevel.Splash or 0) * up) * grow else nil,
 		Radius = if def.Radius then (def.Radius + (def.PerLevel.Radius or 0) * up) * grow else nil,

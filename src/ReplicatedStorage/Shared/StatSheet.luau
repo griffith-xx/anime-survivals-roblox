@@ -67,6 +67,13 @@ function StatSheet.rows(stats: { [string]: number }, base: Base): { Row }
 	share("XP gained", "xp")
 	share("Gold earned", "gold")
 	share("Luck", "luck")
+	-- These three start at 0, not 1, and a stat the server has not sent is 0.
+	local regen = (stats.regen or 0) * 100
+	table.insert(rows, { label = "HP regen", value = `{number(regen)}% / s`, boosted = regen > 0 })
+	local crit = math.round((stats.crit or 0) * 100)
+	table.insert(rows, { label = "Crit chance", value = `{crit}%`, boosted = crit > 0 })
+	local extra = math.floor(stats.projectiles or 0)
+	table.insert(rows, { label = "Projectiles", value = if extra > 0 then `+{extra}` else "0", boosted = extra > 0 })
 	return rows
 end
 

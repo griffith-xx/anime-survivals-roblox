@@ -256,6 +256,9 @@ end
 
 -- Intent only. True when the caller hosts a pad that is not already starting. The host's map is the party's (GAME_DESIGN.md).
 function LobbyService.Client:Start(plr: Player, mapId: any): boolean
+	if soloUntil[plr.UserId] then
+		return false -- already on the way to a solo run (Play)
+	end
 	for i, pad in self._pads do
 		if pad.members[1] == plr.UserId and not pad.lockedUntil then
 			local picked = self:_resolveMap(plr, mapId)

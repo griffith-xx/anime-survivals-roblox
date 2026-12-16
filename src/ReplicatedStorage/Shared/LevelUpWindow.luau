@@ -39,7 +39,8 @@ local function describe(offer, def): string
 	if offer.kind == "weapon" then
 		return def.Description or ""
 	end
-	return `{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info or def.Name} per level`
+	return def.PerLevelText
+		or `{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info or def.Name} per level`
 end
 
 -- "Lv 2 → 3" for something the player already holds.

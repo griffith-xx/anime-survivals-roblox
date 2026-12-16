@@ -262,3 +262,30 @@ local learner = Loadout.mods(
 )
 assert(math.abs(learner.xp - 1.16) < 1e-9, "Insight raises XP by level")
 assert(math.abs(learner.gold - 1.5) < 1e-9, "Fortune adds to the Gold upgrade")
+
+-- CloneScroll (projectiles), SpiritMask (crit) and NoodleBowl (regen) start at 0 and add up per level; a fan's Count and
+-- a weapon's Targets grow with the extra projectiles
+do
+	local neutral = Loadout.neutral()
+	assert(neutral.regen == 0 and neutral.crit == 0 and neutral.projectiles == 0, "the new stats start at 0")
+	local items = {
+		CloneScroll = { Stat = "projectiles", PerLevel = 1 },
+		SpiritMask = { Stat = "crit", PerLevel = 0.05 },
+		NoodleBowl = { Stat = "regen", PerLevel = 0.005 },
+	}
+	local held = Loadout.new({}, { CloneScroll = 2, SpiritMask = 3, NoodleBowl = 2 })
+	local m = Loadout.mods(held, items)
+	assert(m.projectiles == 2 and math.abs(m.crit - 0.15) < 1e-9 and math.abs(m.regen - 0.01) < 1e-9, "levels add up")
+	local fan = { Damage = 1, Cooldown = 1, Range = 1, Count = 3, PerLevel = { Damage = 0, Cooldown = 0, Count = 1 } }
+	assert(Loadout.weaponStats(fan, 1, neutral).Count == 3, "a fan starts with Count shots")
+	assert(Loadout.weaponStats(fan, 3, neutral).Count == 5, "PerLevel.Count adds a shot a level")
+	assert(Loadout.weaponStats(fan, 3, m).Count == 7, "CloneScroll adds its projectiles")
+	local strike = { Damage = 1, Cooldown = 1, Range = 1, Targets = 1, PerLevel = { Damage = 0, Cooldown = 0 } }
+	assert(Loadout.weaponStats(strike, 1, m).Targets == 3, "and strikes for a weapon with Targets")
+	local plain = { Damage = 1, Cooldown = 1, Range = 1, PerLevel = { Damage = 0, Cooldown = 0 } }
+	assert(
+		Loadout.weaponStats(plain, 1, m).Count == nil and Loadout.weaponStats(plain, 1, m).Targets == nil,
+		"no Count, no Targets: unchanged"
+	)
+end
+print("Loadout projectiles ok")

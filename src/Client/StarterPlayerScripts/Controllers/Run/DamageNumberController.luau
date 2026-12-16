@@ -43,7 +43,8 @@ function DamageNumberController:OwlStart()
 		if flat[1] ~= userId then
 			return
 		end
-		for k = 4, #flat, 4 do
+		-- Only the last NumberMax hits: an earlier one would be reused by a later one in this same frame.
+		for k = math.max(4, #flat - 4 * fx.NumberMax + 1), #flat, 4 do
 			at = at % fx.NumberMax + 1
 			local number = ring[at]
 			if number == nil then

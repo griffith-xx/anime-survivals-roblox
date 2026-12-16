@@ -75,4 +75,34 @@ return {
 		Icon = "rbxassetid://95255966291978",
 		Description = "Chests you open tend to give more upgrades.", -- what the item does, in a sentence
 	},
+	NoodleBowl = {
+		Name = "NoodleBowl",
+		Title = "Noodle Bowl", -- shown to players
+		Stat = "regen",
+		PerLevel = 0.005, -- of max HP a second
+		PerLevelText = "+0.5% max HP healed each second per level", -- shown instead of PerLevel and Info
+		Info = "max HP healed each second",
+		Icon = "rbxassetid://133288094962217",
+		Description = "You slowly heal as you fight.", -- what the item does, in a sentence
+	},
+	CloneScroll = {
+		Name = "CloneScroll",
+		Title = "Clone Scroll", -- shown to players
+		Stat = "projectiles",
+		PerLevel = 1,
+		PerLevelText = "+1 projectile per level",
+		MaxLevel = 3,
+		Info = "projectiles",
+		Icon = "rbxassetid://134897845884756",
+		Description = "Weapons that fire several shots or strikes fire one more.", -- what the item does, in a sentence
+	},
+	SpiritMask = {
+		Name = "SpiritMask",
+		Title = "Spirit Mask", -- shown to players
+		Stat = "crit",
+		PerLevel = 0.05,
+		Info = "critical hit chance",
+		Icon = "rbxassetid://90663128310597",
+		Description = "Your attacks sometimes hit for double damage.", -- what the item does, in a sentence
+	},
 }

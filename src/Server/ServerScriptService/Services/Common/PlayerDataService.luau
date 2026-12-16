@@ -147,7 +147,8 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 end
 
 function PlayerDataService:OwlOnPlayerRemoving(plr: Player)
-	Data._ReleasePlayer(plr)
+	-- Deferred: other services flush their counts through AddStat when the player leaves, and that needs the profile.
+	task.defer(Data._ReleasePlayer, plr)
 end
 
 -- The saved set of unlocked maps (id -> true) of a player, empty until their data has loaded. A map with no Unlock

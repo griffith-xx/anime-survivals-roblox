@@ -35,6 +35,7 @@ function WeaponService:OwlInit()
 	self._zones = {} -- Seals on the ground
 	self._trails = {} -- UserId -> { x, z of the last patch, patches } of Ember Steps
 	self._rings = {} -- Gale Rings in flight
+	self._tags = {} -- Blast Tags waiting to blast
 end
 
 function WeaponService:OwlStart()
@@ -60,11 +61,13 @@ function WeaponService:_tick()
 	self:_stepZones(dt)
 	self:_stepTrails(dt)
 	self:_stepRings(dt)
+	self:_stepTags(dt)
 	for _, plr in Players:GetPlayers() do
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		local loadout = self.LoadoutService:Get(plr)
-		if root and loadout and self.PartyService:IsAlive(plr) then
+		-- A pause can start inside this loop (a gem drop fills the XP bar), so it is checked for each player.
+		if root and loadout and self.PartyService:IsAlive(plr) and self.RunDirector:IsActive() then
 			local mods = self.LoadoutService:Mods(plr)
 			local next = self._next[plr]
 			if next == nil then
@@ -187,9 +190,86 @@ function WeaponService:_stepRings(dt: number)
 	end
 end
 
+-- Blast Tags: each one blasts a circle where it was put once its Delay of run time has passed. A player who is gone or
+-- down loses their tags, like a Seal.
+function WeaponService:_stepTags(dt: number)
+	for n = #self._tags, 1, -1 do
+		local tag = self._tags[n]
+		tag.left -= dt
+		if not self:_rootOf(tag.userId) then
+			table.remove(self._tags, n)
+		elseif tag.left <= 0 then
+			table.remove(self._tags, n)
+			local hits, kills = self.EnemyService:HitSpots(
+				{ tag.x, tag.z },
+				tag.stats.Radius,
+				tag.stats.Damage,
+				self._struck,
+				self._deadXZ
+			)
+			-- Sent even when it hit nothing, so clients draw the blast.
+			for k = 1, kills do
+				self.GemService:Drop(self._deadXZ[2 * k - 1], self._deadXZ[2 * k])
+			end
+			self.Client.Fired:FireAll(
+				{ tag.userId, tag.x, tag.z, table.unpack(self._struck, 1, 4 * hits) },
+				nil,
+				tag.id,
+				tag.stats.Radius
+			)
+		end
+	end
+end
+
+-- Kunai Fan: Count shots, Spread degrees apart, centred on the way the player faces. Each is a lane shot like Red's, sent
+-- on its own so the client draws one kunai for each. Like Red it fires whether or not anything stands in a lane.
+function WeaponService:_fan(userId: number, cf: CFrame, held, stats)
+	local lx, lz = cf.LookVector.X, cf.LookVector.Z
+	local len = math.sqrt(lx * lx + lz * lz)
+	if len <= 1e-3 then
+		return false
+	end
+	lx, lz = lx / len, lz / len
+	local def = Config.Weapons[held.id]
+	local px, pz = cf.Position.X, cf.Position.Z
+	local struck, deadXZ = self._struck, self._deadXZ
+	for i = 1, stats.Count do
+		local angle = math.rad((i - (stats.Count + 1) / 2) * def.Spread)
+		local c, s = math.cos(angle), math.sin(angle)
+		local dx, dz = lx * c - lz * s, lx * s + lz * c
+		local hits, kills = self.EnemyService:HitLane(
+			px,
+			pz,
+			dx,
+			dz,
+			stats.Range,
+			stats.Width / 2,
+			stats.Damage,
+			0,
+			struck,
+			deadXZ,
+			stats.Knockback
+		)
+		for k = 1, kills do
+			self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
+		end
+		self.Client.Fired:FireAll(
+			{ userId, px, pz, table.unpack(struck, 1, 4 * hits) },
+			{ dx, dz, stats.Range },
+			held.id,
+			nil
+		)
+	end
+	return true
+end
+
 -- A later round of a circle weapon, from where its player stands now. The client draws nothing new for it (the
 -- last argument), but still shows the hit numbers and flashes.
 function WeaponService:_again(userId: number, stats, id: string)
+	-- A pause holds the round until the run goes on, as _blast does.
+	while self.RunDirector:IsRunning() and not self.RunDirector:IsActive() do
+		task.wait(0.1)
+	end
 	local plr = Players:GetPlayerByUserId(userId)
 	local root = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	if not (root and self.RunDirector:IsActive() and self.PartyService:IsAlive(plr)) then
@@ -238,6 +318,10 @@ end
 function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: number)
 	local def = Config.Weapons[held.id]
 	local stats = Loadout.weaponStats(def, held.level, mods)
+	-- SpiritMask: one roll for each time a weapon fires; a critical hit does Config.Crit.Multiplier times the damage.
+	if mods.crit > 0 and math.random() < mods.crit then
+		stats.Damage *= Config.Crit.Multiplier
+	end
 	if def.Charge then
 		-- It fires on every cooldown, whether or not anything is near.
 		self:_charge(userId, stats, held.id, def.Charge)
@@ -246,7 +330,21 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 	end
 	local struck, deadXZ = self._struck, self._deadXZ
 	local px, pz = cf.Position.X, cf.Position.Z
-	if def.Zone then
+	if def.Tag then
+		-- Put where the nearest enemy in reach stands; nothing in reach, nothing is thrown.
+		local tx, tz = self.EnemyService:NearestSpot(px, pz, stats.Range)
+		if tx then
+			table.insert(self._tags, { userId = userId, id = held.id, x = tx, z = tz, left = def.Delay, stats = stats })
+			self.Client.Fired:FireAll({ userId, tx, tz }, { def.Delay }, held.id, stats.Radius)
+			next[held.id] = now + stats.Cooldown
+		end
+		return
+	elseif def.Fan then
+		if self:_fan(userId, cf, held, stats) then
+			next[held.id] = now + stats.Cooldown
+		end
+		return
+	elseif def.Zone then
 		table.insert(self._zones, {
 			userId = userId,
 			id = held.id,

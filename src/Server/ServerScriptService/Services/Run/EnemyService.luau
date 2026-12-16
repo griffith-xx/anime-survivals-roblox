@@ -293,6 +293,16 @@ function EnemyService:AimAhead(x: number, z: number, range: number, fx: number, 
 	return EnemySim.aimAhead(self._sim, x, z, range, fx, fz, math.rad(halfAngle))
 end
 
+-- Where the nearest enemy within `range` of (x, z) stands, or nil when there is none.
+function EnemyService:NearestSpot(x: number, z: number, range: number): (number?, number?)
+	local sim = self._sim
+	if EnemySim.nearest(sim, x, z, range, 1, self._hitIdx) == 0 then
+		return nil, nil
+	end
+	local i = self._hitIdx[1]
+	return sim.xs[i], sim.zs[i]
+end
+
 -- Damages every enemy within `range` inside an arc of `arc` degrees aimed at the nearest one.
 -- Returns (hits, kills, aim angle in radians).
 function EnemyService:HitArc(

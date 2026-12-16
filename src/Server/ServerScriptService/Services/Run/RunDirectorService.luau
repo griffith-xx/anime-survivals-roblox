@@ -66,6 +66,14 @@ function RunDirectorService:OwlOnPlayerAdded(plr: Player)
 	end
 end
 
+-- A character made during a pause (Reset, a revive) stands still like the others. _paused is nil before OwlInit: not paused.
+function RunDirectorService:OwlOnCharacterAdded(_plr: Player, char: Model)
+	local root = char:WaitForChild("HumanoidRootPart", 5)
+	if root and self._paused then
+		root.Anchored = true
+	end
+end
+
 -- Holds the run until the party has arrived: nothing spawns, fires or hurts before that. A player has arrived once
 -- the character is here and the data has loaded, so the first seconds never use the wrong kit.
 function RunDirectorService:_tryStart(now: number)

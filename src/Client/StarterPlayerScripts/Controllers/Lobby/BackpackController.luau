@@ -126,7 +126,7 @@ function BackpackController:OwlStart()
 		name.Text = def.Title or def.Name
 		body.Text = if weapon
 			then def.Description or ""
-			else `{def.Description}\n{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info} per level`
+			else `{def.Description}\n{def.PerLevelText or `{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info} per level`}`
 	end
 
 	-- A panel with a heading, a count pill and a grid of square slots; returns the grid and the count label.
@@ -237,7 +237,14 @@ function BackpackController:OwlStart()
 		refresh()
 	end)
 	self.PlayerDataService.LockedMissions:Observe(function(ids: { string })
-		locked = ids
+		-- The server sends mission ids; Missions.weapons wants the weapons they give.
+		locked = {}
+		for _, id in ids do
+			local mission = Config.Missions[id]
+			if mission then
+				table.insert(locked, mission.Reward.Weapon)
+			end
+		end
 		refresh()
 	end)
 	self.PlayerDataService.Stats:Observe(function(stats: { [string]: number })

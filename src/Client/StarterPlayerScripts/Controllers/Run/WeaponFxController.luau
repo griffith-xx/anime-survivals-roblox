@@ -9,24 +9,40 @@ local Boomerang = require(ReplicatedStorage.Shared.Boomerang)
 local Config = require(ReplicatedStorage.Shared.Config)
 local SwingPose = require(ReplicatedStorage.Shared.SwingPose)
 
+-- A renamed or removed model must not stop this whole controller when it is required: only that weapon is not drawn.
+local function weaponAsset(...: string): Instance?
+	local at: Instance? = ReplicatedStorage:FindFirstChild("Assets")
+	at = at and at:FindFirstChild("Weapons")
+	for _, name in { ... } do
+		at = at and at:FindFirstChild(name)
+	end
+	return at
+end
+local function meshOf(inst: Instance?): MeshPart?
+	return inst and inst:FindFirstChildWhichIsA("MeshPart", true)
+end
+
 -- Katana.rbxm is one MeshPart standing on its grip: the tip is on +Y, the flat faces Z and the edge is on +X.
-local PISTOL = ReplicatedStorage.Assets.Weapons.Pistol.Pistol:FindFirstChildWhichIsA("MeshPart")
+local PISTOL = meshOf(weaponAsset("Pistol", "Pistol"))
 -- The mesh is 7.2 long (Y), 5.2 high (X) and 1.7 thick (Z), so the barrel is taken to lie along +Y and the grip
 -- to hang toward +X. Mapped to: barrel to -Z (forward), grip to -Y (down), thickness to +X.
 local GUN_FIX = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), Vector3.new(1, 0, 0))
 -- Lance.rbxm is a Model with one MeshPart standing on its grip: the tip is on +Y, like the Katana's.
-local LANCE = ReplicatedStorage.Assets.Weapons.Lance:FindFirstChildWhichIsA("MeshPart", true) :: MeshPart
+local LANCE = meshOf(weaponAsset("Lance")) :: MeshPart
 local LANCE_FX = Config.Weapons.Lance.Fx
-local KATANA = ReplicatedStorage.Assets.Weapons.Katana.Katana:FindFirstChildWhichIsA("MeshPart")
+local KATANA = meshOf(weaponAsset("Katana", "Katana"))
 -- BlueVFX.rbxm and RedVFX.rbxm each hold one invisible part with attachments, particle emitters and a PointLight: the whole
 -- look of one orb, made in Studio.
-local BLUE_ORB = ReplicatedStorage.Assets.Weapons.Blue.BlueVFX :: BasePart
-local RED_ORB = ReplicatedStorage.Assets.Weapons.Red.RedVFX :: BasePart
-local PURPLE_ORB = ReplicatedStorage.Assets.Weapons.Purple.PurpleVFX :: BasePart
+local BLUE_ORB = weaponAsset("Blue", "BlueVFX") :: BasePart
+local RED_ORB = weaponAsset("Red", "RedVFX") :: BasePart
+local PURPLE_ORB = weaponAsset("Purple", "PurpleVFX") :: BasePart
 -- Gale_Ring.rbxm is one MeshPart standing up (thin along Z), so it is laid flat to fly. Seal.rbxm is one MeshPart,
 -- already lying the right way up.
-local GALE = ReplicatedStorage.Assets.Weapons.Gale_Ring:FindFirstChildWhichIsA("MeshPart", true) :: MeshPart
-local SEAL = ReplicatedStorage.Assets.Weapons.Seal:FindFirstChildWhichIsA("MeshPart", true) :: MeshPart
+local GALE = meshOf(weaponAsset("Gale_Ring")) :: MeshPart
+local SEAL = meshOf(weaponAsset("Seal")) :: MeshPart
+-- Each is one MeshPart standing on its grip, the tip on +Y, like the Katana. The tag stands on its short side, face to +Z.
+local KUNAI = meshOf(weaponAsset("KunaiFan")) :: MeshPart
+local TAG = meshOf(weaponAsset("BlastTag")) :: MeshPart
 -- Particle textures that ship with Roblox.
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -62,6 +78,7 @@ function WeaponFxController:OwlInit()
 	self._running = false
 	self._marks = {} -- Seals and fire patches on the ground
 	self._rings = {} -- Gale Rings in the air
+	self._kunai = {} -- Kunai in flight: { part, x, z, dx, dz, length, born }
 	self._paused = false
 	self._time = 0 -- seconds that stand still while the run is paused, as the server's zones do
 end
@@ -124,6 +141,20 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 	GaleRing = function(self, folder, flat, swing, area)
 		if swing then
 			self:_throw(folder, flat, swing, area or 0)
+		end
+	end,
+	-- One Fired for each kunai of the fan, with its lane as the swing, like Red.
+	KunaiFan = function(self, folder, flat, swing)
+		if swing then
+			self:_throwKunai(folder, flat, swing)
+		end
+	end,
+	-- A Fired with a swing puts the tag down ({ seconds until the blast }); one without is the blast itself.
+	BlastTag = function(self, folder, flat, swing, area)
+		if swing then
+			self:_tag(folder, flat, swing[1], area or 0)
+		else
+			self:_wave(folder, flat[2], flat[3], area or 0, Config.Weapons.BlastTag.Fx.Color)
 		end
 	end,
 }
@@ -375,10 +406,12 @@ function WeaponFxController:OwlStart()
 				self._lances[player] = nil
 			end
 		end
-		self:_spin(now)
-		self:_fly(now)
-		self:_wind(folder, now)
-		self:_grow(now)
+		-- These run on self._time, which stands still while the run is paused, like the server's hold of the same weapons.
+		self:_spin(self._time)
+		self:_fly(self._time)
+		self:_wind(folder, self._time)
+		self:_grow(self._time)
+		self:_flyKunai(self._time)
 	end, { Interval = 0 })
 end
 
@@ -579,7 +612,7 @@ function WeaponFxController:_charge(folder: Folder, userId: number, seconds: num
 	local redLook = { Scale = PULSE_FX.Scale, Trail = BOLT_FX.Trail }
 	local blue, red = newOrb(BLUE_ORB, PULSE_FX, at), newOrb(RED_ORB, redLook, at)
 	blue.Parent, red.Parent = folder, folder
-	self._winds[userId] = { player = player, blue = blue, red = red, born = os.clock(), seconds = seconds }
+	self._winds[userId] = { player = player, blue = blue, red = red, born = self._time, seconds = seconds }
 end
 
 -- Clears away a wind-up whose orbs are still up.
@@ -674,7 +707,7 @@ function WeaponFxController:_boom(folder: Folder, flat: { number }, radius: numb
 	if flat[1] == Players.LocalPlayer.UserId then
 		self:_play("Purple")
 	end
-	table.insert(self._blasts, { held = held, born = os.clock(), from = held.scale, to = radius / fx.OrbReach })
+	table.insert(self._blasts, { held = held, born = self._time, from = held.scale, to = radius / fx.OrbReach })
 end
 
 -- Grows each blast over BlastSeconds, fast at first; then its emitters stop and the last particles fade.
@@ -711,7 +744,7 @@ function WeaponFxController:_pulse(folder: Folder, flat: { number }, radius: num
 		player = Players:GetPlayerByUserId(flat[1]),
 		orbs = orbs,
 		radius = radius,
-		born = os.clock(),
+		born = self._time,
 		x = flat[2],
 		z = flat[3],
 	})
@@ -732,7 +765,7 @@ function WeaponFxController:_bolt(folder: Folder, flat: { number }, shot: { numb
 		dx = shot[1],
 		dz = shot[2],
 		length = shot[3],
-		born = os.clock(),
+		born = self._time,
 	})
 	if flat[1] == Players.LocalPlayer.UserId then
 		self:_play("Red")
@@ -939,6 +972,89 @@ function WeaponFxController:_fadeMarks()
 			mark.part.CFrame = mark.base * CFrame.Angles(0, self._time * mark.spin, 0)
 		end
 	end
+end
+
+-- A kunai: its model flying along its lane at Fx.Speed, tip first, with a short trail. It is a look only.
+function WeaponFxController:_throwKunai(folder: Folder, flat: { number }, shot: { number })
+	local fx = Config.Weapons.KunaiFan.Fx
+	local part = KUNAI:Clone()
+	part.Anchored = true
+	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
+	part.Size = KUNAI.Size * (fx.Length / KUNAI.Size.Y)
+	local left, right = Instance.new("Attachment"), Instance.new("Attachment")
+	left.Position, right.Position = Vector3.new(-0.5, 0, 0), Vector3.new(0.5, 0, 0)
+	left.Parent, right.Parent = part, part
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = left, right
+	trail.Color = ColorSequence.new(fx.TrailColor)
+	trail.Transparency = NumberSequence.new(0.3, 1)
+	trail.LightEmission = 0.4
+	trail.Lifetime = fx.TrailSeconds
+	trail.Parent = part
+	local shotFx = {
+		part = part,
+		x = flat[2],
+		z = flat[3],
+		dx = shot[1],
+		dz = shot[2],
+		length = shot[3],
+		born = self._time,
+	}
+	self:_placeKunai(shotFx, 0)
+	part.Parent = folder
+	table.insert(self._kunai, shotFx)
+end
+
+function WeaponFxController:_placeKunai(kunai, travelled: number)
+	local at = Vector3.new(kunai.x + kunai.dx * travelled, Config.Enemy.Y, kunai.z + kunai.dz * travelled)
+	kunai.part.CFrame = CFrame.lookAlong(at, Vector3.new(kunai.dx, 0, kunai.dz)) * LAY_FLAT
+end
+
+function WeaponFxController:_flyKunai(now: number)
+	local speed = Config.Weapons.KunaiFan.Fx.Speed
+	for n = #self._kunai, 1, -1 do
+		local kunai = self._kunai[n]
+		local travelled = math.min((now - kunai.born) * speed, kunai.length)
+		self:_placeKunai(kunai, travelled)
+		if travelled >= kunai.length then
+			kunai.part.Transparency = 1
+			Debris:AddItem(kunai.part, Config.Weapons.KunaiFan.Fx.TrailSeconds) -- the end of the trail
+			table.remove(self._kunai, n)
+		end
+	end
+end
+
+-- Blast Tag: the talisman lying on the ground inside a faint circle of what will blast, until it does. The blast itself
+-- is a Fired without a swing, drawn as a wave.
+function WeaponFxController:_tag(folder: Folder, flat: { number }, seconds: number, radius: number)
+	local player = Players:GetPlayerByUserId(flat[1])
+	if not player then
+		return
+	end
+	local fx = Config.Weapons.BlastTag.Fx
+	local holder = field(folder, flat[2], flat[3], 1)
+	local area = neonPart(
+		holder,
+		fx.Color,
+		Vector3.new(0.05, radius * 2, radius * 2),
+		CFrame.new(flat[2], 0.3, flat[3]) * CFrame.Angles(0, 0, math.pi / 2)
+	)
+	area.Shape = Enum.PartType.Cylinder
+	area.Transparency = 0.85
+	local tag = TAG:Clone()
+	tag.Anchored = true
+	tag.CanCollide, tag.CanQuery, tag.CanTouch, tag.CastShadow = false, false, false, false
+	tag.Size = TAG.Size * (fx.Length / TAG.Size.Y)
+	tag.CFrame = CFrame.new(flat[2], 0.4, flat[3]) * CFrame.Angles(0, RANDOM:NextNumber(0, math.pi * 2), 0) * LAY_FLAT
+	tag.Parent = holder
+	table.insert(self._marks, {
+		root = holder,
+		part = tag,
+		emitters = {},
+		player = player,
+		fade = 0,
+		ends = self._time + seconds,
+	})
 end
 
 -- Gale Ring: its model, as wide as the circle that hits, flying as the server's does (Shared/Boomerang), spinning, with

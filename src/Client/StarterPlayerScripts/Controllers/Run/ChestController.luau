@@ -137,7 +137,11 @@ function ChestController:OwlStart()
 	local prizes = nil -- what the open chest gave, shown once the lid is open
 	local shown = false
 
+	local actions = nil -- Confirm takes Space only while a chest screen is open
 	local function hide()
+		if actions then
+			actions:Disable()
+		end
 		self._mine = false
 		animator = nil
 		prizes = nil
@@ -198,14 +202,27 @@ function ChestController:OwlStart()
 			})
 		end
 		self._mine = userId == plr.UserId
+		if self._mine then
+			actions:Enable()
+		end
 		shown = false
 		-- Nothing to upgrade: the chest still opens, the window just has nothing to spin.
 		prizes = if #list > 0 then list else nil
+		window.Lid()
+		local model = self._models[chestId]
+		if model == nil then
+			-- Opened came before the chest was drawn: no lid to play, show the result at once.
+			animator, lidLeft = nil, 0
+			if prizes then
+				shown = true
+				window.Show(prizes, self._mine, if self._mine then skipChest else nil)
+			end
+			return
+		end
 		-- The chest's idle animator plays the lid too, so the Idle and Open never fight over the joints.
-		animator = self._idle[chestId] or ModelAnimator.new(self._models[chestId], data, clips)
+		animator = self._idle[chestId] or ModelAnimator.new(model, data, clips)
 		self._idle[chestId] = nil
 		lidLeft = animator:Play("Open", false, 0)
-		window.Lid()
 	end)
 	self.ChestService.Closed:Connect(hide)
 	self.RunDirectorService.State:Observe(function(state: string)
@@ -214,9 +231,10 @@ function ChestController:OwlStart()
 		end
 	end)
 
-	local actions = Owl.Util.Action.CreateActionMap({
+	actions = Owl.Util.Action.CreateActionMap({
 		Name = "Run",
 		Priority = Enum.ContextActionPriority.High.Value,
+		CreateTouchButtons = false, -- ChestWindow has its own button
 		Actions = {
 			Confirm = { Enum.KeyCode.Space, Enum.KeyCode.ButtonA },
 		},
@@ -232,7 +250,6 @@ function ChestController:OwlStart()
 			end
 		end
 	end)
-	actions:Enable()
 end
 
 return ChestController
