@@ -39,24 +39,24 @@ local rules = {
 		EmberSteps = {},
 	},
 	start = start,
-	kits = { Broken = { Free = true, Weapon = "Katana" }, Pistol = { Weapon = "Pistol" } },
+	crests = { Broken = { Free = true, Weapon = "Katana" }, Pistol = { Weapon = "Pistol" } },
 }
 Missions.validate(missions, rules)
 Missions.validate(real, rules)
-local function refused(row: any, kits: any?): boolean
+local function refused(row: any, crests: any?): boolean
 	return not pcall(
 		Missions.validate,
 		{ X = row },
-		{ weapons = rules.weapons, start = start, kits = kits or rules.kits }
+		{ weapons = rules.weapons, start = start, crests = crests or rules.crests }
 	)
 end
 assert(refused({ Goal = "nope", Value = 1, Reward = { Weapon = "Blue" } }), "unknown goal")
 assert(refused({ Goal = "kills", Value = 0, Reward = { Weapon = "Blue" } }), "value 0")
 assert(refused({ Goal = "kills", Value = 1, Reward = { Weapon = "Nope" } }), "unknown weapon")
 assert(refused({ Goal = "kills", Value = 1, Reward = { Weapon = "Katana" } }), "a starting weapon as a reward")
-assert(refused(missions.A, { K = { Free = true, Weapon = "Blue" } }), "a free kit with a locked weapon")
+assert(refused(missions.A, { K = { Free = true, Weapon = "Blue" } }), "a free crest with a locked weapon")
 
--- a held weapon that is locked (Pistol Kit) is still upgraded
+-- a held weapon that is locked (Pistol Crest) is still upgraded
 local offers = OfferRoll.candidates("weapon", { { id = "Pistol", level = 1 } }, start, 6, function()
 	return 5
 end)

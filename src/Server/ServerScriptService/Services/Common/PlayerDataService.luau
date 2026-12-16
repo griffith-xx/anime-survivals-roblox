@@ -4,7 +4,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
-local Kit = require(ReplicatedStorage.Shared.Kit)
+local Crest = require(ReplicatedStorage.Shared.Crest)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
 local Missions = require(ReplicatedStorage.Shared.Missions)
@@ -17,7 +17,7 @@ local TypeChecker = Owl.Util.TypeChecker
 
 -- A player's saved data (ProfileStore through OwlData), loaded in the lobby and in a run: the lobby edits it, a run
 -- reads it (docs/superpowers/specs/2026-12-10-kit-system-design.md). Nothing loads or releases a profile by itself,
--- so this Service does both. The profile holds Kits (id -> true) and Equipped (id), see Kit.newProfile, and Maps
+-- so this Service does both. The profile holds Crests (id -> true) and Equipped (id), see Crest.newProfile, and Maps
 -- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock), Gold (number), Upgrades
 -- (id -> level, see Shared/Upgrades), Missions (id -> true, the finished ones, see Shared/Missions) and Stats (lifetime
 -- counters that unlock items, see Shared/ItemUnlocks).
@@ -32,8 +32,8 @@ local PlayerDataService = Owl.CreateService({
 		},
 	},
 	Client = {
-		Owned = Owl.CreateProperty({}), -- ids of the kits the player owns, sorted
-		Equipped = Owl.CreateProperty(""), -- the kit id a run will use, "" until the data has loaded
+		Owned = Owl.CreateProperty({}), -- ids of the crests the player owns, sorted
+		Equipped = Owl.CreateProperty(""), -- the crest id a run will use, "" until the data has loaded
 		Unlocked = Owl.CreateProperty({}), -- ids of the maps the player may play, sorted
 		Gold = Owl.CreateProperty(0), -- saved Gold, to spend in the lobby
 		Upgrades = Owl.CreateProperty({}), -- upgrade id -> bought level
@@ -61,10 +61,10 @@ if RunService:IsStudio() then
 end
 
 local function ownedIds(profile): { string }
-	local owned = profile:Get("Kits") or {}
+	local owned = profile:Get("Crests") or {}
 	local ids = {}
-	for id in Config.Kits do
-		if Kit.owns(owned, id, Config.Kits) then
+	for id in Config.Crests do
+		if Crest.owns(owned, id, Config.Crests) then
 			table.insert(ids, id)
 		end
 	end
@@ -104,7 +104,7 @@ end
 function PlayerDataService:_publish(plr: Player, profile)
 	self.Client.Owned:SetFor(plr, ownedIds(profile))
 	self.Client.Unlocked:SetFor(plr, unlockedIds(profile))
-	local equipped = Kit.resolveEquipped(profile:Get("Kits") or {}, profile:Get("Equipped"), Config.Kits)
+	local equipped = Crest.resolveEquipped(profile:Get("Crests") or {}, profile:Get("Equipped"), Config.Crests)
 	self.Client.Equipped:SetFor(plr, equipped)
 	self.Client.Gold:SetFor(plr, profile:Get("Gold") or 0)
 	self.Client.Upgrades:SetFor(plr, table.clone(profile:Get("Upgrades") or {}))
@@ -115,7 +115,7 @@ function PlayerDataService:_publish(plr: Player, profile)
 end
 
 function PlayerDataService:OwlOnPlayerAdded(plr: Player)
-	local schema = Kit.newProfile(Config.Kits)
+	local schema = Crest.newProfile(Config.Crests)
 	schema.Maps = {}
 	schema.Gold = 0
 	schema.Upgrades = {}
@@ -123,10 +123,10 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 	schema.Stats = { chests = 0, gems = 0, kills = 0, goldSpent = 0 }
 	Data.Load(plr, { storeName = Config.Data.StoreName, schema = schema })
 		:andThen(function(profile)
-			-- Studio only: a kit the player does not own yet, so equipping can be tried.
+			-- Studio only: a crest the player does not own yet, so equipping can be tried.
 			local grant = if RunService:IsStudio() then workspace:GetAttribute("StudioGrant") else nil
-			if type(grant) == "string" and Config.Kits[grant] then
-				profile:Set("Kits." .. grant, true)
+			if type(grant) == "string" and Config.Crests[grant] then
+				profile:Set("Crests." .. grant, true)
 			end
 			-- Studio only: a map the player has not unlocked yet, so the Maps window and a run on it can be tried.
 			local unlock = if RunService:IsStudio() then workspace:GetAttribute("StudioUnlock") else nil
@@ -267,9 +267,9 @@ function PlayerDataService.Client:Buy(plr: Player, upgradeId: string?): boolean
 	return true
 end
 
--- Buys a kit with Gold (Kit.buy). Lobby only. False changes nothing. Nothing yields between reading the Gold and
+-- Buys a crest with Gold (Crest.buy). Lobby only. False changes nothing. Nothing yields between reading the Gold and
 -- writing both values, so two purchases cannot spend the same Gold.
-function PlayerDataService.Client:BuyKit(plr: Player, kitId: string?): boolean
+function PlayerDataService.Client:BuyCrest(plr: Player, crestId: string?): boolean
 	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" then
 		return false
 	end
@@ -277,31 +277,36 @@ function PlayerDataService.Client:BuyKit(plr: Player, kitId: string?): boolean
 	if profile == nil then
 		return false
 	end
-	local gold =
-		Kit.buy(profile:Get("Kits") or {}, kitId, profile:Get("Gold") or 0, Config.Kits, self:UnlockedWeapons(plr))
+	local gold = Crest.buy(
+		profile:Get("Crests") or {},
+		crestId,
+		profile:Get("Gold") or 0,
+		Config.Crests,
+		self:UnlockedWeapons(plr)
+	)
 	if gold == nil then
 		return false
 	end
 	local spent = (profile:Get("Gold") or 0) - gold
 	profile:Set("Gold", gold)
-	profile:Set("Kits." .. kitId :: string, true)
+	profile:Set("Crests." .. crestId :: string, true)
 	self.Client.Gold:SetFor(plr, gold)
 	self.Client.Owned:SetFor(plr, ownedIds(profile))
 	self:AddStat(plr, "goldSpent", spent)
 	return true
 end
 
--- Equips an owned kit. Lobby only: a run never changes it. False changes nothing.
-function PlayerDataService.Client:Equip(plr: Player, kitId: string?): boolean
-	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(kitId) ~= "string" then
+-- Equips an owned crest. Lobby only: a run never changes it. False changes nothing.
+function PlayerDataService.Client:Equip(plr: Player, crestId: string?): boolean
+	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(crestId) ~= "string" then
 		return false
 	end
 	local profile = Data.Get(plr)
-	if profile == nil or not Kit.owns(profile:Get("Kits") or {}, kitId, Config.Kits) then
+	if profile == nil or not Crest.owns(profile:Get("Crests") or {}, crestId, Config.Crests) then
 		return false
 	end
-	profile:Set("Equipped", kitId)
-	self.Client.Equipped:SetFor(plr, kitId)
+	profile:Set("Equipped", crestId)
+	self.Client.Equipped:SetFor(plr, crestId)
 	return true
 end
 

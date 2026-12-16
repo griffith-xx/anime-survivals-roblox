@@ -29,7 +29,7 @@ assert(b.hp == 50 and near(b.damage, 0.08) and near(b.cooldown, -0.15), "bonus p
 assert(near(b.speed, 0.02) and near(b.gold, 0.3), "bonus per stat, unknown id skipped")
 
 local sum = Upgrades.add({ damage = 0.15 }, { damage = 0.08, hp = 10 })
-assert(near(sum.damage, 0.23) and sum.hp == 10, "kit and upgrade bonus add up")
+assert(near(sum.damage, 0.23) and sum.hp == 10, "crest and upgrade bonus add up")
 assert(next(Upgrades.add(nil, nil)) == nil, "nothing adds to nothing")
 
 assert(Upgrades.earned(0, 0, 0, gold) == 0, "nothing")

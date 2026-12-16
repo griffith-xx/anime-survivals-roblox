@@ -1,8 +1,8 @@
--- Config.Kits and Config.Items as shipped (Config.validate runs only when a server starts in Studio).
+-- Config.Crests and Config.Items as shipped (Config.validate runs only when a server starts in Studio).
 local fs = require("@lune/fs")
-local Kit = require("../src/ReplicatedStorage/Shared/Kit")
+local Crest = require("../src/ReplicatedStorage/Shared/Crest")
 local Loadout = require("../src/ReplicatedStorage/Shared/Loadout")
-local kits = require("../src/ReplicatedStorage/Shared/Config/Kits")
+local crests = require("../src/ReplicatedStorage/Shared/Config/Crests")
 local items = require("../src/ReplicatedStorage/Shared/Config/Items")
 
 -- The weapon files use Color3, which Lune does not have: the ids come from the file names.
@@ -12,7 +12,7 @@ for _, file in fs.readDir("src/ReplicatedStorage/Shared/Config/Weapons") do
 end
 
 -- The numbers of Config.Tiers and Config.Loadout (Config/init needs Roblox, so they are repeated here).
-Kit.validate(kits, {
+Crest.validate(crests, {
 	weapons = weapons,
 	items = items,
 	stats = Loadout.neutral(),

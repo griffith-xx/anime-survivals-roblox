@@ -6,7 +6,7 @@ export type Mission = { Goal: string, Value: number, Reward: { Weapon: string } 
 export type Rules = {
 	weapons: { [string]: any },
 	start: { string }, -- the weapons a new player has
-	kits: { [string]: { Free: boolean?, Weapon: string } },
+	crests: { [string]: { Free: boolean?, Weapon: string } },
 }
 
 -- What a goal says to the player. A key here is a stat MissionService measures.
@@ -87,9 +87,9 @@ function Missions.validate(missions: { [string]: Mission }, rules: Rules)
 		assert(rules.weapons[weapon], `Config.Missions.{id}: no weapon {weapon}`)
 		assert(table.find(rules.start, weapon) == nil, `Config.Missions.{id}: {weapon} is a starting weapon`)
 	end
-	for id, kit in rules.kits do
-		if kit.Free then
-			assert(table.find(rules.start, kit.Weapon), `Config.Kits.{id}: a free kit needs a starting weapon`)
+	for id, crest in rules.crests do
+		if crest.Free then
+			assert(table.find(rules.start, crest.Weapon), `Config.Crests.{id}: a free crest needs a starting weapon`)
 		end
 	end
 end

@@ -1,6 +1,6 @@
 --!strict
 -- The lines of the Stats panel from what the server says about a player (LoadoutService.Stats): the multipliers of
--- Loadout.mods plus `hp`, their max HP. `boosted` marks a value that a kit, an upgrade or an item has changed. A stat
+-- Loadout.mods plus `hp`, their max HP. `boosted` marks a value that a crest, an upgrade or an item has changed. A stat
 -- with a starting number (HP, speed, pickup range) shows the number as `value` and what changed it as `chip`; the
 -- others show the change itself as `value`.
 export type Row = { label: string, value: string, chip: string?, boosted: boolean }

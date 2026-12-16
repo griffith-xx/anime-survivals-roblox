@@ -75,7 +75,7 @@ function RunDirectorService:OwlOnCharacterAdded(_plr: Player, char: Model)
 end
 
 -- Holds the run until the party has arrived: nothing spawns, fires or hurts before that. A player has arrived once
--- the character is here and the data has loaded, so the first seconds never use the wrong kit.
+-- the character is here and the data has loaded, so the first seconds never use the wrong crest.
 function RunDirectorService:_tryStart(now: number)
 	local arrived = {}
 	for _, plr in Players:GetPlayers() do

@@ -2,29 +2,29 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
-local Kit = require(ReplicatedStorage.Shared.Kit)
+local Crest = require(ReplicatedStorage.Shared.Crest)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 
-local KIT_ICON = "rbxassetid://89446841379071" -- the Kits tile (scripts/ASSETS.md)
+local CREST_ICON = "rbxassetid://100042301381031" -- the Crests tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the Settings tile
 
--- The kits window of the lobby (the look of the Backpack and Maps windows, owner, 2026-12-15): a tile under Settings opens
--- a card for each kit the player owns or can buy, with the weapon the run starts with, the items held from the start and
--- the stat bonus, and an Equip or a price button. A kit
+-- The crests window of the lobby (the look of the Backpack and Maps windows, owner, 2026-12-15): a tile under Settings opens
+-- a card for each crest the player owns or can buy, with the weapon the run starts with, the items held from the start and
+-- the stat bonus, and an Equip or a price button. A crest
 -- whose weapon is not unlocked says which mission gives it. The client only shows state and sends intent: the
 -- Properties of PlayerDataService decide what the list says, and the server decides a purchase.
-local KitController = Owl.CreateController({
-	Name = "KitController",
+local CrestController = Owl.CreateController({
+	Name = "CrestController",
 })
 
-function KitController:OwlInit()
+function CrestController:OwlInit()
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
 end
 
--- The colour of a kit's tier label; Basic is white (owner, 2026-12-10), the colours of the others are proposals.
+-- The colour of a crest's tier label; Basic is white (owner, 2026-12-10), the colours of the others are proposals.
 local TIER_COLOR = {
 	Basic = Color3.fromRGB(255, 255, 255),
 	Gold = Color3.fromRGB(255, 200, 0),
@@ -97,33 +97,33 @@ local function unlockText(weapon: string): string
 	return "Not available yet"
 end
 
--- Every kit the window shows, the cheapest first (a free one costs nothing).
+-- Every crest the window shows, the cheapest first (a free one costs nothing).
 local function shownIds(owned: { string }): { string }
 	local ids = {}
-	for id, kit in Config.Kits do
-		if kit.Price or table.find(owned, id) then
+	for id, crest in Config.Crests do
+		if crest.Price or table.find(owned, id) then
 			table.insert(ids, id)
 		end
 	end
 	table.sort(ids, function(a, b)
-		local x, y = Config.Kits[a].Price or 0, Config.Kits[b].Price or 0
+		local x, y = Config.Crests[a].Price or 0, Config.Crests[b].Price or 0
 		return if x == y then a < b else x < y
 	end)
 	return ids
 end
 
 -- One line per fact, so the window says what a run starts with.
-local function details(kit): { string }
-	local out = { `Weapon: {weaponName(kit.Weapon)}` }
+local function details(crest): { string }
+	local out = { `Weapon: {weaponName(crest.Weapon)}` }
 	local items = {}
-	for id, level in kit.Items or {} do
+	for id, level in crest.Items or {} do
 		table.insert(items, `{id} Lv{level}`)
 	end
 	table.sort(items)
 	if #items > 0 then
 		table.insert(out, `Starts with: {table.concat(items, ", ")}`)
 	end
-	local bonus = Kit.bonusLines(kit.Bonus, Config.Items)
+	local bonus = Crest.bonusLines(crest.Bonus, Config.Items)
 	if #bonus > 0 then
 		table.insert(out, `Bonus: {table.concat(bonus, ", ")}`)
 	end
@@ -131,14 +131,14 @@ local function details(kit): { string }
 end
 
 -- Built in OwlStart, not a player hook (MISTAKE.md 3).
-function KitController:OwlStart()
+function CrestController:OwlStart()
 	local palette = GameStyle.use()
-	local hud = K.screen("KitHud", 5)
-	local wins = K.screen("KitWindows", 20)
+	local hud = K.screen("CrestHud", 5)
+	local wins = K.screen("CrestWindows", 20)
 	local window = BannerWindow(wins, "Crests", 0.82, 0.65)
 
 	-- A heading and the Gold in a pill straight on the window, as in the Upgrades window.
-	text(window.Body, "YOUR KITS", "head", WHITE, 0.04, 0.005, 0.55, 0.075)
+	text(window.Body, "YOUR CRESTS", "head", WHITE, 0.04, 0.005, 0.55, 0.075)
 	local pill = round(window.Body, PILL, UDim.new(0.5, 0), PILL_EDGE, 1)
 	place(pill, 0.74, 0.005, 0.23, 0.075)
 	local goldIcon = Instance.new("ImageLabel")
@@ -184,10 +184,10 @@ function KitController:OwlStart()
 		end
 		local weapons = Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions)
 		for i, id in shownIds(owned) do
-			local kit = Config.Kits[id]
+			local crest = Config.Crests[id]
 			local isOwned = table.find(owned, id) ~= nil
 			local isEquipped = id == equipped
-			local locked = not isOwned and not table.find(weapons, kit.Weapon)
+			local locked = not isOwned and not table.find(weapons, crest.Weapon)
 
 			local card =
 				round(list, PANEL, UDim.new(0, 12), if isEquipped then GOLD else EDGE, if isEquipped then 4 else 2)
@@ -200,22 +200,22 @@ function KitController:OwlStart()
 			local box = round(card, Color3.fromRGB(0, 20, 34), UDim.new(0, 10), INK, 3)
 			box.SizeConstraint = Enum.SizeConstraint.RelativeYY
 			place(box, 0.025, 0.1, 0.8, 0.8)
-			local icon = K.icon(box, kit.Icon or Config.Weapons[kit.Weapon].Icon, UDim2.fromScale(0.82, 0.82))
+			local icon = K.icon(box, crest.Icon or Config.Weapons[crest.Weapon].Icon, UDim2.fromScale(0.82, 0.82))
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
 			icon.Position = UDim2.fromScale(0.5, 0.5)
 			if locked then
 				icon.ImageTransparency = 0.6
 			end
-			text(card, kit.Name, "head", if locked then LOCKED else WHITE, 0.27, 0.05, 0.4, 0.22)
-			text(card, string.upper(kit.Tier), "small", TIER_COLOR[kit.Tier], 0.27, 0.29, 0.3, 0.1)
-			local lines = details(kit)
+			text(card, crest.Name, "head", if locked then LOCKED else WHITE, 0.27, 0.05, 0.4, 0.22)
+			text(card, string.upper(crest.Tier), "small", TIER_COLOR[crest.Tier], 0.27, 0.29, 0.3, 0.1)
+			local lines = details(crest)
 			local at = 0.43
 			for _, line in lines do
 				text(card, line, "small", DIM, 0.27, at, 0.47, 0.12)
 				at += 0.135
 			end
 			if locked then
-				text(card, `To unlock: {unlockText(kit.Weapon)}`, "small", BAD, 0.27, at, 0.47, 0.12)
+				text(card, `To unlock: {unlockText(crest.Weapon)}`, "small", BAD, 0.27, at, 0.47, 0.12)
 			end
 
 			if locked then
@@ -234,9 +234,9 @@ function KitController:OwlStart()
 						self.PlayerDataService:Equip(id):catch(warn)
 					end
 				else
-					label, kind = `{kit.Price} Gold`, if gold >= kit.Price then "money" else "off"
+					label, kind = `{crest.Price} Gold`, if gold >= crest.Price then "money" else "off"
 					click = function()
-						self.PlayerDataService:BuyKit(id):catch(warn)
+						self.PlayerDataService:BuyCrest(id):catch(warn)
 					end
 				end
 				local b = K.button(card, "Action", label, UDim2.fromScale(0.225, 0.3), kind)
@@ -270,10 +270,10 @@ function KitController:OwlStart()
 		rebuild()
 	end)
 
-	K.tile(hud, "Kits", {
+	K.tile(hud, "Crests", {
 		slot = 2,
 		caption = "Crests",
-		icon = KIT_ICON,
+		icon = CREST_ICON,
 		burst = BURST,
 		color = palette.violet,
 		onClick = function()
@@ -282,4 +282,4 @@ function KitController:OwlStart()
 	})
 end
 
-return KitController
+return CrestController

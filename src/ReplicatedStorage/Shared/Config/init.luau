@@ -145,8 +145,8 @@ Config.Upgrades = require(script.Upgrades)
 Config.Gold = { SecondsPer = 6, KillsPer = 10 }
 
 -- What a player can equip before a run: the weapon the run starts with, items held from the start and a stat bonus
--- (owner, 2026-12-10). Config/Kits.luau; Main.server checks it with Kit.validate.
-Config.Kits = require(script.Kits)
+-- (owner, 2026-12-10). Config/Crests.luau; Main.server checks it with Crest.validate.
+Config.Crests = require(script.Crests)
 Config.Tiers = { "Basic", "Gold", "Rainbow", "Secret" }
 
 -- Player data. PlayerData_dev keeps tests away from real saves until the owner says to go live (then use the live name).
@@ -163,7 +163,7 @@ Config.Loadout = {
 
 -- What a new player has (owner, 2026-12-15; the unlock rules for the rest are still to be designed). The other weapons
 -- are unlocked by the missions of Config/Missions.luau; a weapon or item a player has not unlocked never appears in their
--- offers. Guard is here because the Starter Kit holds it from the start.
+-- offers. Guard is here because the Starter Crest holds it from the start.
 Config.Unlocked = {
 	-- KunaiFan, BlastTag and the items NoodleBowl, CloneScroll, SpiritMask and Vitality are here so they can be tried
 	-- (owner, 2026-12-16): how they are unlocked is decided later, and then they leave this list.
@@ -471,7 +471,7 @@ function Config.validate()
 	end
 	Missions.validate(
 		Config.Missions,
-		{ weapons = Config.Weapons, start = Config.Unlocked.Weapons, kits = Config.Kits }
+		{ weapons = Config.Weapons, start = Config.Unlocked.Weapons, crests = Config.Crests }
 	)
 	for _, recipe in Config.Evolutions do
 		assert(Config.Weapons[recipe.To], `Config.Evolutions: no weapon {recipe.To}`)

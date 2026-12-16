@@ -3,7 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
-local Kit = require(ReplicatedStorage.Shared.Kit)
+local Crest = require(ReplicatedStorage.Shared.Crest)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
 local Mode = require(ReplicatedStorage.Shared.Mode)
@@ -46,7 +46,7 @@ ReplicatedStorage:SetAttribute("Mode", mode) -- clients load the matching contro
 
 Config.validate()
 -- Not in Config.validate: Config is a Shared module and does not require another one.
-Kit.validate(Config.Kits, {
+Crest.validate(Config.Crests, {
 	weapons = Config.Weapons,
 	items = Config.Items,
 	stats = Loadout.neutral(),

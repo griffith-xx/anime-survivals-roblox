@@ -67,7 +67,7 @@ function UnlockController:OwlStart()
 	list.ScrollBarImageColor3 = EDGE
 
 	-- The rows are sized by the window's width, so the automatic canvas stays too short and the last rows cannot be
-	-- reached: the canvas follows the content instead (as in the Kits and Upgrades windows).
+	-- reached: the canvas follows the content instead (as in the Crests and Upgrades windows).
 	local layout = list:FindFirstChildOfClass("UIListLayout") :: UIListLayout
 	local padding = list:FindFirstChildOfClass("UIPadding") :: UIPadding
 	list.AutomaticCanvasSize = Enum.AutomaticSize.None

@@ -53,7 +53,7 @@ function Upgrades.bonus(levels: { [string]: any }, rows: Rows, prices: { number 
 	return out
 end
 
--- A new table with the sums of two bonuses, for the kit's and the upgrades'.
+-- A new table with the sums of two bonuses, for the crest's and the upgrades'.
 function Upgrades.add(a: { [string]: number }?, b: { [string]: number }?): { [string]: number }
 	local out: { [string]: number } = if a then table.clone(a) else {}
 	if b then

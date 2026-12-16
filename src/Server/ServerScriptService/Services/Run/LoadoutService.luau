@@ -2,7 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
-local Kit = require(ReplicatedStorage.Shared.Kit)
+local Crest = require(ReplicatedStorage.Shared.Crest)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Evolution = require(ReplicatedStorage.Shared.Evolution)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
@@ -14,7 +14,7 @@ local loadouts: { [Player]: any } = {}
 local maxHp: { [Player]: number } = {} -- with the player's permanent HP upgrade
 
 -- Weapons and items each player holds. Properties carry a flat array: id, level, id, level, ...
--- Stats is what their kit, upgrades and items add up to: Loadout.mods plus `hp`, the max HP (the Stats panel).
+-- Stats is what their crest, upgrades and items add up to: Loadout.mods plus `hp`, the max HP (the Stats panel).
 local LoadoutService = Owl.CreateService({
 	Name = "LoadoutService",
 	Client = {
@@ -42,19 +42,19 @@ function LoadoutService:_send(plr: Player)
 	self.Client.Stats:SetFor(plr, stats)
 end
 
--- A player has no loadout until the data has loaded (PlayerDataService), then the one the equipped kit gives. It
+-- A player has no loadout until the data has loaded (PlayerDataService), then the one the equipped crest gives. It
 -- does not wait for the character, and a respawn keeps it.
 function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
 	if loadouts[plr] ~= nil or plr.Parent == nil then
 		return
 	end
-	local id = Kit.resolveEquipped(profile:Get("Kits") or {}, profile:Get("Equipped"), Config.Kits)
-	local kit = Config.Kits[id]
-	-- The permanent upgrades add to the same stats as the kit; Loadout.mods ignores their hp.
+	local id = Crest.resolveEquipped(profile:Get("Crests") or {}, profile:Get("Equipped"), Config.Crests)
+	local crest = Config.Crests[id]
+	-- The permanent upgrades add to the same stats as the crest; Loadout.mods ignores their hp.
 	local bought = Upgrades.bonus(profile:Get("Upgrades") or {}, Config.Upgrades.Rows, Config.Upgrades.Prices)
-	loadouts[plr] = Loadout.new({ kit.Weapon }, kit.Items, Upgrades.add(kit.Bonus, bought))
+	loadouts[plr] = Loadout.new({ crest.Weapon }, crest.Items, Upgrades.add(crest.Bonus, bought))
 	maxHp[plr] = Config.Player.MaxHp + (bought.hp or 0)
-	print(`[LoadoutService] loadout user={plr.UserId} kit={id}`)
+	print(`[LoadoutService] loadout user={plr.UserId} crest={id}`)
 	self:_send(plr)
 	if RunService:IsStudio() and workspace:GetAttribute("StudioFullLoadout") then
 		self:_fillAll(plr)
