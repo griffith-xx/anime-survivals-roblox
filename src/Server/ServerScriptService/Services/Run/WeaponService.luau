@@ -393,19 +393,9 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 	local hits, kills, swing
 	if stats.Arc then
 		local angle
-		-- A weapon with Facing (the Whip) swings the way the player faces, and blows what it hits away.
-		local facing = if def.Facing then math.atan2(cf.LookVector.Z, cf.LookVector.X) else nil
-		hits, kills, angle = self.EnemyService:HitArc(
-			px,
-			pz,
-			stats.Range,
-			stats.Arc,
-			stats.Damage,
-			struck,
-			deadXZ,
-			facing,
-			if facing then stats.Knockback else nil
-		)
+		-- An arc weapon with a Knockback (the Whip) blows what it hits away.
+		hits, kills, angle =
+			self.EnemyService:HitArc(px, pz, stats.Range, stats.Arc, stats.Damage, struck, deadXZ, stats.Knockback)
 		swing = { angle, stats.Range, stats.Arc }
 	elseif stats.Radius then
 		hits, kills =
@@ -467,8 +457,8 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
 	end
 	-- A lane weapon (Red) fires whether or not anything stands in it, like the Knife of Vampire Survivors; with HitOnly
-	-- (Lance) it fires only when it hits something, like the Katana. A Facing weapon (Whip) swings on every cooldown too.
-	if hits > 0 or def.Facing or (stats.Width and swing and not def.HitOnly) then
+	-- (Lance) it fires only when it hits something, like the Katana.
+	if hits > 0 or (stats.Width and swing and not def.HitOnly) then
 		self.Client.Fired:FireAll(
 			{ userId, px, pz, table.unpack(struck, 1, 4 * hits) },
 			swing,

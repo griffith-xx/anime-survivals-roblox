@@ -6,7 +6,6 @@ return {
 	Cooldown = 1.1,
 	Range = 16, -- studs: how far the swing reaches; the Reach item lengthens it
 	Arc = 180, -- degrees: the whole half in front of the player (owner, 2026-12-16; no more front and back in turn)
-	Facing = true, -- it swings the way the player faces, whether or not an enemy stands there (the Katana aims at the nearest)
 	Knockback = 6, -- studs a hit enemy is blown away from the player; bosses are not pushed (owner, 2026-12-16: a wind that hurts and pushes)
 	PerLevel = { Damage = 6, Cooldown = -0.06, Range = 1.5 },
 	-- How the swing is drawn (owner, 2026-12-16; the Whip model is not used; made with the roblox-vfx skill): a flipbook
@@ -27,6 +26,7 @@ return {
 	},
 	Sound = {
 		Id = "rbxassetid://127377391577212", -- once per swing, only for the owner
+		Volume = 0.25, -- half of Config.Sound.Volume (owner, 2026-12-16: too loud)
 		PitchSpread = 0.1, -- each swing plays at 1 plus or minus this PlaybackSpeed
 	},
 }

@@ -303,8 +303,7 @@ function EnemyService:NearestSpot(x: number, z: number, range: number): (number?
 	return sim.xs[i], sim.zs[i]
 end
 
--- Damages every enemy within `range` inside an arc of `arc` degrees aimed at the nearest one, or, with `facing` (radians),
--- at that angle whether or not anything is there (the Whip). With `knockback` each one that is not a boss is also pushed
+-- Damages every enemy within `range` inside an arc of `arc` degrees aimed at the nearest one. With `knockback` each one that is not a boss is also pushed
 -- that many studs away from (x, z). Returns (hits, kills, aim angle in radians).
 function EnemyService:HitArc(
 	x: number,
@@ -314,17 +313,13 @@ function EnemyService:HitArc(
 	damage: number,
 	struck: { number },
 	deadXZ: { number },
-	facing: number?,
 	knockback: number?
 ): (number, number, number)
 	local sim, idx = self._sim, self._hitIdx
-	local angle = facing
-	if not angle then
-		if EnemySim.nearest(sim, x, z, range, 1, idx) == 0 then
-			return 0, 0, 0
-		end
-		angle = math.atan2(sim.zs[idx[1]] - z, sim.xs[idx[1]] - x)
+	if EnemySim.nearest(sim, x, z, range, 1, idx) == 0 then
+		return 0, 0, 0
 	end
+	local angle = math.atan2(sim.zs[idx[1]] - z, sim.xs[idx[1]] - x)
 	local count = EnemySim.inArc(sim, x, z, range, angle, math.rad(arc) / 2, idx)
 	if knockback then
 		-- The push comes first: _strike removes the dead by swap, which would leave the indices stale.
