@@ -2,6 +2,8 @@
 
 Date: 2026-12-14. Approved by the owner (option A).
 
+**Superseded 2026-12-16** by [the voxel lobby](2026-12-16-lobby-voxel-design.md): `Shared/LobbyShrine` and its spec are deleted. Kept as history.
+
 ## Intent
 
 The lobby is the first thing a player sees. It replaces the grey studded plate with a place that reads as an anime game.
