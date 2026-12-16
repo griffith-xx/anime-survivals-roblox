@@ -1,11 +1,15 @@
-# Putting an enemy model on a map
+# Enemies
+
+How enemy models are put on a map: the files, the roles a model can have, the map row and the box limit. Part of [DEVELOPMENT.md](../DEVELOPMENT.md); the design is in [GAME_DESIGN.md](../GAME_DESIGN.md). The map itself: [MAPS.md](MAPS.md).
+
+## Putting an enemy model on a map
 
 Enemy models are drawn on the client only (`EnemyRenderController`); the server only knows an enemy's kind, position and
 Hp. A map picks its models by name in its row of `Config.Maps`, so adding a model to a map is two things: the files in
 `Assets/Enemies`, then the names in `Config/Maps/<Id>.luau`. Done for Ninja on 2026-12-15 (`RogueNinja`, `PuppetWarrior`,
 `ToadSummon`). The model tables are in DEVELOPMENT.md ("Enemy models and animation"); this page is the checklist.
 
-## 1. The files
+### 1. The files
 
 | | Minions (chasers, shooter, miniboss) | Bosses |
 |---|---|---|
@@ -17,7 +21,7 @@ Hp. A map picks its models by name in its row of `Config.Maps`, so adding a mode
 - A boss is an imported rigged model: see "New boss" in DEVELOPMENT.md (use the `_rig_srgb.glb`, not `_rig.glb`).
 - The name of the folder, of both files and the model must be the same word, and is what the map row uses.
 
-## 2. Which role a model can have
+### 2. Which role a model can have
 
 | Role in `Enemies` | Needs | Notes |
 |---|---|---|
@@ -31,7 +35,7 @@ A model with only a `Walk` clip can be a chaser or the miniboss, not the shooter
 `Main.server` checks that every named model exists and that the shooter has a part on its shot bone. Until a map has its
 own shooter or boss, name the forest's as a stand-in and say so in a comment.
 
-## 3. The map row
+### 3. The map row
 
 ```lua
 Enemies = {
@@ -47,7 +51,7 @@ Enemies = {
 },
 ```
 
-## 4. Boxes and speed
+### 4. Boxes and speed
 
 A minion is built from boxes (`Shared/ModelBuild`) and the biggest ones are kept: `Config.Enemy.ModelBoxes` (20), or the
 map's `Enemies.ModelBoxes` for all its minions. At 150 enemies every box is a part (MISTAKE.md 15), but too few boxes lose
@@ -61,7 +65,7 @@ limbs (MISTAKE.md 32).
 - Size: models are about 7 studs tall in the data and drawn at `Config.Enemy.ModelScale` (0.5); check a new one against a
   Goblin. Only the `Config.Enemy.AnimatedModels` nearest to a player animate every frame.
 
-## 5. Check it
+### 5. Check it
 
 ```sh
 stylua src
