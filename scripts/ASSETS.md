@@ -42,7 +42,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Red_icon | `125193042584683` | `Config.Weapons.Red.Icon`, from `ui/icons/weapons/Red_icon.png` | 2026-12-10 |
 | Purple_icon | `76477323225896` | `Config.Weapons.Purple.Icon`, from `ui/icons/weapons/Purple_icon.png` | 2026-12-10 |
 | Lightning_icon | `84695497378426` | `Config.Weapons.Lightning.Icon`, from `ui/icons/weapons/Lightning_icon.png` | 2026-12-11 |
-| Lance_icon | `118693617771347` | `Config.Weapons.Lance.Icon`, from `ui/icons/weapons/Lance_icon.png` (owner gave it) | 2026-12-11 |
+| Lance_icon | `118693617771347` | unused: the Lance weapon was removed (2026-12-17) | 2026-12-11 |
 | KunaiFan_icon | `99206600173394` | `Config.Weapons.KunaiFan.Icon`, from `ui/icons/weapons/KunaiFan_icon.png` (owner gave it, as given) | 2026-12-16 |
 | Whip_icon | `92422936222121` | `Config.Weapons.Whip.Icon`, from `ui/icons/weapons/Whip_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-16 |
 | WhipGust_4x4 | `71505075435211` | not used: replaced by WhipSwing_4x4 on 2026-12-16 (the Whip's wind-line flipbook) | 2026-12-16 |
@@ -84,7 +84,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | player_hit | `92966987619241` | Not used (replaced by `95012945153253`) | 2026-12-08 |
 | katana_swing | `93887081644125` | Not used (the owner removed the swing sound) | 2026-12-09 |
 | lightning_sound | `103824816908379` | `Config.Weapons.Lightning.Sound.Id` (owner gave it) | 2026-12-11 |
-| lance_sound | `97812361823342` | `Config.Weapons.Lance.Sound.Id` (owner gave it) | 2026-12-11 |
+| lance_sound | `97812361823342` | unused: the Lance weapon was removed (2026-12-17) | 2026-12-11 |
 | seal_place | `111199606934773` | `Config.Weapons.Seal.Sound.Id` (owner gave it) | 2026-12-14 |
 | gale_ring_throw | `101679169804774` | `Config.Weapons.GaleRing.Sound.Id` (owner gave it) | 2026-12-14 |
 | ember_drop | `110176357229970` | `Config.Weapons.EmberSteps.Sound.Id` (owner gave it) | 2026-12-14 |

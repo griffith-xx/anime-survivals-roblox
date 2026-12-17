@@ -2,9 +2,9 @@ local Loadout = require("../src/ReplicatedStorage/Shared/Loadout")
 
 local l = Loadout.new({ "Bolt" })
 assert(#l.weapons == 1 and l.weapons[1].id == "Bolt" and l.weapons[1].level == 1 and #l.items == 0)
-assert(Loadout.levelOf(l, "weapon", "Bolt") == 1 and Loadout.levelOf(l, "weapon", "Lance") == 0)
+assert(Loadout.levelOf(l, "weapon", "Bolt") == 1 and Loadout.levelOf(l, "weapon", "Whip") == 0)
 assert(Loadout.grant(l, "weapon", "Bolt", 6, 5) and Loadout.levelOf(l, "weapon", "Bolt") == 2) -- owned: level up
-assert(Loadout.grant(l, "weapon", "Lance", 6, 5) and #l.weapons == 2) -- new weapon
+assert(Loadout.grant(l, "weapon", "Whip", 6, 5) and #l.weapons == 2) -- new weapon
 for _ = 1, 3 do
 	assert(Loadout.grant(l, "weapon", "Bolt", 6, 5))
 end
@@ -125,7 +125,7 @@ assert(Loadout.luckyCount(odds, 0.3, draws(0.98, 0.29, 0)) == 6, "lucky: a lower
 local lucky = Loadout.mods(Loadout.new({ "Bolt" }, { Clover = 3 }), { Clover = { Stat = "luck", PerLevel = 0.1 } })
 assert(math.abs(lucky.luck - 1.3) < 1e-9, "Clover raises luck by level")
 
-local c = Loadout.new({ "Bolt", "Lance" })
+local c = Loadout.new({ "Bolt", "Whip" })
 Loadout.grant(c, "item", "Might", 6, 5)
 local function first(): number
 	return 1

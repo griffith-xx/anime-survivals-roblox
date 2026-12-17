@@ -27,9 +27,6 @@ local PISTOL = meshOf(weaponAsset("Pistol", "Pistol"))
 -- The mesh is 7.2 long (Y), 5.2 high (X) and 1.7 thick (Z), so the barrel is taken to lie along +Y and the grip
 -- to hang toward +X. Mapped to: barrel to -Z (forward), grip to -Y (down), thickness to +X.
 local GUN_FIX = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), Vector3.new(1, 0, 0))
--- Lance.rbxm is a Model with one MeshPart standing on its grip: the tip is on +Y, like the Katana's.
-local LANCE = meshOf(weaponAsset("Lance")) :: MeshPart
-local LANCE_FX = Config.Weapons.Lance.Fx
 local KATANA = meshOf(weaponAsset("Katana", "Katana"))
 -- BlueVFX.rbxm and RedVFX.rbxm each hold one invisible part with attachments, particle emitters and a PointLight: the whole
 -- look of one orb, made in Studio.
@@ -70,7 +67,6 @@ function WeaponFxController:OwlInit()
 	self.RunDirectorService = Owl.GetService("RunDirectorService")
 	self._katanas = {} -- Player -> its katana, from the first swing on
 	self._guns = {} -- Player -> its pistol, from the first shot on
-	self._lances = {} -- Player -> its lance, from the first thrust on
 	self._pulses = {} -- Blue pulses still turning
 	self._bolts = {} -- Red bolts still flying
 	self._winds = {} -- UserId -> Purple wind-up in progress: { player, blue, red, purple, born, seconds }
@@ -115,11 +111,6 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 	Whip = function(self, folder, flat, swing)
 		if swing then
 			self:_lash(folder, flat, swing)
-		end
-	end,
-	Lance = function(self, _, flat, swing)
-		if swing then
-			self:_thrust(flat[1], swing[1], swing[2], swing[3])
 		end
 	end,
 	-- The three below send what they leave behind with a swing; a Fired without one is only damage, and draws nothing.
@@ -313,92 +304,6 @@ function WeaponFxController:_lash(folder: Folder, flat: { number }, shot: { numb
 	end
 end
 
--- Lance: the spear floats by its player pointing the way they face. A thrust (from the server, with the lane's
--- direction and length) jabs it out along the lane, slides it onto the centre line, and brings it back.
-function WeaponFxController:_thrust(userId: number, dx: number, dz: number, range: number)
-	local player = Players:GetPlayerByUserId(userId)
-	if not (player and player.Character) then
-		return
-	end
-	local lance = self._lances[player]
-	if not lance then
-		local part = LANCE:Clone()
-		part.Anchored = true
-		part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
-		part.Size = part.Size * (LANCE_FX.Length / part.Size.Y)
-		-- A ribbon behind the tip, switched on only while it jabs: two attachments on either side of the tip.
-		local left, right = Instance.new("Attachment"), Instance.new("Attachment")
-		left.Position = Vector3.new(-LANCE_FX.TrailWidth / 2, LANCE_FX.Length / 2, 0)
-		right.Position = Vector3.new(LANCE_FX.TrailWidth / 2, LANCE_FX.Length / 2, 0)
-		left.Parent, right.Parent = part, part
-		local trail = Instance.new("Trail")
-		trail.Attachment0, trail.Attachment1 = left, right
-		trail.Lifetime = LANCE_FX.TrailSeconds
-		trail.Color = ColorSequence.new(LANCE_FX.TrailColorStart, LANCE_FX.TrailColorEnd)
-		trail.Transparency = NumberSequence.new(0.2, 1)
-		trail.LightEmission = LANCE_FX.TrailEmission
-		trail.Enabled = false
-		trail.Parent = part
-		lance = { model = part, trail = trail, view = Vector3.new(dx, 0, dz) }
-		self._lances[player] = lance
-	end
-	lance.thrust = { born = os.clock(), range = range, dir = Vector3.new(dx, 0, dz) }
-	if player == Players.LocalPlayer then
-		self:_play("Lance")
-	end
-end
-
--- Put away while the run is not going or the player is down, like the katana and the pistol.
-function WeaponFxController:_poseLance(folder: Folder, player: Player, lance, now: number)
-	local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not (self._running and body) or player:GetAttribute("Down") then
-		lance.model.Parent = nil
-		lance.trail.Enabled = false
-		lance.last = nil
-		return
-	end
-	local cfg = LANCE_FX
-	local thrust = lance.thrust
-	local forward, slid = 0, 0 -- studs the spear has jabbed out, and how far (0 to 1) it has slid onto the centre line
-	if thrust then
-		local t = now - thrust.born
-		local reach = math.max(0, thrust.range - cfg.Length / 2)
-		local share
-		if t < cfg.OutSeconds then
-			share = 1 - (1 - t / cfg.OutSeconds) ^ 2
-		elseif t < cfg.OutSeconds + cfg.HoldSeconds then
-			share = 1
-		elseif t < cfg.OutSeconds + cfg.HoldSeconds + cfg.BackSeconds then
-			share = 1 - (t - cfg.OutSeconds - cfg.HoldSeconds) / cfg.BackSeconds
-		else
-			lance.thrust = nil
-		end
-		if share then
-			forward, slid = reach * share, share
-			lance.view = thrust.dir
-		end
-	end
-	if not lance.thrust then
-		-- Floating: turn toward the way the character faces, easing by the share of the way that fits this frame.
-		local look = body.CFrame.LookVector
-		local wanted = math.atan2(look.Z, look.X)
-		local angle = math.atan2(lance.view.Z, lance.view.X)
-		local turn = (wanted - angle + math.pi) % (2 * math.pi) - math.pi
-		angle += turn * (1 - math.exp(-cfg.TurnSpeed * (if lance.last then now - lance.last else math.huge)))
-		lance.view = Vector3.new(math.cos(angle), 0, math.sin(angle))
-	end
-	lance.last = now
-	local right = lance.view:Cross(Vector3.yAxis)
-	local bob = cfg.Bob * math.sin(now / cfg.BobSeconds * 2 * math.pi)
-	local at = body.Position
-		+ right * cfg.Side * (1 - slid)
-		+ lance.view * forward
-		+ Vector3.new(0, cfg.Hover + bob * (1 - slid), 0)
-	lance.model.CFrame = CFrame.lookAt(at, at + lance.view) * LAY_FLAT
-	lance.trail.Enabled = lance.thrust ~= nil
-	lance.model.Parent = folder
-end
-
 -- Plays a weapon's sound, at a slightly random pitch when its Sound has a PitchSpread.
 function WeaponFxController:_play(weaponId: string)
 	local sound, spread = self._sounds[weaponId], Config.Weapons[weaponId].Sound.PitchSpread
@@ -470,14 +375,6 @@ function WeaponFxController:OwlStart()
 			else
 				gun.model:Destroy()
 				self._guns[player] = nil
-			end
-		end
-		for player, lance in self._lances do
-			if player.Parent then
-				self:_poseLance(folder, player, lance, now)
-			else
-				lance.model:Destroy()
-				self._lances[player] = nil
 			end
 		end
 		-- These run on self._time, which stands still while the run is paused, like the server's hold of the same weapons.

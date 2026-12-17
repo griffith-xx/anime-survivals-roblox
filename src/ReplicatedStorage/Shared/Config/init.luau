@@ -100,7 +100,6 @@ Config.Party = {
 -- Targets enemies within Range; Splash hurts those near the target too. Each level adds PerLevel. Numbers are proposals.
 Config.Weapons = {
 	Lightning = require(script.Weapons.Lightning),
-	Lance = require(script.Weapons.Lance),
 	Pistol = require(script.Weapons.Pistol),
 	Blue = require(script.Weapons.Blue),
 	Red = require(script.Weapons.Red),
@@ -177,7 +176,7 @@ Config.Loadout = {
 Config.Unlocked = {
 	-- KunaiFan, BlastTag and the items NoodleBowl, CloneScroll, SpiritMask and Vitality are here so they can be tried
 	-- (owner, 2026-12-16): how they are unlocked is decided later, and then they leave this list.
-	Weapons = { "Whip", "Katana", "Lance", "Lightning", "KunaiFan", "BlastTag" },
+	Weapons = { "Whip", "Katana", "Lightning", "KunaiFan", "BlastTag" },
 	Items = { "Guard", "Haste", "Might", "Magnet", "Swift", "NoodleBowl", "CloneScroll", "SpiritMask" },
 }
 Config.Missions = require(script.Missions)

@@ -141,15 +141,15 @@ assert(
 -- buying a crest with Gold: it needs a price, its weapon unlocked and enough Gold
 local shop = {
 	Broken = crests.Broken,
-	Lancer = { Name = "Lancer Crest", Tier = "Basic", Weapon = "Lance", Price = 300 },
+	WhipCrest = { Name = "Whip Crest", Tier = "Basic", Weapon = "Whip", Price = 300 },
 	Pistol = crests.Pistol, -- no price: not for sale
 }
-local unlocked = { "Katana", "Lance" }
-assert(Crest.buy({}, "Lancer", 300, shop, unlocked) == 0, "the price is taken from the Gold")
-assert(Crest.buy({}, "Lancer", 450, shop, unlocked) == 150, "the rest is kept")
-assert(Crest.buy({}, "Lancer", 299, shop, unlocked) == nil, "not enough Gold")
-assert(Crest.buy({ Lancer = true }, "Lancer", 999, shop, unlocked) == nil, "owned already")
-assert(Crest.buy({}, "Lancer", 999, shop, { "Katana" }) == nil, "its weapon is not unlocked")
+local unlocked = { "Katana", "Whip" }
+assert(Crest.buy({}, "WhipCrest", 300, shop, unlocked) == 0, "the price is taken from the Gold")
+assert(Crest.buy({}, "WhipCrest", 450, shop, unlocked) == 150, "the rest is kept")
+assert(Crest.buy({}, "WhipCrest", 299, shop, unlocked) == nil, "not enough Gold")
+assert(Crest.buy({ WhipCrest = true }, "WhipCrest", 999, shop, unlocked) == nil, "owned already")
+assert(Crest.buy({}, "WhipCrest", 999, shop, { "Katana" }) == nil, "its weapon is not unlocked")
 assert(Crest.buy({}, "Broken", 999, shop, unlocked) == nil, "a free crest is not sold")
 assert(Crest.buy({}, "Pistol", 999, shop, { "Pistol" }) == nil, "no price: not sold")
 assert(

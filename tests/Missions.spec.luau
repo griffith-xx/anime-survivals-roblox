@@ -12,13 +12,13 @@ assert(#Missions.met(missions, { survive = 299, level = 9, kills = 999 }) == 0, 
 local met = Missions.met(missions, { survive = 300, level = 10, kills = 1000 })
 assert(table.concat(met, ",") == "A,B,C", "every goal reached in one check, sorted")
 
-local start = { "Katana", "Lance", "Lightning" }
-assert(table.concat(Missions.weapons(start, {}, missions), ",") == "Katana,Lance,Lightning", "new data")
+local start = { "Katana", "Whip", "Lightning" }
+assert(table.concat(Missions.weapons(start, {}, missions), ",") == "Katana,Whip,Lightning", "new data")
 local got = Missions.weapons(start, { C = true, A = true, Gone = true }, missions)
-assert(table.concat(got, ",") == "Katana,Lance,Lightning,Pistol,Red", "rewards by mission id, unknown id ignored")
+assert(table.concat(got, ",") == "Katana,Whip,Lightning,Pistol,Red", "rewards by mission id, unknown id ignored")
 assert(#start == 3, "the starting list is not changed")
 local kept = Missions.weapons(start, { A = true, B = true, C = true }, missions, { "Blue", "Red" })
-assert(table.concat(kept, ",") == "Katana,Lance,Lightning,Pistol", "a locked reward is not offered even when saved")
+assert(table.concat(kept, ",") == "Katana,Whip,Lightning,Pistol", "a locked reward is not offered even when saved")
 assert(table.concat(Missions.locked(missions, { "Red", "Blue" }), ",") == "B,C", "the locked missions, sorted")
 assert(#Missions.locked(missions, {}) == 0, "nothing locked")
 
@@ -29,7 +29,7 @@ assert(Missions.describe(missions.C) == "Defeat 1000 enemies in one run", "kills
 local rules = {
 	weapons = {
 		Katana = {},
-		Lance = {},
+		Whip = {},
 		Lightning = {},
 		Pistol = {},
 		Blue = {},

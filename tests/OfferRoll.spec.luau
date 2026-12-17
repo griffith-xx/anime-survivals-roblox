@@ -6,12 +6,12 @@ local last = function(n: number)
 	return n
 end
 
-local held = { { id = "Bolt", level = 5 }, { id = "Lance", level = 2 } }
-local c = OfferRoll.candidates("weapon", held, { "Bolt", "Lance", "Burst" }, 6, 5)
-assert(#c == 2 and c[1].id == "Lance" and c[1].level == 3 and c[1].kind == "weapon")
+local held = { { id = "Bolt", level = 5 }, { id = "Whip", level = 2 } }
+local c = OfferRoll.candidates("weapon", held, { "Bolt", "Whip", "Burst" }, 6, 5)
+assert(#c == 2 and c[1].id == "Whip" and c[1].level == 3 and c[1].kind == "weapon")
 assert(c[2].id == "Burst" and c[2].level == 1) -- held below max first, then new ones
-c = OfferRoll.candidates("weapon", held, { "Bolt", "Lance", "Burst" }, 2, 5)
-assert(#c == 1 and c[1].id == "Lance") -- slots full: upgrades only
+c = OfferRoll.candidates("weapon", held, { "Bolt", "Whip", "Burst" }, 2, 5)
+assert(#c == 1 and c[1].id == "Whip") -- slots full: upgrades only
 
 local r = OfferRoll.roll("weapon", {}, { "A", "B", "C", "D" }, 6, 5, 3, last)
 assert(#r == 3)
@@ -24,9 +24,9 @@ assert(#OfferRoll.roll("weapon", {}, { "A", "B" }, 6, 5, 3, first) == 2) -- fewe
 assert(#OfferRoll.roll("weapon", {}, {}, 6, 5, 3, first) == 0)
 
 local lo = { weapons = { { id = "Bolt", level = 1 } }, items = {} }
-local kind, offers = OfferRoll.round(lo, { "Bolt", "Lance" }, { "Might" }, 6, 5, 3, first)
-assert(kind == "weapon" and #offers == 2) -- Bolt upgrade and Lance
-kind, offers = OfferRoll.round(lo, { "Bolt", "Lance" }, { "Might" }, 6, 5, 3, last)
+local kind, offers = OfferRoll.round(lo, { "Bolt", "Whip" }, { "Might" }, 6, 5, 3, first)
+assert(kind == "weapon" and #offers == 2) -- Bolt upgrade and Whip
+kind, offers = OfferRoll.round(lo, { "Bolt", "Whip" }, { "Might" }, 6, 5, 3, last)
 assert(kind == "item" and #offers == 1 and offers[1].id == "Might")
 
 local maxed = { weapons = { { id = "Bolt", level = 5 } }, items = {} }

@@ -17,14 +17,6 @@ return {
 	-- Parked (owner, 2026-12-15): only the Starter Crest for now, the crests come back with the unlock redesign. Bring a row
 	-- back by moving it out of this comment.
 	--[[
-	Lancer = {
-		Name = "Lancer Crest",
-		Tier = "Basic",
-		Price = 300,
-		Weapon = "Lance",
-		Items = { Reach = 1 },
-		Bonus = { armor = -0.15 }, -- 15% less damage taken
-	},
 	Storm = {
 		Name = "Storm Crest",
 		Tier = "Basic",
