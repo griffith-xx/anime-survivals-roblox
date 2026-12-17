@@ -12,6 +12,11 @@ return {
 	Fan = true, -- a volley of lane shots, each drawn like Red's bolt (see WeaponService:_fan)
 	NoCarry = true, -- a hit enemy is not carried along the shot
 	PerLevel = { Damage = 3, Cooldown = -0.12, Range = 1.5, Count = 1 },
+	Sound = {
+		Id = "rbxassetid://93354279014727", -- once per volley, only for the owner
+		PitchSpread = 0.1,
+		Gap = 0.3, -- seconds with no kunai before the next one counts as a new volley (more than Interval)
+	},
 	-- Each kunai is the part in Assets/Weapons/KunaiFan, drawn Length studs long, flying at Speed studs a second.
 	Fx = {
 		Speed = 120,

@@ -87,6 +87,8 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | lance_sound | `97812361823342` | unused: the Lance weapon was removed (2026-12-17) | 2026-12-11 |
 | seal_place | `111199606934773` | `Config.Weapons.Seal.Sound.Id` (owner gave it) | 2026-12-14 |
 | gale_ring_throw | `101679169804774` | `Config.Weapons.GaleRing.Sound.Id` (owner gave it) | 2026-12-14 |
+| kunai_throw | `93354279014727` | `Config.Weapons.KunaiFan.Sound.Id` (owner gave it) | 2026-12-17 |
+| blast_tag | `101241440614622` | `Config.Weapons.BlastTag.Sound.Id` (owner gave it) | 2026-12-17 |
 | ember_drop | `110176357229970` | `Config.Weapons.EmberSteps.Sound.Id` (owner gave it) | 2026-12-14 |
 | chest_open | `134711562929554` | `Config.Sound.Chest.Open` (owner gave it) | 2026-12-12 |
 | reel_spin | `137044825105000` | `Config.Sound.Chest.Spin` (owner gave it) | 2026-12-12 |

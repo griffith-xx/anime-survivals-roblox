@@ -144,6 +144,13 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 	KunaiFan = function(self, folder, flat, swing)
 		if swing then
 			self:_throwKunai(folder, flat, swing)
+			if flat[1] == Players.LocalPlayer.UserId then
+				-- One sound for the whole volley: only the first kunai, after a pause, plays it.
+				if os.clock() - self._kunaiSoundAt >= Config.Weapons.KunaiFan.Sound.Gap then
+					self:_play("KunaiFan")
+				end
+				self._kunaiSoundAt = os.clock()
+			end
 		end
 	end,
 	-- A Fired with a swing puts the tag down ({ seconds until the blast }); one without is the blast itself.
@@ -152,6 +159,9 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 			self:_tag(folder, flat, swing[1], area or 0)
 		else
 			self:_wave(folder, flat[2], flat[3], area or 0, Config.Weapons.BlastTag.Fx.Color)
+			if flat[1] == Players.LocalPlayer.UserId then
+				self:_play("BlastTag")
+			end
 		end
 	end,
 }
@@ -331,6 +341,7 @@ function WeaponFxController:OwlStart()
 	end
 	self._shotSoundAt = -math.huge -- when the pistol sound last played
 	self._emberSoundAt = -math.huge -- and Ember Steps'
+	self._kunaiSoundAt = -math.huge -- and the last kunai of Kunai Fan
 
 	self.WeaponService.Charge:Connect(function(userId: number, seconds: number)
 		self:_charge(folder, userId, seconds)

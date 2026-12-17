@@ -10,6 +10,10 @@ return {
 	Radius = 9, -- studs; the Reach item enlarges it
 	Delay = 1.2, -- seconds, in run time, from the tag to the blast
 	PerLevel = { Damage = 10, Cooldown = -0.2, Radius = 0.8 },
+	Sound = {
+		Id = "rbxassetid://101241440614622", -- once per blast, only for the owner
+		PitchSpread = 0.1,
+	},
 	-- The model in Assets/Weapons/BlastTag lies on the ground, Length studs long, until it blasts.
 	Fx = {
 		Length = 5,
