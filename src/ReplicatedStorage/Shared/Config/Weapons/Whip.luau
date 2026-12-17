@@ -19,7 +19,7 @@ return {
 			Frames = 16,
 			Seconds = 0.35, -- the whole flipbook
 			Height = 0.6, -- studs above the ground
-			Color = Color3.fromRGB(235, 250, 255),
+			Color = Color3.fromRGB(122, 237, 250),
 			Reach = 1.1, -- drawn this much farther out than the hit reaches, so the arc is not hugging the player
 			Radius = 0.9, -- the arc's outer radius as a share of the picture's cell (make_whip_swing.py OUTER)
 		},
