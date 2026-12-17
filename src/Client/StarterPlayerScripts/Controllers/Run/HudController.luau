@@ -143,7 +143,7 @@ function HudController:OwlStart()
 	-- Held weapons as one slot each and items as one line, straight from the server's loadout.
 	local weaponRow = Instance.new("Frame")
 	weaponRow.AnchorPoint = Vector2.new(0, 1)
-	weaponRow.Position = UDim2.new(0, 16, 1, -42)
+	weaponRow.Position = UDim2.new(0, 16, 1, -80) -- above the HP badge (top at -74), so a narrow screen does not overlap them
 	weaponRow.Size = UDim2.fromOffset(360, 54)
 	weaponRow.BackgroundTransparency = 1
 	weaponRow.Parent = gui
@@ -155,7 +155,7 @@ function HudController:OwlStart()
 
 	-- Items sit in a row above the weapons, the same size (owner, 2026-12-14).
 	local itemRow = weaponRow:Clone()
-	itemRow.Position = UDim2.new(0, 16, 1, -102)
+	itemRow.Position = UDim2.new(0, 16, 1, -140)
 	itemRow.Parent = gui
 
 	-- The Properties are flat arrays: id, level, id, level, ...
