@@ -27,35 +27,35 @@ return {
 	Seed = 21, -- the same seed gives the same map every run
 	-- Survive this long on the map `After` to open this one (a solo run first, see MapUnlock). Proposal.
 	Unlock = { After = "Ninja", Seconds = 1200 },
-	-- Midnight over a world of magic: a cool moon, a violet haze and blue-violet ambient light, so the mana crystals and
-	-- the rune circle are the light of the map. Proposals, judged on screen.
+	-- A violet twilight over a world of magic (the owner found midnight too dark, 2026-12-17): a low sun, a pink-violet haze
+	-- and soft violet ambient light, so everything reads and the mana crystals and windows are an accent. Proposals, judged on screen.
 	Lighting = {
 		Properties = {
-			ClockTime = 0,
-			Brightness = 1.2,
-			Ambient = Color3.fromRGB(62, 52, 104),
-			OutdoorAmbient = Color3.fromRGB(84, 74, 134),
-			ColorShift_Top = Color3.fromRGB(70, 50, 140),
+			ClockTime = 18.3,
+			Brightness = 2,
+			Ambient = Color3.fromRGB(100, 84, 146),
+			OutdoorAmbient = Color3.fromRGB(132, 112, 180),
+			ColorShift_Top = Color3.fromRGB(255, 150, 170),
 			EnvironmentDiffuseScale = 0.5,
 			EnvironmentSpecularScale = 0.3,
 		},
 		Effects = {
 			Atmosphere = {
-				Density = 0.3,
+				Density = 0.28,
 				Offset = 0.25,
-				Color = Color3.fromRGB(120, 100, 180),
-				Decay = Color3.fromRGB(50, 36, 110),
+				Color = Color3.fromRGB(196, 156, 210),
+				Decay = Color3.fromRGB(112, 72, 156),
 				Glare = 0,
-				Haze = 1.4,
+				Haze = 1.2,
 			},
 			ColorCorrectionEffect = {
-				Saturation = 0.2,
-				Contrast = 0.1,
+				Saturation = 0.18,
+				Contrast = 0.08,
 				Brightness = 0.02,
-				TintColor = Color3.fromRGB(228, 218, 255),
+				TintColor = Color3.fromRGB(246, 232, 255),
 			},
-			BloomEffect = { Intensity = 0.8, Size = 28, Threshold = 0.9 }, -- the Neon crystals and windows glow
-			SunRaysEffect = { Intensity = 0, Spread = 0.6 },
+			BloomEffect = { Intensity = 0.6, Size = 24, Threshold = 0.95 }, -- under 1 so the Neon crystals and windows still glow
+			SunRaysEffect = { Intensity = 0.1, Spread = 0.6 },
 		},
 	},
 }
