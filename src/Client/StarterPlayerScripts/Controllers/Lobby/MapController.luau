@@ -26,6 +26,7 @@ local PREVIEW = {
 	Forest = { sky = Color3.fromRGB(159, 214, 255), ground = Color3.fromRGB(79, 176, 67), art = "trees" },
 	Farm = { sky = Color3.fromRGB(191, 230, 255), ground = Color3.fromRGB(217, 177, 58), art = "barn" },
 	Ninja = { sky = Color3.fromRGB(255, 196, 150), ground = Color3.fromRGB(206, 176, 120), art = "pagoda" },
+	Mage = { sky = Color3.fromRGB(34, 26, 74), ground = Color3.fromRGB(58, 52, 96), art = "tower" },
 }
 
 -- A frame with rounded corners and, with `px`, an edge.
@@ -92,6 +93,15 @@ local function picture(card: Frame, id: string?)
 			place(upper, 0.34, 0.24, 0.32, 0.11)
 			local door = round(box, Color3.fromRGB(92, 60, 38), UDim.new(0, 2))
 			place(door, 0.47, 0.56, 0.06, 0.18)
+		elseif look.art == "tower" then
+			local body = round(box, Color3.fromRGB(96, 90, 140), UDim.new(0, 2))
+			place(body, 0.4, 0.3, 0.2, 0.46)
+			local roof = round(box, Color3.fromRGB(130, 80, 200), UDim.new(0, 2))
+			place(roof, 0.37, 0.18, 0.26, 0.13)
+			local window = round(box, Color3.fromRGB(255, 214, 140), UDim.new(0, 2))
+			place(window, 0.47, 0.4, 0.06, 0.1)
+			local crystal = round(box, Color3.fromRGB(90, 215, 255), UDim.new(0, 2))
+			place(crystal, 0.72, 0.5, 0.07, 0.2)
 		else
 			local barn = round(box, Color3.fromRGB(216, 64, 46), UDim.new(0, 2))
 			place(barn, 0.35, 0.42, 0.3, 0.34)

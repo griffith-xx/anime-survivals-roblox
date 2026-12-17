@@ -322,6 +322,7 @@ Config.Maps = {
 	Forest = require(script.Maps.Forest),
 	Farm = require(script.Maps.Farm),
 	Ninja = require(script.Maps.Ninja),
+	Mage = require(script.Maps.Mage),
 }
 
 -- The lobby hub (proposal). The place's SpawnLocation is at the origin.
