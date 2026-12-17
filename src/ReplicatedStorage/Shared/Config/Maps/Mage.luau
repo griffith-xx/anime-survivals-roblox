@@ -19,7 +19,7 @@ return {
 	Power = 1.7,
 	-- The Gold of a run on this map, never less than its Power (a harder map pays more). Proposal.
 	GoldMultiplier = 2.5,
-	-- No Music: the run uses Config.Sound.Music until the owner gives a track for this map.
+	Music = "rbxassetid://129146312621669", -- the owner's mage track (2026-12-17)
 	HalfX = 150, -- the arena is 2 * HalfX by 2 * HalfZ studs, centred on the origin, the size of the forest
 	HalfZ = 105,
 	Margin = 4, -- players and enemies stop this far inside the edge

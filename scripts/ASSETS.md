@@ -97,6 +97,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | tier_legendary | `105955310250494` | `Config.Sound.Chest.Legendary` (owner gave it) | 2026-12-12 |
 | lobby_music | `106601284532915` | `Config.LobbyMusic` (owner gave it) | 2026-12-10 |
 | ninja_music | `103690647950907` | `Config.Maps.Ninja.Music` (owner gave it) | 2026-12-15 |
+| mage_music | `129146312621669` | `Config.Maps.Mage.Music` (owner gave it) | 2026-12-17 |
 | blue_pulse | `114282486144860` | `Config.Weapons.Blue.Sound.Id` (owner gave it) | 2026-12-09 |
 | pistol_shot | `134433784971088` | `Config.Weapons.Pistol.Sound.Id` | 2026-12-09 |
 | red_bolt | `76669810270235` | `Config.Weapons.Red.Sound.Id` | 2026-12-10 |
