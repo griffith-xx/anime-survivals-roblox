@@ -221,45 +221,64 @@ function WeaponService:_stepTags(dt: number)
 	end
 end
 
--- Kunai Fan: Count shots, Spread degrees apart, centred on the way the player faces. Each is a lane shot like Red's, sent
--- on its own so the client draws one kunai for each. Like Red it fires whether or not anything stands in a lane.
+-- One kunai: a lane shot like Red's, along the unit direction (dx, dz) from (px, pz). Like Red it flies whether or not
+-- anything stands in the lane.
+function WeaponService:_kunai(userId: number, px: number, pz: number, dx: number, dz: number, held, stats)
+	local struck, deadXZ = self._struck, self._deadXZ
+	local hits, kills = self.EnemyService:HitLane(
+		px,
+		pz,
+		dx,
+		dz,
+		stats.Range,
+		stats.Width / 2,
+		stats.Damage,
+		0,
+		struck,
+		deadXZ,
+		stats.Knockback
+	)
+	for k = 1, kills do
+		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
+	end
+	self.Client.Fired:FireAll(
+		{ userId, px, pz, table.unpack(struck, 1, 4 * hits) },
+		{ dx, dz, stats.Range },
+		held.id,
+		nil
+	)
+end
+
+-- Kunai Fan: a volley of Count kunai, one after another every Interval seconds, each the way the player faces and from
+-- where they stand when it leaves. The first goes at once; a pause holds the rest, and a player who is gone or down drops them.
 function WeaponService:_fan(userId: number, cf: CFrame, held, stats)
 	local lx, lz = cf.LookVector.X, cf.LookVector.Z
-	local len = math.sqrt(lx * lx + lz * lz)
-	if len <= 1e-3 then
+	if lx * lx + lz * lz <= 1e-6 then
 		return false
 	end
-	lx, lz = lx / len, lz / len
-	local def = Config.Weapons[held.id]
-	local px, pz = cf.Position.X, cf.Position.Z
-	local struck, deadXZ = self._struck, self._deadXZ
-	for i = 1, stats.Count do
-		local angle = math.rad((i - (stats.Count + 1) / 2) * def.Spread)
-		local c, s = math.cos(angle), math.sin(angle)
-		local dx, dz = lx * c - lz * s, lx * s + lz * c
-		local hits, kills = self.EnemyService:HitLane(
-			px,
-			pz,
-			dx,
-			dz,
-			stats.Range,
-			stats.Width / 2,
-			stats.Damage,
-			0,
-			struck,
-			deadXZ,
-			stats.Knockback
-		)
-		for k = 1, kills do
-			self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
+	local interval = Config.Weapons[held.id].Interval
+	local function throw(at: CFrame)
+		local fx, fz = at.LookVector.X, at.LookVector.Z
+		local len = math.sqrt(fx * fx + fz * fz)
+		if len > 1e-3 then
+			self:_kunai(userId, at.Position.X, at.Position.Z, fx / len, fz / len, held, stats)
 		end
-		self.Client.Fired:FireAll(
-			{ userId, px, pz, table.unpack(struck, 1, 4 * hits) },
-			{ dx, dz, stats.Range },
-			held.id,
-			nil
-		)
 	end
+	throw(cf)
+	task.spawn(function()
+		for _ = 2, stats.Count do
+			task.wait(interval)
+			while self.RunDirector:IsRunning() and not self.RunDirector:IsActive() do
+				task.wait(0.1)
+			end
+			local plr = Players:GetPlayerByUserId(userId)
+			local root = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			if not (root and self.RunDirector:IsActive() and self.PartyService:IsAlive(plr)) then
+				return
+			end
+			throw(root.CFrame)
+		end
+	end)
 	return true
 end
 

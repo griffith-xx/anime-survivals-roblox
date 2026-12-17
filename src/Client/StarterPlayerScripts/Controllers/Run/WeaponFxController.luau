@@ -1075,7 +1075,7 @@ function WeaponFxController:_throwKunai(folder: Folder, flat: { number }, shot: 
 		length = shot[3],
 		born = self._time,
 	}
-	self:_placeKunai(shotFx, 0)
+	self:_placeKunai(shotFx, fx.Start)
 	part.Parent = folder
 	table.insert(self._kunai, shotFx)
 end
@@ -1086,10 +1086,11 @@ function WeaponFxController:_placeKunai(kunai, travelled: number)
 end
 
 function WeaponFxController:_flyKunai(now: number)
-	local speed = Config.Weapons.KunaiFan.Fx.Speed
+	local speed, fxStart = Config.Weapons.KunaiFan.Fx.Speed, Config.Weapons.KunaiFan.Fx.Start
 	for n = #self._kunai, 1, -1 do
 		local kunai = self._kunai[n]
-		local travelled = math.min((now - kunai.born) * speed, kunai.length)
+		-- Starts Fx.Start studs out: the server's position of a walking player trails the character, so it would sink in.
+		local travelled = math.min(fxStart + (now - kunai.born) * speed, kunai.length)
 		self:_placeKunai(kunai, travelled)
 		if travelled >= kunai.length then
 			kunai.part.Transparency = 1

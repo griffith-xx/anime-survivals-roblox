@@ -33,5 +33,6 @@ return {
 	Sound = {
 		Id = "rbxassetid://97812361823342", -- once per thrust, only for the owner
 		PitchSpread = 0.1, -- each thrust plays at 1 plus or minus this PlaybackSpeed
+		Volume = 0.5, -- each thrust plays at this volume
 	},
 }
