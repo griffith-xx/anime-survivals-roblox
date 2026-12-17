@@ -13,7 +13,7 @@ Config.Net = {
 	StaleSeconds = 1, -- an enemy unseen this long is removed on the client
 }
 
--- Speeds, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss, 3 shooter, 4 the final boss (Death, 30:00), 5 a grave
+-- Speeds, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss, 3 shooter, 4 the final boss (Death, 25:00), 5 a grave
 -- (a downed player: it stands still, hurts no one, and weapons hit it like an enemy; see Config.Party), 6 a miniboss (a big
 -- bat every MiniEvery seconds that drops a chest, owner, 2026-12-12).
 Config.Enemy = {
@@ -43,7 +43,7 @@ Config.Enemy = {
 	SeparationRadius = 2, -- chaser body width
 	SeparationMaxNeighbors = 6,
 	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
-	ContactDps = { 1, 10, 1, 200, 0, 4 }, -- damage per second to a player for each enemy touching them (proposal). At 30:00 Death's is x3: a player of 100 Hp lasts a fraction of a second
+	ContactDps = { 1, 10, 1, 200, 0, 4 }, -- damage per second to a player for each enemy touching them (proposal). At 25:00 Death's is x3: a player of 100 Hp lasts a fraction of a second
 }
 
 -- The run clock: waves grow to PeakCount, a boss every BossEvery. At EndAt the run counts as won and Death appears; the run
@@ -57,7 +57,7 @@ Config.Timeline = {
 	DamagePerSecond = 1 / 900,
 	BossEvery = 300, -- owner's decision
 	MiniEvery = 120, -- a miniboss every 2 minutes, none at the end mark (owner, 2026-12-12)
-	EndAt = 1800, -- owner's decision
+	EndAt = 1500, -- owner's decision (25 minutes, 2026-12-17; it was 30)
 }
 
 -- Shooters walk like chasers, and now and then stop to shoot an arrow in a random direction (proposals).

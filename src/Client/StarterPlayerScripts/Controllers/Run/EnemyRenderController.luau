@@ -11,7 +11,7 @@ local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 local BoxPick = require(ReplicatedStorage.Shared.BoxPick)
 local BossAnimator = require(ReplicatedStorage.Shared.BossAnimator)
 
-local BOSS, SHOOTER, FINAL, GRAVE, MINI = 2, 3, 4, 5, 6 -- the other kind, 1, is a chaser; FINAL is Death, the boss at 30:00; GRAVE a downed player; MINI a big bat
+local BOSS, SHOOTER, FINAL, GRAVE, MINI = 2, 3, 4, 5, 6 -- the other kind, 1, is a chaser; FINAL is Death, the boss at 25:00; GRAVE a downed player; MINI a big bat
 local GRAVE_FRONT = Vector3.new(0, 0, -1) -- a grave keeps its model's own facing instead of turning to the players
 local REPICK_SECONDS = 0.25 -- how often the animated models are chosen again
 

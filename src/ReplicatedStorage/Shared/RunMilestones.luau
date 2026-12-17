@@ -1,7 +1,7 @@
 --!strict
 -- The points of a run a new player is measured against, in seconds (TrackingService).
 local RunMilestones = {
-	Seconds = { 120, 300, 600, 1200, 1800 },
+	Seconds = { 120, 300, 600, 1200, 1500 },
 }
 
 -- How many milestones a run of this length has passed, never fewer than already counted.

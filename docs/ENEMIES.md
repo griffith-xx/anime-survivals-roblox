@@ -28,7 +28,7 @@ Hp. A map picks its models by name in its row of `Config.Maps`, so adding a mode
 | `Chasers` (a list, at least one) | a `Walk` clip | the common enemy; `Speeds`, `Hp`, damage are in `Config.Enemy`, the same for every model |
 | `Miniboss` | a `Walk` clip | any chaser model, drawn `Config.Enemy.MiniScale` (3 times a chaser); Ninja uses the Toad, Farm its Cabbage Crawler |
 | `Shooter` | an `Attack` clip and a bone for what flies | `ShotBone`, `ShotScale`, `ShooterWholeBones`; the clip is timed to `Config.Shooter.AttackSeconds` and `ReleaseSeconds` |
-| `Boss` | a boss model | with `BossScale`; Death (30:00) is the same on every map |
+| `Boss` | a boss model | with `BossScale`; Death (25:00) is the same on every map |
 
 A model with only a `Walk` clip can be a chaser or the miniboss, not the shooter. The map row must name all of
 `Shooter`, `ShotBone`, `ShotScale`, `Miniboss`, `Boss` and `BossScale`; `Config` refuses to start without them, and
