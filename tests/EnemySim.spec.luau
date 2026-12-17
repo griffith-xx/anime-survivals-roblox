@@ -119,19 +119,19 @@ assert(EnemySim.sumWithin(w2, 0, 0, 3, { 1, 10 }, { -2, 0 }, 3, 2) == 12) -- onl
 local sh = EnemySim.new(4)
 EnemySim.spawn(sh, 3, 10, 0, 10)
 EnemySim.spawn(sh, 1, 10, 5, 10)
-local rolls = { 0, 0.25 } -- start, then aim a quarter turn
+local rolls = { 0 } -- the start; the aim is the nearest target, not a roll
 local function random(): number
 	return table.remove(rolls, 1) or 1
 end
-local started, shots = EnemySim.attack(sh, 3, 0.1, 0.5, 1.6, 1.1, random)
+local started, shots = EnemySim.attack(sh, 3, 0.1, 0.5, 1.6, 1.1, random, { 0 }, { 0 }, 1, 100)
 assert(#started == 2 and started[1] == sh.ids[1], "only the shooter starts an attack")
-assert(math.abs(started[2] - math.pi / 2) < 1e-9 and #shots == 0, "it aims first and does not shoot yet")
+assert(math.abs(started[2] - math.pi) < 1e-9 and #shots == 0, "it aims at the target first and does not shoot yet")
 EnemySim.step(sh, 0.5, { 0 }, { 0 }, 1, { 4, 4, 4 }, 0.5)
 assert(sh.xs[1] == 10 and sh.xs[2] < 10, "an attacking shooter stands still while a chaser walks")
 
 local count, firedAt = 0, 0
 for tick = 1, 20 do
-	local _, arrows = EnemySim.attack(sh, 3, 0.1, 0.5, 1.6, 1.1, random)
+	local _, arrows = EnemySim.attack(sh, 3, 0.1, 0.5, 1.6, 1.1, random, { 0 }, { 0 }, 1, 100)
 	if #arrows > 0 then
 		count += 1
 		firedAt = tick
@@ -144,6 +144,39 @@ end
 assert(count == 1 and (firedAt == 11 or firedAt == 12), "one arrow, 1.1 s into the attack")
 EnemySim.step(sh, 0.5, { 0 }, { 0 }, 1, { 4, 4, 4 }, 0.5)
 assert(sh.xs[1] < 10, "it walks again after the attack")
+
+-- the aim is the target nearest to that shooter, and nothing starts without a target
+local aimSim = EnemySim.new(2)
+EnemySim.spawn(aimSim, 3, 10, 0, 10)
+local aimStarted = EnemySim.attack(aimSim, 3, 0.1, 0.5, 1.6, 1.1, function()
+	return 0
+end, { 30, 12 }, { 0, 10 }, 2, 100)
+assert(math.abs(aimStarted[2] - math.atan2(10, 2)) < 1e-9, "it aims at the nearer of two targets, not the first")
+local idleSim = EnemySim.new(2)
+EnemySim.spawn(idleSim, 3, 10, 0, 10)
+local idleStarted = EnemySim.attack(idleSim, 3, 0.1, 0.5, 1.6, 1.1, function()
+	return 0
+end, {}, {}, 0, 100)
+assert(#idleStarted == 0, "no attack starts when there is no target")
+local onSim = EnemySim.new(2)
+EnemySim.spawn(onSim, 3, 5, 5, 10)
+local onStarted = EnemySim.attack(onSim, 3, 0.1, 0.5, 1.6, 1.1, function()
+	return 0
+end, { 5 }, { 5 }, 1, 100)
+assert(onStarted[2] == onStarted[2], "a target on the shooter still gives a real angle, not NaN")
+
+-- an attack starts only when the nearest target is within reach: the arrow would fall short of a farther one
+local reachSim = EnemySim.new(2)
+EnemySim.spawn(reachSim, 3, 40, 0, 10)
+local function reachStart(reach: number): number
+	local list = EnemySim.attack(reachSim, 3, 0.1, 0.5, 1.6, 1.1, function()
+		return 0
+	end, { 0, 200 }, { 0, 0 }, 2, reach)
+	return #list
+end
+assert(reachStart(30) == 0, "a target 40 studs off is out of a reach of 30: no attack starts")
+assert(reachSim.holds[1] == 0, "and the shooter is not held")
+assert(reachStart(40) == 2, "a target exactly at the reach is in reach")
 
 local mv = EnemySim.new(4)
 EnemySim.spawn(mv, 3, 0, 0, 1)

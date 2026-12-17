@@ -60,20 +60,27 @@ Config.Timeline = {
 	EndAt = 1500, -- owner's decision (25 minutes, 2026-12-17; it was 30)
 }
 
--- Shooters walk like chasers, and now and then stop to shoot an arrow in a random direction (proposals).
+-- A shooter keeps walking toward the nearest player like a chaser and stands only while it attacks (owner,
+-- 2026-12-17). Once a player is within Range it now and then locks the direction to that player, shows a "!" over its
+-- head while it draws and shoots an arrow along that line (before that the direction was random). Numbers are proposals.
 Config.Shooter = {
+	Range = 70, -- studs: it starts an attack only when a player is this near, and the arrow flies this far (see Life). Owner, 2026-12-17: 22 and 35 were too near
+	SignColor = Color3.fromRGB(255, 60, 60), -- the "!" over the shooter while it draws
+	SignSize = 30, -- its size on screen in pixels, so it stays readable far away
 	Share = 0.1, -- of the enemies a wave spawns
 	From = 60, -- seconds before the first shooter
-	FireEvery = 3, -- average seconds between shots of one shooter
+	FireEvery = 6, -- average seconds between shots of one shooter (owner, 2026-12-17: 3 was too much; proposal)
 	AttackSeconds = 1.6, -- it stands this long: the length of the model's Attack clip
 	ReleaseSeconds = 1.1, -- when in the attack the arrow leaves, as in that clip
 	Speed = 20,
-	Life = 4,
+	Life = 0, -- set below: the arrow flies as far as the shooter stands from its target
 	Damage = 5, -- per bullet, grown by run time
 	HitRadius = 1.5,
 	Capacity = 120, -- live bullets
 	Y = 1.5,
 }
+-- The arrow flies Range, plus one hit radius so a player standing still at that distance is reached.
+Config.Shooter.Life = (Config.Shooter.Range + Config.Shooter.HitRadius) / Config.Shooter.Speed
 
 -- A killed boss drops a chest; walking into it opens it (owner's decision). Numbers are proposals.
 Config.Chest = {

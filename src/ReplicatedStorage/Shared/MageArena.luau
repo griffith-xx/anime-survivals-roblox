@@ -560,7 +560,7 @@ local function make(folder: Folder, p: Piece)
 	if glow then
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness, light.Shadows =
-			Color3.fromRGB(glow[1], glow[2], glow[3]), 16, 1.6, false
+			Color3.fromRGB(glow[1], glow[2], glow[3]), 16, 0.8, false
 		light.Parent = part
 	end
 	part.Parent = folder

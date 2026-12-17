@@ -451,15 +451,26 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 	end
 end
 
--- Bullets fly, then the shooters move their attacks on. One that attacks stands, and its arrow leaves in a
--- random direction partway through; clients hear of the start to play it.
-function EnemyService:_stepBullets(dt: number)
+-- Bullets fly, then the shooters move their attacks on. One that attacks stands, and its arrow leaves partway
+-- through along the line to the player it aimed at when the attack began; clients hear of the start to play it.
+function EnemyService:_stepBullets(dt: number, targetCount: number)
 	local bullets, cfg = self._bullets, Config.Shooter
 	Projectiles.step(bullets, dt)
 	-- FireEvery counts from shot to shot, so the wait for the next attack is what the attack leaves of it.
 	local chance = dt / math.max(cfg.FireEvery - cfg.AttackSeconds, dt)
-	local started, shots =
-		EnemySim.attack(self._sim, 3, dt, chance, cfg.AttackSeconds, cfg.ReleaseSeconds, self._random)
+	local started, shots = EnemySim.attack(
+		self._sim,
+		3,
+		dt,
+		chance,
+		cfg.AttackSeconds,
+		cfg.ReleaseSeconds,
+		self._random,
+		self._tx,
+		self._tz,
+		targetCount,
+		cfg.Range -- it walks on at every distance; it only starts an attack once a player is this near
+	)
 	if #started > 0 then
 		self.Client.Shooting:FireAll(started)
 	end
@@ -527,7 +538,7 @@ function EnemyService:_tick()
 		)
 		-- Last, after the walk, the push and the separation, which are all that move an enemy.
 		EnemySim.clamp(sim, self._reachX, self._reachZ)
-		self:_stepBullets(dt)
+		self:_stepBullets(dt, n)
 	end
 
 	if self._graveCount > 0 then

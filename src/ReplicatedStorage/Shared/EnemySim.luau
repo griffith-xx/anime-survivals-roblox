@@ -334,8 +334,10 @@ function EnemySim.step(
 end
 
 -- Moves the attacks of one kind on by dt. A free one starts with probability `chance`: it stands for
--- `seconds` and shoots `release` seconds in. `random` returns [0, 1). Returns the attacks just started as
--- id, angle pairs, and the arrows let go as x, z, angle triples.
+-- `seconds` and shoots `release` seconds in. `random` returns [0, 1) and only decides the start. The angle is
+-- fixed at the start: toward the target (tx, tz) nearest to that enemy, so a target that moves later is not
+-- followed. With no target, or none within `reach` studs of it, nothing starts (its arrow would fall short).
+-- Returns the attacks just started as id, angle pairs, and the arrows let go as x, z, angle triples.
 function EnemySim.attack(
 	sim: Sim,
 	kind: number,
@@ -343,7 +345,11 @@ function EnemySim.attack(
 	chance: number,
 	seconds: number,
 	release: number,
-	random: () -> number
+	random: () -> number,
+	tx: { number },
+	tz: { number },
+	targetCount: number,
+	reach: number
 ): ({ number }, { number })
 	local started: { number }, shots: { number } = {}, {}
 	local holds, aims = sim.holds, sim.aims
@@ -360,11 +366,22 @@ function EnemySim.attack(
 				table.insert(shots, sim.zs[i])
 				table.insert(shots, aims[i])
 			end
-		elseif random() < chance then
-			holds[i] = seconds
-			aims[i] = random() * math.pi * 2
-			table.insert(started, sim.ids[i])
-			table.insert(started, aims[i])
+		elseif targetCount > 0 and random() < chance then
+			local x, z = sim.xs[i], sim.zs[i]
+			local bestDx, bestDz, bestSq = 0, 0, math.huge
+			for t = 1, targetCount do
+				local dx, dz = tx[t] - x, tz[t] - z
+				local sq = dx * dx + dz * dz
+				if sq < bestSq then
+					bestDx, bestDz, bestSq = dx, dz, sq
+				end
+			end
+			if bestSq <= reach * reach then
+				holds[i] = seconds
+				aims[i] = math.atan2(bestDz, bestDx)
+				table.insert(started, sim.ids[i])
+				table.insert(started, aims[i])
+			end
 		end
 	end
 	return started, shots

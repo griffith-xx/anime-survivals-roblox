@@ -213,23 +213,67 @@ function EnemyRenderController:OwlStart()
 	end, { Interval = 0 })
 end
 
--- A shooter turns to where its arrow will go and plays Attack, then walks on.
+-- A "!" over the shooter's head while it draws, until the arrow leaves. A look only: the server decides the hit.
+-- It is made the first time the rig attacks and stays on it, hidden, for the next attack.
+function EnemyRenderController:_showSign(rig)
+	local sign = rig.sign
+	if sign == nil then
+		local cfg = Config.Shooter
+		local root = rig.model.PrimaryPart
+		sign = Instance.new("BillboardGui")
+		sign.Size = UDim2.fromOffset(cfg.SignSize, cfg.SignSize)
+		sign.StudsOffsetWorldSpace = Vector3.new(0, rig.model:GetExtentsSize().Y + 1.5, 0)
+		sign.AlwaysOnTop = true
+		sign.Adornee = root
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.FredokaOne
+		label.Text = "!"
+		label.TextScaled = true
+		label.TextColor3 = cfg.SignColor
+		label.TextStrokeTransparency = 0
+		label.Parent = sign
+		sign.Parent = root
+		rig.sign = sign
+	end
+	sign.Enabled = true
+	rig.signLeft = Config.Shooter.ReleaseSeconds
+end
+
+function EnemyRenderController:_dropSign(rig)
+	rig.sign.Enabled = false
+	rig.signLeft = nil
+end
+
+-- A shooter turns to where its arrow will go, shows the "!" and plays Attack, then walks on.
 function EnemyRenderController:_attack(id: number, angle: number)
 	local root = self._parts[id]
 	local rig = root and self._rigs[root]
 	if rig then
 		rig.aim = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		rig.attackLeft = rig.animator:Play("Attack", false, 0.1)
+		self:_showSign(rig)
 	end
 end
 
 function EnemyRenderController:_walk(rig, fade: number)
 	rig.aim, rig.attackLeft = nil, nil
+	if rig.signLeft then
+		self:_dropSign(rig)
+	end
 	rig.animator:Play("Walk", true, fade)
 end
 
 function EnemyRenderController:_animate(rig, dt: number)
 	rig.animator:Step(dt)
+	if rig.signLeft then
+		-- It goes when the arrow leaves, and counts only the time the run is not paused.
+		rig.signLeft -= dt
+		if rig.signLeft <= 0 then
+			self:_dropSign(rig)
+		end
+	end
 	if rig.attackLeft then
 		rig.attackLeft -= dt
 		if rig.attackLeft <= 0 then

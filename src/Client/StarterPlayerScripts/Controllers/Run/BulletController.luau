@@ -37,6 +37,72 @@ local function buildArrow(): Model
 	return template
 end
 
+local SOFT = "rbxasset://textures/particles/smoke_main.dds" -- Roblox's own soft round puff
+local SPARK = "rbxasset://textures/particles/sparkles_main.dds" -- its soft star
+
+local function emitter(parent: Instance, props: { [string]: any })
+	local e = Instance.new("ParticleEmitter")
+	for name, value in props do
+		(e :: any)[name] = value
+	end
+	e.Parent = parent
+end
+
+-- A round Neon ball with a soft glow that moves with it, a short trail left behind in the world and a few sparks.
+-- `look` is the map's ShotOrb: { Color, Size } (Size in studs). A look only; ParticleEmitter.Size is half the drawn width.
+local function buildOrb(look): Model
+	local model = Instance.new("Model")
+	model.Name = "Orb"
+	local core = Instance.new("Part")
+	core.Name = "Core"
+	core.Shape = Enum.PartType.Ball
+	core.Material = Enum.Material.Neon
+	core.Color = look.Color
+	core.Size = Vector3.one * look.Size
+	core.Anchored = true
+	core.CanCollide, core.CanQuery, core.CanTouch, core.CastShadow = false, false, false, false
+	core.Parent = model
+	model.PrimaryPart = core
+	emitter(core, {
+		Texture = SOFT,
+		Color = ColorSequence.new(look.Color),
+		Size = NumberSequence.new(look.Size * 0.9),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) }),
+		Lifetime = NumberRange.new(0.2),
+		Rate = 30,
+		Speed = NumberRange.new(0),
+		Rotation = NumberRange.new(0, 360),
+		LightEmission = 0.6,
+		LightInfluence = 0,
+		LockedToPart = true,
+	})
+	emitter(core, {
+		Texture = SOFT,
+		Color = ColorSequence.new(look.Color, look.Color:Lerp(Color3.new(0, 0, 0), 0.5)),
+		Size = NumberSequence.new(look.Size * 0.7, 0),
+		Transparency = NumberSequence.new(0.35, 1),
+		Lifetime = NumberRange.new(0.45, 0.6),
+		Rate = 45,
+		Speed = NumberRange.new(0),
+		Rotation = NumberRange.new(0, 360),
+		LightEmission = 0.4,
+		LightInfluence = 0,
+	})
+	emitter(core, {
+		Texture = SPARK,
+		Color = ColorSequence.new(Color3.fromRGB(235, 215, 255)),
+		Size = NumberSequence.new(0.35, 0),
+		Transparency = NumberSequence.new(0, 1),
+		Lifetime = NumberRange.new(0.4, 0.7),
+		Rate = 14,
+		Speed = NumberRange.new(2, 5),
+		SpreadAngle = Vector2.new(180, 180),
+		LightEmission = 1,
+		LightInfluence = 0,
+	})
+	return model
+end
+
 local function heading(x: number, z: number, vx: number, vz: number): CFrame
 	local at = Vector3.new(x, Config.Shooter.Y, z)
 	return CFrame.lookAt(at, at + Vector3.new(vx, 0, vz))
@@ -71,7 +137,9 @@ function BulletController:OwlStart()
 	local folder = Instance.new("Folder")
 	folder.Name = "Bullets"
 	folder.Parent = workspace
-	local arrow = buildArrow()
+	-- A map can draw its shooter's shot as a glowing orb (Enemies.ShotOrb) instead of the model's ShotBone.
+	local orb = Config.Maps[Config.pickMap(ReplicatedStorage:GetAttribute("Map"))].Enemies.ShotOrb
+	local arrow = if orb then buildOrb(orb) else buildArrow()
 
 	self.EnemyService.Bullets:Connect(function(flat: { number })
 		for k = 1, #flat, 5 do

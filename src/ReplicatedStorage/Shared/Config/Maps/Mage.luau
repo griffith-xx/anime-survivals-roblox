@@ -1,16 +1,17 @@
 return {
 	Name = "Mage",
 	Builder = "MageArena", -- the module of Shared that builds it: build(map, parent)
-	-- The enemies of this map: model names in Assets/Enemies. The chasers and the miniboss are the owner's mage models
-	-- (2026-12-17). The shooter and boss are the forest's, a stand-in until the owner makes mage ones (ImpCaster is a
-	-- concept only). Death is the same on every map (Config.Enemy.FinalLook).
+	-- The enemies of this map: model names in Assets/Enemies. The chasers, the shooter and the miniboss are the owner's
+	-- mage models (2026-12-17); the HexWarlock is the shooter and throws its orb. The boss is the forest's, a stand-in
+	-- until the owner makes a mage one (ImpCaster is a concept only). Death is the same on every map (Config.Enemy.FinalLook).
 	Enemies = {
-		Chasers = { "HexWarlock", "ImpJester", "DemonBrute" },
+		Chasers = { "ImpJester", "DemonBrute" },
 		ModelBoxes = 50,
-		Shooter = "GoblinArcher",
-		ShooterWholeBones = { bow = true, arrow = true },
-		ShotBone = "arrow",
-		ShotScale = 1,
+		Shooter = "HexWarlock",
+		ShooterWholeBones = { orb = true },
+		ShotBone = "orb", -- kept for the checks: the shot is drawn as ShotOrb below, not as this bone
+		ShotScale = 2,
+		ShotOrb = { Color = Color3.fromRGB(150, 80, 255), Size = 1.8 }, -- a round violet orb with a glow and a trail (owner, 2026-12-17; proposal)
 		Miniboss = "DemonBrute",
 		Boss = "GoblinKing",
 		BossScale = 0.42,
@@ -54,7 +55,7 @@ return {
 				Brightness = 0.02,
 				TintColor = Color3.fromRGB(246, 232, 255),
 			},
-			BloomEffect = { Intensity = 0.6, Size = 24, Threshold = 0.95 }, -- under 1 so the Neon crystals and windows still glow
+			BloomEffect = { Intensity = 0.3, Size = 24, Threshold = 0.95 }, -- under 1 so the Neon crystals and windows still glow
 			SunRaysEffect = { Intensity = 0.1, Spread = 0.6 },
 		},
 	},
