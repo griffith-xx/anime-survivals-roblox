@@ -319,8 +319,9 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 	local def = Config.Weapons[held.id]
 	local stats = Loadout.weaponStats(def, held.level, mods)
 	-- SpiritMask: one roll for each time a weapon fires; a critical hit does Config.Crit.Multiplier times the damage.
+	-- A negative Damage marks it as critical: EnemyService._strike deals the absolute value and sends the sign on.
 	if mods.crit > 0 and math.random() < mods.crit then
-		stats.Damage *= Config.Crit.Multiplier
+		stats.Damage *= -Config.Crit.Multiplier
 	end
 	if def.Charge then
 		-- It fires on every cooldown, whether or not anything is near.

@@ -132,6 +132,16 @@ Config.HitFx = {
 	NumberRise = 2, -- studs up the screen
 	NumberJitter = 1, -- studs left or right, so numbers do not stack
 	NumberMax = 60, -- on screen at once; past it the oldest is reused
+	-- Colours of the numbers (owner, 2026-12-16): white for a hit on an enemy, yellow-orange and bigger for a critical
+	-- one, red for the HP the player loses and green for the HP the player gets. The player's numbers add up what
+	-- changed in PlayerEvery seconds, since contact damage and NoodleBowl change the HP on every tick.
+	CritColor = Color3.fromRGB(255, 170, 0),
+	CritTextSize = 24,
+	HurtColor = Color3.fromRGB(255, 60, 60),
+	HealColor = Color3.fromRGB(70, 230, 90),
+	PlayerTextSize = 22,
+	PlayerEvery = 0.5,
+	PlayerHeight = 3.5, -- studs over the character's root
 }
 
 -- Passive items. Stat is one of damage, cooldown, pickup; each level adds PerLevel to a multiplier that starts at 1.

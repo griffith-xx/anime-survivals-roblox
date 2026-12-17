@@ -335,11 +335,13 @@ end
 function EnemyService:_strike(
 	hits: number,
 	damage: number,
-	struck: { number }, -- filled with id, x, z, damage dealt of each target
+	struck: { number }, -- filled with id, x, z, damage dealt of each target (negative when the hit was critical)
 	deadXZ: { number }
 ): (number, number)
 	local sim, idx, dead = self._sim, self._hitIdx, self._dead
 	table.clear(dead)
+	local crit = damage < 0 -- WeaponService marks a critical hit with a negative damage
+	damage = math.abs(damage)
 	for k = 1, hits do
 		local i = idx[k]
 		local dealt = damage
@@ -350,7 +352,8 @@ function EnemyService:_strike(
 			dealt /= Config.Party.CorpseBuff
 		end
 		local at = 4 * (k - 1)
-		struck[at + 1], struck[at + 2], struck[at + 3], struck[at + 4] = sim.ids[i], sim.xs[i], sim.zs[i], dealt
+		struck[at + 1], struck[at + 2], struck[at + 3], struck[at + 4] =
+			sim.ids[i], sim.xs[i], sim.zs[i], if crit then -dealt else dealt
 		if EnemySim.damage(sim, i, dealt) then
 			dead[#dead + 1] = i
 		end
