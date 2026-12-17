@@ -50,7 +50,7 @@ Config.Enemy = {
 -- then goes on until the party is dead.
 Config.Timeline = {
 	StartCount = 60,
-	PeakCount = 150, -- the most enemies at once (owner, 2026-12-11; it was 200)
+	PeakCount = 100, -- the most enemies at once (owner, 2026-12-17; it was 150 from 2026-12-11 and 200 before)
 	PeakAt = 1200,
 	SpawnPerTick = 4, -- at most this many appear per tick (15 a second: 60 a second), so a kill is not refilled all at once (proposal)
 	HpPerSecond = 1 / 600,

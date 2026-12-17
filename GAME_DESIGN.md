@@ -15,7 +15,7 @@ The owner wants the Vampire Survivors feeling: easy to pick up (walk, collect, c
 ## Goals
 
 - One-thumb control. Movement is the only input during a run.
-- Up to 150 enemies on screen without lag, server-authoritative (owner's decision, 2026-12-11; it was 200 on 2026-12-08 and 300+ before).
+- Up to 100 enemies on screen without lag, server-authoritative (owner's decision, 2026-12-17; it was 150 on 2026-12-11, 200 on 2026-12-08 and 300+ before).
 - Each level-up is a real choice that changes how the run plays.
 - Solo or co-op with the same rules.
 - Meta progression that makes the next run feel stronger and gives each crest a different play style.
@@ -214,7 +214,7 @@ Lobby plus a reserved server per run. Enemies are data on the server, not Models
 
 The work is four independent projects. Design and build them one at a time.
 
-1. **Run loop**, starting with a small prototype that proves a full horde (150 enemies) runs smoothly through the replication layer, before other systems are built on it.
+1. **Run loop**, starting with a small prototype that proves a full horde (100 enemies) runs smoothly through the replication layer, before other systems are built on it.
 2. **Lobby and party:** party pads and teleport to the reserved server (built). Rejoining a run is deferred (owner, 2026-12-07); to build it, the run server must keep each player's loadout, HP and revive time by `UserId`, send the XP gems already on the ground to the returning player, and freeze a character that arrives during a pause.
 3. **Meta progression:** data, currencies, permanent upgrades, crests.
 4. **Gacha and monetization:** last, because it needs crests and an economy that already work.

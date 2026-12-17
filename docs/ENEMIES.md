@@ -54,12 +54,12 @@ Enemies = {
 ### 4. Boxes and speed
 
 A minion is built from boxes (`Shared/ModelBuild`) and the biggest ones are kept: `Config.Enemy.ModelBoxes` (20), or the
-map's `Enemies.ModelBoxes` for all its minions. At 150 enemies every box is a part (MISTAKE.md 15), but too few boxes lose
+map's `Enemies.ModelBoxes` for all its minions. At 100 enemies every box is a part (MISTAKE.md 15), but too few boxes lose
 limbs (MISTAKE.md 32).
 
 - Count a model's boxes: `grep -cE '^\s*\{ "[A-Za-z.]+", "[A-Za-z0-9]+", Vector3' <Name>Data.luau` (Ninja's three: 76 to
   89; the eyes, iris, mouth and teeth plates are always kept and not counted in the limit).
-- Forest and Farm use 50. Raising it costs frames: measure with 150 enemies (`Config.Timeline.PeakCount`) before and after.
+- Forest and Farm use 50. Raising it costs frames: measure with 100 enemies (`Config.Timeline.PeakCount`) before and after.
 - A map can draw one chaser bigger or smaller with `Enemies.Sizes = { <Name> = 1.4 }` (a multiplier of
   `ModelScale`, default 1). It changes the picture only: the hit area and Hp are the same.
 - Size: models are about 7 studs tall in the data and drawn at `Config.Enemy.ModelScale` (0.5); check a new one against a
@@ -74,5 +74,5 @@ selene src
 
 Specs cannot see a model. In Studio (ask the user first, see DEVELOPMENT.md Testing): set `Config.Run.Map` to the map for
 the test only (never commit it; `StudioMode` must be `Run` and is not yours to change), Play, and look at each model next to
-the others: no lost limb, the right size, walking. Read the client console, then the FPS at 150 enemies. Record uploads
+the others: no lost limb, the right size, walking. Read the client console, then the FPS at 100 enemies. Record uploads
 and the stand-ins in the map row's comments and in `GAME_DESIGN.md` under the map.

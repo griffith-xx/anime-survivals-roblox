@@ -138,7 +138,7 @@ python scripts/make_stickers.py ui/icons/<folder>/<Name>_icon.png ui/icons/<fold
 Test through Roblox Studio MCP or a Luau script.
 
 - Pure modules in `Shared` (rules, stats, math) have a Lune spec in `tests/<Name>.spec.luau`, written with `assert`. Run it with `lune run tests/<Name>.spec`. Add or update the spec when such a module's rules change.
-- Test with 150 enemies at most, the peak in `Config.Timeline.PeakCount` (owner, 2026-12-11; it was 200 from 2026-12-08). Performance checks use that count.
+- Test with 100 enemies at most, the peak in `Config.Timeline.PeakCount` (owner, 2026-12-17; it was 150 from 2026-12-11 and 200 from 2026-12-08). Performance checks use that count.
 - Reading logs through MCP (`get_console_output`) is allowed without asking.
 - Ask the user first, saying which one is needed, before adding or changing anything in Studio through MCP, and before starting a playtest with Play.
 
