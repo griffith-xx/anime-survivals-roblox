@@ -38,11 +38,13 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | KitButton_icon | `89446841379071` | not used (replaced by Crest_icon_ink, 2026-12-16); was the Kits tile in `KitController`, from `ui/icons/buttons/KitButton_icon_ink.png` (the owner's `KitButton_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`) | 2026-12-10 |
 | KitMenu_icon | `99028014370229` | not used (replaced by KitButton_icon, 2026-12-10), from `ui/icons/kits/KitMenu_icon.png` (the owner's `KitMenu_icon_plain.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.45 --contrast 1.15`) | 2026-12-10 |
 | Might_icon | `132306759447614` | `Config.Items.Might.Icon`, from `ui/icons/items/Might_icon.png` | 2026-12-09 |
-| Haste_icon | `133823759143810` | `Config.Items.Haste.Icon` | 2026-12-09 |
+| Haste_icon | `133823759143810` | replaced by PowerHaste_icon (2026-12-18), no longer used | 2026-12-09 |
+| PowerHaste_icon | `109650546377920` | `Config.Items.Haste.Icon`, from `ui/icons/items/PowerHaste_icon.png` (owner gave it, uploaded as given) | 2026-12-18 |
 | Magnet_icon | `93885028726166` | `Config.Items.Magnet.Icon` | 2026-12-09 |
 | Swift_icon | `118723414128332` | `Config.Items.Swift.Icon` | 2026-12-09 |
 | Reach_icon | `97090207090859` | `Config.Items.Reach.Icon` | 2026-12-09 |
-| Guard_icon | `130180744541179` | `Config.Items.Guard.Icon` | 2026-12-09 |
+| Guard_icon | `130180744541179` | replaced by PowerGuard_icon (2026-12-18), no longer used | 2026-12-09 |
+| PowerGuard_icon | `79724297940751` | `Config.Items.Guard.Icon`, from `ui/icons/items/PowerGuard_icon.png` (owner gave it, uploaded as given) | 2026-12-18 |
 | Insight_icon | `115585335236846` | `Config.Items.Insight.Icon`, from `ui/icons/items/PowerInsight_icon.png` (owner gave it) | 2026-12-14 |
 | Fortune_icon | `117528472087655` | `Config.Items.Fortune.Icon`, from `ui/icons/items/PowerFortune_icon.png` (owner gave it) | 2026-12-14 |
 | Clover_icon | `95255966291978` | `Config.Items.Clover.Icon`, from `ui/icons/items/PowerLuck_icon.png` (owner gave it) | 2026-12-14 |

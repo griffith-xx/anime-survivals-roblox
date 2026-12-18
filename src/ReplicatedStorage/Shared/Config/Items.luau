@@ -15,7 +15,7 @@ return {
 		Stat = "cooldown",
 		PerLevel = -0.08,
 		Info = "weapon cooldown",
-		Icon = "rbxassetid://133823759143810",
+		Icon = "rbxassetid://109650546377920",
 		Description = "Your weapons fire more often.", -- what the item does, in a sentence
 	},
 	Magnet = {
@@ -48,7 +48,7 @@ return {
 		Stat = "armor",
 		PerLevel = -0.08,
 		Info = "damage taken",
-		Icon = "rbxassetid://130180744541179",
+		Icon = "rbxassetid://79724297940751",
 		Description = "You take less damage from enemies and their shots.", -- what the item does, in a sentence
 	},
 	Insight = {
