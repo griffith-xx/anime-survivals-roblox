@@ -50,7 +50,7 @@ Crest.validate(Config.Crests, {
 	weapons = Config.Weapons,
 	items = Config.Items,
 	stats = Loadout.neutral(),
-	tiers = Config.Tiers,
+	tiers = Config.CrestTiers,
 	itemSlots = Config.Loadout.ItemSlots,
 	maxLevel = Config.maxLevel,
 })

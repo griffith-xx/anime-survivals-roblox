@@ -11,12 +11,16 @@ for _, file in fs.readDir("src/ReplicatedStorage/Shared/Config/Weapons") do
 	weapons[file:gsub("%.luau$", "")] = {}
 end
 
--- The numbers of Config.Tiers and Config.Loadout (Config/init needs Roblox, so they are repeated here).
+-- The numbers of Config.CrestTiers and Config.Loadout (Config/init needs Roblox, so they are repeated here).
 Crest.validate(crests, {
 	weapons = weapons,
 	items = items,
 	stats = Loadout.neutral(),
-	tiers = { "Basic", "Gold", "Rainbow", "Secret" },
+	tiers = {
+		Order = { "Basic", "Gold", "Rainbow", "Secret" },
+		Mult = { Basic = 1, Gold = 2, Rainbow = 3, Secret = 5 },
+		MergeCost = 100,
+	},
 	itemSlots = 6,
 	maxLevel = function(id: string): number
 		local def = weapons[id] or items[id]

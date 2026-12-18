@@ -1,11 +1,12 @@
 --!strict
 
--- Crest rules without Roblox: what a new profile owns, which crest a run uses, what the config may hold, and the
--- bonus text of the window. A crest is a row of Config.Crests.
+-- Crest rules without Roblox: the copies a player owns per tier, which crest a run uses, merging, what the config may
+-- hold, and the bonus text of the window. A crest is a row of Config.Crests; its tier is a multiplier of its bonus
+-- (Config.CrestTiers, owner 2026-12-18). The saved value Crests[id] is { [tier]: count }; an old save holds `true`,
+-- which reads as one copy of the first tier and is only rewritten when that crest changes.
 
 export type Row = {
 	Name: string,
-	Tier: string,
 	Free: boolean?,
 	Price: number?, -- in Gold; a crest that is not free and has none cannot be bought
 	Weapon: string,
@@ -14,11 +15,20 @@ export type Row = {
 	Bonus: { [string]: number }?,
 }
 
+export type Copies = { [string]: number }
+export type Owned = { [string]: boolean | Copies }
+
+export type TierRules = {
+	Order: { string },
+	Mult: { [string]: number },
+	MergeCost: number,
+}
+
 export type Rules = {
 	weapons: { [string]: any },
 	items: { [string]: any },
 	stats: { [string]: any },
-	tiers: { string },
+	tiers: TierRules,
 	itemSlots: number,
 	maxLevel: (id: string) -> number,
 }
@@ -45,47 +55,153 @@ function Crest.freeIds(crests: { [string]: Row }): { string }
 	return out
 end
 
--- The data of a player who has none yet: every free crest, the first one equipped.
-function Crest.newProfile(crests: { [string]: Row }): { Crests: { [string]: boolean }, Equipped: string }
-	local free = Crest.freeIds(crests)
-	local owned: { [string]: boolean } = {}
-	for _, id in free do
-		owned[id] = true
+-- The stored copies of a crest as a fresh table: `true` (an old save) is one copy of the first tier, nothing is {}.
+function Crest.copiesOf(owned: Owned, id: string, tiers: TierRules): Copies
+	local value = owned[id]
+	local out: Copies = {}
+	if value == true then
+		out[tiers.Order[1]] = 1
+	elseif type(value) == "table" then
+		for tier, count in value do
+			out[tier] = count
+		end
 	end
-	return { Crests = owned, Equipped = free[1] }
+	return out
+end
+
+-- Copies of one tier. A free crest is always at least one copy of the first tier, so equipping it never fails.
+function Crest.copies(owned: Owned, id: string, tier: string, crests: { [string]: Row }, tiers: TierRules): number
+	local row = crests[id]
+	if row == nil then
+		return 0
+	end
+	local count = Crest.copiesOf(owned, id, tiers)[tier] or 0
+	if row.Free and tier == tiers.Order[1] then
+		return math.max(count, 1)
+	end
+	return count
 end
 
 -- Free crests belong to everyone, also to a player saved before the crest was added; the rest only when granted.
-function Crest.owns(owned: { [string]: boolean }, id: string, crests: { [string]: Row }): boolean
+function Crest.owns(owned: Owned, id: string, crests: { [string]: Row }): boolean
 	local row = crests[id]
-	return row ~= nil and (row.Free == true or owned[id] == true)
-end
-
--- The crest a run uses: the equipped one, or the first free one when it is not owned or no longer exists.
-function Crest.resolveEquipped(owned: { [string]: boolean }, equipped: string?, crests: { [string]: Row }): string
-	if equipped ~= nil and Crest.owns(owned, equipped, crests) then
-		return equipped
+	if row == nil then
+		return false
 	end
-	return Crest.freeIds(crests)[1]
+	local value = owned[id]
+	return row.Free == true or (value ~= nil and value ~= false)
 end
 
--- The Gold left after buying `id`, or nil when it cannot be bought: not for sale, owned already, its weapon not
--- among `weapons` (the ones the player has unlocked), or not enough Gold.
-function Crest.buy(
-	owned: { [string]: boolean },
-	id: string?,
-	gold: number,
+-- What the window shows: every owned crest with its copies per tier, tiers with none left out.
+function Crest.view(owned: Owned, crests: { [string]: Row }, tiers: TierRules): { [string]: Copies }
+	local out: { [string]: Copies } = {}
+	for id in crests do
+		if Crest.owns(owned, id, crests) then
+			local counts: Copies = {}
+			for _, tier in tiers.Order do
+				local count = Crest.copies(owned, id, tier, crests, tiers)
+				if count > 0 then
+					counts[tier] = count
+				end
+			end
+			out[id] = counts
+		end
+	end
+	return out
+end
+
+-- The data of a player who has none yet: one copy of every free crest, the first one equipped at the first tier.
+function Crest.newProfile(
 	crests: { [string]: Row },
-	weapons: { string }
-): number?
+	tiers: TierRules
+): { Crests: { [string]: Copies }, Equipped: string, EquippedTier: string }
+	local free = Crest.freeIds(crests)
+	local owned: { [string]: Copies } = {}
+	for _, id in free do
+		owned[id] = { [tiers.Order[1]] = 1 }
+	end
+	return { Crests = owned, Equipped = free[1], EquippedTier = tiers.Order[1] }
+end
+
+-- The crest and tier a run uses: the equipped pair when it has a copy, else that crest at the first tier, else the
+-- first free crest (also when it no longer exists). `tier` nil is an old save and means the first tier.
+function Crest.resolveEquipped(
+	owned: Owned,
+	equipped: string?,
+	tier: string?,
+	crests: { [string]: Row },
+	tiers: TierRules
+): (string, string)
+	local first = tiers.Order[1]
+	if equipped ~= nil and crests[equipped] ~= nil then
+		local wanted = tier or first
+		if Crest.copies(owned, equipped, wanted, crests, tiers) >= 1 then
+			return equipped, wanted
+		end
+		if Crest.copies(owned, equipped, first, crests, tiers) >= 1 then
+			return equipped, first
+		end
+	end
+	return Crest.freeIds(crests)[1], first
+end
+
+-- The Gold left after buying `id`, or nil when it cannot be bought: not for sale, its weapon not among `weapons`
+-- (the ones the player has unlocked), or not enough Gold. A crest can be bought again: every purchase is a copy.
+function Crest.buy(_owned: Owned, id: string?, gold: number, crests: { [string]: Row }, weapons: { string }): number?
 	local row = if id then crests[id] else nil
-	if row == nil or row.Price == nil or Crest.owns(owned, id :: string, crests) then
+	if row == nil or row.Price == nil then
 		return nil
 	end
 	if not table.find(weapons, row.Weapon) or gold < row.Price then
 		return nil
 	end
 	return gold - row.Price
+end
+
+-- The new copies of a crest after `n` more of one tier (a fresh table, `owned` is not changed).
+function Crest.give(owned: Owned, id: string, tier: string, n: number, tiers: TierRules): Copies
+	local counts = Crest.copiesOf(owned, id, tiers)
+	counts[tier] = (counts[tier] or 0) + n
+	return counts
+end
+
+-- The tier above `tier`, nil for the top one and for a name that is not a tier.
+function Crest.nextTier(tier: string, tiers: TierRules): string?
+	local at = table.find(tiers.Order, tier)
+	return if at then tiers.Order[at + 1] else nil
+end
+
+-- Merge: MergeCost copies of one tier become 1 copy of the next. Returns the crest's new copies and the next tier, or
+-- nil when it cannot (unknown crest or tier, the top tier, too few copies). It counts stored copies only, never the
+-- free floor.
+function Crest.merge(
+	owned: Owned,
+	id: string,
+	tier: string,
+	crests: { [string]: Row },
+	tiers: TierRules
+): (Copies?, string?)
+	local nextTier = Crest.nextTier(tier, tiers)
+	if crests[id] == nil or nextTier == nil then
+		return nil
+	end
+	local counts = Crest.copiesOf(owned, id, tiers)
+	if (counts[tier] or 0) < tiers.MergeCost then
+		return nil
+	end
+	counts[tier] -= tiers.MergeCost
+	counts[nextTier] = (counts[nextTier] or 0) + 1
+	return counts, nextTier
+end
+
+-- A crest's bonus at a tier: each stat times the tier's multiplier.
+function Crest.bonusAt(bonus: { [string]: number }?, tier: string, tiers: TierRules): { [string]: number }
+	local mult = tiers.Mult[tier] or 1
+	local out: { [string]: number } = {}
+	for stat, value in bonus or {} do
+		out[stat] = value * mult
+	end
+	return out
 end
 
 -- What each stat of a bonus does, in stat order: "+15% damage dealt", and for a negative one (cooldown, damage taken)
@@ -111,15 +227,21 @@ function Crest.bonusLines(
 	return out
 end
 
--- Stops the server at start on a typo in Config.Crests, instead of in the middle of a run.
+-- Stops the server at start on a typo in Config.Crests or Config.CrestTiers, instead of in the middle of a run.
 function Crest.validate(crests: { [string]: Row }, rules: Rules)
-	local tiers: { [string]: boolean } = {}
-	for _, tier in rules.tiers do
-		tiers[tier] = true
+	local tiers = rules.tiers
+	assert(#tiers.Order > 0, "Config.CrestTiers: Order has at least one tier")
+	for _, tier in tiers.Order do
+		local mult: any = tiers.Mult[tier]
+		assert(type(mult) == "number" and mult > 0, `Config.CrestTiers: tier {tier} needs a Mult above 0`)
 	end
+	local cost: any = tiers.MergeCost
+	assert(
+		type(cost) == "number" and cost >= 2 and cost % 1 == 0,
+		"Config.CrestTiers: MergeCost is a whole number of 2 or more"
+	)
 	for id, row in crests do
 		assert(type(row.Name) == "string", `Config.Crests.{id}: Name is a string`)
-		assert(tiers[row.Tier], `Config.Crests.{id}: unknown Tier {tostring(row.Tier)}`)
 		assert(rules.weapons[row.Weapon], `Config.Crests.{id}: no weapon {tostring(row.Weapon)}`)
 		local price: any = row.Price
 		assert(

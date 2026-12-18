@@ -168,7 +168,13 @@ Config.Gold = { SecondsPer = 6, KillsPer = 10 }
 -- What a player can equip before a run: the weapon the run starts with, items held from the start and a stat bonus
 -- (owner, 2026-12-10). Config/Crests.luau; Main.server checks it with Crest.validate.
 Config.Crests = require(script.Crests)
-Config.Tiers = { "Basic", "Gold", "Rainbow", "Secret" }
+-- A crest has copies in four tiers (owner, 2026-12-18): the bonus of a crest is times Mult, and MergeCost copies of one
+-- tier merge into 1 copy of the next (Shared/Crest). The multipliers are proposals.
+Config.CrestTiers = {
+	Order = { "Basic", "Gold", "Rainbow", "Secret" },
+	Mult = { Basic = 1, Gold = 2, Rainbow = 3, Secret = 5 },
+	MergeCost = 100,
+}
 
 -- Player data. PlayerData_dev keeps tests away from real saves until the owner says to go live (then use the live name).
 Config.Data = {
