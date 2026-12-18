@@ -26,5 +26,6 @@ return {
 	Sound = {
 		Id = "rbxassetid://103824816908379", -- once per cast, only for the owner
 		PitchSpread = 0.1, -- each cast plays at 1 plus or minus this PlaybackSpeed
+		Volume = 0.25, -- the sound is loud, but not deafening
 	},
 }
