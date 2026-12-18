@@ -14,7 +14,7 @@ local TypeChecker = Owl.Util.TypeChecker
 -- ServerStorage.Config.Dev (server only) pass, and the server checks it on every call, whatever the client sends.
 local DevService = Owl.CreateService({
 	Name = "DevService",
-	Dependencies = { "LoadoutService", "ChestService" },
+	Dependencies = { "LoadoutService", "ChestService", "PickupService" },
 	Middleware = {
 		Inbound = {
 			RateLimiter.perPlayer(4, 1, "DevService"),
@@ -31,6 +31,7 @@ end
 function DevService:OwlInit()
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self.ChestService = Owl.GetService("ChestService")
+	self.PickupService = Owl.GetService("PickupService")
 end
 
 -- Raises the weapon or item to level (default: its maximum). Returns the text to show the caller, "" for a stranger.
@@ -66,6 +67,26 @@ function DevService.Client:Chest(plr: Player, _text: string): string
 	local at = root.Position + root.CFrame.LookVector * 14
 	self.ChestService:Spawn(at.X, at.Z)
 	return "Chest 14 studs ahead"
+end
+
+-- /pickup <Chicken|Flame|Hourglass>: that pickup 10 studs in front of the caller, to be walked into. The name is
+-- matched without regard to case.
+function DevService.Client:Pickup(plr: Player, name: string): string
+	if not allowed(plr) then
+		return ""
+	end
+	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return "No character"
+	end
+	local at = root.Position + root.CFrame.LookVector * 10
+	for _, kind in Config.Pickups.Kinds do
+		if string.lower(kind.Id) == string.lower(name) then
+			self.PickupService:Spawn(kind.Id, at.X, at.Z)
+			return `{kind.Id} 10 studs ahead`
+		end
+	end
+	return `Unknown pickup: {name}`
 end
 
 return DevService

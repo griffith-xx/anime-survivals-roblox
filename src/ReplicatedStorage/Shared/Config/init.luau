@@ -2,6 +2,7 @@
 local ItemUnlocks = require(script.Parent.ItemUnlocks)
 local MapUnlock = require(script.Parent.MapUnlock)
 local Missions = require(script.Parent.Missions)
+local Pickups = require(script.Parent.Pickups)
 
 local Config = {}
 
@@ -133,6 +134,8 @@ Config.HitFx = {
 	FlashSeconds = 0.1,
 	FlashPerFrame = 25, -- most enemies that start a flash in one frame, so a blast on 150 does not repaint 7,500 parts (owner, 2026-12-15; the number is a proposal)
 	FlashColor = Color3.new(1, 1, 1),
+	FrozenColor = Color3.fromRGB(110, 190, 255), -- enemies held by an Hourglass are tinted this colour (owner, 2026-12-18; a proposal)
+	FrozenMix = 0.55, -- how far from their own colour towards it, 0 to 1
 	NumberTextSize = 15,
 	NumberSeconds = 0.6,
 	NumberRise = 2, -- studs up the screen
@@ -188,6 +191,7 @@ Config.Unlocked = {
 }
 Config.Missions = require(script.Missions)
 Config.ItemUnlocks = require(script.ItemUnlocks)
+Config.Pickups = require(script.Pickups)
 
 Config.Knockback = {
 	Seconds = 0.25, -- how long a push takes; the speed falls evenly to 0 over it
@@ -410,6 +414,7 @@ local ITEM_STATS = {
 }
 
 function Config.validate()
+	Pickups.check(Config.Pickups.Kinds)
 	for id, def in Config.Weapons do
 		assert(def.Name == id, `Config.Weapons.{id}: Name must be "{id}"`)
 		assert(

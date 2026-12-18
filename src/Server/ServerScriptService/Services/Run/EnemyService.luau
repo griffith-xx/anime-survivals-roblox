@@ -32,6 +32,7 @@ local EnemyService = Owl.CreateService({
 		Shooting = Owl.CreateSignal(), -- flat array: enemy id, angle of each attack just started
 		Bullets = Owl.CreateSignal(), -- flat array: id, x, z, vx, vz of each bullet just fired
 		BulletsGone = Owl.CreateSignal(), -- ids of bullets that hit a player
+		Frozen = Owl.CreateProperty(false), -- true while an Hourglass holds every enemy still (Freeze)
 	},
 })
 
@@ -65,6 +66,8 @@ function EnemyService:OwlInit()
 	self._dead = {}
 	self._kills = 0
 	self._coinSpots = {} -- x, z pairs of the kills that paid a coin, not yet taken by RewardService
+	self._pickupSpots = {} -- x, z pairs of the kills that dropped a pickup, not yet taken by PickupService
+	self._frozenLeft = 0 -- seconds of run time the enemies still stand frozen
 	self._bosses = 0 -- spawned so far
 	self._minis = 0
 	self._finalSpawned = false
@@ -87,6 +90,9 @@ end
 
 -- Damage per second from the enemies within radius of (x, z), grown by run time.
 function EnemyService:ContactDamage(x: number, z: number, radius: number): number
+	if self._frozenLeft > 0 then
+		return 0
+	end
 	local _, _, damageMul = Timeline.at(Config.Timeline, self.RunDirector:Elapsed())
 	local party = Config.Party
 	local dps = EnemySim.sumWithin(
@@ -100,6 +106,16 @@ function EnemyService:ContactDamage(x: number, z: number, radius: number): numbe
 		party.CorpseBuff
 	)
 	return dps * damageMul * self._difficulty.Damage
+end
+
+-- An Hourglass: every enemy stands still, starts no shot and hurts no one for `seconds` of run time (a pause holds it).
+-- A second call sets the time back to `seconds`, it does not add. Arrows already in the air keep flying.
+function EnemyService:Freeze(seconds: number)
+	if not self.RunDirector:IsRunning() then
+		return
+	end
+	self._frozenLeft = seconds
+	self.Client.Frozen:Set(true)
 end
 
 -- Where the downed players lie: enemies near a corpse are stronger.
@@ -379,6 +395,10 @@ function EnemyService:_strike(
 				table.insert(self._coinSpots, sim.zs[i])
 			end
 			deadXZ[2 * drops - 1], deadXZ[2 * drops] = sim.xs[i], sim.zs[i]
+			if RANDOM:NextNumber() < Config.Pickups.EnemyChance then
+				table.insert(self._pickupSpots, sim.xs[i])
+				table.insert(self._pickupSpots, sim.zs[i])
+			end
 			if sim.kinds[i] == BOSS_KIND or sim.kinds[i] == MINI_KIND then
 				table.insert(self._bossDeaths, sim.xs[i])
 				table.insert(self._bossDeaths, sim.zs[i])
@@ -400,6 +420,13 @@ end
 function EnemyService:TakeCoinSpots(): { number }
 	local spots = self._coinSpots
 	self._coinSpots = {}
+	return spots
+end
+
+-- Where the kills that dropped a pickup happened (x, z pairs) since the last call.
+function EnemyService:TakePickupSpots(): { number }
+	local spots = self._pickupSpots
+	self._pickupSpots = {}
 	return spots
 end
 
@@ -493,6 +520,10 @@ function EnemyService:_tick()
 	local dt = math.min(t0 - self._lastTick, MAX_DT)
 	self._lastTick = t0 -- updated while paused too, so a pause never becomes one huge dt
 	if not self.RunDirector:IsRunning() then
+		if self._frozenLeft > 0 then
+			self._frozenLeft = 0 -- a freeze does not carry into the next run
+			self.Client.Frozen:Set(false)
+		end
 		return
 	end
 	local sim = self._sim
@@ -511,34 +542,45 @@ function EnemyService:_tick()
 
 	-- Paused: nothing moves, but snapshots keep flowing so clients do not sweep every enemy as stale.
 	if not self.RunDirector:IsPaused() then
+		if self._frozenLeft > 0 then
+			self._frozenLeft = math.max(0, self._frozenLeft - dt)
+			if self._frozenLeft == 0 then
+				self.Client.Frozen:Set(false)
+			end
+		end
 		if n > 0 then
 			self:_spawnWave(tx[1], tz[1])
 		end
-		EnemySim.step(
-			sim,
-			dt,
-			tx,
-			tz,
-			n,
-			Config.Enemy.Speeds,
-			Config.Enemy.StopRadius,
-			self._grid.crowd,
-			Config.Enemy.CrowdLimit
-		)
-		SpatialGrid.rebuild(self._grid, sim.count, sim.xs, sim.zs)
-		SpatialGrid.separate(
-			self._grid,
-			sim.count,
-			sim.xs,
-			sim.zs,
-			Config.Enemy.SeparationRadius,
-			Config.Enemy.SeparationMaxNeighbors,
-			sim.kinds,
-			Config.Enemy.Heavy
-		)
-		-- Last, after the walk, the push and the separation, which are all that move an enemy.
-		EnemySim.clamp(sim, self._reachX, self._reachZ)
-		self:_stepBullets(dt, n)
+		if self._frozenLeft > 0 then
+			-- Frozen: nobody walks, is pushed or starts a shot, but the arrows already flying go on.
+			Projectiles.step(self._bullets, dt)
+		else
+			EnemySim.step(
+				sim,
+				dt,
+				tx,
+				tz,
+				n,
+				Config.Enemy.Speeds,
+				Config.Enemy.StopRadius,
+				self._grid.crowd,
+				Config.Enemy.CrowdLimit
+			)
+			SpatialGrid.rebuild(self._grid, sim.count, sim.xs, sim.zs)
+			SpatialGrid.separate(
+				self._grid,
+				sim.count,
+				sim.xs,
+				sim.zs,
+				Config.Enemy.SeparationRadius,
+				Config.Enemy.SeparationMaxNeighbors,
+				sim.kinds,
+				Config.Enemy.Heavy
+			)
+			-- Last, after the walk, the push and the separation, which are all that move an enemy.
+			EnemySim.clamp(sim, self._reachX, self._reachZ)
+			self:_stepBullets(dt, n)
+		end
 	end
 
 	if self._graveCount > 0 then

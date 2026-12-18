@@ -8,6 +8,9 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
+| Drumstick_icon | `98440576074834` | `Config.Pickups.Kinds` Chicken `Icon`, the sign over the pickup on the ground (`PickupController`), from `ui/icons/pickups/Drumstick_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
+| Flame_icon | `80266023582505` | `Config.Pickups.Kinds` Flame `Icon`, from `ui/icons/pickups/Flame_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
+| Hourglass_icon | `133817641060657` | `Config.Pickups.Kinds` Hourglass `Icon`, from `ui/icons/pickups/Hourglass_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
 | Coin_icon | `88152766470211` | `Config.CoinFx.Icon` (Gold counter, shop balance) and `Config.Upgrades.Rows.Greed.Icon`, from `ui/icons/Coin_icon.png` (owner gave it) | 2026-12-13 |
 | Unlock_icon_ink | `76645124774370` | the Unlocks tile in `UnlockController`, from `ui/icons/buttons/Unlock_icon_ink.png` (the owner's `Unlock_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`, size 512) | 2026-12-14 |
 | Unlock_icon | `132114516840843` | not used (replaced by the ink one, 2026-12-14) | 2026-12-14 |

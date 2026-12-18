@@ -96,6 +96,19 @@ function PartyService:IsAlive(plr: Player): boolean
 	return self._alive[plr] == true
 end
 
+-- Adds HP to a living player, up to their max (a Chicken pickup). False when they are not alive. The HUD shows the rise
+-- as a green number from the Hp value, as for NoodleBowl.
+function PartyService:Heal(plr: Player, amount: number): boolean
+	if self._alive[plr] ~= true then
+		return false
+	end
+	local hp = math.min(self._max[plr], self._hp[plr] + amount)
+	self._hp[plr] = hp
+	self._shown[plr] = math.ceil(hp)
+	self.Client.Hp:SetFor(plr, self._shown[plr])
+	return true
+end
+
 local function rootOf(plr: Player)
 	return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 end

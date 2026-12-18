@@ -44,6 +44,12 @@ function WeaponService:OwlStart()
 	end, { BudgetCost = 0.5 })
 end
 
+-- Sends hits that another Service dealt (the Flame pickup) in the format of Fired, so the damage numbers and hit flashes
+-- of the clients work for them too.
+function WeaponService:Emit(flat: { number }, swing: { number }?, id: string, area: number?)
+	self.Client.Fired:FireAll(flat, swing, id, area)
+end
+
 function WeaponService:OwlOnPlayerRemoving(plr: Player)
 	self._next[plr] = nil
 	self._trails[plr.UserId] = nil

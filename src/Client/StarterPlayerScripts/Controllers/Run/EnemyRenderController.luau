@@ -89,6 +89,7 @@ function EnemyRenderController:OwlInit()
 	self._skins = {} -- moved Part -> { parts, colors } that a hit paints white
 	self._flashEnds = {} -- moved Part -> os.clock() its colours come back
 	self._flashLeft = Config.HitFx.FlashPerFrame -- new flashes allowed until the next frame
+	self._frozen = false -- an Hourglass holds the enemies still
 	self._partList = {} -- reused every frame for BulkMoveTo
 	self._cfList = {}
 	self._listLen = 0
@@ -121,12 +122,19 @@ function EnemyRenderController:OwlStart()
 	Owl.GetService("RunDirectorService").Paused:Observe(function(value: boolean)
 		paused = value
 	end)
+	-- An Hourglass: the models stand still and turn blue.
+	self.EnemyService.Frozen:Observe(function(value: boolean)
+		self._frozen = value
+		for _, root in self._parts do
+			self:_frost(root, value)
+		end
+	end)
 	local order, sincePick, frame = {}, REPICK_SECONDS, 0
 	local function byDistance(a, b)
 		return a.distance < b.distance
 	end
 	RunService.PreSimulation:Connect(function(dt: number)
-		if paused then
+		if paused or self._frozen then
 			return
 		end
 		sincePick += dt
@@ -373,6 +381,9 @@ function EnemyRenderController:_show(id: number, rig): Part
 	self._rigs[root] = rig
 	self._skins[root] = rig.skin
 	self._parts[id] = root
+	if self._frozen then
+		self:_frost(root, true) -- it spawned, or came back from the pool, while the others are frozen
+	end
 	return root
 end
 
@@ -390,13 +401,48 @@ function EnemyRenderController:_acquire(id: number, kind: number): Part
 	return self:_acquireRig(id, look)
 end
 
+-- The colour a part has while an Hourglass holds its enemy.
+local function frostColor(color: Color3): Color3
+	return color:Lerp(Config.HitFx.FrozenColor, Config.HitFx.FrozenMix)
+end
+
 function EnemyRenderController:_paint(root: Part, white: boolean)
 	local skin = self._skins[root]
 	if skin.highlight then
 		skin.highlight.Enabled = white
 	end
 	for i, part in skin.parts do
-		part.Color = if white then Config.HitFx.FlashColor else skin.colors[i]
+		part.Color = if white
+			then Config.HitFx.FlashColor
+			elseif skin.frosted then frostColor(skin.colors[i])
+			else skin.colors[i]
+	end
+end
+
+-- Tints the enemy blue while it is frozen, or puts its own colours back. A model that a Color cannot paint (a boss, a
+-- grave) gets a second, blue Highlight. A white hit flash stays on top and falls back to the right colour.
+function EnemyRenderController:_frost(root: Part, on: boolean)
+	local skin = self._skins[root]
+	if (skin.frosted == true) == on then
+		return
+	end
+	skin.frosted = on
+	if skin.highlight then
+		if on and skin.frost == nil then
+			local frost = Instance.new("Highlight")
+			frost.FillColor = Config.HitFx.FrozenColor
+			frost.FillTransparency = 0.55
+			frost.OutlineTransparency = 1
+			frost.DepthMode = Enum.HighlightDepthMode.Occluded
+			frost.Parent = skin.highlight.Parent
+			skin.frost = frost
+		end
+		if skin.frost then
+			skin.frost.Enabled = on
+		end
+	end
+	if self._flashEnds[root] == nil then
+		self:_paint(root, false)
 	end
 end
 
@@ -423,6 +469,7 @@ function EnemyRenderController:_release(id: number)
 	end
 	self._parts[id] = nil
 	self._graveLeft[id] = nil
+	self:_frost(part, false) -- nor blue
 	if self._flashEnds[part] then -- a pooled Part must not come back white
 		self._flashEnds[part] = nil
 		self:_paint(part, false)
