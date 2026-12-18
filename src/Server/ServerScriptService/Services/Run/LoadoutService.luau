@@ -48,13 +48,24 @@ function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
 	if loadouts[plr] ~= nil or plr.Parent == nil then
 		return
 	end
-	local id = Crest.resolveEquipped(profile:Get("Crests") or {}, profile:Get("Equipped"), Config.Crests)
+	local id, tier = Crest.resolveEquipped(
+		profile:Get("Crests") or {},
+		profile:Get("Equipped"),
+		profile:Get("EquippedTier"),
+		Config.Crests,
+		Config.CrestTiers
+	)
 	local crest = Config.Crests[id]
-	-- The permanent upgrades add to the same stats as the crest; Loadout.mods ignores their hp.
+	-- The permanent upgrades add to the same stats as the crest (its bonus is times the tier's); Loadout.mods ignores
+	-- their hp.
 	local bought = Upgrades.bonus(profile:Get("Upgrades") or {}, Config.Upgrades.Rows, Config.Upgrades.Prices)
-	loadouts[plr] = Loadout.new({ crest.Weapon }, crest.Items, Upgrades.add(crest.Bonus, bought))
+	loadouts[plr] = Loadout.new(
+		{ crest.Weapon },
+		crest.Items,
+		Upgrades.add(Crest.bonusAt(crest.Bonus, tier, Config.CrestTiers), bought)
+	)
 	maxHp[plr] = Config.Player.MaxHp + (bought.hp or 0)
-	print(`[LoadoutService] loadout user={plr.UserId} crest={id}`)
+	print(`[LoadoutService] loadout user={plr.UserId} crest={id} tier={tier}`)
 	self:_send(plr)
 	if RunService:IsStudio() and workspace:GetAttribute("StudioFullLoadout") then
 		self:_fillAll(plr)

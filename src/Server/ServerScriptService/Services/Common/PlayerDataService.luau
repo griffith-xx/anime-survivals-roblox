@@ -17,7 +17,8 @@ local TypeChecker = Owl.Util.TypeChecker
 
 -- A player's saved data (ProfileStore through OwlData), loaded in the lobby and in a run: the lobby edits it, a run
 -- reads it (docs/superpowers/specs/2026-12-10-kit-system-design.md). Nothing loads or releases a profile by itself,
--- so this Service does both. The profile holds Crests (id -> true) and Equipped (id), see Crest.newProfile, and Maps
+-- so this Service does both. The profile holds Crests (id -> tier -> copies, an old save has true) and Equipped (id) with
+-- EquippedTier, see Shared/Crest and Crest.newProfile, and Maps
 -- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock), Gold (number), Upgrades
 -- (id -> level, see Shared/Upgrades), Missions (id -> true, the finished ones, see Shared/Missions) and Stats (lifetime
 -- counters that unlock items, see Shared/ItemUnlocks).
@@ -25,15 +26,17 @@ local PlayerDataService = Owl.CreateService({
 	Name = "PlayerDataService",
 	Middleware = {
 		Inbound = {
-			-- A client reads each Property with one request (8 here) before it asks for anything (MISTAKE.md 26).
+			-- A client reads each Property with one request (9 here) before it asks for anything (MISTAKE.md 26).
 			RateLimiter.perPlayer(12, 1, "PlayerDataService"),
 			-- Optional: this also guards the empty request a client sends to read a Property (MISTAKE.md 9).
-			TypeChecker.args("string?"),
+			-- Two arguments: Equip and MergeCrest take a crest id and a tier.
+			TypeChecker.args("string?", "string?"),
 		},
 	},
 	Client = {
-		Owned = Owl.CreateProperty({}), -- ids of the crests the player owns, sorted
+		Copies = Owl.CreateProperty({}), -- crest id -> tier -> copies, of the crests the player owns (Crest.view)
 		Equipped = Owl.CreateProperty(""), -- the crest id a run will use, "" until the data has loaded
+		EquippedTier = Owl.CreateProperty(""), -- the tier of that crest, "" until the data has loaded
 		Unlocked = Owl.CreateProperty({}), -- ids of the maps the player may play, sorted
 		Gold = Owl.CreateProperty(0), -- saved Gold, to spend in the lobby
 		Upgrades = Owl.CreateProperty({}), -- upgrade id -> bought level
@@ -60,16 +63,15 @@ if RunService:IsStudio() then
 	end)
 end
 
-local function ownedIds(profile): { string }
-	local owned = profile:Get("Crests") or {}
-	local ids = {}
-	for id in Config.Crests do
-		if Crest.owns(owned, id, Config.Crests) then
-			table.insert(ids, id)
-		end
-	end
-	table.sort(ids)
-	return ids
+-- The crest and tier a run uses (Crest.resolveEquipped): the saved pair, or the nearest one the player still has.
+local function equippedOf(profile): (string, string)
+	return Crest.resolveEquipped(
+		profile:Get("Crests") or {},
+		profile:Get("Equipped"),
+		profile:Get("EquippedTier"),
+		Config.Crests,
+		Config.CrestTiers
+	)
 end
 
 local function unlockedIds(profile): { string }
@@ -101,21 +103,28 @@ local function missionIds(plr: Player, profile): { string }
 	return ids
 end
 
-function PlayerDataService:_publish(plr: Player, profile)
-	self.Client.Owned:SetFor(plr, ownedIds(profile))
-	self.Client.Unlocked:SetFor(plr, unlockedIds(profile))
-	local equipped = Crest.resolveEquipped(profile:Get("Crests") or {}, profile:Get("Equipped"), Config.Crests)
+-- Sends the copies and the equipped pair; returns the pair.
+function PlayerDataService:_publishCrests(plr: Player, profile): (string, string)
+	local equipped, tier = equippedOf(profile)
+	self.Client.Copies:SetFor(plr, Crest.view(profile:Get("Crests") or {}, Config.Crests, Config.CrestTiers))
 	self.Client.Equipped:SetFor(plr, equipped)
+	self.Client.EquippedTier:SetFor(plr, tier)
+	return equipped, tier
+end
+
+function PlayerDataService:_publish(plr: Player, profile)
+	local equipped, tier = self:_publishCrests(plr, profile)
+	self.Client.Unlocked:SetFor(plr, unlockedIds(profile))
 	self.Client.Gold:SetFor(plr, profile:Get("Gold") or 0)
 	self.Client.Upgrades:SetFor(plr, table.clone(profile:Get("Upgrades") or {}))
 	self.Client.Missions:SetFor(plr, missionIds(plr, profile))
 	self.Client.LockedMissions:SetFor(plr, Missions.locked(Config.Missions, lockedWeapons(plr)))
 	self.Client.Stats:SetFor(plr, table.clone(profile:Get("Stats") or {}))
-	print(`[PlayerDataService] loaded user={plr.UserId} equipped={equipped}`)
+	print(`[PlayerDataService] loaded user={plr.UserId} equipped={equipped} tier={tier}`)
 end
 
 function PlayerDataService:OwlOnPlayerAdded(plr: Player)
-	local schema = Crest.newProfile(Config.Crests)
+	local schema = Crest.newProfile(Config.Crests, Config.CrestTiers)
 	schema.Maps = {}
 	schema.Gold = 0
 	schema.Upgrades = {}
@@ -123,10 +132,19 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 	schema.Stats = { chests = 0, gems = 0, kills = 0, goldSpent = 0 }
 	Data.Load(plr, { storeName = Config.Data.StoreName, schema = schema })
 		:andThen(function(profile)
-			-- Studio only: a crest the player does not own yet, so equipping can be tried.
+			-- Studio only: copies of a crest (StudioGrantCopies, default 1) the player may not own yet, so equipping and
+			-- merging can be tried.
 			local grant = if RunService:IsStudio() then workspace:GetAttribute("StudioGrant") else nil
 			if type(grant) == "string" and Config.Crests[grant] then
-				profile:Set("Crests." .. grant, true)
+				local copies = workspace:GetAttribute("StudioGrantCopies")
+				if type(copies) ~= "number" or copies < 1 or copies % 1 ~= 0 then
+					copies = 1
+				end
+				local tiers = Config.CrestTiers
+				profile:Set(
+					"Crests." .. grant,
+					Crest.give(profile:Get("Crests") or {}, grant, tiers.Order[1], copies, tiers)
+				)
 			end
 			-- Studio only: a map the player has not unlocked yet, so the Maps window and a run on it can be tried.
 			local unlock = if RunService:IsStudio() then workspace:GetAttribute("StudioUnlock") else nil
@@ -267,8 +285,8 @@ function PlayerDataService.Client:Buy(plr: Player, upgradeId: string?): boolean
 	return true
 end
 
--- Buys a crest with Gold (Crest.buy). Lobby only. False changes nothing. Nothing yields between reading the Gold and
--- writing both values, so two purchases cannot spend the same Gold.
+-- Buys a copy of a crest with Gold (Crest.buy), as often as the player likes. Lobby only. False changes nothing.
+-- Nothing yields between reading the Gold and writing both values, so two purchases cannot spend the same Gold.
 function PlayerDataService.Client:BuyCrest(plr: Player, crestId: string?): boolean
 	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" then
 		return false
@@ -277,36 +295,65 @@ function PlayerDataService.Client:BuyCrest(plr: Player, crestId: string?): boole
 	if profile == nil then
 		return false
 	end
-	local gold = Crest.buy(
-		profile:Get("Crests") or {},
-		crestId,
-		profile:Get("Gold") or 0,
-		Config.Crests,
-		self:UnlockedWeapons(plr)
-	)
+	local owned = profile:Get("Crests") or {}
+	local gold = Crest.buy(owned, crestId, profile:Get("Gold") or 0, Config.Crests, self:UnlockedWeapons(plr))
 	if gold == nil then
 		return false
 	end
 	local spent = (profile:Get("Gold") or 0) - gold
+	local tiers = Config.CrestTiers
 	profile:Set("Gold", gold)
-	profile:Set("Crests." .. crestId :: string, true)
+	profile:Set("Crests." .. crestId :: string, Crest.give(owned, crestId :: string, tiers.Order[1], 1, tiers))
 	self.Client.Gold:SetFor(plr, gold)
-	self.Client.Owned:SetFor(plr, ownedIds(profile))
+	self:_publishCrests(plr, profile)
 	self:AddStat(plr, "goldSpent", spent)
 	return true
 end
 
--- Equips an owned crest. Lobby only: a run never changes it. False changes nothing.
-function PlayerDataService.Client:Equip(plr: Player, crestId: string?): boolean
-	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(crestId) ~= "string" then
+-- Equips a crest at a tier the player has a copy of. Lobby only: a run never changes it. False changes nothing.
+function PlayerDataService.Client:Equip(plr: Player, crestId: string?, tier: string?): boolean
+	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(crestId) ~= "string" or type(tier) ~= "string" then
 		return false
 	end
 	local profile = Data.Get(plr)
-	if profile == nil or not Crest.owns(profile:Get("Crests") or {}, crestId, Config.Crests) then
+	if
+		profile == nil
+		or Crest.copies(profile:Get("Crests") or {}, crestId, tier, Config.Crests, Config.CrestTiers) < 1
+	then
 		return false
 	end
 	profile:Set("Equipped", crestId)
-	self.Client.Equipped:SetFor(plr, crestId)
+	profile:Set("EquippedTier", tier)
+	self:_publishCrests(plr, profile)
+	return true
+end
+
+-- Merges MergeCost copies of a crest's tier into 1 copy of the next tier (Crest.merge). Lobby only. False changes
+-- nothing. Nothing yields, so the copies leave and the new one arrives together. When the merge uses up the copies of
+-- the equipped pair, the new copy is the one equipped.
+function PlayerDataService.Client:MergeCrest(plr: Player, crestId: string?, tier: string?): boolean
+	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(crestId) ~= "string" or type(tier) ~= "string" then
+		return false
+	end
+	local profile = Data.Get(plr)
+	if profile == nil then
+		return false
+	end
+	local merged, nextTier = Crest.merge(profile:Get("Crests") or {}, crestId, tier, Config.Crests, Config.CrestTiers)
+	if merged == nil or nextTier == nil then
+		return false
+	end
+	local equipped, equippedTier = equippedOf(profile)
+	profile:Set("Crests." .. crestId, merged)
+	if
+		equipped == crestId
+		and equippedTier == tier
+		and Crest.copies({ [crestId] = merged }, crestId, tier, Config.Crests, Config.CrestTiers) < 1
+	then
+		profile:Set("Equipped", crestId)
+		profile:Set("EquippedTier", nextTier)
+	end
+	self:_publishCrests(plr, profile)
 	return true
 end
 
