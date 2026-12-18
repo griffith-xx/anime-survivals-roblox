@@ -4403,6 +4403,14 @@ function K.tile(gui: ScreenGui, name: string, o: any): (TextButton, (boolean) ->
 		Size = if span > 1 then UDim2.new(size * span, 10 * (span - 1), size, 0) else UDim2.fromScale(size, size),
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 	}) :: TextButton
+	if o.col and o.col > 1 then -- column 2.. beside the first, as far apart as the rows are (o.col = 2 for a 2 x N grid)
+		local function nudge()
+			local step = b.AbsoluteSize.X * gapY
+			b.Position = UDim2.new(UDim.new(0, 14 + (o.col - 1) * step), b.Position.Y)
+		end
+		b:GetPropertyChangedSignal("AbsoluteSize"):Connect(nudge)
+		nudge()
+	end
 	if o.color then -- a coloured block tile (o.color = Color3 or "rainbow")
 		block(b, o.color, S.hud.tileCorner, S.hud.tileStroke or S.panel.stroke)
 	else

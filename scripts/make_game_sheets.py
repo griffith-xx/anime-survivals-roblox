@@ -179,21 +179,23 @@ def crest_tiers():
 
 
 def crest_box():
-    """Config/CrestBox.luau and Config/CrestLuck.luau: the odds (and at full luck), the price and the luck sources."""
+    """Config/CrestBox.luau and Config/CrestLuck.luau: each chest's odds (and at full luck) and price, and the luck sources."""
     box = (CFG / "CrestBox.luau").read_text(encoding="utf-8")
     luck = (CFG / "CrestLuck.luau").read_text(encoding="utf-8")
     order = re.findall(r'"(\w+)"', re.search(r"Order = \{(.*?)\}", (CFG / "init.luau").read_text(encoding="utf-8")).group(1))
-    odds = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"Odds = \{(.*?)\}", box).group(1))}
-    total = sum(odds.values())
-    running, full = 0.0, {}
-    for tier in order:  # the same rule as Shared/CrestBox.odds at luck 1: the higher of two draws
-        share = odds[tier] / total
-        full[tier] = ((running + share) ** 2 - running ** 2) * 100
-        running += share
-    rows = [[f"Odds: {tier}", f"{odds[tier]:g}%", f"{full[tier]:.2f}% at full luck"] for tier in order]
-    price = int(re.search(r"Price = (\d+)", box).group(1))
     counts = [int(c) for c in re.findall(r"\d+", re.search(r"Counts = \{(.*?)\}", box).group(1))]
-    rows.append(["Price", f"{price} Gold a box", ", ".join(f"x{c} costs {price * c}" for c in counts)])
+    rows = []
+    for name, body in re.findall(r"^\t\t(\w+) = \{\n(.*?)^\t\t\},", box, re.M | re.S):
+        odds = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", re.search(r"Odds = \{(.*?)\}", body).group(1))}
+        total = sum(odds.values())
+        running, full = 0.0, {}
+        for tier in order:  # the same rule as Shared/CrestBox.odds at luck 1: the higher of two draws
+            share = odds[tier] / total
+            full[tier] = ((running + share) ** 2 - running ** 2) * 100
+            running += share
+        rows += [[f"{name} odds: {tier}", f"{odds[tier]:g}%", f"{full[tier]:.2f}% at full luck"] for tier in order]
+        price = int(re.search(r"Price = (\d+)", body).group(1))
+        rows.append([f"{name} price", f"{price} Gold a chest", ", ".join(f"x{c} costs {price * c}" for c in counts)])
     notes = {"Maps": "maps unlocked beyond the always-open ones", "Items": "items unlocked beyond the starting ones",
              "Weapons": "weapons unlocked beyond the starting ones"}
     for name, body in re.findall(r"^\t\t(\w+) = \{ (.*?) \},", luck, re.M):

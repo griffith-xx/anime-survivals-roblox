@@ -55,7 +55,13 @@ Crest.validate(Config.Crests, {
 	itemSlots = Config.Loadout.ItemSlots,
 	maxLevel = Config.maxLevel,
 })
-CrestBox.validate(Config.CrestBox, Config.CrestLuck, Config.CrestTiers.Order)
+for _, chest in Config.CrestBox.Chests do
+	CrestBox.validate(
+		{ Odds = chest.Odds, Price = chest.Price, Counts = Config.CrestBox.Counts },
+		Config.CrestLuck,
+		Config.CrestTiers.Order
+	)
+end
 -- A typo in the owner's lock list would leave that weapon unlocked for everyone.
 for _, id in require(ServerStorage.Config.Dev).Locked do
 	assert(Config.Weapons[id], `ServerStorage.Config.Dev.Locked: no weapon {id}`)

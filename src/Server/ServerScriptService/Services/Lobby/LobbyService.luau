@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local LobbyVoxel = require(ReplicatedStorage.Shared.LobbyVoxel)
 local MapLight = require(ReplicatedStorage.Shared.MapLight)
 local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
+local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 local PartyPads = require(ReplicatedStorage.Shared.PartyPads)
 
 local RateLimiter = Owl.Util.RateLimiter
@@ -41,10 +42,55 @@ local LobbyService = Owl.CreateService({
 	},
 })
 
+-- The chest shop stall (owner, 2026-12-18): a Common and an Epic chest, built from their data, stand on the counter facing
+-- the street, and the sign says SHOP. The chests are looks only: they are anchored and walk-through.
+local CHESTS = { { "TreasureChestCommonData", -4 }, { "TreasureChestEpicData", 4 } } -- data module, x along the counter
+local CHEST_SCALE = 0.55 -- the data is 6.5 studs wide
+local COUNTER_TOP = 4.5 -- world y of the counter top (LobbyVoxel's 5.5, lowered by its LIFT)
+local function dressShop(map: Folder)
+	local sign = map.Props:FindFirstChild("StallSign")
+	if sign then
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Back -- the sign's front, local +Z
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 50
+		gui.Parent = sign
+		local text = Instance.new("TextLabel")
+		text.Size = UDim2.fromScale(1, 1)
+		text.BackgroundTransparency = 1
+		text.Text = "SHOP"
+		text.Font = Enum.Font.GothamBlack
+		text.TextScaled = true
+		text.TextColor3 = Color3.fromRGB(255, 214, 120)
+		text.Parent = gui
+	end
+	local assets = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Chests")
+	local yaw = math.rad(LobbyVoxel.Config.Shop.Yaw)
+	local folder = Instance.new("Folder")
+	folder.Name = "ShopChests"
+	folder.Parent = map
+	for _, entry in CHESTS do
+		local x, z = LobbyVoxel.shopPoint(entry[2], 4.3)
+		-- The chest's front (its lock) is local -Z; turn it to face the stall's front, which looks along yaw.
+		local model =
+			ModelBuild(require(assets:WaitForChild(entry[1])), CFrame.Angles(0, yaw - math.pi, 0), "ShopChest")
+		model:ScaleTo(CHEST_SCALE)
+		local box, size = model:GetBoundingBox()
+		model:PivotTo(model:GetPivot() + Vector3.new(x - box.X, COUNTER_TOP - (box.Y - size.Y / 2), z - box.Z))
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+			end
+		end
+		model.Parent = folder
+	end
+end
+
 function LobbyService:OwlInit()
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
 	MapLight.apply(Config.Lobby.Lighting)
-	LobbyVoxel.build(Config.Lobby.Pads, Config.Lobby.PadHalf, workspace) -- before any player can arrive
+	local map = LobbyVoxel.build(Config.Lobby.Pads, Config.Lobby.PadHalf, workspace) -- before any player can arrive
+	dressShop(map)
 	-- One per Config.Lobby.Pads: { members = { UserId }, label = TextLabel, lockedUntil = number? }.
 	-- lockedUntil is set while the pad's party is being teleported.
 	self._pads = {}

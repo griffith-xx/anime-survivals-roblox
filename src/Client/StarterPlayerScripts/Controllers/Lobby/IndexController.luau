@@ -254,8 +254,10 @@ function IndexController:OwlStart()
 		fill(items, itemCount, itemIds, itemTotal)
 	end)
 
-	local tile = K.tile(hud, "Index", {
-		slot = 2,
+	-- The top right of the 2 x 3 block of lobby tiles (see the Backpack tile).
+	K.tile(hud, "Index", {
+		slot = -1,
+		col = 2,
 		caption = "Index",
 		icon = TILE_ICON,
 		burst = BURST,
@@ -265,10 +267,6 @@ function IndexController:OwlStart()
 			window.Toggle()
 		end,
 	})
-	-- On the right edge above Unlocks, one tile step higher (the Backpack tile sits under Upgrades); not lower, where a
-	-- phone's jump button is.
-	tile.AnchorPoint = Vector2.new(1, 0.5)
-	tile.Position = UDim2.new(1, -14, tile.Position.Y.Scale - 0.14, 0)
 end
 
 return IndexController

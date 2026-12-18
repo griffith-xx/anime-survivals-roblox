@@ -445,7 +445,7 @@ function CrestController:OwlStart()
 	end)
 
 	K.tile(hud, "Crests", {
-		slot = 2,
+		slot = 1,
 		caption = "Crests",
 		icon = CREST_ICON,
 		burst = BURST,

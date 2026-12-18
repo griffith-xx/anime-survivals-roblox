@@ -1,11 +1,12 @@
 --!nonstrict
 -- The lobby map, after the owner's reference image (2026-12-16; replaces LobbyShrine): a blocky Japanese shrine courtyard.
 -- A round paved plaza with a glowing cyan ring (the spawn), a stone path north over the party pads to a big red torii with
--- a purple portal, two stalls on the west (green roof: weapons, yellow roof: a pink heart), a leaderboard on the east,
+-- a purple portal, two stalls on the west (green roof: the shop, yellow roof: a pink heart), a leaderboard on the east,
 -- sakura on raised grass beds, red and white fences, stone lanterns, and a cream tile-roofed wall all round, with a loose
 -- ring of sakura and voxel hills behind it.
 -- Closed: an invisible barrier on the walkable edge. Open middle: nothing solid on the plaza, the spawn or the way from the
--- spawn to the pads. The stalls, board and portal are stand-ins: no game code is behind them yet.
+-- spawn to the pads. The yellow stall, board and portal are stand-ins: no game code is behind them yet. The green stall is the chest shop
+-- (owner, 2026-12-18): LobbyService puts chests on its counter and ShopController opens the shop near it.
 -- layout() is plain maths so a Lune spec can run it (tests/LobbyVoxel.spec); build() needs Roblox. Made by LobbyService when
 -- a lobby server starts. X is east, Y up, Z south; the player faces north (-Z) from the spawn, the pads are at negative Z.
 -- layout() keeps the design's numbers, with the grass top at y = 1. The game's floor is y = 0 (the pads sit there), so
@@ -22,6 +23,9 @@ LobbyVoxel.Config = {
 	BarrierHeight = 80,
 	Plaza = { x = 0, z = 18, r = 27 }, -- the spawn is the middle of it
 	ToriiZ = -58,
+	-- The shop stall (green roof): where it stands and which way it faces (yaw 90: its front, local +Z, looks east), and how
+	-- near a player must be to the point in front of its counter (shopPoint(0, 6)) for the shop window to open.
+	Shop = { X = -48, Z = 30, Yaw = 90, Radius = 10 },
 }
 
 local GY = 1.0 -- top of the grass
@@ -42,6 +46,13 @@ local DIRT = { 150, 106, 70 }
 local FLOWERS = { { 255, 120, 170 }, { 255, 222, 70 }, { 255, 255, 255 }, { 255, 150, 60 }, { 190, 130, 255 } }
 
 -- Flat ground slabs, drawn by build() and by the preview (top, half sizes, colour).
+-- World X and Z of a point of the shop stall given in the stall's own frame: `lx` along its width, `lz` out of its front.
+function LobbyVoxel.shopPoint(lx: number, lz: number): (number, number)
+	local shop = LobbyVoxel.Config.Shop
+	local a = math.rad(shop.Yaw)
+	return shop.X + lx * math.cos(a) + lz * math.sin(a), shop.Z - lx * math.sin(a) + lz * math.cos(a)
+end
+
 function LobbyVoxel.grounds()
 	local cfg = LobbyVoxel.Config
 	return {
@@ -301,42 +312,8 @@ function LobbyVoxel.layout(pads, padHalf, random)
 		for i, s in { { 21, 16, roofA }, { 18, 13, roofB }, { 14, 9, roofA }, { 10, 5, roofB } } do
 			L("StallRoof", "Block", 0, yF + 10.5 + (i - 1), 0, s[1], 1, s[2], s[3], "SmoothPlastic", { cc = false })
 		end
-		if kind == "weapons" then
+		if kind == "shop" then
 			L("StallSign", "Block", 0, yF + 7.9, 6.7, 6, 1.6, 0.5, WOOD_D, "Wood", SOFT)
-			for _, x in { -5, -2.6, -0.2, 2.2 } do
-				L("Blade", "Block", x, yF + 5.6, -5.05, 0.55, 3.6, 0.25, { 205, 210, 222 }, "Metal", SOFT)
-				L("Guard", "Block", x, yF + 3.6, -5.05, 1.8, 0.4, 0.45, { 214, 172, 70 }, "SmoothPlastic", SOFT)
-				L("Handle", "Block", x, yF + 2.85, -5.05, 0.45, 1.3, 0.35, WOOD_D, "Wood", SOFT)
-			end
-			L(
-				"Whip",
-				"CylY",
-				5.5,
-				yF + 4.6,
-				-5.0,
-				3.6,
-				0.5,
-				3.6,
-				{ 150, 100, 50 },
-				"Wood",
-				{ rx = 90, cc = false, deco = true }
-			)
-			L(
-				"WhipHole",
-				"CylY",
-				5.5,
-				yF + 4.6,
-				-4.95,
-				1.8,
-				0.5,
-				1.8,
-				WOOD_M,
-				"Wood",
-				{ rx = 90, cc = false, deco = true }
-			)
-			L("CounterBlade", "Block", -2, yF + 3.65, 4.2, 5.5, 0.25, 0.6, { 205, 210, 222 }, "Metal", SOFT)
-			L("CounterHilt", "Block", -5.4, yF + 3.65, 4.2, 1.4, 0.35, 0.5, WOOD_D, "Wood", SOFT)
-			L("CounterGuard", "Block", -4.6, yF + 3.65, 4.2, 0.4, 0.4, 1.6, { 214, 172, 70 }, "SmoothPlastic", SOFT)
 		else
 			L("Pedestal", "Block", 0, yF + 4, 4.3, 4, 1, 3, STONE_L, "SmoothPlastic", SOFT)
 			L("Book", "Block", 0, yF + 4.7, 4.3, 3.4, 0.4, 2.6, CREAM, "SmoothPlastic", SOFT)
@@ -363,7 +340,7 @@ function LobbyVoxel.layout(pads, padHalf, random)
 			end
 		end
 	end
-	stall(-48, 30, 90, { 80, 185, 90 }, { 58, 150, 72 }, "weapons")
+	stall(cfg.Shop.X, cfg.Shop.Z, cfg.Shop.Yaw, { 80, 185, 90 }, { 58, 150, 72 }, "shop")
 	stall(-48, 4, 90, { 244, 200, 50 }, { 222, 170, 36 }, "crest")
 
 	-- leaderboard: dark frame, stone base, six neon bars

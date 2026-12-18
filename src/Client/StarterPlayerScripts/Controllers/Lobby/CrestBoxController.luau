@@ -14,9 +14,6 @@ local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 
-local BOX_ICON = "rbxassetid://119132290862457" -- TreasureChest_icon (scripts/ASSETS.md), until the owner gives a box icon
-local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the Settings tile
-
 local WHITE = Color3.new(1, 1, 1)
 local DIM = Color3.fromRGB(150, 180, 200)
 local VALUE = Color3.fromRGB(94, 224, 112) -- the green of the values on the Crests card
@@ -26,10 +23,11 @@ local GAP = 30
 local STEP = 0.12 -- seconds between one tile dropping in and the next
 local DROP = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
--- The crest box of the lobby (docs/superpowers/specs/2026-12-18-crest-box-design.md): a tile under Crests opens a window
--- with the luck, the odds of each tier, the price and the buttons to open 1 or 10 boxes with Gold. What came up shows on
+-- The crest chests of the lobby (docs/superpowers/specs/2026-12-18-crest-box-design.md): pressing a chest in the Backpack
+-- calls :Show(chestId) (Chances), which opens a window with that chest's luck and odds of each tier, and :Open(chestId,
+-- count) (Use), which opens owned chests. Buying chests is not here: it will be somewhere else. What came up shows on
 -- a black screen as a grid, already sorted by the server (tier first, then the latest added). The client only shows
--- state and sends intent: PlayerDataService decides the price, the luck, the roll and the copies.
+-- state and sends intent: PlayerDataService decides the luck, the roll and the copies.
 local CrestBoxController = Owl.CreateController({
 	Name = "CrestBoxController",
 })
@@ -89,13 +87,13 @@ end
 
 -- Built in OwlStart, not a player hook (MISTAKE.md 3).
 function CrestBoxController:OwlStart()
-	local palette = GameStyle.use()
-	local hud = K.screen("CrestBoxHud", 5)
+	GameStyle.use() -- the kit skin is chosen once for the client; a window built before it would get the plain one
 	local wins = K.screen("CrestBoxWindows", 20)
-	local window = BannerWindow(wins, "Crest Box", 0.7, 0.7)
+	local window = BannerWindow(wins, "Chances", 0.7, 0.6)
 	local body = window.Body
 	local order = Config.CrestTiers.Order
 	local box = Config.CrestBox
+	local chestId = box.Order[1] -- the chest the window shows
 
 	-- The result screen: black, a little see-through, a title, the grid and a "click anywhere" hint.
 	local resultGui = K.screen("CrestBoxResult", 30)
@@ -229,93 +227,77 @@ function CrestBoxController:OwlStart()
 		for id in Config.Weapons do
 			table.insert(weapons, id)
 		end
-		local odds = CrestBox.odds(box.Odds, order, luckNow)
+		local odds = CrestBox.odds(box.Chests[box.Order[1]].Odds, order, luckNow)
 		local pool = CrestBox.pool(Config.Crests, weapons)
 		showResult(CrestBox.group(CrestBox.rollMany(count, odds, order, pool, math.random), {}, order), count)
 	end)
 	command.Parent = TextChatService
 
-	-- The window: luck, the odds of each tier, how many crests a tier picks from, the price and the two buttons.
-	local luckLine = text(body, "", "head", VALUE, 0.1, 0.03, 0.8, 0.09)
+	-- The window: the chest, how many are owned, the luck, the odds of each tier and how many crests a tier picks from.
+	local icon = K.icon(body, "", UDim2.fromScale(0.215, 0.215))
+	icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	icon.Position = UDim2.fromScale(0.07, 0.03)
+	local chestName = text(body, "", "head", WHITE, 0.3, 0.05, 0.65, 0.1)
+	chestName.TextXAlignment = Enum.TextXAlignment.Left
+	local ownedLine = text(body, "", "small", DIM, 0.3, 0.15, 0.65, 0.07)
+	ownedLine.TextXAlignment = Enum.TextXAlignment.Left
+	local luckLine = text(body, "", "head", VALUE, 0.1, 0.27, 0.8, 0.1)
 	luckLine.TextXAlignment = Enum.TextXAlignment.Center
 	local oddsLabels = {}
 	for i, tier in order do
-		local y = 0.15 + (i - 1) * 0.1
-		local word = text(body, string.upper(tier), "head", CrestEdge.TierColor[tier], 0.2, y, 0.3, 0.08)
+		local y = 0.385 + (i - 1) * 0.107
+		local word = text(body, string.upper(tier), "head", CrestEdge.TierColor[tier], 0.2, y, 0.3, 0.086)
 		word.TextXAlignment = Enum.TextXAlignment.Left
-		local percent = text(body, "", "head", WHITE, 0.5, y, 0.3, 0.08)
+		local percent = text(body, "", "head", WHITE, 0.5, y, 0.3, 0.086)
 		percent.TextXAlignment = Enum.TextXAlignment.Right
 		oddsLabels[tier] = percent
 	end
-	local poolLine = text(body, "", "small", DIM, 0.05, 0.57, 0.9, 0.05)
+	local poolLine = text(body, "", "small", DIM, 0.05, 0.815, 0.9, 0.057)
 	poolLine.TextXAlignment = Enum.TextXAlignment.Center
 
-	local buttons = {}
-	for i, count in box.Counts do
-		local centre = 0.25 + (i - 1) * 0.5 -- the buttons side by side, each with its price under it
-		local button = K.button(body, `Open{count}`, `OPEN x{count}`, UDim2.fromScale(0.4, 0.13), "money")
-		button.AnchorPoint = Vector2.new(0.5, 0)
-		button.Position = UDim2.fromScale(centre, 0.68)
-		K.studs(button.Face, 0.55)
-		local coin = Instance.new("ImageLabel")
-		coin.AnchorPoint = Vector2.new(0, 0.5)
-		coin.Position = UDim2.fromScale(centre - 0.12, 0.9)
-		coin.Size = UDim2.fromScale(0.05, 0.05)
-		coin.SizeConstraint = Enum.SizeConstraint.RelativeXX
-		coin.BackgroundTransparency = 1
-		coin.Image = Config.CoinFx.Icon
-		coin.Parent = body
-		local price =
-			text(body, tostring(box.Price * count), "head", Config.CoinFx.Color, centre - 0.05, 0.87, 0.25, 0.07)
-		price.TextXAlignment = Enum.TextXAlignment.Left
-		table.insert(buttons, { count = count, button = button })
-	end
-
-	local luck, gold, done, waiting = 0, 0, {}, false
+	local luck, owned, done, waiting = 0, {}, {}, false
 	local function redraw()
+		local chest = box.Chests[chestId]
+		icon.Image = chest.Icon
+		chestName.Text = chest.Title
+		ownedLine.Text = `Owned: {owned[chestId] or 0}`
 		luckLine.Text = `Luck +{math.floor(luck * 100 + 0.5)}%`
-		local odds = CrestBox.odds(box.Odds, order, luck)
+		local odds = CrestBox.odds(chest.Odds, order, luck)
 		for tier, label in oddsLabels do
 			label.Text = string.format("%.2f%%", odds[tier])
 		end
 		local weapons = Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions)
 		poolLine.Text = `Each tier picks one of {#CrestBox.pool(Config.Crests, weapons)} crests at random`
-		for _, entry in buttons do
-			K.setKind(entry.button, if not waiting and gold >= box.Price * entry.count then "money" else "off")
-		end
 	end
 
-	for _, entry in buttons do
-		entry.button.Activated:Connect(function()
-			if waiting or gold < box.Price * entry.count then
-				return
-			end
-			waiting = true -- both buttons are off until the answer comes, so a second click cannot open another box
-			redraw()
-			self.PlayerDataService
-				:OpenBox(entry.count)
-				:andThen(function(groups: { CrestBox.Group }?)
-					if groups then
-						window.Toggle() -- the window closes behind the result screen
-						showResult(groups, entry.count)
-					else
-						warn("[CrestBoxController] the server did not open a box")
-					end
-				end)
-				:catch(warn)
-				:finally(function()
-					waiting = false
-					redraw()
-				end)
-		end)
+	-- Opens `count` chests of a kind the player owns (the Backpack calls it) and shows what came up. One request at a time,
+	-- so a second press cannot open twice.
+	self.Open = function(_, id: string, count: number)
+		if waiting or not box.Chests[id] then
+			return
+		end
+		waiting = true
+		self.PlayerDataService
+			:OpenBox(id, count)
+			:andThen(function(groups: { CrestBox.Group }?)
+				if groups then
+					showResult(groups, count)
+				else
+					warn("[CrestBoxController] the server did not open a chest")
+				end
+			end)
+			:catch(warn)
+			:finally(function()
+				waiting = false
+			end)
 	end
 
 	self.PlayerDataService.Luck:Observe(function(value: number)
 		luck = value
 		redraw()
 	end)
-	self.PlayerDataService.Gold:Observe(function(value: number)
-		gold = value
+	self.PlayerDataService.Chests:Observe(function(value: { [string]: number })
+		owned = value
 		redraw()
 	end)
 	self.PlayerDataService.Missions:Observe(function(ids: { string })
@@ -326,16 +308,24 @@ function CrestBoxController:OwlStart()
 		redraw()
 	end)
 
-	K.tile(hud, "Box", {
-		slot = 3,
-		caption = "Box",
-		icon = BOX_ICON,
-		burst = BURST,
-		color = palette.violet,
-		onClick = function()
-			window.Toggle()
-		end,
-	})
+	-- The Backpack calls this when Chances is pressed. `onClose` runs once when the window is closed (the Backpack opens
+	-- itself again there, so the player is not thrown out of it).
+	local onClose: (() -> ())? = nil
+	wins:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if not wins.Enabled and onClose then
+			local back = onClose
+			onClose = nil
+			back()
+		end
+	end)
+	self.Show = function(_, id: string, back: (() -> ())?)
+		if box.Chests[id] then
+			chestId = id
+			onClose = back
+			redraw()
+			window.Set(true)
+		end
+	end
 end
 
 return CrestBoxController

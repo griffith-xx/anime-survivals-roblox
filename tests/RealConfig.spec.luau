@@ -35,5 +35,14 @@ for id, def in items do
 	assert(type(def.PerLevel) == "number", `Config.Items.{id}: PerLevel is a number`)
 	assert((Loadout.neutral() :: any)[def.Stat] ~= nil, `Config.Items.{id}: unknown Stat {tostring(def.Stat)}`)
 end
-CrestBox.validate(crestBox, crestLuck, { "Basic", "Gold", "Rainbow", "Secret" })
+for _, chest in crestBox.Chests do
+	CrestBox.validate(
+		{ Odds = chest.Odds, Price = chest.Price, Counts = crestBox.Counts },
+		crestLuck,
+		{ "Basic", "Gold", "Rainbow", "Secret" }
+	)
+end
+for _, id in crestBox.Order do
+	assert(crestBox.Chests[id], `Config.CrestBox.Order: no chest {id}`)
+end
 print("RealConfig ok")

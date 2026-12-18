@@ -222,8 +222,10 @@ function UpgradeController:OwlStart()
 		rebuild()
 	end)
 
-	local tile = K.tile(hud, "Upgrades", {
-		slot = 1,
+	-- The middle left of the 2 x 3 block of lobby tiles (see the Backpack tile).
+	K.tile(hud, "Upgrades", {
+		slot = 0,
+		col = 1,
 		caption = "Upgrades",
 		icon = TILE_ICON,
 		burst = BURST,
@@ -232,9 +234,6 @@ function UpgradeController:OwlStart()
 			window.Toggle()
 		end,
 	})
-	-- K.tile puts tiles on the left edge, where a fourth one covers the movement thumbstick of a phone.
-	tile.AnchorPoint = Vector2.new(1, 0.5)
-	tile.Position = UDim2.new(1, -14, 0.5, 0)
 end
 
 return UpgradeController

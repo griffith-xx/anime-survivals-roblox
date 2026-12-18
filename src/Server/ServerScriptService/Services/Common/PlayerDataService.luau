@@ -6,6 +6,7 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
 local Crest = require(ReplicatedStorage.Shared.Crest)
 local CrestBox = require(ReplicatedStorage.Shared.CrestBox)
+local LobbyVoxel = require(ReplicatedStorage.Shared.LobbyVoxel)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
 local Missions = require(ReplicatedStorage.Shared.Missions)
@@ -20,7 +21,8 @@ local TypeChecker = Owl.Util.TypeChecker
 -- reads it (docs/superpowers/specs/2026-12-10-kit-system-design.md). Nothing loads or releases a profile by itself,
 -- so this Service does both. The profile holds Crests (id -> tier -> copies, an old save has true) and Equipped (id) with
 -- EquippedTier, see Shared/Crest and Crest.newProfile, CrestSeq and CrestAdded (the order copies were added in, see
--- Shared/CrestBox.stamp: a counter and "id:tier" -> the counter when a copy of it was last added), and Maps
+-- Shared/CrestBox.stamp: a counter and "id:tier" -> the counter when a copy of it was last added), Chests (chest id ->
+-- how many are owned, bought in the lobby's shop and opened in the Backpack, see Config.CrestBox), and Maps
 -- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock), Gold (number), Upgrades
 -- (id -> level, see Shared/Upgrades), Missions (id -> true, the finished ones, see Shared/Missions) and Stats (lifetime
 -- counters that unlock items, see Shared/ItemUnlocks).
@@ -31,9 +33,9 @@ local PlayerDataService = Owl.CreateService({
 			-- A client reads each Property with one request (10 here) before it asks for anything (MISTAKE.md 26).
 			RateLimiter.perPlayer(16, 1, "PlayerDataService"),
 			-- Optional: this also guards the empty request a client sends to read a Property (MISTAKE.md 9).
-			-- Two arguments: Equip and MergeCrest take a crest id and a tier, OpenBox a number of boxes (so the first
-			-- may be a number: every method checks its own arguments).
-			TypeChecker.args("string|number?", "string?"),
+			-- Two arguments: Equip and MergeCrest take a crest id and a tier, BuyChest and OpenBox a chest id and a number
+			-- of chests (so both may be either: every method checks its own arguments).
+			TypeChecker.args("string|number?", "string|number?"),
 		},
 	},
 	Client = {
@@ -42,6 +44,7 @@ local PlayerDataService = Owl.CreateService({
 		EquippedTier = Owl.CreateProperty(""), -- the tier of that crest, "" until the data has loaded
 		Unlocked = Owl.CreateProperty({}), -- ids of the maps the player may play, sorted
 		Gold = Owl.CreateProperty(0), -- saved Gold, to spend in the lobby
+		Chests = Owl.CreateProperty({}), -- chest id -> how many the player owns (Config.CrestBox.Chests)
 		Luck = Owl.CreateProperty(0), -- luck outside a run, 0 to 1, from unlock progress (Shared/CrestBox.luck)
 		Upgrades = Owl.CreateProperty({}), -- upgrade id -> bought level
 		Missions = Owl.CreateProperty({}), -- ids of the finished missions, sorted
@@ -145,6 +148,7 @@ function PlayerDataService:_publish(plr: Player, profile)
 	self.Client.Luck:SetFor(plr, self:_luck(plr, profile))
 	self.Client.Unlocked:SetFor(plr, unlockedIds(profile))
 	self.Client.Gold:SetFor(plr, profile:Get("Gold") or 0)
+	self.Client.Chests:SetFor(plr, table.clone(profile:Get("Chests") or {}))
 	self.Client.Upgrades:SetFor(plr, table.clone(profile:Get("Upgrades") or {}))
 	self.Client.Missions:SetFor(plr, missionIds(plr, profile))
 	self.Client.LockedMissions:SetFor(plr, Missions.locked(Config.Missions, lockedWeapons(plr)))
@@ -156,6 +160,7 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 	local schema = Crest.newProfile(Config.Crests, Config.CrestTiers)
 	schema.CrestSeq = 0
 	schema.CrestAdded = {}
+	schema.Chests = {}
 	schema.Maps = {}
 	schema.Gold = 0
 	schema.Upgrades = {}
@@ -182,6 +187,13 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 			local unlock = if RunService:IsStudio() then workspace:GetAttribute("StudioUnlock") else nil
 			if type(unlock) == "string" and Config.Maps[unlock] then
 				profile:Set("Maps." .. unlock, true)
+			end
+			-- Studio only: that many chests of every kind (there is no way to buy them yet), so the Backpack can be tried.
+			local chests = if RunService:IsStudio() then workspace:GetAttribute("StudioChests") else nil
+			if type(chests) == "number" and chests >= 1 and chests % 1 == 0 then
+				for id in Config.CrestBox.Chests do
+					profile:Set("Chests." .. id, (profile:Get("Chests." .. id) or 0) + chests)
+				end
 			end
 			-- Studio only: Gold to add, so the shop can be tried.
 			local gold = if RunService:IsStudio() then workspace:GetAttribute("StudioGold") else nil
@@ -394,29 +406,65 @@ function PlayerDataService.Client:MergeCrest(plr: Player, crestId: string?, tier
 	return true
 end
 
--- Opens `count` crest boxes with Gold (Config.CrestBox, Shared/CrestBox): rolls a crest and a tier for each, gives the
--- copies and returns what came up as groups, sorted for the result screen. Lobby only. Returns nil and changes nothing
--- when `count` is not one of Config.CrestBox.Counts, the Gold is short or the data is not loaded. Nothing yields between
--- the roll and the writes, so the Gold and the copies move together.
-function PlayerDataService.Client:OpenBox(plr: Player, count: any): { CrestBox.Group }?
+-- Buys `count` chests of a kind with Gold (Config.CrestBox), at the shop stall. Lobby only. False and nothing changes
+-- when the kind is not in Config.CrestBox.Chests, `count` is not one of Config.CrestBox.Counts, the Gold is short, the
+-- player is not near the stall (LobbyVoxel.shopPoint, a little more than the window opens at) or the data is not loaded.
+function PlayerDataService.Client:BuyChest(plr: Player, chestId: any, count: any): boolean
+	local chest = if type(chestId) == "string" then Config.CrestBox.Chests[chestId] else nil
 	if
 		ReplicatedStorage:GetAttribute("Mode") ~= "Lobby"
+		or chest == nil
 		or type(count) ~= "number"
 		or table.find(Config.CrestBox.Counts, count) == nil
 	then
+		return false
+	end
+	local profile = Data.Get(plr)
+	local root = if plr.Character then plr.Character:FindFirstChild("HumanoidRootPart") else nil
+	if profile == nil or root == nil then
+		return false
+	end
+	local shopX, shopZ = LobbyVoxel.shopPoint(0, 6)
+	local shop = LobbyVoxel.Config.Shop
+	if (Vector3.new(shopX, root.Position.Y, shopZ) - root.Position).Magnitude > shop.Radius * 1.5 then
+		return false
+	end
+	local cost = chest.Price * count
+	if (profile:Get("Gold") or 0) < cost then
+		return false
+	end
+	local gold = (profile:Get("Gold") or 0) - cost
+	profile:Set("Gold", gold)
+	profile:Set("Chests." .. chestId, (profile:Get("Chests." .. chestId) or 0) + count)
+	self.Client.Gold:SetFor(plr, gold)
+	self.Client.Chests:SetFor(plr, table.clone(profile:Get("Chests") or {}))
+	self:AddStat(plr, "goldSpent", cost)
+	return true
+end
+
+-- Opens `count` chests of a kind the player owns (Config.CrestBox, Shared/CrestBox): rolls a crest and a tier for each
+-- from the odds of that kind, gives the copies and returns what came up as groups, sorted for the result screen. Lobby
+-- only. Returns nil and changes nothing when the kind is unknown, `count` is not one of Config.CrestBox.UseCounts or
+-- all the chests of that kind the player owns, the player owns fewer chests or the data is not loaded. Nothing yields between the roll and the writes, so the chests
+-- and the copies move together.
+function PlayerDataService.Client:OpenBox(plr: Player, chestId: any, count: any): { CrestBox.Group }?
+	local chest = if type(chestId) == "string" then Config.CrestBox.Chests[chestId] else nil
+	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or chest == nil or type(count) ~= "number" then
 		return nil
 	end
 	local profile = Data.Get(plr)
 	if profile == nil then
 		return nil
 	end
-	local cost = Config.CrestBox.Price * count
 	local pool = CrestBox.pool(Config.Crests, self:UnlockedWeapons(plr))
-	if #pool == 0 or (profile:Get("Gold") or 0) < cost then
+	local ownedChests = profile:Get("Chests." .. chestId) or 0
+	-- A count of UseCounts, or every chest owned (the Backpack's last button).
+	local allowed = table.find(Config.CrestBox.UseCounts, count) ~= nil or (count == ownedChests and count >= 1)
+	if #pool == 0 or not allowed or ownedChests < count then
 		return nil
 	end
 	local tiers = Config.CrestTiers
-	local odds = CrestBox.odds(Config.CrestBox.Odds, tiers.Order, self:_luck(plr, profile))
+	local odds = CrestBox.odds(chest.Odds, tiers.Order, self:_luck(plr, profile))
 	local results = CrestBox.rollMany(count, odds, tiers.Order, pool, math.random)
 
 	local owned = table.clone(profile:Get("Crests") or {})
@@ -426,14 +474,12 @@ function PlayerDataService.Client:OpenBox(plr: Player, count: any): { CrestBox.G
 		owned[result.Id] = Crest.give(owned, result.Id, result.Tier, 1, tiers)
 		seq = CrestBox.stamp(added, seq, result.Id, result.Tier)
 	end
-	local gold = (profile:Get("Gold") or 0) - cost
-	profile:Set("Gold", gold)
+	profile:Set("Chests." .. chestId, ownedChests - count)
 	profile:Set("Crests", owned)
 	profile:Set("CrestSeq", seq)
 	profile:Set("CrestAdded", added)
-	self.Client.Gold:SetFor(plr, gold)
+	self.Client.Chests:SetFor(plr, table.clone(profile:Get("Chests") or {}))
 	self:_publishCrests(plr, profile)
-	self:AddStat(plr, "goldSpent", cost)
 	return CrestBox.group(results, added, tiers.Order)
 end
 

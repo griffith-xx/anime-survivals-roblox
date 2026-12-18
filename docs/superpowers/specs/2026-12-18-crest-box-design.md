@@ -86,7 +86,7 @@ The saved data gets two keys beside `Crests`: `CrestSeq`, a counter (0 for a sav
 
 ### The box window
 
-A **Box** tile on the left edge under the Crests tile opens a window of the same family (`Shared/BannerWindow`, the look of the Crests window). It shows `Luck +N%`, the table of tier odds with the tier's edge colour and the percentage, one line saying that each tier picks one of the N crests in the pool at random, the price, and the buttons **Open x1** and **Open x10**. A button is dim when the Gold is short, and the server decides anyway. Percentages are rounded to two decimals; the line "Probabilities are rounded" shows when it matters.
+(Changed 2026-12-18, owner: the Box tile is gone. The player owns chests of four kinds, shown as cards in the Backpack; pressing one opens a menu (Chances, Use 1x, 5x, 10x and Use All xN); Chances opens this window for that kind and Use opens the chest at once. The window also shows how many are owned; **Open x1** and **Open x10** use owned chests, not Gold. Chests are bought at the lobby's Shop (the green stall; `ShopController`), not in this window. Each kind has its own odds and price in `Config.CrestBox.Chests`.) A window of the same family (`Shared/BannerWindow`, the look of the Crests window). It shows `Luck +N%`, the table of tier odds with the tier's edge colour and the percentage, one line saying that each tier picks one of the N crests in the pool at random, the price, and the buttons **Open x1** and **Open x10**. A button is dim when the Gold is short, and the server decides anyway. Percentages are rounded to two decimals; the line "Probabilities are rounded" shows when it matters.
 
 ### The result screen
 

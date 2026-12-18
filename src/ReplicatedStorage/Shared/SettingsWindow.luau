@@ -150,7 +150,8 @@ return function()
 	toggle(2, "SFX", Config.Pref.Sfx)
 	toggle(3, "Auto level-up", Config.Pref.Auto)
 	K.tile(hud, "Settings", {
-		slot = 1,
+		slot = 1, -- in a run Exit goes under it
+		col = if ReplicatedStorage:GetAttribute("Mode") == "Lobby" then 2 else 1, -- the lobby's 2 x 3 block: beside Crests
 		caption = "Settings",
 		icon = GEAR,
 		burst = BURST,

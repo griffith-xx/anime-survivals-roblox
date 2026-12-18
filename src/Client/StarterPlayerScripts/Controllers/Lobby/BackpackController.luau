@@ -5,25 +5,17 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
-local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
+local ChestTile = require(ReplicatedStorage.Shared.ChestTile)
 local K = require(ReplicatedStorage.Shared.KitUI)
-local Missions = require(ReplicatedStorage.Shared.Missions)
-local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
 
 local TILE_ICON = "rbxassetid://87666993815558" -- the Backpack tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the other tiles
 
 local PANEL = Color3.fromRGB(0, 31, 51) -- a section panel and the card, a little lighter than the window
 local EDGE = Color3.fromRGB(0, 104, 156)
-local PILL = Color3.fromRGB(0, 58, 90)
-local PILL_EDGE = Color3.fromRGB(26, 125, 184)
-local PILL_TEXT = Color3.fromRGB(143, 208, 255)
-local EMPTY = Color3.fromRGB(0, 37, 58)
-local EMPTY_EDGE = Color3.fromRGB(11, 74, 110)
-local SOFT = Color3.fromRGB(188, 215, 234)
 local HINT = Color3.fromRGB(94, 138, 168)
 local WHITE = Color3.new(1, 1, 1)
-local SLOTS = 12 -- two rows of six in each section; a slot with nothing in it stays an empty outline
+local POPUP = Color3.fromRGB(24, 24, 28) -- the menu that a press opens
 
 local function label(
 	parent: Instance,
@@ -72,9 +64,11 @@ local function box(
 	return f
 end
 
--- The Backpack window of the lobby (owner, 2026-12-15): every weapon this player has unlocked and every item, which
--- is what a level-up can offer them. Pointing at one (a tap on a phone) shows its card, and the card stays on the last
--- one pointed at. How to unlock a weapon is in the Unlocks window, not here.
+-- The Backpack window of the lobby (owner, 2026-12-18): a grid of the chests the player owns, one tile for each kind of
+-- Config.CrestBox.Chests they have, with how many (the look of the owner's reference). Pointing at a tile shows its
+-- name and what it does; pressing it opens a small menu beside it: Chances (the odds, in the chest window of
+-- CrestBoxController), Use 1x, 5x, 10x (dim while fewer are owned) and Use All xN (all N owned). The weapon and item list that was
+-- here is the Index. How a chest is got is not decided, so a new player's grid is empty.
 local BackpackController = Owl.CreateController({
 	Name = "BackpackController",
 })
@@ -82,191 +76,164 @@ local BackpackController = Owl.CreateController({
 -- Built in OwlStart, not a player hook (MISTAKE.md 3).
 function BackpackController:OwlStart()
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
+	self.CrestBoxController = Owl.GetController("CrestBoxController")
 	local palette = GameStyle.use()
 	local hud = K.screen("BackpackHud", 5)
 	local wins = K.screen("BackpackWindows", 20)
-	local window = BannerWindow(wins, "Backpack", 1.04, 0.65)
-	local panel = window.Body
+	local window = BannerWindow(wins, "Backpack", 0.95, 0.5)
+	local panel = box(window.Body, 0.02, 0.04, 0.96, 0.92, PANEL, EDGE, UDim.new(0, 12), 11)
 
-	-- The card on the right: always there, showing the last weapon or item pointed at.
-	local card = box(panel, 0.629, 0.0335, 0.353, 0.933, PANEL, EDGE, UDim.new(0, 12), 13)
-	local kindPill = box(card, 0.323, 0.04, 0.355, 0.063, palette.blue, WHITE, UDim.new(0.5, 0), 14)
-	kindPill.UIStroke.Enabled = false
-	local kind = label(kindPill, "", 0, 0.1, 1, 0.8, "body", WHITE)
-	local hero = Instance.new("Frame")
-	hero.AnchorPoint = Vector2.new(0.5, 0)
-	hero.Position = UDim2.fromScale(0.5, 0.139)
-	hero.Size = UDim2.fromScale(0.387, 0.27)
-	hero.BackgroundTransparency = 1
-	hero.ZIndex = 14
-	hero.Parent = card
-	local square = Instance.new("UIAspectRatioConstraint")
-	square.Parent = hero
-	local name = label(card, "", 0.05, 0.455, 0.9, 0.1, "head", WHITE)
-	local divider = box(card, 0.129, 0.58, 0.742, 0.004, EDGE, EDGE, UDim.new(0, 0), 14)
-	divider.UIStroke.Enabled = false
-	local body = label(card, "", 0.08, 0.615, 0.84, 0.27, "body", SOFT)
-	body.TextYAlignment = Enum.TextYAlignment.Top
-	label(card, "Point at a weapon or item to see it here", 0.05, 0.9, 0.9, 0.05, "small", HINT)
+	local grid = Instance.new("Frame")
+	grid.Position = UDim2.fromScale(0.03, 0.08)
+	grid.Size = UDim2.fromScale(0.94, 0.84)
+	grid.BackgroundTransparency = 1
+	grid.ZIndex = 12
+	grid.Parent = panel
+	local layout = Instance.new("UIGridLayout")
+	-- Made square by the constraint below; six tiles in a row.
+	layout.CellSize = UDim2.fromScale(0.1453, 0.4595)
+	layout.CellPadding = UDim2.fromScale(0.0256, 0.063)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = grid
+	local cell = Instance.new("UIAspectRatioConstraint")
+	cell.Parent = layout
+	local none = label(panel, "No chests yet", 0.05, 0.42, 0.9, 0.16, "head", HINT)
 
-	local function show(id: string)
-		local weapon = Config.Weapons[id]
-		local def = weapon or Config.Items[id]
-		kind.Text = if weapon then "WEAPON" else "ITEM"
-		kindPill.BackgroundColor3 = if weapon then palette.blue else palette.green
-		for _, child in hero:GetChildren() do
-			if child:IsA("GuiObject") then
-				child:Destroy()
+	-- Pointing at a tile: its name and what it does, under the tile.
+	local tip = box(panel, 0, 0, 0.26, 0.4, POPUP, EDGE, UDim.new(0, 10), 30)
+	tip.Visible = false
+	local tipTitle = label(tip, "", 0.06, 0.1, 0.88, 0.4, "head", WHITE)
+	tipTitle.TextXAlignment = Enum.TextXAlignment.Left
+	tipTitle.ZIndex = 31
+	local tipBody = label(tip, "", 0.06, 0.52, 0.88, 0.36, "small", WHITE)
+	tipBody.TextXAlignment = Enum.TextXAlignment.Left
+	tipBody.ZIndex = 31
+
+	-- Pressing a tile: a menu beside it. The catcher under it closes the menu on a press anywhere else.
+	local catcher = Instance.new("TextButton")
+	catcher.Size = UDim2.fromScale(1, 1)
+	catcher.BackgroundTransparency = 1
+	catcher.Text = ""
+	catcher.Visible = false
+	catcher.ZIndex = 20
+	catcher.Parent = panel
+	local menu = box(panel, 0, 0, 0.21, 0.62, POPUP, Color3.fromRGB(70, 70, 78), UDim.new(0, 10), 40)
+	menu.Visible = false
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0.025, 0)
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = menu
+	local chances = K.button(menu, "Chances", "Chances", UDim2.fromScale(0.88, 0.155), "main")
+	chances.LayoutOrder = 1
+	local uses = {}
+	local useCounts = table.clone(Config.CrestBox.UseCounts)
+	table.insert(useCounts, 0) -- 0: every chest of the kind that is owned
+	for i, count in useCounts do
+		local use = K.button(menu, `Use{count}`, `Use {count}x`, UDim2.fromScale(0.88, 0.155), "money")
+		use.LayoutOrder = i + 1
+		table.insert(uses, { count = count, button = use })
+	end
+
+	local owned: { [string]: number } = {}
+	local chosen = "" -- the chest the menu is for
+	local function closeMenu()
+		menu.Visible = false
+		catcher.Visible = false
+	end
+	catcher.Activated:Connect(closeMenu)
+	-- Where a box of `size` (parts of the panel) goes so that it starts at the tile's lower right and stays inside the panel.
+	local function place(frame: Frame, tile: GuiObject, dx: number, dy: number)
+		local at = tile.AbsolutePosition - panel.AbsolutePosition
+		local room = panel.AbsoluteSize
+		local x = math.min(at.X + tile.AbsoluteSize.X * dx, room.X - room.X * frame.Size.X.Scale)
+		local y = math.min(at.Y + tile.AbsoluteSize.Y * dy, room.Y - room.Y * frame.Size.Y.Scale)
+		frame.Position = UDim2.fromOffset(x, y)
+	end
+	chances.Activated:Connect(function()
+		closeMenu()
+		window.Set(false)
+		self.CrestBoxController:Show(chosen, function()
+			window.Set(true)
+		end)
+	end)
+	for _, entry in uses do
+		entry.button.Activated:Connect(function()
+			local n = owned[chosen] or 0
+			local count = if entry.count == 0 then n else entry.count
+			if count < 1 or n < count then
+				return
 			end
-		end
-		local slot = SlotFrame(id)
-		slot.Size = UDim2.fromScale(1, 1)
-		slot.ZIndex = 15
-		slot.Parent = hero
-		name.Text = def.Title or def.Name
-		body.Text = if weapon
-			then def.Description or ""
-			else `{def.Description}\n{def.PerLevelText or `{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info} per level`}`
+			closeMenu()
+			self.CrestBoxController:Open(chosen, count)
+		end)
 	end
 
-	-- A panel with a heading, a count pill and a grid of square slots; returns the grid and the count label.
-	local function section(title: string, y: number): (Frame, TextLabel)
-		local sect = box(panel, 0.018, y, 0.592, 0.452, PANEL, EDGE, UDim.new(0, 12), 11)
-		local heading = label(sect, title, 0.042, 0.065, 0.5, 0.13, "head", WHITE)
-		heading.TextXAlignment = Enum.TextXAlignment.Left
-		local pill = box(sect, 0.8154, 0.065, 0.142, 0.13, PILL, PILL_EDGE, UDim.new(0.5, 0), 12)
-		pill.UIStroke.Thickness = 1
-		local count = label(pill, "", 0, 0.12, 1, 0.76, "body", PILL_TEXT)
-
-		local grid = Instance.new("Frame")
-		grid.Position = UDim2.fromScale(0.05, 0.2685)
-		grid.Size = UDim2.fromScale(0.9, 0.685)
-		grid.BackgroundTransparency = 1
-		grid.ZIndex = 12
-		grid.Parent = sect
-		local layout = Instance.new("UIGridLayout")
-		-- Made square by the constraint below; two rows of six fit the grid.
-		layout.CellSize = UDim2.fromScale(0.1453, 0.4595)
-		layout.CellPadding = UDim2.fromScale(0.0256, 0.081)
-		layout.SortOrder = Enum.SortOrder.LayoutOrder
-		layout.Parent = grid
-		local cell = Instance.new("UIAspectRatioConstraint")
-		cell.Parent = layout
-		return grid, count
-	end
-
-	local function fill(grid: Frame, count: TextLabel, ids: { string }, total: number)
+	local function rebuild()
 		for _, child in grid:GetChildren() do
 			if child:IsA("GuiObject") then
 				child:Destroy()
 			end
 		end
-		count.Text = `{#ids} / {total}`
-		for i = 1, SLOTS do
-			local id = ids[i]
-			if not id then
-				local empty = box(grid, 0, 0, 1, 1, EMPTY, EMPTY_EDGE, UDim.new(0, 8), 12)
-				empty.LayoutOrder = i
+		local any = false
+		for i, id in Config.CrestBox.Order do
+			local n = owned[id] or 0
+			if n < 1 then
 				continue
 			end
-			local button = Instance.new("TextButton")
-			button.Name = id
-			button.LayoutOrder = i
-			button.Text = ""
-			button.BackgroundTransparency = 1
-			button.ZIndex = 12
-			button.Parent = grid
-			local slot = SlotFrame(id)
-			slot.Size = UDim2.fromScale(1, 1)
-			slot.ZIndex = 13
-			slot.Parent = button
-
-			local function point()
-				show(id)
-			end
-			button.MouseEnter:Connect(function()
-				if UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then
-					point()
+			any = true
+			local chest = Config.CrestBox.Chests[id]
+			local tile = ChestTile(grid, chest, n)
+			tile.Name = id
+			tile.LayoutOrder = i
+			tile.MouseEnter:Connect(function()
+				if menu.Visible or UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+					return
 				end
+				tipTitle.Text = chest.Title
+				tipBody.Text = chest.Description
+				place(tip, tile, 1, 1)
+				tip.Visible = true
 			end)
-			button.SelectionGained:Connect(point)
-			button.Activated:Connect(point)
+			tile.MouseLeave:Connect(function()
+				tip.Visible = false
+			end)
+			tile.Activated:Connect(function()
+				tip.Visible = false
+				chosen = id
+				for _, entry in uses do
+					local count = if entry.count == 0 then n else entry.count
+					if entry.count == 0 then
+						entry.button.Text = `Use All x{n}`
+					end
+					entry.button.Visible = n >= count -- a button for more chests than owned is not shown
+				end
+				place(menu, tile, 0.6, 0.5)
+				catcher.Visible = true
+				menu.Visible = true
+			end)
 		end
+		none.Visible = not any
 	end
-
-	local weapons, weaponCount = section("WEAPONS", 0.0335)
-	local items, itemCount = section("ITEMS", 0.515)
-
-	local itemTotal = 0
-	for _ in Config.Items do
-		itemTotal += 1
-	end
-	-- The same rule the server offers by (PlayerDataService:UnlockedItems).
-	local itemIds = table.clone(Config.Unlocked.Items)
-	table.sort(itemIds)
-	fill(items, itemCount, itemIds, itemTotal)
-
-	-- What a player can unlock: every weapon but the ones an evolution makes.
-	local evolved: { [string]: boolean } = {}
-	for _, recipe in Config.Evolutions do
-		evolved[recipe.To] = true
-	end
-	local weaponTotal = 0
-	for id in Config.Weapons do
-		if not evolved[id] then
-			weaponTotal += 1
-		end
-	end
-
-	-- The same rule the server offers by (PlayerDataService:UnlockedWeapons).
-	local done: { [string]: boolean } = {}
-	local locked: { string } = {}
-	local first = itemIds[1]
-	local function refresh()
-		local ids = Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions, locked)
-		first = ids[1] or itemIds[1]
-		fill(weapons, weaponCount, ids, weaponTotal)
-	end
-	refresh()
-	show(first)
-	self.PlayerDataService.Missions:Observe(function(ids: { string })
-		done = {}
-		for _, id in ids do
-			done[id] = true
-		end
-		refresh()
-	end)
-	self.PlayerDataService.LockedMissions:Observe(function(ids: { string })
-		-- The server sends mission ids; Missions.weapons wants the weapons they give.
-		locked = {}
-		for _, id in ids do
-			local mission = Config.Missions[id]
-			if mission then
-				table.insert(locked, mission.Reward.Weapon)
-			end
-		end
-		refresh()
-	end)
-	self.PlayerDataService.Stats:Observe(function(stats: { [string]: number })
-		itemIds = ItemUnlocks.items(Config.Unlocked.Items, stats, Config.ItemUnlocks)
-		table.sort(itemIds)
-		fill(items, itemCount, itemIds, itemTotal)
+	self.PlayerDataService.Chests:Observe(function(value: { [string]: number })
+		owned = value
+		closeMenu()
+		rebuild()
 	end)
 
-	local tile = K.tile(hud, "Backpack", {
-		slot = 2,
+	-- The top left of the 2 x 3 block of lobby tiles (Backpack, Index, Upgrades, Unlocks, Crests, Settings).
+	K.tile(hud, "Backpack", {
+		slot = -1,
+		col = 1,
 		caption = "Backpack",
 		icon = TILE_ICON,
 		burst = BURST,
 		color = palette.yellow,
 		onClick = function()
-			show(first)
 			window.Toggle()
 		end,
 	})
-	-- On the right edge over Upgrades (slot 2's height, mirrored): under Unlocks it meets a phone's jump button.
-	tile.AnchorPoint = Vector2.new(1, 0.5)
-	tile.Position = UDim2.new(1, -14, 1 - tile.Position.Y.Scale, 0)
 end
 
 return BackpackController

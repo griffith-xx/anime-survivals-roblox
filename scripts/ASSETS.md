@@ -8,6 +8,10 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
+| TreasureChestCommon_icon | `87191560415605` | `Config.CrestBox.Chests.Common.Icon`, the Common chest card in the Backpack and the chest window, from `ui/icons/chests/TreasureChestCommon_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
+| TreasureChestRare_icon | `122303297889067` | `Config.CrestBox.Chests.Rare.Icon`, the Rare chest card in the Backpack and the chest window, from `ui/icons/chests/TreasureChestRare_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
+| TreasureChestEpic_icon | `140311899201879` | `Config.CrestBox.Chests.Epic.Icon`, the Epic chest card in the Backpack and the chest window, from `ui/icons/chests/TreasureChestEpic_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
+| TreasureChestLegendary_icon | `102652218931662` | `Config.CrestBox.Chests.Legendary.Icon`, the Legendary chest card in the Backpack and the chest window, from `ui/icons/chests/TreasureChestLegendary_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
 | TreasureChest_icon | `119132290862457` | `Config.Chest.Icon`, the sign over a chest on the ground (`ChestController`), from `ui/icons/TreasureChest_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
 | Drumstick_icon | `98440576074834` | `Config.Pickups.Kinds` Chicken `Icon`, the sign over the pickup on the ground (`PickupController`), from `ui/icons/pickups/Drumstick_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
 | Flame_icon | `80266023582505` | `Config.Pickups.Kinds` Flame `Icon`, from `ui/icons/pickups/Flame_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |

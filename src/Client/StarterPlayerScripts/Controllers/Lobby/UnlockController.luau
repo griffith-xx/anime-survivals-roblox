@@ -290,8 +290,10 @@ function UnlockController:OwlStart()
 		rebuild()
 	end)
 
-	local tile = K.tile(hud, "Unlocks", {
-		slot = 2,
+	-- The middle right of the 2 x 3 block of lobby tiles (see the Backpack tile).
+	K.tile(hud, "Unlocks", {
+		slot = 0,
+		col = 2,
 		caption = "Unlocks",
 		icon = TILE_ICON,
 		burst = BURST,
@@ -300,9 +302,6 @@ function UnlockController:OwlStart()
 			window.Toggle()
 		end,
 	})
-	-- On the right edge under Upgrades: a fourth tile on the left covers the movement thumbstick of a phone.
-	tile.AnchorPoint = Vector2.new(1, 0.5)
-	tile.Position = UDim2.new(1, -14, tile.Position.Y.Scale, 0)
 end
 
 return UnlockController
