@@ -387,7 +387,7 @@ Config.Lobby = {
 			SunRaysEffect = { Intensity = 0.08, Spread = 0.6 },
 		},
 	},
-	Capacity = 3,
+	Capacity = 4,
 	PadHalf = 6,
 	TickSeconds = 0.25,
 	StartTimeout = 15, -- a teleport that has not happened by now counts as failed

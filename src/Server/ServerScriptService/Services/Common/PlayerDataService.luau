@@ -93,7 +93,7 @@ local function unlockedIds(profile): { string }
 	local saved = profile:Get("Maps") or {}
 	local ids = {}
 	for id in Config.Maps do
-		if MapUnlock.isUnlocked(saved, id, Config.Maps) then
+		if DevConfig.UnlockAllMaps or MapUnlock.isUnlocked(saved, id, Config.Maps) then
 			table.insert(ids, id)
 		end
 	end
@@ -217,6 +217,13 @@ end
 -- is not in it: ask MapUnlock.isUnlocked or MapUnlock.resolve.
 function PlayerDataService:UnlockedSet(plr: Player): { [string]: boolean }
 	local profile = Data.Get(plr)
+	if profile and DevConfig.UnlockAllMaps then
+		local all = {}
+		for id in Config.Maps do
+			all[id] = true
+		end
+		return all
+	end
 	return if profile then profile:Get("Maps") or {} else {}
 end
 
