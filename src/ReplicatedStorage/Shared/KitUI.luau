@@ -29,10 +29,7 @@ K.ROBUX = utf8.char(0xE002) -- the Robux sign in Roblox fonts
 local S: any = nil -- the skin in use
 
 local function merge(base: any, over: any): any
-	local out = {}
-	for k, v in base do
-		out[k] = v
-	end
+	local out = table.clone(base)
 	if type(over) == "table" then
 		for k, v in over do
 			out[k] = if type(v) == "table" and type(out[k]) == "table" then merge(out[k], v) else v
@@ -1122,7 +1119,7 @@ function K.window(gui: ScreenGui, name: string, title: string, height: number, a
 			BorderSizePixel = 0,
 			BackgroundColor3 = S.color.ink,
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 0, 1, 0),
+			Position = UDim2.fromScale(0, 1),
 			Size = UDim2.new(1, 0, 0, math.max(2, S.panel.stroke - 1)),
 			ZIndex = 20,
 			Parent = bar,
@@ -1409,7 +1406,7 @@ function K.row(list: Instance, r: any): (Frame, TextButton?)
 	end
 	return row, btn
 end
--- a row of tabs; onPick(index, name). Returns select(index)
+-- a row of tabs; onPick(index, name). Returns choose(index)
 function K.tabs(parent: Instance, names: { string }, onPick: (number, string) -> (), height: number?): (number) -> ()
 	local bar = make("Frame", {
 		Name = "Tabs",
@@ -1425,7 +1422,7 @@ function K.tabs(parent: Instance, names: { string }, onPick: (number, string) ->
 		Parent = bar,
 	})
 	local btns = {}
-	local function select(i: number)
+	local function choose(i: number)
 		for j, b in btns do
 			K.setKind(b, if j == i then "tabOn" else "tabOff")
 		end
@@ -1435,11 +1432,11 @@ function K.tabs(parent: Instance, names: { string }, onPick: (number, string) ->
 		local b = K.button(bar, "Tab" .. i, n, UDim2.fromScale(math.min(0.24, 0.95 / #names), 1), "tabOff")
 		b.LayoutOrder = i
 		b.Activated:Connect(function()
-			select(i)
+			choose(i)
 		end)
 		btns[i] = b
 	end
-	return select
+	return choose
 end
 -- a progress bar; returns set(fraction, text?)
 function K.bar(parent: Instance, size: UDim2, kind: string?): (number, string?) -> ()
@@ -3615,14 +3612,14 @@ function K.machine(gui: ScreenGui, name: string, o: any)
 				ZIndex = 18,
 				Parent = rotor,
 			})
-			local sh: ImageLabel? = nil
+			local halo: ImageLabel? = nil
 			if not p.sticker then -- no sticker art: a dark halo copy instead
-				sh = K.icon(iarm, p.icon, UDim2.fromScale(0.33, 0.33))
-				sh.AnchorPoint = Vector2.new(0.5, 0.5)
-				sh.Position = UDim2.fromScale(0.5, 0.215)
-				sh.ImageColor3 = Color3.new(0, 0, 0)
-				sh.ImageTransparency = 0.55
-				sh.ZIndex = 18
+				halo = K.icon(iarm, p.icon, UDim2.fromScale(0.33, 0.33))
+				halo.AnchorPoint = Vector2.new(0.5, 0.5)
+				halo.Position = UDim2.fromScale(0.5, 0.215)
+				halo.ImageColor3 = Color3.new(0, 0, 0)
+				halo.ImageTransparency = 0.55
+				halo.ZIndex = 18
 			end
 			local isz = G.iconSize or (if p.sticker then 0.25 else 0.24)
 			local iy = G.iconY or 0.205
@@ -3644,13 +3641,13 @@ function K.machine(gui: ScreenGui, name: string, o: any)
 			ic.Position = UDim2.fromScale(0.5, iy)
 			ic.ZIndex = 18
 			local sc = make("UIScale", { Parent = ic })
-			if sh then
-				make("UIScale", { Parent = sh })
+			if halo then
+				make("UIScale", { Parent = halo })
 			end
-			uprights[i] = { ic = ic, sh = sh, sc = sc, base = (i - 1) * seg }
+			uprights[i] = { ic = ic, sh = halo, sc = sc, base = (i - 1) * seg }
 			ic.Rotation = -(i - 1) * seg
-			if sh then
-				sh.Rotation = -(i - 1) * seg
+			if halo then
+				halo.Rotation = -(i - 1) * seg
 			end
 		end
 	end
@@ -3704,9 +3701,8 @@ function K.machine(gui: ScreenGui, name: string, o: any)
 	end
 	-- the machine body over the slices (its window is a hole)
 	local bodyArt = A.body or A.frame
-	local bodyImg: ImageLabel? = nil
 	if bodyArt and bodyArt ~= "" then
-		bodyImg = img("Body", bodyArt, 0.5, 0.5, 1, G.aspect, if G.ring then 13 else 19)
+		img("Body", bodyArt, 0.5, 0.5, 1, G.aspect, if G.ring then 13 else 19)
 	end
 	local hub = make("Frame", {
 		Name = "Hub",
