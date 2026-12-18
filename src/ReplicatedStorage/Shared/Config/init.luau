@@ -339,35 +339,35 @@ Config.Maps = {
 
 -- The lobby hub (proposal). The place's SpawnLocation is at the origin.
 Config.Lobby = {
-	-- The light of the lobby, set when the server starts (MapLight): midnight (owner, 2026-12-16), a blue moonlit night
-	-- with ambient light high enough to read the pads and the player. Proposals, judged on screen.
+	-- The light of the lobby, set when the server starts (MapLight): morning (owner, 2026-12-18; it was midnight), a low warm
+	-- sun with soft haze. Proposals, judged on screen.
 	Lighting = {
 		Properties = {
-			ClockTime = 0,
-			Brightness = 2,
-			Ambient = Color3.fromRGB(70, 80, 115),
-			OutdoorAmbient = Color3.fromRGB(85, 100, 140),
-			ColorShift_Top = Color3.fromRGB(150, 175, 255),
+			ClockTime = 8,
+			Brightness = 3,
+			Ambient = Color3.fromRGB(110, 110, 120),
+			OutdoorAmbient = Color3.fromRGB(120, 125, 135),
+			ColorShift_Top = Color3.fromRGB(255, 235, 200),
 			EnvironmentDiffuseScale = 0.5,
 			EnvironmentSpecularScale = 0.3,
 		},
 		Effects = {
 			Atmosphere = {
-				Density = 0.2,
+				Density = 0.25,
 				Offset = 0.2,
-				Color = Color3.fromRGB(40, 55, 100),
-				Decay = Color3.fromRGB(20, 25, 60),
-				Glare = 0,
-				Haze = 0.8,
+				Color = Color3.fromRGB(200, 215, 235),
+				Decay = Color3.fromRGB(255, 220, 180),
+				Glare = 0.2,
+				Haze = 0.5,
 			},
 			ColorCorrectionEffect = {
-				Saturation = 0.12,
-				Contrast = 0.06,
-				Brightness = 0.03,
-				TintColor = Color3.fromRGB(225, 232, 255),
+				Saturation = 0.1,
+				Contrast = 0.05,
+				Brightness = 0,
+				TintColor = Color3.fromRGB(255, 248, 235),
 			},
-			BloomEffect = { Intensity = 0.45, Size = 24, Threshold = 1.1 },
-			SunRaysEffect = { Intensity = 0, Spread = 0.6 },
+			BloomEffect = { Intensity = 0.3, Size = 24, Threshold = 1.1 },
+			SunRaysEffect = { Intensity = 0.08, Spread = 0.6 },
 		},
 	},
 	Capacity = 3,
