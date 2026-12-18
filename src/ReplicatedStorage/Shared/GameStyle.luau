@@ -30,7 +30,8 @@ function GameStyle.use(): any
 	if palette == nil then
 		local changes, colors = K.style(1, C)
 		changes.texture.image = STUD
-		changes.hud.tileTop = 0.5 -- the middle of the left edge; the weapon and item rows are at the bottom
+		-- the middle of the left edge; in a run higher, so Exit does not cover the crest badge above the weapon and item rows (owner, 2026-12-18)
+		changes.hud.tileTop = if ReplicatedStorage:GetAttribute("Mode") == "Run" then 0.4 else 0.5
 		changes.hud.tileCols = 1 -- the side tiles (Settings, Crests) make one column going down, not two side by side
 		changes.sound = { Click = CLICK, Hover = HOVER }
 		K.use("Stud", changes)
