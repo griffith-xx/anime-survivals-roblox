@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Crest = require(ReplicatedStorage.Shared.Crest)
+local CrestBox = require(ReplicatedStorage.Shared.CrestBox)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
 local Mode = require(ReplicatedStorage.Shared.Mode)
@@ -54,6 +55,7 @@ Crest.validate(Config.Crests, {
 	itemSlots = Config.Loadout.ItemSlots,
 	maxLevel = Config.maxLevel,
 })
+CrestBox.validate(Config.CrestBox, Config.CrestLuck, Config.CrestTiers.Order)
 -- A typo in the owner's lock list would leave that weapon unlocked for everyone.
 for _, id in require(ServerStorage.Config.Dev).Locked do
 	assert(Config.Weapons[id], `ServerStorage.Config.Dev.Locked: no weapon {id}`)

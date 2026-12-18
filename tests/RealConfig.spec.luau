@@ -4,6 +4,9 @@ local Crest = require("../src/ReplicatedStorage/Shared/Crest")
 local Loadout = require("../src/ReplicatedStorage/Shared/Loadout")
 local crests = require("../src/ReplicatedStorage/Shared/Config/Crests")
 local items = require("../src/ReplicatedStorage/Shared/Config/Items")
+local CrestBox = require("../src/ReplicatedStorage/Shared/CrestBox")
+local crestBox = require("../src/ReplicatedStorage/Shared/Config/CrestBox")
+local crestLuck = require("../src/ReplicatedStorage/Shared/Config/CrestLuck")
 
 -- The weapon files use Color3, which Lune does not have: the ids come from the file names.
 local weapons = {}
@@ -32,4 +35,5 @@ for id, def in items do
 	assert(type(def.PerLevel) == "number", `Config.Items.{id}: PerLevel is a number`)
 	assert((Loadout.neutral() :: any)[def.Stat] ~= nil, `Config.Items.{id}: unknown Stat {tostring(def.Stat)}`)
 end
+CrestBox.validate(crestBox, crestLuck, { "Basic", "Gold", "Rainbow", "Secret" })
 print("RealConfig ok")

@@ -5,6 +5,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
 local Crest = require(ReplicatedStorage.Shared.Crest)
+local CrestBox = require(ReplicatedStorage.Shared.CrestBox)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
 local Missions = require(ReplicatedStorage.Shared.Missions)
@@ -18,7 +19,8 @@ local TypeChecker = Owl.Util.TypeChecker
 -- A player's saved data (ProfileStore through OwlData), loaded in the lobby and in a run: the lobby edits it, a run
 -- reads it (docs/superpowers/specs/2026-12-10-kit-system-design.md). Nothing loads or releases a profile by itself,
 -- so this Service does both. The profile holds Crests (id -> tier -> copies, an old save has true) and Equipped (id) with
--- EquippedTier, see Shared/Crest and Crest.newProfile, and Maps
+-- EquippedTier, see Shared/Crest and Crest.newProfile, CrestSeq and CrestAdded (the order copies were added in, see
+-- Shared/CrestBox.stamp: a counter and "id:tier" -> the counter when a copy of it was last added), and Maps
 -- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock), Gold (number), Upgrades
 -- (id -> level, see Shared/Upgrades), Missions (id -> true, the finished ones, see Shared/Missions) and Stats (lifetime
 -- counters that unlock items, see Shared/ItemUnlocks).
@@ -26,11 +28,12 @@ local PlayerDataService = Owl.CreateService({
 	Name = "PlayerDataService",
 	Middleware = {
 		Inbound = {
-			-- A client reads each Property with one request (9 here) before it asks for anything (MISTAKE.md 26).
-			RateLimiter.perPlayer(12, 1, "PlayerDataService"),
+			-- A client reads each Property with one request (10 here) before it asks for anything (MISTAKE.md 26).
+			RateLimiter.perPlayer(16, 1, "PlayerDataService"),
 			-- Optional: this also guards the empty request a client sends to read a Property (MISTAKE.md 9).
-			-- Two arguments: Equip and MergeCrest take a crest id and a tier.
-			TypeChecker.args("string?", "string?"),
+			-- Two arguments: Equip and MergeCrest take a crest id and a tier, OpenBox a number of boxes (so the first
+			-- may be a number: every method checks its own arguments).
+			TypeChecker.args("string|number?", "string?"),
 		},
 	},
 	Client = {
@@ -39,6 +42,7 @@ local PlayerDataService = Owl.CreateService({
 		EquippedTier = Owl.CreateProperty(""), -- the tier of that crest, "" until the data has loaded
 		Unlocked = Owl.CreateProperty({}), -- ids of the maps the player may play, sorted
 		Gold = Owl.CreateProperty(0), -- saved Gold, to spend in the lobby
+		Luck = Owl.CreateProperty(0), -- luck outside a run, 0 to 1, from unlock progress (Shared/CrestBox.luck)
 		Upgrades = Owl.CreateProperty({}), -- upgrade id -> bought level
 		Missions = Owl.CreateProperty({}), -- ids of the finished missions, sorted
 		LockedMissions = Owl.CreateProperty({}), -- ids of the missions this player cannot finish for now, sorted
@@ -72,6 +76,14 @@ local function equippedOf(profile): (string, string)
 		Config.Crests,
 		Config.CrestTiers
 	)
+end
+
+-- Gives the copy of a crest at a tier the next order number (CrestBox.stamp). Nothing yields, so the two keys go together.
+local function stamp(profile, id: string, tier: string)
+	local added = table.clone(profile:Get("CrestAdded") or {})
+	local seq = CrestBox.stamp(added, profile:Get("CrestSeq") or 0, id, tier)
+	profile:Set("CrestSeq", seq)
+	profile:Set("CrestAdded", added)
 end
 
 local function unlockedIds(profile): { string }
@@ -112,8 +124,25 @@ function PlayerDataService:_publishCrests(plr: Player, profile): (string, string
 	return equipped, tier
 end
 
+-- The luck outside a run: what the player has unlocked beyond the start, as Config.CrestLuck counts it.
+function PlayerDataService:_luck(plr: Player, profile): number
+	local saved = profile:Get("Maps") or {}
+	local maps = 0
+	for id, row in Config.Maps do
+		if row.Unlock and MapUnlock.isUnlocked(saved, id, Config.Maps) then
+			maps += 1
+		end
+	end
+	return CrestBox.luck(Config.CrestLuck, {
+		Maps = maps,
+		Items = #self:UnlockedItems(plr) - #Config.Unlocked.Items,
+		Weapons = #self:UnlockedWeapons(plr) - #Config.Unlocked.Weapons,
+	})
+end
+
 function PlayerDataService:_publish(plr: Player, profile)
 	local equipped, tier = self:_publishCrests(plr, profile)
+	self.Client.Luck:SetFor(plr, self:_luck(plr, profile))
 	self.Client.Unlocked:SetFor(plr, unlockedIds(profile))
 	self.Client.Gold:SetFor(plr, profile:Get("Gold") or 0)
 	self.Client.Upgrades:SetFor(plr, table.clone(profile:Get("Upgrades") or {}))
@@ -125,6 +154,8 @@ end
 
 function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 	local schema = Crest.newProfile(Config.Crests, Config.CrestTiers)
+	schema.CrestSeq = 0
+	schema.CrestAdded = {}
 	schema.Maps = {}
 	schema.Gold = 0
 	schema.Upgrades = {}
@@ -145,6 +176,7 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 					"Crests." .. grant,
 					Crest.give(profile:Get("Crests") or {}, grant, tiers.Order[1], copies, tiers)
 				)
+				stamp(profile, grant, tiers.Order[1])
 			end
 			-- Studio only: a map the player has not unlocked yet, so the Maps window and a run on it can be tried.
 			local unlock = if RunService:IsStudio() then workspace:GetAttribute("StudioUnlock") else nil
@@ -185,6 +217,7 @@ function PlayerDataService:Unlock(plr: Player, id: string): boolean
 	end
 	profile:Set("Maps." .. id, true)
 	self.Client.Unlocked:SetFor(plr, unlockedIds(profile))
+	self.Client.Luck:SetFor(plr, self:_luck(plr, profile))
 	print(`[PlayerDataService] unlocked user={plr.UserId} map={id}`)
 	return true
 end
@@ -217,6 +250,7 @@ function PlayerDataService:AddStat(plr: Player, stat: string, amount: number): b
 	profile:Set("Stats." .. stat, (profile:Get("Stats." .. stat) or 0) + amount)
 	local stats = profile:Get("Stats") or {}
 	self.Client.Stats:SetFor(plr, table.clone(stats))
+	self.Client.Luck:SetFor(plr, self:_luck(plr, profile))
 	for _, id in ItemUnlocks.items(Config.Unlocked.Items, stats, Config.ItemUnlocks) do
 		if table.find(before, id) == nil then
 			print(`[PlayerDataService] unlocked user={plr.UserId} item={id}`)
@@ -238,6 +272,7 @@ function PlayerDataService:CompleteMission(plr: Player, id: string): boolean
 	end
 	profile:Set("Missions." .. id, true)
 	self.Client.Missions:SetFor(plr, missionIds(plr, profile))
+	self.Client.Luck:SetFor(plr, self:_luck(plr, profile))
 	return true
 end
 
@@ -261,8 +296,8 @@ end
 
 -- Buys the next level of an upgrade. Lobby only. False changes nothing. Nothing yields between reading the Gold and
 -- writing both values, so two purchases cannot spend the same Gold.
-function PlayerDataService.Client:Buy(plr: Player, upgradeId: string?): boolean
-	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" then
+function PlayerDataService.Client:Buy(plr: Player, upgradeId: any): boolean
+	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(upgradeId) ~= "string" then
 		return false
 	end
 	local profile = Data.Get(plr)
@@ -287,8 +322,8 @@ end
 
 -- Buys a copy of a crest with Gold (Crest.buy), as often as the player likes. Lobby only. False changes nothing.
 -- Nothing yields between reading the Gold and writing both values, so two purchases cannot spend the same Gold.
-function PlayerDataService.Client:BuyCrest(plr: Player, crestId: string?): boolean
-	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" then
+function PlayerDataService.Client:BuyCrest(plr: Player, crestId: any): boolean
+	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(crestId) ~= "string" then
 		return false
 	end
 	local profile = Data.Get(plr)
@@ -303,7 +338,8 @@ function PlayerDataService.Client:BuyCrest(plr: Player, crestId: string?): boole
 	local spent = (profile:Get("Gold") or 0) - gold
 	local tiers = Config.CrestTiers
 	profile:Set("Gold", gold)
-	profile:Set("Crests." .. crestId :: string, Crest.give(owned, crestId :: string, tiers.Order[1], 1, tiers))
+	profile:Set("Crests." .. crestId, Crest.give(owned, crestId, tiers.Order[1], 1, tiers))
+	stamp(profile, crestId, tiers.Order[1])
 	self.Client.Gold:SetFor(plr, gold)
 	self:_publishCrests(plr, profile)
 	self:AddStat(plr, "goldSpent", spent)
@@ -345,6 +381,7 @@ function PlayerDataService.Client:MergeCrest(plr: Player, crestId: string?, tier
 	end
 	local equipped, equippedTier = equippedOf(profile)
 	profile:Set("Crests." .. crestId, merged)
+	stamp(profile, crestId, nextTier)
 	if
 		equipped == crestId
 		and equippedTier == tier
@@ -355,6 +392,49 @@ function PlayerDataService.Client:MergeCrest(plr: Player, crestId: string?, tier
 	end
 	self:_publishCrests(plr, profile)
 	return true
+end
+
+-- Opens `count` crest boxes with Gold (Config.CrestBox, Shared/CrestBox): rolls a crest and a tier for each, gives the
+-- copies and returns what came up as groups, sorted for the result screen. Lobby only. Returns nil and changes nothing
+-- when `count` is not one of Config.CrestBox.Counts, the Gold is short or the data is not loaded. Nothing yields between
+-- the roll and the writes, so the Gold and the copies move together.
+function PlayerDataService.Client:OpenBox(plr: Player, count: any): { CrestBox.Group }?
+	if
+		ReplicatedStorage:GetAttribute("Mode") ~= "Lobby"
+		or type(count) ~= "number"
+		or table.find(Config.CrestBox.Counts, count) == nil
+	then
+		return nil
+	end
+	local profile = Data.Get(plr)
+	if profile == nil then
+		return nil
+	end
+	local cost = Config.CrestBox.Price * count
+	local pool = CrestBox.pool(Config.Crests, self:UnlockedWeapons(plr))
+	if #pool == 0 or (profile:Get("Gold") or 0) < cost then
+		return nil
+	end
+	local tiers = Config.CrestTiers
+	local odds = CrestBox.odds(Config.CrestBox.Odds, tiers.Order, self:_luck(plr, profile))
+	local results = CrestBox.rollMany(count, odds, tiers.Order, pool, math.random)
+
+	local owned = table.clone(profile:Get("Crests") or {})
+	local added = table.clone(profile:Get("CrestAdded") or {})
+	local seq = profile:Get("CrestSeq") or 0
+	for _, result in results do
+		owned[result.Id] = Crest.give(owned, result.Id, result.Tier, 1, tiers)
+		seq = CrestBox.stamp(added, seq, result.Id, result.Tier)
+	end
+	local gold = (profile:Get("Gold") or 0) - cost
+	profile:Set("Gold", gold)
+	profile:Set("Crests", owned)
+	profile:Set("CrestSeq", seq)
+	profile:Set("CrestAdded", added)
+	self.Client.Gold:SetFor(plr, gold)
+	self:_publishCrests(plr, profile)
+	self:AddStat(plr, "goldSpent", cost)
+	return CrestBox.group(results, added, tiers.Order)
 end
 
 return PlayerDataService

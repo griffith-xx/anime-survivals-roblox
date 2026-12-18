@@ -176,6 +176,10 @@ Config.CrestTiers = {
 	MergeCost = 100,
 }
 
+-- The crest box and the luck that improves it (owner, 2026-12-18): Config/CrestBox.luau, Config/CrestLuck.luau.
+Config.CrestBox = require(script.CrestBox)
+Config.CrestLuck = require(script.CrestLuck)
+
 -- Player data. PlayerData_dev keeps tests away from real saves until the owner says to go live (then use the live name).
 Config.Data = {
 	StoreName = "PlayerData_dev",
@@ -275,6 +279,9 @@ Config.Sound = {
 	Hurt = "rbxassetid://95012945153253", -- a player hears only their own hurt
 	HurtVolume = 0.3, -- quieter than Volume: it repeats while damage goes on
 	HurtPitchSpread = 0.1, -- each hit plays at 1 plus or minus this PlaybackSpeed
+	CrestDrop = "rbxassetid://86687645200204", -- each tile dropping in on the crest box result screen (owner gave it, 2026-12-18)
+	CrestDropVolume = 1,
+	CrestDropPitchSpread = 0.1, -- each drop plays at 1 plus or minus this PlaybackSpeed
 	-- The chest screen (Shared/ChestWindow, owner gave the sounds, 2026-12-12): { id, volume }. Spin loops while the
 	-- reels turn; Stop and Reward play as each reel stops (Evolution instead of Reward for the evolved one); Nice,
 	-- Rare and Legendary play once every reel has stopped, by the number of results.

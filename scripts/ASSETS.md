@@ -112,6 +112,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | purple_blast | `106216387480279` | `Config.Weapons.Purple.Sound.Id` (owner gave it) | 2026-12-10 |
 | evolution | `108391672892514` | `Config.Sound.Chest.Evolution` (owner gave it) | 2026-12-12 |
 | coin_pickup | `123388033790221` | `Config.Sound.Coin` (owner gave it) | 2026-12-13 |
+| crest_drop | `86687645200204` | `Config.Sound.CrestDrop` (owner gave it) | 2026-12-18 |
 | katana_hit | `134645482510411` | `Config.Weapons.Katana.Sound.Id` | 2026-12-09 |
 | katana_swing | `136124541023423` | Not used (replaced by `93887081644125`) | 2026-12-09 |
 | katana_hit | `106382239250821` | Not used (replaced by `134645482510411`) | 2026-12-09 |
