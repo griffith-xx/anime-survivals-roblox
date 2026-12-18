@@ -25,8 +25,9 @@ HOW = {
     "KunaiFan": "Auto. Throws a volley of kunai one after another the way the player faces; each one hits its whole lane (no carry).",
     "BlastTag": "Auto. Puts a talisman where the nearest enemy stands; it blasts a circle after Delay seconds.",
     "Blue": "Auto. A pulse around the player: hits everything in the circle and pushes it back, Rounds times, RoundGap apart. Bosses are hurt, not pushed.",
-    "Red": "Auto. Fires a bolt the way the player faces (even with no enemy), hits everything in the lane and carries non-bosses to its end.",
+    "Red": "Auto. Fires a bolt (even with no enemy) at the nearest enemy within 45 degrees either side of the way the player faces, else straight ahead; hits everything in the lane, carries non-bosses to its end and blasts a circle (Splash) there.",
     "Purple": "Auto. Evolved weapon, no levels. Charges 1.5 s, then blasts a huge circle around the player for heavy damage.",
+    "Cannon": "Auto. Evolved weapon, no levels. Needs an enemy in reach; shoots a volley of big bullets side by side at the nearest one, each hitting its whole lane. Clone Scroll adds a bullet a level (Count 1 + up to 3).",
     "Seal": "Auto. Lays a talisman circle under the player that burns what stands in it for Duration seconds.",
     "GaleRing": "Auto. Throws a ring at the nearest enemy that flies out, turns and comes back, cutting both ways.",
     "EmberSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",
@@ -111,6 +112,8 @@ def weapons():
             unlock = "Unlocked from the start"
         elif wid == "Purple":
             unlock = "Evolution: Blue + Red, both at top level, from a boss chest"
+        elif wid == "Cannon":
+            unlock = "Evolution: Pistol at top level + Clone Scroll, from a boss chest"
         elif wid in missions:
             unlock = f"Mission {missions[wid]} (locked for now)"
         else:

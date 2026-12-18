@@ -27,6 +27,9 @@ local PISTOL = meshOf(weaponAsset("Pistol", "Pistol"))
 -- The mesh is 7.2 long (Y), 5.2 high (X) and 1.7 thick (Z), so the barrel is taken to lie along +Y and the grip
 -- to hang toward +X. Mapped to: barrel to -Z (forward), grip to -Y (down), thickness to +X.
 local GUN_FIX = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(0, 0, -1), Vector3.new(1, 0, 0))
+-- Cannon.rbxm is one MeshPart like the Pistol's (3.9 long on Y, 1.9 on X, 0.9 thick), so it is drawn with GUN_FIX too; if it
+-- comes out upside down in game, the grip is on -X and it needs its own fix.
+local CANNON = meshOf(weaponAsset("Cannon", "Cannon"))
 local KATANA = meshOf(weaponAsset("Katana", "Katana"))
 -- BlueVFX.rbxm and RedVFX.rbxm each hold one invisible part with attachments, particle emitters and a PointLight: the whole
 -- look of one orb, made in Studio.
@@ -75,6 +78,8 @@ function WeaponFxController:OwlInit()
 	self._marks = {} -- Seals and fire patches on the ground
 	self._rings = {} -- Gale Rings in the air
 	self._kunai = {} -- Kunai in flight: { part, x, z, dx, dz, length, born }
+	self._cannon = {} -- Cannon bullets in flight, the same fields as a kunai
+	self._cannonFree = {} -- bullets that have landed, kept to be used again (a stream makes many a second)
 	self._sweeps = {} -- Whip swing planes still playing: { plane, picture, born, seconds, grid }
 	self._paused = false
 	self._time = 0 -- seconds that stand still while the run is paused, as the server's zones do
@@ -151,6 +156,20 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 					self:_play("KunaiFan")
 				end
 				self._kunaiSoundAt = os.clock()
+			end
+		end
+	end,
+	-- One Fired for each bullet of a Cannon volley, with its lane as the swing, like the kunai.
+	Cannon = function(self, folder, flat, swing)
+		if swing then
+			self:_cannonShot(folder, flat, swing)
+			-- One sound for the whole stream: a bullet plays it only after a pause of Sound.Gap.
+			if
+				flat[1] == Players.LocalPlayer.UserId
+				and os.clock() - self._cannonSoundAt >= Config.Weapons.Cannon.Sound.Gap
+			then
+				self:_play("Cannon")
+				self._cannonSoundAt = os.clock()
 			end
 		end
 	end,
@@ -343,6 +362,7 @@ function WeaponFxController:OwlStart()
 	self._shotSoundAt = -math.huge -- when the pistol sound last played
 	self._emberSoundAt = -math.huge -- and Ember Steps'
 	self._kunaiSoundAt = -math.huge -- and the last kunai of Kunai Fan
+	self._cannonSoundAt = -math.huge -- and the last bullet of the Cannon
 
 	self.WeaponService.Charge:Connect(function(userId: number, seconds: number)
 		self:_charge(folder, userId, seconds)
@@ -395,6 +415,7 @@ function WeaponFxController:OwlStart()
 		self:_wind(folder, self._time)
 		self:_grow(self._time)
 		self:_flyKunai(self._time)
+		self:_flyCannon(self._time)
 		self:_playSweeps(self._time)
 	end, { Interval = 0 })
 end
@@ -498,14 +519,17 @@ end
 
 -- Pistol.rbxm is one MeshPart like the Katana. GUN_FIX turns its mesh so the barrel points along -Z, the way
 -- CFrame.lookAt aims; it has to be set by looking at the model in game.
-local function newGun(dir: Vector3)
-	local part = PISTOL:Clone()
+-- The Cannon is drawn the same way, from its own mesh and its own Fx; a player holds one gun, the Pistol or the Cannon
+-- that replaced it.
+local function newGun(id: string, dir: Vector3)
+	local mesh, fx = if id == "Cannon" then CANNON else PISTOL, Config.Weapons[id].Fx
+	local part = mesh:Clone()
 	part.Anchored = true
 	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	local size = part.Size
-	part.Size = size * (GUN_FX.Length / math.max(size.X, size.Y, size.Z))
+	part.Size = size * (fx.Length / math.max(size.X, size.Y, size.Z))
 	-- dir is where the last shot went; view is where the gun points now and turns toward dir a little each frame.
-	return { model = part, dir = dir, view = dir }
+	return { id = id, fx = fx, model = part, dir = dir, view = dir }
 end
 
 -- One orb: a copy of the part in BlueVFX.rbxm or RedVFX.rbxm, scaled by `cfg.Scale` and put where it is wanted, with a
@@ -1031,6 +1055,54 @@ function WeaponFxController:_flyKunai(now: number)
 	end
 end
 
+-- A Cannon bullet: a neon block flying along its lane at Fx.Speed. A look only. Blocks are taken from, and given back to,
+-- self._cannonFree, since a stream makes several a second.
+function WeaponFxController:_cannonShot(folder: Folder, flat: { number }, shot: { number })
+	local fx = Config.Weapons.Cannon.Fx
+	-- The Cannon floats at its player's side, turned the way it fires. It takes the place of the Pistol it evolved from.
+	local player = Players:GetPlayerByUserId(flat[1])
+	if player then
+		local dir = Vector3.new(shot[1], 0, shot[2])
+		local gun = self._guns[player]
+		if not gun or gun.id ~= "Cannon" then
+			if gun then
+				gun.model:Destroy()
+			end
+			gun = newGun("Cannon", dir)
+			self._guns[player] = gun
+		end
+		gun.dir = dir
+	end
+	local part = table.remove(self._cannonFree)
+	if not part then
+		part = neonPart(folder, fx.Color, Vector3.new(fx.BulletSize, fx.BulletSize, fx.BulletLength), CFrame.new())
+	end
+	local bullet =
+		{ part = part, x = flat[2], z = flat[3], dx = shot[1], dz = shot[2], length = shot[3], born = self._time }
+	self:_placeCannon(bullet, fx.Start)
+	part.Parent = folder
+	table.insert(self._cannon, bullet)
+end
+
+function WeaponFxController:_placeCannon(bullet, travelled: number)
+	local at = Vector3.new(bullet.x + bullet.dx * travelled, Config.Enemy.Y, bullet.z + bullet.dz * travelled)
+	bullet.part.CFrame = CFrame.lookAlong(at, Vector3.new(bullet.dx, 0, bullet.dz))
+end
+
+function WeaponFxController:_flyCannon(now: number)
+	local fx = Config.Weapons.Cannon.Fx
+	for n = #self._cannon, 1, -1 do
+		local bullet = self._cannon[n]
+		local travelled = math.min(fx.Start + (now - bullet.born) * fx.Speed, bullet.length)
+		self:_placeCannon(bullet, travelled)
+		if travelled >= bullet.length then
+			bullet.part.Parent = nil
+			table.insert(self._cannonFree, bullet.part)
+			table.remove(self._cannon, n)
+		end
+	end
+end
+
 -- Blast Tag: the talisman lying on the ground inside a faint circle of what will blast, until it does. The blast itself
 -- is a Fired without a swing, drawn as a wave.
 function WeaponFxController:_tag(folder: Folder, flat: { number }, seconds: number, radius: number)
@@ -1176,7 +1248,7 @@ function WeaponFxController:_shoot(folder: Folder, flat: { number }, splash: num
 	local first = Vector3.new(flat[5] - flat[2], 0, flat[6] - flat[3])
 	local gun = self._guns[player]
 	if not gun then
-		gun = newGun(if first.Magnitude > 0 then first.Unit else Vector3.new(0, 0, -1))
+		gun = newGun("Pistol", if first.Magnitude > 0 then first.Unit else Vector3.new(0, 0, -1))
 		self._guns[player] = gun
 	elseif first.Magnitude > 0 then
 		gun.dir = first.Unit
@@ -1221,7 +1293,7 @@ function WeaponFxController:_poseGun(folder: Folder, player: Player, gun, now: n
 	end
 	-- The target changes with every shot, so a TweenService tween would restart each time; easing the angle
 	-- toward it by the share of the way that fits this frame stays smooth however often it changes.
-	local cfg = GUN_FX
+	local cfg = gun.fx
 	local angle = math.atan2(gun.view.Z, gun.view.X)
 	local wanted = math.atan2(gun.dir.Z, gun.dir.X)
 	local turn = (wanted - angle + math.pi) % (2 * math.pi) - math.pi

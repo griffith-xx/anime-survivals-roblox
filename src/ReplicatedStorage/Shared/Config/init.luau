@@ -121,6 +121,7 @@ Config.Weapons = {
 	KunaiFan = require(script.Weapons.KunaiFan),
 	BlastTag = require(script.Weapons.BlastTag),
 	Purple = require(script.Weapons.Purple),
+	Cannon = require(script.Weapons.Cannon),
 }
 Config.WeaponFxSeconds = 0.1
 
@@ -129,6 +130,7 @@ Config.WeaponFxSeconds = 0.1
 -- The first recipe that is ready is used, one per chest.
 Config.Evolutions = {
 	{ To = "Purple", Weapons = { "Blue", "Red" } },
+	{ To = "Cannon", Weapon = "Pistol", Item = "CloneScroll" }, -- owner, 2026-12-18
 }
 
 -- Shown on a hit (proposals). Numbers are only for the player who dealt them (owner, 2026-12-08).

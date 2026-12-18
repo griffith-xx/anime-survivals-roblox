@@ -288,6 +288,16 @@ function WeaponService:_fan(userId: number, cf: CFrame, held, stats)
 	return true
 end
 
+-- Cannon: a volley of stats.Count lane shots along the unit direction (dx, dz), side by side Gap studs apart and centred
+-- on the player, each hit like a kunai (every lane hits whoever stands in it, so an enemy in two lanes is hit twice).
+function WeaponService:_cannon(userId: number, px: number, pz: number, dx: number, dz: number, held, stats)
+	local gap = Config.Weapons[held.id].Gap
+	for i = 1, stats.Count do
+		local side = (i - (stats.Count + 1) / 2) * gap
+		self:_kunai(userId, px - dz * side, pz + dx * side, dx, dz, held, stats)
+	end
+end
+
 -- A later round of a circle weapon, from where its player stands now. The client draws nothing new for it (the
 -- last argument), but still shows the hit numbers and flashes.
 function WeaponService:_again(userId: number, stats, id: string)
@@ -431,6 +441,14 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 				skip = {},
 			})
 			self.Client.Fired:FireAll({ userId, px, pz }, { dx, dz, stats.Range }, held.id, stats.HitRadius)
+			next[held.id] = now + stats.Cooldown
+		end
+		return
+	elseif def.Volley then
+		-- Shot at the nearest enemy all round; nothing in reach, nothing is fired and the cooldown does not start.
+		local dx, dz = self.EnemyService:AimAhead(px, pz, stats.Range, 1, 0, 180)
+		if dx then
+			self:_cannon(userId, px, pz, dx, dz, held, stats)
 			next[held.id] = now + stats.Cooldown
 		end
 		return

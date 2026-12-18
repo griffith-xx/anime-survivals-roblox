@@ -3,7 +3,7 @@ local Loadout = require("../src/ReplicatedStorage/Shared/Loadout")
 local OfferRoll = require("../src/ReplicatedStorage/Shared/OfferRoll")
 
 local cap = function(id: string): number
-	return if id == "Purple" then 1 else 5
+	return if id == "Purple" or id == "Cannon" then 1 else 5
 end
 local first = function(_: number): number
 	return 1
@@ -106,5 +106,25 @@ assert(
 l = held({ { "Blue", 5 }, { "Red", 5 } })
 Evolution.apply(l, recipeA)
 assert(sorted(Evolution.usedUp(l, { recipeA })) == "Blue,Red", "after an evolution too")
+
+-- The real recipe B (Config.Evolutions): Pistol at its maximum plus a Clone Scroll at any level makes Cannon.
+local cannon = { To = "Cannon", Weapon = "Pistol", Item = "CloneScroll" }
+assert(
+	Evolution.ready(held({ { "Pistol", 5 } }, { { "CloneScroll", 1 } }), { cannon }, cap) == cannon,
+	"Pistol 5 with a Clone Scroll makes Cannon ready"
+)
+assert(
+	Evolution.ready(held({ { "Pistol", 4 } }, { { "CloneScroll", 3 } }), { cannon }, cap) == nil,
+	"Pistol at 4 of 5 is not ready"
+)
+assert(Evolution.ready(held({ { "Pistol", 5 } }), { cannon }, cap) == nil, "no Clone Scroll is not ready")
+l = held({ { "Katana", 2 }, { "Pistol", 5 } }, { { "CloneScroll", 2 } })
+assert(Evolution.apply(l, cannon) == true, "the Cannon recipe applies")
+assert(
+	l.weapons[2].id == "Cannon" and l.weapons[2].level == 1 and #l.weapons == 2,
+	"Cannon takes the Pistol's slot at level 1"
+)
+assert(l.items[1].id == "CloneScroll" and l.items[1].level == 2, "the Clone Scroll stays, at its level")
+assert(sorted(Evolution.usedUp(l, { cannon })) == "Pistol", "the Pistol is used up once Cannon is held")
 
 print("Evolution ok")
