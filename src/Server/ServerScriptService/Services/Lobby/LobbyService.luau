@@ -63,6 +63,24 @@ local function dressShop(map: Folder)
 		text.TextScaled = true
 		text.TextColor3 = Color3.fromRGB(255, 214, 120)
 		text.Parent = gui
+
+		-- A name floating over the roof, so the stall reads as the chest shop from afar.
+		local board = Instance.new("BillboardGui")
+		board.Name = "ShopName"
+		board.Adornee = sign
+		board.Size = UDim2.fromScale(12, 2.5) -- scale = studs, so it shrinks with distance (an offset size stays the same on screen)
+		board.StudsOffsetWorldSpace = Vector3.new(0, 8.5, 0) -- the roof's top is 6.1 studs over the sign's middle
+		board.MaxDistance = 150
+		board.Parent = sign
+		local title = Instance.new("TextLabel")
+		title.Size = UDim2.fromScale(1, 1)
+		title.BackgroundTransparency = 1
+		title.Text = "Chest Shop"
+		title.Font = Enum.Font.GothamBlack
+		title.TextScaled = true
+		title.TextColor3 = Color3.fromRGB(255, 214, 120)
+		title.TextStrokeTransparency = 0
+		title.Parent = board
 	end
 	local assets = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Chests")
 	local yaw = math.rad(LobbyVoxel.Config.Shop.Yaw)
