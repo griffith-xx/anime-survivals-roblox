@@ -1,6 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local CrestEdge = require(ReplicatedStorage.Shared.CrestEdge)
 local SlotTier = require(ReplicatedStorage.Shared.SlotTier)
 
 -- The square frame of a weapon or an item in a run (owner, 2026-12-14): a thick band with a dark fill, black lines
@@ -14,14 +15,16 @@ local EVOLVED = { Band = Color3.new(1, 1, 1), Fill = Color3.fromRGB(36, 22, 74) 
 local INK = Color3.fromRGB(8, 6, 14)
 local BAND = 0.08 -- of the slot, on each side
 
--- The evolved band, top to bottom; the normal band goes from light to dark.
+-- The evolved band turns round the slot (CrestEdge.turn); the normal band goes from light to dark. The last colour is the
+-- first again, so the turning band has no seam.
 local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 82, 82)),
-	ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 176, 52)),
-	ColorSequenceKeypoint.new(0.4, Color3.fromRGB(250, 232, 70)),
-	ColorSequenceKeypoint.new(0.6, Color3.fromRGB(80, 214, 110)),
-	ColorSequenceKeypoint.new(0.8, Color3.fromRGB(64, 160, 255)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(170, 100, 255)),
+	ColorSequenceKeypoint.new(1 / 6, Color3.fromRGB(255, 176, 52)),
+	ColorSequenceKeypoint.new(2 / 6, Color3.fromRGB(250, 232, 70)),
+	ColorSequenceKeypoint.new(3 / 6, Color3.fromRGB(80, 214, 110)),
+	ColorSequenceKeypoint.new(4 / 6, Color3.fromRGB(64, 160, 255)),
+	ColorSequenceKeypoint.new(5 / 6, Color3.fromRGB(170, 100, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 82, 82)),
 })
 
 local function outline(parent: GuiObject, px: number)
@@ -48,6 +51,9 @@ return function(id: string, level: number?, showLevel: boolean?): (Frame, ImageL
 		then RAINBOW
 		else ColorSequence.new(tier.Band:Lerp(Color3.new(1, 1, 1), 0.25), tier.Band:Lerp(Color3.new(0, 0, 0), 0.2))
 	shade.Parent = slot
+	if name == "evolved" then
+		CrestEdge.turn(shade)
+	end
 
 	local fill = Instance.new("Frame")
 	fill.AnchorPoint = Vector2.new(0.5, 0.5)

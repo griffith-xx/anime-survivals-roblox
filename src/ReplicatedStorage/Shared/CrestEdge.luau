@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 --
 --   CrestEdge.paint(stroke, tier)                  -- colour a UIStroke with the tier's turning gradient
 --   CrestEdge.glow(frame, tier, edgePx, radiusPx)  -- a halo outside a frame whose edge is `edgePx` thick
+--   CrestEdge.turn(gradient)                       -- turn any UIGradient (its first and last colour must match)
 local WHITE = Color3.new(1, 1, 1)
 
 local TierColor = {
@@ -97,4 +98,5 @@ local function glow(frame: GuiObject, tier: string, edgePx: number, radiusPx: nu
 	end
 end
 
-return { TierColor = TierColor, paint = paint, glow = glow }
+-- `turn` is also used by Shared/SlotFrame for the rainbow band of an evolved weapon (owner, 2026-12-18).
+return { TierColor = TierColor, paint = paint, glow = glow, turn = keepTurning }

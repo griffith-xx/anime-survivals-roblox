@@ -47,7 +47,7 @@ The run screen shows an HP bar, an XP bar and the weapons the player holds. The 
 
 - **HP and XP bars:** they use the lobby windows' navy frame. HP is a rounded red bar with an `HP` badge and `92 / 100` inside it. XP is one bar for the whole party, light blue, across the full width at the bottom, with the level as a gold `Lv 6` pill on its left.
 - **Run clock:** minutes and seconds counting up from 00:00, top middle. It stands still while a level-up or chest pauses the run.
-- **Slots:** held items are a small icon row above the weapons. A weapon or item sits in a thick pixel-style frame with `+level` in the corner (HUD, level-up cards, end screen; not the chest screen). Every frame is white-grey whatever the level; only an evolved weapon has a rainbow band.
+- **Slots:** held items are a small icon row above the weapons. A weapon or item sits in a thick pixel-style frame with `+level` in the corner (HUD, level-up cards, end screen; not the chest screen). Every frame is white-grey whatever the level; only an evolved weapon has a rainbow band, and it turns slowly round the frame (owner, 2026-12-18).
 - **Gold:** the Gold collected in the run is in the top right corner, the number and then the coin.
 - **Crest badge (owner, 2026-12-18; lobby and run):** a small badge at the bottom left shows the crest the player holds: its icon in an edge of its tier's colour (the Crests window's), its name and its tier. In a run it sits above the item row. Position is a proposal.
 - **Teammates:** their status is not shown on the HUD for now.
