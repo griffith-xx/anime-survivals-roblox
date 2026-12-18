@@ -32,7 +32,7 @@ local TIER_COLOR = {
 	Basic = Color3.fromRGB(255, 255, 255),
 	Gold = Color3.fromRGB(255, 200, 0),
 	Rainbow = Color3.fromRGB(255, 80, 200),
-	Secret = Color3.fromRGB(150, 60, 255),
+	Secret = Color3.fromRGB(255, 60, 60),
 }
 local RAINBOW = {
 	Color3.fromRGB(255, 70, 70),
@@ -189,10 +189,10 @@ function CrestController:OwlStart()
 	place(grid, 0.02, 0.02, 0.6, 0.96)
 	grid.Parent = window.Body
 	local layout = Instance.new("UIGridLayout")
-	local gap = 0.04
+	local gap = 0.07
 	local cell = (1 - gap * (COLUMNS - 1)) / COLUMNS
 	layout.CellSize = UDim2.fromScale(cell, cell) -- made square by the constraint below
-	layout.CellPadding = UDim2.new(gap, 0, 0, 10)
+	layout.CellPadding = UDim2.new(gap, 0, 0, 18)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
 	local square = Instance.new("UIAspectRatioConstraint")
