@@ -184,7 +184,7 @@ Config.Loadout = {
 
 -- What a new player has (owner, 2026-12-15; the unlock rules for the rest are still to be designed). The other weapons
 -- are unlocked by the missions of Config/Missions.luau; a weapon or item a player has not unlocked never appears in their
--- offers. Guard is here because the Starter Crest holds it from the start.
+-- offers. Guard stays unlocked although no crest holds it now.
 Config.Unlocked = {
 	-- KunaiFan, BlastTag and the items NoodleBowl, CloneScroll, SpiritMask and Vitality are here so they can be tried
 	-- (owner, 2026-12-16): how they are unlocked is decided later, and then they leave this list.

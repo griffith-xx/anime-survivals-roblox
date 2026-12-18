@@ -5,14 +5,13 @@
 -- Free crests belong to every player; one with a Price is bought with Gold in the lobby, once its weapon is unlocked
 -- (Crest.buy). Crest.validate checks the rows when the server starts. The prices and bonuses are proposals.
 return {
-	Broken = { -- the id is saved in player data: it keeps this name although the shown name is Starter Crest
-		Name = "Starter Crest",
+	Broken = { -- the id is saved in player data: it keeps this name although the shown name is Starter
+		Name = "Starter",
 		Tier = "Basic",
 		Free = true,
 		Weapon = "Whip", -- owner, 2026-12-16 (it was the Katana)
 		Icon = "rbxassetid://107820441298495", -- scripts/ASSETS.md; a crest without one shows its weapon's icon
-		Items = { Guard = 1 },
-		Bonus = { damage = 0.15 }, -- Might +15% (owner, 2026-12-10)
+		Bonus = { damage = 0.05 }, -- Might +5% (owner, 2026-12-18; it was +15%)
 	},
 	-- Parked (owner, 2026-12-15): only the Starter Crest for now, the crests come back with the unlock redesign. Bring a row
 	-- back by moving it out of this comment.
