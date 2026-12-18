@@ -89,6 +89,8 @@ Config.Chest = {
 	Seconds = 10, -- the opening screen closes by itself (it was 5; the reels take about 3 s)
 	Odds = { 50, 25, 12, 7, 4, 2 }, -- weight of getting 1, 2, ... 6 upgrades (owner approved, 2026-12-08)
 	ModelScale = 0.8, -- 6.5 studs wide in the data
+	Icon = "rbxassetid://119132290862457", -- the sign that floats over a chest on the ground, like a pickup's (owner, 2026-12-18; scripts/ASSETS.md)
+	IconSize = 56, -- pixels of that sign
 }
 
 -- Co-op death rules. ReviveHp and the grave are the owner's (2026-12-12); the numbers are proposals.

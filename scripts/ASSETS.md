@@ -8,6 +8,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
+| TreasureChest_icon | `119132290862457` | `Config.Chest.Icon`, the sign over a chest on the ground (`ChestController`), from `ui/icons/TreasureChest_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
 | Drumstick_icon | `98440576074834` | `Config.Pickups.Kinds` Chicken `Icon`, the sign over the pickup on the ground (`PickupController`), from `ui/icons/pickups/Drumstick_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
 | Flame_icon | `80266023582505` | `Config.Pickups.Kinds` Flame `Icon`, from `ui/icons/pickups/Flame_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
 | Hourglass_icon | `133817641060657` | `Config.Pickups.Kinds` Hourglass `Icon`, from `ui/icons/pickups/Hourglass_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |

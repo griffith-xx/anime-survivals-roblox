@@ -67,6 +67,30 @@ local function makeAura(parent: Instance, x: number, z: number): Model
 	return aura
 end
 
+-- The chest icon floating over a chest on the ground, like the sign over a pickup (owner, 2026-12-18). An invisible part
+-- above the chest holds it, inside the aura, so it is destroyed with the chest.
+local function makeSign(aura: Model, model: Model, x: number, z: number)
+	local _, size = model:GetBoundingBox()
+	local anchor = Instance.new("Part")
+	anchor.Name = "ChestSign"
+	anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch, anchor.CastShadow =
+		true, false, false, false, false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.one
+	anchor.Position = Vector3.new(x, size.Y + 2, z)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(Config.Chest.IconSize, Config.Chest.IconSize)
+	gui.LightInfluence = 0
+	gui.Adornee = anchor
+	local image = Instance.new("ImageLabel")
+	image.Size = UDim2.fromScale(1, 1)
+	image.BackgroundTransparency = 1
+	image.Image = Config.Chest.Icon
+	image.Parent = gui
+	gui.Parent = anchor
+	anchor.Parent = aura
+end
+
 -- Draws chests, opens their lid and then shows what was upgraded on the slot-reel screen of Shared/ChestWindow.
 local ChestController = Owl.CreateController({
 	Name = "ChestController",
@@ -92,6 +116,7 @@ function ChestController:_draw(folder: Folder, template: Model, flat: { number }
 			model.Parent = folder
 			self._models[id] = model
 			self._auras[id] = makeAura(folder, flat[k + 1], flat[k + 2])
+			makeSign(self._auras[id], model, flat[k + 1], flat[k + 2])
 			local idle = ModelAnimator.new(model, self._data, self._clips)
 			idle:Play("Idle", true, 0)
 			self._idle[id] = idle
