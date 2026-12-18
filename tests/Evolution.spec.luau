@@ -3,7 +3,7 @@ local Loadout = require("../src/ReplicatedStorage/Shared/Loadout")
 local OfferRoll = require("../src/ReplicatedStorage/Shared/OfferRoll")
 
 local cap = function(id: string): number
-	return if id == "Purple" or id == "Cannon" then 1 else 5
+	return if id == "Purple" or id == "Cannon" or id == "DragonSlash" then 1 else 5
 end
 local first = function(_: number): number
 	return 1
@@ -126,5 +126,17 @@ assert(
 )
 assert(l.items[1].id == "CloneScroll" and l.items[1].level == 2, "the Clone Scroll stays, at its level")
 assert(sorted(Evolution.usedUp(l, { cannon })) == "Pistol", "the Pistol is used up once Cannon is held")
+
+-- The real recipe B for the Whip: Whip at its maximum plus a Vitality at any level makes DragonSlash.
+local dragon = { To = "DragonSlash", Weapon = "Whip", Item = "Vitality" }
+assert(
+	Evolution.ready(held({ { "Whip", 5 } }, { { "Vitality", 1 } }), { dragon }, cap) == dragon,
+	"Whip 5 with a Vitality makes DragonSlash ready"
+)
+assert(Evolution.ready(held({ { "Whip", 4 } }, { { "Vitality", 3 } }), { dragon }, cap) == nil, "Whip at 4 of 5 is not ready")
+assert(Evolution.ready(held({ { "Whip", 5 } }), { dragon }, cap) == nil, "no Vitality is not ready")
+l = held({ { "Whip", 5 } }, { { "Vitality", 2 } })
+assert(Evolution.apply(l, dragon) == true, "the DragonSlash recipe applies")
+assert(l.weapons[1].id == "DragonSlash" and l.items[1].id == "Vitality", "DragonSlash replaces the Whip, the Vitality stays")
 
 print("Evolution ok")

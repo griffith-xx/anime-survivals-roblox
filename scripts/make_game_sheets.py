@@ -28,6 +28,7 @@ HOW = {
     "Red": "Auto. Fires a bolt (even with no enemy) at the nearest enemy within 45 degrees either side of the way the player faces, else straight ahead; hits everything in the lane, carries non-bosses to its end and blasts a circle (Splash) there.",
     "Purple": "Auto. Evolved weapon, no levels. Charges 1.5 s, then blasts a huge circle around the player for heavy damage.",
     "Cannon": "Auto. Evolved weapon, no levels. Needs an enemy in reach; shoots a volley of big bullets side by side at the nearest one, each hitting its whole lane. Clone Scroll adds a bullet a level (Count 1 + up to 3).",
+    "DragonSlash": "Auto. Evolved weapon, no levels. Needs an enemy in reach; cuts the whole circle around the player with purple wind, hurts all of it and pushes non-bosses out.",
     "Seal": "Auto. Lays a talisman circle under the player that burns what stands in it for Duration seconds.",
     "GaleRing": "Auto. Throws a ring at the nearest enemy that flies out, turns and comes back, cutting both ways.",
     "EmberSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",
@@ -112,6 +113,8 @@ def weapons():
             unlock = "Unlocked from the start"
         elif wid == "Purple":
             unlock = "Evolution: Blue + Red, both at top level, from a boss chest"
+        elif wid == "DragonSlash":
+            unlock = "Evolution: Whip at top level + Vitality, from a boss chest"
         elif wid == "Cannon":
             unlock = "Evolution: Pistol at top level + Clone Scroll, from a boss chest"
         elif wid in missions:

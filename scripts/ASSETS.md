@@ -67,6 +67,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | SpiritMask_icon | `90663128310597` | `Config.Items.SpiritMask.Icon`, from `ui/icons/items/SpiritMask_icon.png` (owner gave it, as given) | 2026-12-16 |
 | Lightning_sheet | `14197146644` | `Config.Weapons.Lightning.Fx.Texture` (flipbook of 20 lightning frames, 8 x 8 grid). Not uploaded by us: a public image by another creator on Roblox, chosen by the owner | 2026-12-11 |
 | Cannon_icon | `138009988759774` | `Config.Weapons.Cannon.Icon`, from `ui/icons/weapons/Cannon_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
+| DragonSlash_icon | `138959294959674` | `Config.Weapons.DragonSlash.Icon`, from `ui/icons/weapons/DragonSlash.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
 | Pistol_icon | `140650649143220` | `Config.Weapons.Pistol.Icon`, from `ui/icons/weapons/Pistol_icon.png` | 2026-12-09 |
 | SealCircle_icon | `132304314400075` | `Config.Weapons.Seal.Icon`, from `ui/icons/weapons/SealCircle_icon_ink.png` (owner gave the picture) | 2026-12-14 |
 | FireSteps_icon | `103009889865229` | `Config.Weapons.EmberSteps.Icon`, from `ui/icons/weapons/FireSteps_icon_ink.png` (owner gave the picture) | 2026-12-14 |

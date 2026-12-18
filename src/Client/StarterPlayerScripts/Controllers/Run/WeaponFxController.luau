@@ -116,8 +116,15 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 	end,
 	Whip = function(self, folder, flat, swing)
 		if swing then
-			self:_lash(folder, flat, swing)
+			self:_lash(folder, flat, swing, Config.Weapons.Whip.Fx.Swing)
+			if flat[1] == Players.LocalPlayer.UserId then
+				self:_play("Whip")
+			end
 		end
+	end,
+	-- No swing slot: it cuts the whole circle round the player, `area` studs wide.
+	DragonSlash = function(self, folder, flat, _, area)
+		self:_dragonSlash(folder, flat, area or 0)
 	end,
 	-- The three below send what they leave behind with a swing; a Fired without one is only damage, and draws nothing.
 	Seal = function(self, folder, flat, swing, area)
@@ -292,8 +299,7 @@ end
 -- Whip: a flipbook of the whole half circle in front ({ angle, range, arc } in the swing slot) on a flat plane with the
 -- player at its centre. The picture's up is the facing (see the note on the CFrame below). A look only; the server already hit and blew away everything in
 -- the half circle.
-function WeaponFxController:_lash(folder: Folder, flat: { number }, shot: { number })
-	local fx = Config.Weapons.Whip.Fx.Swing
+function WeaponFxController:_lash(folder: Folder, flat: { number }, shot: { number }, fx)
 	local facing, range = shot[1], shot[2]
 	local side = range * fx.Reach / fx.Radius -- studs across the whole cell
 	local plane = Instance.new("Part")
@@ -329,9 +335,6 @@ function WeaponFxController:_lash(folder: Folder, flat: { number }, shot: { numb
 	})
 	self:_playSweeps(self._time)
 	plane.Parent = folder
-	if flat[1] == Players.LocalPlayer.UserId then
-		self:_play("Whip")
-	end
 end
 
 -- Plays a weapon's sound, at a slightly random pitch when its Sound has a PitchSpread.
@@ -881,6 +884,35 @@ function WeaponFxController:_redBlast(folder: Folder, x: number, z: number, radi
 		Rate = 0,
 	}):Emit(25)
 	Debris:AddItem(holder, 1)
+end
+
+-- Dragon Slash: two Whip flipbooks half a circle apart make one turn of purple wind out to the edge of the circle the
+-- server hit, with a ring and a burst of sparks flying out to it. A look only.
+function WeaponFxController:_dragonSlash(folder: Folder, flat: { number }, radius: number)
+	local fx = Config.Weapons.DragonSlash.Fx
+	for _, facing in { 0, math.pi } do
+		self:_lash(folder, flat, { facing, radius }, fx.Swing)
+	end
+	self:_wave(folder, flat[2], flat[3], radius, fx.Ring)
+	local holder = field(folder, flat[2], flat[3], radius * 0.3)
+	local speed = radius / fx.SparkSeconds
+	emit(holder, {
+		Texture = SPARK,
+		Color = ColorSequence.new(fx.Swing.Color),
+		LightEmission = 0.3,
+		Size = NumberSequence.new(1.5, 0),
+		Lifetime = NumberRange.new(fx.SparkSeconds * 0.8, fx.SparkSeconds),
+		Speed = NumberRange.new(speed * 0.7, speed),
+		Shape = Enum.ParticleEmitterShape.Disc,
+		ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
+		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+		EmissionDirection = Enum.NormalId.Top,
+		Rate = 0,
+	}):Emit(fx.Sparks)
+	Debris:AddItem(holder, 1)
+	if flat[1] == Players.LocalPlayer.UserId then
+		self:_play("DragonSlash")
+	end
 end
 
 -- A Seal for `seconds`: its model turning, as wide as the circle that hits, with motes rising off it.
