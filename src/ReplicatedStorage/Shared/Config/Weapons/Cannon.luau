@@ -1,14 +1,14 @@
 -- An evolved weapon (Config.Evolutions: Pistol at its top level plus a Clone Scroll, from a chest; owner, 2026-12-18): never
--- offered or rolled, so it is not in Config.Unlocked.Weapons, and it has no levels. At every Cooldown (the weapon tick
--- rounds 0.1 up to about 0.13 s) it shoots the nearest enemy within Range: a volley of Count big bullets side by side, each
+-- offered or rolled, so it is not in Config.Unlocked.Weapons, and it has no levels. At every Cooldown (0.6 s, nine weapon
+-- ticks) it shoots the nearest enemy within Range: a volley of Count big bullets side by side, each
 -- hitting everything in its lane at once. Clone Scroll adds a bullet a level. Numbers are proposals.
 return {
 	Name = "Cannon",
 	MaxLevel = 1,
 	Icon = "rbxassetid://138009988759774", -- ids: scripts/ASSETS.md
 	Description = "Fires a stream of big bullets that pierce everything in their way. Evolved from Pistol and Clone Scroll.", -- what the weapon does, in a sentence
-	Damage = 12, -- per bullet and per enemy in its lane
-	Cooldown = 0.1, -- the fastest Loadout allows
+	Damage = 30, -- per bullet and per enemy in its lane (owner, 2026-12-18: was 12 at a cooldown of 0.1, too strong)
+	Cooldown = 0.6, -- seconds between volleys; Haste shortens it
 	Range = 40, -- studs a bullet flies; the Reach item lengthens it
 	Width = 5, -- studs across one bullet's lane; the Reach item widens it
 	Count = 1, -- bullets in a volley; Clone Scroll adds one a level

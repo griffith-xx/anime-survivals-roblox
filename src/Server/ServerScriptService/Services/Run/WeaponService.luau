@@ -519,8 +519,9 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 			if stats.Splash and stats.Splash > 0 then stats.Splash else nil, -- 0 hurts only the targets
 			def.Random
 		)
-		-- A random weapon's client draws one strike for each of its own targets; the rest of what was hit is splash.
-		swing = if def.Random then { targets } else nil
+		-- The client draws one strike or bullet for each of the weapon's own targets (CloneScroll adds some); the rest of
+		-- what was hit is splash.
+		swing = { targets }
 	end
 	for k = 1, kills do
 		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])

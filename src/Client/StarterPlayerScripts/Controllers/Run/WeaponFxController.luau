@@ -103,8 +103,8 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 			self:_swing(flat[1], swing[1], swing[2], swing[3])
 		end
 	end,
-	Pistol = function(self, folder, flat, _, area)
-		self:_shoot(folder, flat, area or 0)
+	Pistol = function(self, folder, flat, swing, area)
+		self:_shoot(folder, flat, area or 0, if swing then swing[1] else 1)
 	end,
 	Blue = function(self, folder, flat, _, area, again)
 		if not again then
@@ -1239,7 +1239,7 @@ function WeaponFxController:_flyRings(dt: number)
 end
 
 -- A gun floats at its player's right, turned toward the last target, and each shot is a bullet flying to it.
-function WeaponFxController:_shoot(folder: Folder, flat: { number }, splash: number)
+function WeaponFxController:_shoot(folder: Folder, flat: { number }, splash: number, targets: number)
 	local player = Players:GetPlayerByUserId(flat[1])
 	local body = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not body then
@@ -1262,7 +1262,7 @@ function WeaponFxController:_shoot(folder: Folder, flat: { number }, splash: num
 	local from = (gun.at or body.Position + Vector3.new(0, GUN_FX.Hover, 0)) + gun.view * GUN_FX.Length / 2
 	-- The first Targets entries are the shot's own; the rest are hurt by the splash and get no bullet.
 	local width = splash * GUN_FX.BulletWidthPerSplash
-	for k = 4, math.min(#flat, 3 + 4 * Config.Weapons.Pistol.Targets), 4 do
+	for k = 4, math.min(#flat, 3 + 4 * targets), 4 do
 		local to = Vector3.new(flat[k + 1], Config.Enemy.Y, flat[k + 2])
 		local bullet = Instance.new("Part")
 		bullet.Anchored = true

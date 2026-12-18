@@ -1,5 +1,7 @@
 # Pistol evolution (Cannon): design
 
+Note (owner, 2026-12-18): after the first test the rate and damage were cut. `Cooldown` is 0.6 s and `Damage` 30 (not 0.1 s and 12); the numbers below are the first proposal.
+
 Status: approved by the owner, name Cannon (2026-12-18). Date: 2026-12-18. Size: a small change (a recipe, one weapon file, one server branch, one client look).
 
 ## Intent
