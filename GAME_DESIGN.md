@@ -49,6 +49,7 @@ The run screen shows an HP bar, an XP bar and the weapons the player holds. The 
 - **Run clock:** minutes and seconds counting up from 00:00, top middle. It stands still while a level-up or chest pauses the run.
 - **Slots:** held items are a small icon row above the weapons. A weapon or item sits in a thick pixel-style frame with `+level` in the corner (HUD, level-up cards, end screen; not the chest screen). Every frame is white-grey whatever the level; only an evolved weapon has a rainbow band.
 - **Gold:** the Gold collected in the run is in the top right corner, the number and then the coin.
+- **Crest badge (owner, 2026-12-18; lobby and run):** a small badge at the bottom left shows the crest the player holds: its icon in an edge of its tier's colour (the Crests window's), its name and its tier. In a run it sits above the item row. Position is a proposal.
 - **Teammates:** their status is not shown on the HUD for now.
 
 **Level-up screen:** three navy cards under the slanted "LEVEL UP!" banner of the lobby windows. Each card has a pill with its kind (weapon blue, item green), its icon floating gently over slowly turning light rays, its name, what it does, and either a gold `NEW!` or a row of pips (one per level) with `Lv 2 → 3`. A bar runs down to the random pick with the seconds under it. No rarity tiers, reroll button or recipe panel.

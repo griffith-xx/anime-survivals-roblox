@@ -5,6 +5,7 @@ local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Crest = require(ReplicatedStorage.Shared.Crest)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local Config = require(ReplicatedStorage.Shared.Config)
+local CrestEdge = require(ReplicatedStorage.Shared.CrestEdge)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 
@@ -26,23 +27,6 @@ function CrestController:OwlInit()
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
 end
 
--- The colour of a tier's edge and word; Basic is white (owner, 2026-12-10), the colours of the others are proposals.
--- Rainbow is drawn with a gradient on its edge, its colour here is the word's.
-local TIER_COLOR = {
-	Basic = Color3.fromRGB(255, 255, 255),
-	Gold = Color3.fromRGB(255, 200, 0),
-	Rainbow = Color3.fromRGB(255, 80, 200),
-	Secret = Color3.fromRGB(255, 60, 60),
-}
-local RAINBOW = {
-	Color3.fromRGB(255, 70, 70),
-	Color3.fromRGB(255, 160, 40),
-	Color3.fromRGB(255, 235, 60),
-	Color3.fromRGB(80, 220, 90),
-	Color3.fromRGB(60, 170, 255),
-	Color3.fromRGB(150, 90, 255),
-	Color3.fromRGB(255, 70, 70),
-}
 local PANEL = Color3.fromRGB(0, 31, 51) -- the same card, pill and edge colours as the Backpack, Upgrades and Maps windows
 local EDGE = Color3.fromRGB(11, 74, 110)
 local GOLD = Color3.fromRGB(255, 200, 0)
@@ -50,34 +34,14 @@ local DIM = Color3.fromRGB(150, 180, 200)
 local LOCKED = Color3.fromRGB(127, 147, 163)
 local BAD = Color3.fromRGB(255, 107, 126)
 local WHITE = Color3.new(1, 1, 1)
+local GREEN = Color3.fromRGB(46, 190, 80)
+local VALUE = Color3.fromRGB(94, 224, 112) -- the text after the colon on the card
 local INK = Color3.fromRGB(26, 16, 32)
 local TILE = Color3.fromRGB(0, 20, 34)
 local TILE_SELECTED = Color3.fromRGB(14, 56, 84)
 
 local COLUMNS = 3
-
--- The colour of an edge for a tier: its colour, and for Rainbow a gradient of seven colours. The grid tile and the icon
--- frame of the card both use it, so a tier looks the same in both.
-local function paintEdge(edge: UIStroke, tier: string)
-	for _, child in edge:GetChildren() do
-		if child:IsA("UIGradient") then
-			child:Destroy()
-		end
-	end
-	if tier == "Rainbow" then
-		edge.Color = WHITE
-		local keys = {}
-		for i, color in RAINBOW do
-			table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#RAINBOW - 1), color))
-		end
-		local gradient = Instance.new("UIGradient")
-		gradient.Color = ColorSequence.new(keys)
-		gradient.Rotation = 45
-		gradient.Parent = edge
-	else
-		edge.Color = TIER_COLOR[tier]
-	end
-end
+local DOUBLE_CLICK = 0.4 -- seconds between two clicks on a tile that equip it
 
 -- A frame with rounded corners and, with `px`, an edge.
 local function round(parent: Instance, color: Color3, radius: UDim, edge: Color3?, px: number?): Frame
@@ -164,10 +128,6 @@ local function details(crest, tier: string): { string }
 	if #bonus > 0 then
 		table.insert(out, `Bonus: {table.concat(bonus, ", ")}`)
 	end
-	local nextTier = Crest.nextTier(tier, tiers)
-	if nextTier then
-		table.insert(out, `{tiers.MergeCost} {tier} make 1 {nextTier}`)
-	end
 	return out
 end
 
@@ -176,7 +136,7 @@ function CrestController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("CrestHud", 5)
 	local wins = K.screen("CrestWindows", 20)
-	local window = BannerWindow(wins, "Crests", 0.82, 0.65)
+	local window = BannerWindow(wins, "Crests", 0.95, 0.74)
 	local tiers = Config.CrestTiers
 
 	-- Left: the grid of tiles, square cells in COLUMNS columns.
@@ -189,19 +149,19 @@ function CrestController:OwlStart()
 	place(grid, 0.02, 0.02, 0.6, 0.96)
 	grid.Parent = window.Body
 	local layout = Instance.new("UIGridLayout")
-	local gap = 0.07
+	local gap = 0.08
 	local cell = (1 - gap * (COLUMNS - 1)) / COLUMNS
 	layout.CellSize = UDim2.fromScale(cell, cell) -- made square by the constraint below
-	layout.CellPadding = UDim2.new(gap, 0, 0, 18)
+	layout.CellPadding = UDim2.new(gap, 0, 0, 34)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
 	local square = Instance.new("UIAspectRatioConstraint")
 	square.Parent = layout
 	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 8)
-	padding.PaddingBottom = UDim.new(0, 8)
-	padding.PaddingLeft = UDim.new(0, 6)
-	padding.PaddingRight = UDim.new(0, 14)
+	padding.PaddingTop = UDim.new(0, 18)
+	padding.PaddingBottom = UDim.new(0, 18)
+	padding.PaddingLeft = UDim.new(0, 18)
+	padding.PaddingRight = UDim.new(0, 24)
 	padding.Parent = grid
 	-- The tiles are a part of the width, and the window grows while it opens, so the automatic canvas stays too short:
 	-- the canvas follows the content instead (as in the Upgrades window).
@@ -226,6 +186,7 @@ function CrestController:OwlStart()
 	local gold = 0
 	local done: { [string]: boolean } = {} -- finished missions
 	local selId: string? = nil
+	local lastClick, lastAt = "", 0 -- the tile clicked last and when: a second click on it soon after equips it
 	local selTier: string? = nil
 
 	local function rebuild()
@@ -293,8 +254,11 @@ function CrestController:OwlStart()
 			edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			edge.Thickness = if selected then 5 else 3
 			edge.Transparency = if t.n == 0 then 0.5 else 0
-			paintEdge(edge, t.tier)
+			CrestEdge.paint(edge, t.tier)
 			edge.Parent = tile
+			if t.n > 0 then
+				CrestEdge.glow(tile, t.tier, edge.Thickness, 3)
+			end
 
 			local icon = K.icon(tile, crest.Icon or Config.Weapons[crest.Weapon].Icon, UDim2.fromScale(0.72, 0.72))
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -304,15 +268,24 @@ function CrestController:OwlStart()
 			end
 			if t.n > 0 then
 				local count = K.label(tile, `x{t.n}`, UDim2.fromScale(0.56, 0.2), "small", WHITE)
-				count.Position = UDim2.fromScale(0.34, 0.05)
+				count.Position = UDim2.fromScale(0.4, 0.03)
 				count.TextXAlignment = Enum.TextXAlignment.Right
 			end
 			if isEquipped then
-				local strip = round(tile, GOLD, UDim.new(0, 2))
-				place(strip, 0.08, 0.76, 0.84, 0.2)
-				local word = K.label(strip, "EQUIPPED", UDim2.fromScale(0.9, 0.7), "small", INK)
-				word.AnchorPoint = Vector2.new(0.5, 0.5)
-				word.Position = UDim2.fromScale(0.5, 0.5)
+				-- A green disc with a tick in the bottom right corner: the crest the player holds.
+				local disc = round(tile, GREEN, UDim.new(0.5, 0), INK, 2)
+				disc.AnchorPoint = Vector2.new(1, 1)
+				disc.Position = UDim2.fromScale(0.94, 0.94)
+				disc.Size = UDim2.fromScale(0.28, 0.28)
+				disc.SizeConstraint = Enum.SizeConstraint.RelativeXX
+				-- The tick is two bars, each { middle x, middle y, length, angle }, the first three as parts of the disc.
+				for _, arm in { { 0.335, 0.6, 0.25, 43 }, { 0.585, 0.505, 0.5, -47 } } do
+					local bar = round(disc, WHITE, UDim.new(0.5, 0))
+					bar.AnchorPoint = Vector2.new(0.5, 0.5)
+					bar.Position = UDim2.fromScale(arm[1], arm[2])
+					bar.Size = UDim2.fromScale(arm[3], 0.14)
+					bar.Rotation = arm[4]
+				end
 			elseif locked then
 				local word = K.label(tile, "LOCKED", UDim2.fromScale(0.84, 0.18), "small", LOCKED)
 				word.Position = UDim2.fromScale(0.08, 0.78)
@@ -328,6 +301,12 @@ function CrestController:OwlStart()
 				price.TextXAlignment = Enum.TextXAlignment.Left
 			end
 			tile.Activated:Connect(function()
+				-- Clicking rebuilds the tiles, so the pair of clicks is counted here and not on a tile.
+				local key, now = `{t.id}:{t.tier}`, os.clock()
+				if key == lastClick and now - lastAt < DOUBLE_CLICK and t.n > 0 and not isEquipped then
+					self.PlayerDataService:Equip(t.id, t.tier):catch(warn)
+				end
+				lastClick, lastAt = key, now
 				selId, selTier = t.id, t.tier
 				rebuild()
 			end)
@@ -340,8 +319,11 @@ function CrestController:OwlStart()
 		local locked = not isOwned and not table.find(weapons, crest.Weapon)
 		local box = round(cardBody, TILE, UDim.new(0, 3), INK, 4)
 		local boxEdge = box:FindFirstChildOfClass("UIStroke") :: UIStroke
-		paintEdge(boxEdge, current.tier)
+		CrestEdge.paint(boxEdge, current.tier)
 		boxEdge.Transparency = if current.n == 0 then 0.5 else 0
+		if current.n > 0 then
+			CrestEdge.glow(box, current.tier, 4, 3)
+		end
 		box.AnchorPoint = Vector2.new(0.5, 0)
 		box.Position = UDim2.fromScale(0.5, 0.03)
 		box.Size = UDim2.fromScale(0.5, 0.5)
@@ -352,15 +334,33 @@ function CrestController:OwlStart()
 		if locked then
 			picture.ImageTransparency = 0.6
 		end
+		if current.n > 0 then
+			-- The number of copies in the top right corner, as on the tiles.
+			local count = K.label(box, `x{current.n}`, UDim2.fromScale(0.56, 0.2), "small", WHITE)
+			count.Position = UDim2.fromScale(0.4, 0.03)
+			count.TextXAlignment = Enum.TextXAlignment.Right
+		end
 		local name = text(cardBody, crest.Name, "head", if locked then LOCKED else WHITE, 0.04, 0.31, 0.92, 0.065)
 		name.TextXAlignment = Enum.TextXAlignment.Center
-		local tierWord =
-			text(cardBody, string.upper(current.tier), "small", TIER_COLOR[current.tier], 0.04, 0.375, 0.92, 0.035)
+		local tierWord = text(
+			cardBody,
+			string.upper(current.tier),
+			"small",
+			CrestEdge.TierColor[current.tier],
+			0.04,
+			0.375,
+			0.92,
+			0.035
+		)
 		tierWord.TextXAlignment = Enum.TextXAlignment.Center
 		local at = 0.42
 		local lines = details(crest, current.tier)
-		table.insert(lines, 1, `Copies: {current.n}`)
 		for _, line in lines do
+			-- What comes after the colon is green; the label is rich text.
+			local head, value = string.match(line, "^(.-: )(.*)$")
+			if head then
+				line = `{head}<font color="#{VALUE:ToHex()}">{value}</font>`
+			end
 			text(cardBody, line, "small", DIM, 0.06, at, 0.88, 0.036)
 			at += 0.043
 		end
