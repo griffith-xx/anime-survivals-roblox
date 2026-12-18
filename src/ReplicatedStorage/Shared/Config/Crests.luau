@@ -10,7 +10,7 @@ return {
 		Tier = "Basic",
 		Free = true,
 		Weapon = "Whip", -- owner, 2026-12-16 (it was the Katana)
-		Icon = "rbxassetid://107820441298495", -- scripts/ASSETS.md; a crest without one shows its weapon's icon
+		Icon = "rbxassetid://90066919471091", -- scripts/ASSETS.md; a crest without one shows its weapon's icon
 		Bonus = { damage = 0.05 }, -- Might +5% (owner, 2026-12-18; it was +15%)
 	},
 	Gun = { -- owner, 2026-12-18: Pistol is unlocked from the start, so this crest is for sale at once
