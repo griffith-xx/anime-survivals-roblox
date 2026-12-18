@@ -340,6 +340,25 @@ function WeaponService:_blast(userId: number, stats, id: string)
 	self.Client.Fired:FireAll({ userId, px, pz, table.unpack(struck, 1, 4 * hits) }, nil, id, stats.Radius)
 end
 
+-- The blast at the end of a Red bolt: a circle of stats.Splash at (x, z). A pause holds it; the end of the run drops it.
+-- Sent only when it hit something: the client draws the blast itself when the bolt arrives.
+function WeaponService:_burst(userId: number, id: string, x: number, z: number, stats)
+	while self.RunDirector:IsRunning() and not self.RunDirector:IsActive() do
+		task.wait(0.1)
+	end
+	if not self.RunDirector:IsActive() then
+		return
+	end
+	local struck, deadXZ = self._struck, self._deadXZ
+	local hits, kills = self.EnemyService:HitCircle(x, z, stats.Splash, stats.Damage, 0, struck, deadXZ)
+	for k = 1, kills do
+		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
+	end
+	if hits > 0 then
+		self.Client.Fired:FireAll({ userId, x, z, table.unpack(struck, 1, 4 * hits) }, nil, id, stats.Splash)
+	end
+end
+
 function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: number)
 	local def = Config.Weapons[held.id]
 	local stats = Loadout.weaponStats(def, held.level, mods)
@@ -439,6 +458,13 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 		local len = math.sqrt(lx * lx + lz * lz)
 		if len > 1e-3 then
 			lx, lz = lx / len, lz / len
+			if def.LockAngle then
+				-- Locks on the nearest enemy within LockAngle either side of the facing; none there, it goes straight ahead.
+				local ax, az = self.EnemyService:AimAhead(px, pz, stats.Range, lx, lz, def.LockAngle)
+				if ax then
+					lx, lz = ax, az
+				end
+			end
 			hits, kills = self.EnemyService:HitLane(
 				px,
 				pz,
@@ -453,6 +479,12 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 				stats.Knockback
 			)
 			swing = { lx, lz, stats.Range }
+			if stats.Splash then
+				-- The blast where the bolt ends, when it gets there (the carried enemies arrive with it).
+				task.delay(stats.Range / def.Fx.Speed, function()
+					self:_burst(userId, held.id, px + lx * stats.Range, pz + lz * stats.Range, stats)
+				end)
+			end
 		else
 			hits, kills = 0, 0
 		end

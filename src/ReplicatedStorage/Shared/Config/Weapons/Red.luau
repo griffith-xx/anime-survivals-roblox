@@ -4,13 +4,16 @@ return {
 	Description = "Fires a bolt the way you face that hits everything in its lane and carries it to the end.", -- what the weapon does, in a sentence
 	Damage = 8,
 	Cooldown = 2,
-	Range = 30, -- studs: how far in front of the player the bolt reaches; the Reach item lengthens it
+	Range = 55, -- studs: how far in front of the player the bolt reaches; the Reach item lengthens it (owner, 2026-12-18: it was 30)
 	Width = 8, -- studs across; the Reach item widens it; a hit enemy is carried to the end of the lane
+	Splash = 10, -- studs: the bolt blasts a circle this wide where its lane ends, hurting everyone in it (the lane's damage again); the Reach item widens it
+	LockAngle = 45, -- degrees either side of the way the character faces: the bolt locks on the nearest enemy in that 90 degree cone, else it goes straight ahead
 	PerLevel = { Damage = 4, Cooldown = -0.2, Range = 1.5 },
 	-- How Red's bolt is drawn: one orb (the part in RedVFX.rbxm, see WeaponFxController) flying from the player along the
 	-- shot at Speed studs a second.
 	Fx = {
 		Speed = 240,
+		Blast = Color3.fromRGB(255, 40, 30), -- the blast at the end of the lane: a ring of this colour and sparks
 		Scale = 0.5, -- size of the orb against the part as saved in RedVFX.rbxm; 2 doubles it, emitters and light too
 		Trail = {
 			Color = Color3.fromRGB(255, 0, 0),

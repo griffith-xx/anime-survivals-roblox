@@ -88,9 +88,9 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 	Purple = function(self, folder, flat, _, area)
 		self:_boom(folder, flat, area or 0)
 	end,
-	Red = function(self, folder, flat, swing)
+	Red = function(self, folder, flat, swing, area)
 		if swing then
-			self:_bolt(folder, flat, swing)
+			self:_bolt(folder, flat, swing, area or 0)
 		end
 	end,
 	Katana = function(self, _, flat, swing)
@@ -739,11 +739,13 @@ end
 
 -- Red is one orb of the same kind, smaller, flying from the player along the shot ({ dx, dz, length } in the swing
 -- slot) to its end. It is a look only: the server already hit everything in the lane. The owner hears the bolt, once.
-function WeaponFxController:_bolt(folder: Folder, flat: { number }, shot: { number })
+function WeaponFxController:_bolt(folder: Folder, flat: { number }, shot: { number }, blast: number)
 	local orb = newOrb(RED_ORB, BOLT_FX, Vector3.new(flat[2], Config.Enemy.Y, flat[3]))
 	orb.Parent = folder
 	table.insert(self._bolts, {
 		orb = orb,
+		folder = folder,
+		blast = blast,
 		x = flat[2],
 		z = flat[3],
 		dx = shot[1],
@@ -765,6 +767,9 @@ function WeaponFxController:_fly(now: number)
 		bolt.orb.Position = Vector3.new(bolt.x + bolt.dx * travelled, Config.Enemy.Y, bolt.z + bolt.dz * travelled)
 		if travelled >= bolt.length then
 			stopOrb(bolt.orb)
+			if bolt.blast > 0 then
+				self:_redBlast(bolt.folder, bolt.x + bolt.dx * bolt.length, bolt.z + bolt.dz * bolt.length, bolt.blast)
+			end
 			table.remove(self._bolts, n)
 		end
 	end
@@ -835,6 +840,23 @@ function WeaponFxController:_wave(folder: Folder, x: number, z: number, radius: 
 		Transparency = 1,
 	}):Play()
 	Debris:AddItem(disc, 0.35)
+end
+
+-- The blast where a Red bolt's lane ends: a ring as wide as the circle the server hits, and sparks. A look only.
+function WeaponFxController:_redBlast(folder: Folder, x: number, z: number, radius: number)
+	self:_wave(folder, x, z, radius, BOLT_FX.Blast)
+	local holder = field(folder, x, z, radius)
+	emit(holder, {
+		Texture = SPARK,
+		Color = ColorSequence.new(BOLT_FX.Blast),
+		LightEmission = 0.3,
+		Size = NumberSequence.new(1.2, 0),
+		Lifetime = NumberRange.new(0.3, 0.6),
+		Speed = NumberRange.new(10, 25),
+		SpreadAngle = Vector2.new(180, 180),
+		Rate = 0,
+	}):Emit(25)
+	Debris:AddItem(holder, 1)
 end
 
 -- A Seal for `seconds`: its model turning, as wide as the circle that hits, with motes rising off it.
