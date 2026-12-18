@@ -5,7 +5,7 @@ return {
 	Damage = 14,
 	Cooldown = 1.1,
 	Range = 16, -- studs: how far the swing reaches; the Reach item lengthens it
-	Arc = 90, -- degrees: the whole half in front of the player (owner, 2026-12-16; no more front and back in turn)
+	Arc = 90, -- degrees in total, in front of the player (owner confirmed 90, 2026-12-18; no more front and back in turn)
 	Knockback = 4, -- studs a hit enemy is blown away from the player; bosses are not pushed (owner, 2026-12-16: a wind that hurts and pushes)
 	PerLevel = { Damage = 6, Cooldown = -0.06, Range = 1.5 },
 	-- How the swing is drawn (owner, 2026-12-16; the Whip model is not used; made with the roblox-vfx skill): a flipbook

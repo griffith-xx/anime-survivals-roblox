@@ -188,8 +188,8 @@ Config.Loadout = {
 Config.Unlocked = {
 	-- KunaiFan, BlastTag and the items NoodleBowl, CloneScroll, SpiritMask and Vitality are here so they can be tried
 	-- (owner, 2026-12-16): how they are unlocked is decided later, and then they leave this list.
-	Weapons = { "Whip", "Katana", "Lightning", "KunaiFan", "BlastTag" },
-	Items = { "Guard", "Haste", "Might", "Magnet", "Swift", "NoodleBowl", "CloneScroll", "SpiritMask" },
+	Weapons = { "Whip", "Katana", "Lightning", "Pistol", "KunaiFan", "BlastTag" },
+	Items = { "Guard", "Haste", "Might", "Magnet", "Swift", "NoodleBowl", "CloneScroll", "SpiritMask", "Vitality" },
 }
 Config.Missions = require(script.Missions)
 Config.ItemUnlocks = require(script.ItemUnlocks)

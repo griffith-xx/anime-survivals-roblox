@@ -1,0 +1,183 @@
+"""Writes spreadsheets/GameData.xlsx: what every weapon, item and crest does.
+
+    python scripts/make_game_sheets.py
+
+Numbers are read from src/ReplicatedStorage/Shared/Config, so run it again after a balance change. The plain-words
+columns ("How it hits") are written by hand in HOW below: add a line there for a new weapon.
+Needs openpyxl (pip install openpyxl).
+"""
+
+import re
+from pathlib import Path
+
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
+
+ROOT = Path(__file__).resolve().parent.parent
+CFG = ROOT / "src/ReplicatedStorage/Shared/Config"
+
+HOW = {
+    "Whip": "Auto. Needs an enemy in reach; swings a wind lash across the arc in front, hurts all of it and pushes non-bosses back.",
+    "Katana": "Auto. Needs an enemy in reach; cuts every enemy in an arc toward the nearest one, left and right in turn.",
+    "Lightning": "Auto. Strikes random enemies within range; at level 1 hits one enemy only, each level widens the strike circle, every second level adds a strike.",
+    "Pistol": "Auto. Shoots the nearest enemy; the shot also hurts enemies within Splash of it.",
+    "KunaiFan": "Auto. Throws a volley of kunai one after another the way the player faces; each one hits its whole lane (no carry).",
+    "BlastTag": "Auto. Puts a talisman where the nearest enemy stands; it blasts a circle after Delay seconds.",
+    "Blue": "Auto. A pulse around the player: hits everything in the circle and pushes it back, Rounds times, RoundGap apart. Bosses are hurt, not pushed.",
+    "Red": "Auto. Fires a bolt the way the player faces (even with no enemy), hits everything in the lane and carries non-bosses to its end.",
+    "Purple": "Auto. Evolved weapon, no levels. Charges 1.5 s, then blasts a huge circle around the player for heavy damage.",
+    "Seal": "Auto. Lays a talisman circle under the player that burns what stands in it for Duration seconds.",
+    "GaleRing": "Auto. Throws a ring at the nearest enemy that flies out, turns and comes back, cutting both ways.",
+    "EmberSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",
+}
+STAT_WORDS = {
+    "damage": "damage", "cooldown": "weapon cooldown", "speed": "move speed", "xp": "XP", "gold": "Gold",
+    "size": "attack size", "armor": "damage taken", "pickup": "pickup range", "luck": "chest luck",
+}
+
+
+def strip_comment(v):
+    if v.startswith('"'):
+        return v[: v.index('"', 1) + 1]
+    return v.split("--")[0].strip().rstrip(",").strip()
+
+
+def fields(text):
+    """Top-level `Key = value` lines (one tab of indent) of a Luau table file."""
+    out = {}
+    for m in re.finditer(r"^\t(\w+) = (.+)$", text, re.M):
+        out[m.group(1)] = strip_comment(m.group(2))
+    return out
+
+
+def num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def clean(v):
+    return v.strip('"') if isinstance(v, str) else v
+
+
+def per_level(raw):
+    return {k: float(x) for k, x in re.findall(r"(\w+) = (-?[\d.]+)", raw or "")}
+
+
+def pct(x):
+    return f"{x * 100:+g}%"
+
+
+def unlocked(name):
+    block = re.search(r"Config\.Unlocked = \{(.*?)\n\}", (CFG / "init.luau").read_text(encoding="utf-8"), re.S).group(1)
+    return re.findall(r'"(\w+)"', re.search(rf"{name} = \{{(.*?)\}}", block).group(1))
+
+
+def sheet(wb, title, header, rows, widths):
+    ws = wb.create_sheet(title)
+    ws.append(header)
+    for r in rows:
+        ws.append(r)
+    for c in ws[1]:
+        c.font = Font(bold=True, color="FFFFFF")
+        c.fill = PatternFill("solid", fgColor="1F3A5F")
+        c.alignment = Alignment(vertical="center", wrap_text=True)
+    for row in ws.iter_rows(min_row=2):
+        for c in row:
+            c.alignment = Alignment(vertical="top", wrap_text=True)
+    for i, w in enumerate(widths, 1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+    ws.freeze_panes = "C2"
+    ws.auto_filter.ref = ws.dimensions
+    return ws
+
+
+def weapons():
+    free = unlocked("Weapons")
+    missions = fields_missions()
+    max_level = int(re.search(r"MaxLevel = (\d+)", (CFG / "init.luau").read_text(encoding="utf-8")).group(1))
+    std = {"Name", "Title", "Description", "Damage", "Cooldown", "Range", "PerLevel", "MaxLevel", "Icon"}
+    rows = []
+    for f in sorted((CFG / "Weapons").glob("*.luau")):
+        wid = f.stem
+        d = fields(f.read_text(encoding="utf-8"))
+        pl = per_level(d.get("PerLevel"))
+        top = int(num(d.get("MaxLevel")) or max_level)
+        dmg, cd = num(d.get("Damage")), num(d.get("Cooldown"))
+        other = ", ".join(f"{k} {clean(v)}" for k, v in d.items() if k not in std and num(v) is not None)
+        if wid in free:
+            unlock = "Unlocked from the start"
+        elif wid == "Purple":
+            unlock = "Evolution: Blue + Red, both at top level, from a boss chest"
+        elif wid in missions:
+            unlock = f"Mission {missions[wid]} (locked for now)"
+        else:
+            unlock = "Locked"
+        rows.append([
+            wid, clean(d.get("Title") or d["Name"]), clean(d["Description"]), HOW.get(wid, ""),
+            dmg, cd, num(d.get("Range")), other,
+            ", ".join(f"{k} {v:+g}" for k, v in pl.items() if v), top,
+            dmg + pl.get("Damage", 0) * (top - 1) if dmg is not None else None,
+            round(max(cd + pl.get("Cooldown", 0) * (top - 1), 0.05), 2) if cd is not None else None,
+            unlock,
+        ])
+    return rows
+
+
+def fields_missions():
+    text = (CFG / "Missions.luau").read_text(encoding="utf-8")
+    return {w: m for m, w in re.findall(r'\t(\w+) = \{[^}]*Weapon = "(\w+)"', text)}
+
+
+def items():
+    free = unlocked("Items")
+    text = (CFG / "Items.luau").read_text(encoding="utf-8")
+    goals = dict(re.findall(r"\t(\w+) = \{ Stat = (\"\w+\", Value = \d+) \}", (CFG / "ItemUnlocks.luau").read_text(encoding="utf-8")))
+    rows = []
+    for m in re.finditer(r"^\t(\w+) = \{\n(.*?)^\t\},", text, re.M | re.S):
+        iid, body = m.group(1), m.group(2)
+        d = {k: strip_comment(v) for k, v in re.findall(r"^\t\t(\w+) = (.+)$", body, re.M)}
+        per = num(d["PerLevel"])
+        text_pl = clean(d["PerLevelText"]) if "PerLevelText" in d else f"{pct(per)} {clean(d['Info'])}"
+        if iid in free:
+            unlock = "Unlocked from the start"
+        elif iid in goals:
+            unlock = "Goal across runs: " + goals[iid].replace('"', "").replace(", Value = ", " ")
+        else:
+            unlock = "Locked"
+        rows.append([iid, clean(d.get("Title") or d["Name"]), clean(d["Description"]), clean(d["Stat"]), text_pl,
+                     int(num(d.get("MaxLevel")) or 5), unlock])
+    return rows
+
+
+def crests():
+    text = re.sub(r"--\[\[.*?\]\]", "", (CFG / "Crests.luau").read_text(encoding="utf-8"), flags=re.S)
+    rows = []
+    for m in re.finditer(r"^\t(\w+) = \{.*?\n(.*?)^\t\},", text, re.M | re.S):
+        cid, body = m.group(1), m.group(2)
+        d = {k: strip_comment(v) for k, v in re.findall(r"^\t\t(\w+) = (.+)$", body, re.M)}
+        bonus = re.search(r"Bonus = \{(.*?)\}", body)
+        lines = [f"{pct(float(v))} {STAT_WORDS.get(k, k)}" for k, v in re.findall(r"(\w+) = (-?[\d.]+)", bonus.group(1))] if bonus else []
+        its = re.search(r"Items = \{(.*?)\}", body)
+        held = ", ".join(f"{k} Lv{v}" for k, v in re.findall(r"(\w+) = (\d+)", its.group(1))) if its else "none"
+        rows.append([cid, clean(d["Name"]), clean(d["Tier"]), "Free, owned by every player" if "Free" in d else f"{clean(d['Price'])} Gold, once its weapon is unlocked",
+                     clean(d["Weapon"]), held, ", ".join(lines) or "none"])
+    return rows
+
+
+wb = Workbook()
+wb.remove(wb.active)
+sheet(wb, "Weapons",
+      ["Id", "Name", "What it does", "How it hits", "Damage Lv1", "Cooldown Lv1 (s)", "Range (studs)", "Other numbers (Lv1)",
+       "Per level", "Max level", "Damage at max", "Cooldown at max (s)", "How to unlock"],
+      weapons(), [12, 14, 42, 55, 10, 11, 10, 34, 34, 9, 11, 12, 34])
+sheet(wb, "Items", ["Id", "Name", "What it does", "Stat", "Per level", "Max level", "How to unlock"],
+      items(), [12, 14, 46, 11, 38, 9, 34])
+sheet(wb, "Crests", ["Id", "Name", "Tier", "Price", "Starting weapon", "Starting items", "Stat bonus"],
+      crests(), [10, 14, 9, 34, 14, 16, 26])
+out = ROOT / "spreadsheets"
+out.mkdir(exist_ok=True)
+wb.save(out / "GameData.xlsx")
+print("saved", out / "GameData.xlsx")

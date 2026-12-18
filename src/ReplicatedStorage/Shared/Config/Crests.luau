@@ -13,7 +13,15 @@ return {
 		Icon = "rbxassetid://107820441298495", -- scripts/ASSETS.md; a crest without one shows its weapon's icon
 		Bonus = { damage = 0.05 }, -- Might +5% (owner, 2026-12-18; it was +15%)
 	},
-	-- Parked (owner, 2026-12-15): only the Starter Crest for now, the crests come back with the unlock redesign. Bring a row
+	Gun = { -- owner, 2026-12-18: Pistol is unlocked from the start, so this crest is for sale at once
+		Name = "Gun Crest",
+		Tier = "Basic",
+		Price = 500,
+		Weapon = "Pistol",
+		Icon = "rbxassetid://75933866333247", -- scripts/ASSETS.md
+		Bonus = { speed = 0.1 }, -- move speed +10% (owner, 2026-12-18: run faster; it was 15% shorter cooldown; 10% is a proposal)
+	},
+	-- Parked (owner, 2026-12-15): only the Starter and Gun crests for now, the others come back with the unlock redesign. Bring a row
 	-- back by moving it out of this comment.
 	--[[
 	Storm = {
@@ -23,14 +31,6 @@ return {
 		Weapon = "Lightning",
 		Items = { Magnet = 1 },
 		Bonus = { xp = 0.15 },
-	},
-	Pistol = {
-		Name = "Pistol Crest",
-		Tier = "Basic",
-		Price = 500,
-		Weapon = "Pistol",
-		Icon = "rbxassetid://135494036134802",
-		Bonus = { cooldown = -0.15 }, -- Haste +15%, the cooldown is shorter (owner: fast fire, 2026-12-10)
 	},
 	Gale = {
 		Name = "Gale Crest",
