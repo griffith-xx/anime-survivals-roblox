@@ -45,9 +45,6 @@ local RAINBOW = {
 }
 local PANEL = Color3.fromRGB(0, 31, 51) -- the same card, pill and edge colours as the Backpack, Upgrades and Maps windows
 local EDGE = Color3.fromRGB(11, 74, 110)
-local PILL = Color3.fromRGB(0, 58, 90)
-local PILL_EDGE = Color3.fromRGB(26, 125, 184)
-local PILL_TEXT = Color3.fromRGB(143, 208, 255)
 local GOLD = Color3.fromRGB(255, 200, 0)
 local DIM = Color3.fromRGB(150, 180, 200)
 local LOCKED = Color3.fromRGB(127, 147, 163)
@@ -58,6 +55,29 @@ local TILE = Color3.fromRGB(0, 20, 34)
 local TILE_SELECTED = Color3.fromRGB(14, 56, 84)
 
 local COLUMNS = 3
+
+-- The colour of an edge for a tier: its colour, and for Rainbow a gradient of seven colours. The grid tile and the icon
+-- frame of the card both use it, so a tier looks the same in both.
+local function paintEdge(edge: UIStroke, tier: string)
+	for _, child in edge:GetChildren() do
+		if child:IsA("UIGradient") then
+			child:Destroy()
+		end
+	end
+	if tier == "Rainbow" then
+		edge.Color = WHITE
+		local keys = {}
+		for i, color in RAINBOW do
+			table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#RAINBOW - 1), color))
+		end
+		local gradient = Instance.new("UIGradient")
+		gradient.Color = ColorSequence.new(keys)
+		gradient.Rotation = 45
+		gradient.Parent = edge
+	else
+		edge.Color = TIER_COLOR[tier]
+	end
+end
 
 -- A frame with rounded corners and, with `px`, an edge.
 local function round(parent: Instance, color: Color3, radius: UDim, edge: Color3?, px: number?): Frame
@@ -159,20 +179,6 @@ function CrestController:OwlStart()
 	local window = BannerWindow(wins, "Crests", 0.82, 0.65)
 	local tiers = Config.CrestTiers
 
-	-- A heading and the Gold in a pill straight on the window, as in the Upgrades window.
-	text(window.Body, "YOUR CRESTS", "head", WHITE, 0.04, 0.005, 0.55, 0.075)
-	local pill = round(window.Body, PILL, UDim.new(0.5, 0), PILL_EDGE, 1)
-	place(pill, 0.74, 0.005, 0.23, 0.075)
-	local goldIcon = Instance.new("ImageLabel")
-	goldIcon.AnchorPoint = Vector2.new(0, 0.5)
-	goldIcon.Position = UDim2.fromScale(0.08, 0.5)
-	goldIcon.Size = UDim2.fromScale(0.85, 0.85)
-	goldIcon.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	goldIcon.BackgroundTransparency = 1
-	goldIcon.Image = Config.CoinFx.Icon
-	goldIcon.Parent = pill
-	local balance = text(pill, "", "head", PILL_TEXT, 0.3, 0.1, 0.62, 0.8)
-
 	-- Left: the grid of tiles, square cells in COLUMNS columns.
 	local grid = Instance.new("ScrollingFrame")
 	grid.Name = "Grid"
@@ -180,7 +186,7 @@ function CrestController:OwlStart()
 	grid.BorderSizePixel = 0
 	grid.ScrollBarThickness = 6
 	grid.ScrollBarImageColor3 = EDGE
-	place(grid, 0.02, 0.1, 0.6, 0.89)
+	place(grid, 0.02, 0.02, 0.6, 0.96)
 	grid.Parent = window.Body
 	local layout = Instance.new("UIGridLayout")
 	local gap = 0.04
@@ -207,8 +213,8 @@ function CrestController:OwlStart()
 	fit()
 
 	-- Right: the card of the selected tile.
-	local card = round(window.Body, PANEL, UDim.new(0, 12), EDGE, 2)
-	place(card, 0.64, 0.1, 0.34, 0.89)
+	local card = round(window.Body, PANEL, UDim.new(0, 3), EDGE, 2)
+	place(card, 0.64, 0.02, 0.34, 0.96)
 	local cardBody = Instance.new("Frame")
 	cardBody.BackgroundTransparency = 1
 	cardBody.Size = UDim2.fromScale(1, 1)
@@ -231,7 +237,6 @@ function CrestController:OwlStart()
 		for _, child in cardBody:GetChildren() do
 			child:Destroy()
 		end
-		balance.Text = tostring(gold)
 		if equipped == "" or equippedTier == "" then
 			return -- the data has not arrived yet
 		end
@@ -282,25 +287,13 @@ function CrestController:OwlStart()
 			tile.BackgroundColor3 = if selected then TILE_SELECTED else TILE
 			tile.BorderSizePixel = 0
 			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0, 12)
+			corner.CornerRadius = UDim.new(0, 3)
 			corner.Parent = tile
 			local edge = Instance.new("UIStroke")
 			edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			edge.Thickness = if selected then 5 else 3
 			edge.Transparency = if t.n == 0 then 0.5 else 0
-			if t.tier == "Rainbow" then
-				edge.Color = WHITE
-				local keys = {}
-				for i, color in RAINBOW do
-					table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#RAINBOW - 1), color))
-				end
-				local gradient = Instance.new("UIGradient")
-				gradient.Color = ColorSequence.new(keys)
-				gradient.Rotation = 45
-				gradient.Parent = edge
-			else
-				edge.Color = TIER_COLOR[t.tier]
-			end
+			paintEdge(edge, t.tier)
 			edge.Parent = tile
 
 			local icon = K.icon(tile, crest.Icon or Config.Weapons[crest.Weapon].Icon, UDim2.fromScale(0.72, 0.72))
@@ -315,7 +308,7 @@ function CrestController:OwlStart()
 				count.TextXAlignment = Enum.TextXAlignment.Right
 			end
 			if isEquipped then
-				local strip = round(tile, GOLD, UDim.new(0, 6))
+				local strip = round(tile, GOLD, UDim.new(0, 2))
 				place(strip, 0.08, 0.76, 0.84, 0.2)
 				local word = K.label(strip, "EQUIPPED", UDim2.fromScale(0.9, 0.7), "small", INK)
 				word.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -345,7 +338,10 @@ function CrestController:OwlStart()
 		local crest = Config.Crests[current.id]
 		local isOwned = copies[current.id] ~= nil
 		local locked = not isOwned and not table.find(weapons, crest.Weapon)
-		local box = round(cardBody, TILE, UDim.new(0, 10), INK, 3)
+		local box = round(cardBody, TILE, UDim.new(0, 3), INK, 4)
+		local boxEdge = box:FindFirstChildOfClass("UIStroke") :: UIStroke
+		paintEdge(boxEdge, current.tier)
+		boxEdge.Transparency = if current.n == 0 then 0.5 else 0
 		box.AnchorPoint = Vector2.new(0.5, 0)
 		box.Position = UDim2.fromScale(0.5, 0.03)
 		box.Size = UDim2.fromScale(0.5, 0.5)
