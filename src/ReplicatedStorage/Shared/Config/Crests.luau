@@ -19,7 +19,7 @@ return {
 		Name = "Gun Crest",
 		Price = 500,
 		Weapon = "Pistol",
-		Icon = "rbxassetid://75933866333247", -- scripts/ASSETS.md
+		Icon = "rbxassetid://124481823787136", -- scripts/ASSETS.md
 		Bonus = { speed = 0.1 }, -- move speed +10% (owner, 2026-12-18: run faster; it was 15% shorter cooldown; 10% is a proposal)
 	},
 	-- Parked (owner, 2026-12-15): only the Starter and Gun crests for now, the others come back with the unlock redesign. Bring a row
