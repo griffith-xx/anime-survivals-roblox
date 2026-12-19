@@ -233,6 +233,9 @@ assert(
 assert(Crest.buy({ WhipCrest = { Gold = 1 } }, "WhipCrest", 999, shop, unlocked) == 699, "also one owned only at Gold")
 assert(Crest.give({ WhipCrest = { Gold = 1 } }, "WhipCrest", "Basic", 1, tiers).Gold == 1, "and it keeps its Gold copy")
 assert(Crest.buy({}, "WhipCrest", 999, shop, { "Katana" }) == nil, "its weapon is not unlocked")
+shop.Both = { Name = "Both", Weapon = "Blue", Weapons = { "Blue", "Red" }, Price = 100, NoUnlock = true }
+assert(Crest.buy({}, "Both", 150, shop, unlocked) == 50, "NoUnlock: sold with its weapons locked")
+assert(Crest.buy({}, "Both", 99, shop, unlocked) == nil, "NoUnlock still needs the Gold")
 assert(Crest.buy({}, "Broken", 999, shop, unlocked) == nil, "a free crest is not sold")
 assert(Crest.buy({}, "Pistol", 999, shop, { "Pistol" }) == nil, "no price: not sold")
 assert(

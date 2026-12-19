@@ -60,7 +60,7 @@ function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
 	-- their hp.
 	local bought = Upgrades.bonus(profile:Get("Upgrades") or {}, Config.Upgrades.Rows, Config.Upgrades.Prices)
 	loadouts[plr] = Loadout.new(
-		{ crest.Weapon },
+		crest.Weapons or { crest.Weapon },
 		crest.Items,
 		Upgrades.add(Crest.bonusAt(crest.Bonus, tier, Config.CrestTiers), bought)
 	)

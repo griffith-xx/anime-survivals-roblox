@@ -22,6 +22,15 @@ return {
 		Icon = "rbxassetid://124481823787136", -- scripts/ASSETS.md
 		Bonus = { speed = 0.1 }, -- move speed +10% (owner, 2026-12-18: run faster; it was 15% shorter cooldown; 10% is a proposal)
 	},
+	Infinity = { -- owner, 2026-12-20: born with Blue and Red; NoUnlock because both weapons are locked for everyone for now
+		Name = "Infinity Crest",
+		Price = 2000, -- a proposal
+		Weapon = "Blue",
+		Weapons = { "Blue", "Red" },
+		NoUnlock = true,
+		Icon = "rbxassetid://116640028275774", -- scripts/ASSETS.md
+		Bonus = { damage = 0.05 }, -- Might +5%, a proposal
+	},
 	-- Parked (owner, 2026-12-15): only the Starter and Gun crests for now, the others come back with the unlock redesign. Bring a row
 	-- back by moving it out of this comment.
 	--[[

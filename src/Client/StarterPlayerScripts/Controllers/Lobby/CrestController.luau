@@ -115,7 +115,11 @@ end
 -- One line per fact, so the card says what a run starts with and what the tier gives.
 local function details(crest, tier: string): { string }
 	local tiers = Config.CrestTiers
-	local out = { `Weapon: {weaponName(crest.Weapon)}` }
+	local names = {}
+	for _, id in crest.Weapons or { crest.Weapon } do
+		table.insert(names, weaponName(id))
+	end
+	local out = { `{if #names > 1 then "Weapons" else "Weapon"}: {table.concat(names, ", ")}` }
 	local items = {}
 	for id, level in crest.Items or {} do
 		table.insert(items, `{id} Lv{level}`)
@@ -236,7 +240,7 @@ function CrestController:OwlStart()
 		for order, t in list do
 			local crest = Config.Crests[t.id]
 			local isOwned = copies[t.id] ~= nil
-			local locked = not isOwned and not table.find(weapons, crest.Weapon)
+			local locked = not isOwned and not Crest.available(crest, weapons)
 			local isEquipped = t.id == equipped and t.tier == equippedTier
 			local selected = t == current
 
@@ -316,7 +320,7 @@ function CrestController:OwlStart()
 		-- The card of the selected tile.
 		local crest = Config.Crests[current.id]
 		local isOwned = copies[current.id] ~= nil
-		local locked = not isOwned and not table.find(weapons, crest.Weapon)
+		local locked = not isOwned and not Crest.available(crest, weapons)
 		local box = round(cardBody, TILE, UDim.new(0, 3), INK, 4)
 		local boxEdge = box:FindFirstChildOfClass("UIStroke") :: UIStroke
 		CrestEdge.paint(boxEdge, current.tier)
@@ -384,7 +388,7 @@ function CrestController:OwlStart()
 				})
 			end
 		end
-		if tiers.Order[1] == current.tier and crest.Price and table.find(weapons, crest.Weapon) then
+		if tiers.Order[1] == current.tier and crest.Price and Crest.available(crest, weapons) then
 			table.insert(buttons, {
 				name = "Buy",
 				label = `{crest.Price} Gold`,

@@ -9,7 +9,9 @@ export type Row = {
 	Name: string,
 	Free: boolean?,
 	Price: number?, -- in Gold; a crest that is not free and has none cannot be bought
-	Weapon: string,
+	Weapon: string, -- the first starting weapon; the one that gates buying, unless NoUnlock
+	Weapons: { string }?, -- every starting weapon when there are several (the first is Weapon)
+	NoUnlock: boolean?, -- for sale although its weapons are still locked
 	Icon: string?,
 	Items: { [string]: number }?,
 	Bonus: { [string]: number }?,
@@ -145,6 +147,11 @@ function Crest.resolveEquipped(
 	return Crest.freeIds(crests)[1], first
 end
 
+-- Whether the player can buy or see `row` as open: its weapon is unlocked, or the row ignores that.
+function Crest.available(row: Row, weapons: { string }): boolean
+	return row.NoUnlock == true or table.find(weapons, row.Weapon) ~= nil
+end
+
 -- The Gold left after buying `id`, or nil when it cannot be bought: not for sale, its weapon not among `weapons`
 -- (the ones the player has unlocked), or not enough Gold. A crest can be bought again: every purchase is a copy.
 function Crest.buy(_owned: Owned, id: string?, gold: number, crests: { [string]: Row }, weapons: { string }): number?
@@ -152,7 +159,7 @@ function Crest.buy(_owned: Owned, id: string?, gold: number, crests: { [string]:
 	if row == nil or row.Price == nil then
 		return nil
 	end
-	if not table.find(weapons, row.Weapon) or gold < row.Price then
+	if not Crest.available(row, weapons) or gold < row.Price then
 		return nil
 	end
 	return gold - row.Price
@@ -243,6 +250,10 @@ function Crest.validate(crests: { [string]: Row }, rules: Rules)
 	for id, row in crests do
 		assert(type(row.Name) == "string", `Config.Crests.{id}: Name is a string`)
 		assert(rules.weapons[row.Weapon], `Config.Crests.{id}: no weapon {tostring(row.Weapon)}`)
+		for _, weaponId in row.Weapons or {} do
+			assert(rules.weapons[weaponId], `Config.Crests.{id}: no weapon {tostring(weaponId)}`)
+		end
+		assert(row.Weapons == nil or row.Weapons[1] == row.Weapon, `Config.Crests.{id}: Weapons starts with Weapon`)
 		local price: any = row.Price
 		assert(
 			price == nil or (not row.Free and type(price) == "number" and price >= 1 and price % 1 == 0),
