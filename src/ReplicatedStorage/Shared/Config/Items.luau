@@ -7,7 +7,7 @@ return {
 		Stat = "damage",
 		PerLevel = 0.15,
 		Info = "damage dealt",
-		Icon = "rbxassetid://132306759447614",
+		Icon = "rbxassetid://123742823043568",
 		Description = "Your weapons hit harder.", -- what the item does, in a sentence
 	},
 	Haste = {
@@ -15,7 +15,7 @@ return {
 		Stat = "cooldown",
 		PerLevel = -0.08,
 		Info = "weapon cooldown",
-		Icon = "rbxassetid://109650546377920",
+		Icon = "rbxassetid://83625371688518",
 		Description = "Your weapons fire more often.", -- what the item does, in a sentence
 	},
 	Magnet = {
@@ -23,7 +23,7 @@ return {
 		Stat = "pickup",
 		PerLevel = 0.4,
 		Info = "pickup range",
-		Icon = "rbxassetid://93885028726166",
+		Icon = "rbxassetid://99618384045037",
 		Description = "Pulls in XP orbs from farther away.", -- what the item does, in a sentence
 	},
 	Swift = {
@@ -31,7 +31,7 @@ return {
 		Stat = "speed",
 		PerLevel = 0.06,
 		Info = "move speed",
-		Icon = "rbxassetid://118723414128332",
+		Icon = "rbxassetid://121445536498665",
 		Description = "You walk faster.", -- what the item does, in a sentence
 	},
 	Reach = {
@@ -40,7 +40,7 @@ return {
 		PerLevel = 0.1,
 		MaxLevel = 8, -- owner's decision, 2026-12-09: level 8 is +80%
 		Info = "attack size",
-		Icon = "rbxassetid://97090207090859",
+		Icon = "rbxassetid://140600925282117",
 		Description = "Your attacks get bigger: longer swings, wider splashes and a larger Blue circle.", -- what the item does, in a sentence
 	},
 	Guard = {
@@ -48,7 +48,7 @@ return {
 		Stat = "armor",
 		PerLevel = -0.08,
 		Info = "damage taken",
-		Icon = "rbxassetid://79724297940751",
+		Icon = "rbxassetid://127722246277455",
 		Description = "You take less damage from enemies and their shots.", -- what the item does, in a sentence
 	},
 	Insight = {

@@ -38,14 +38,20 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Crest_icon_ink | `100042301381031` | the Crests tile in `KitController` (2026-12-16, replaces KitButton_icon), from `ui/icons/buttons/Crest_icon_ink.png` (the owner's `Crest_icon_512.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`, size 512) | 2026-12-16 |
 | KitButton_icon | `89446841379071` | not used (replaced by Crest_icon_ink, 2026-12-16); was the Kits tile in `KitController`, from `ui/icons/buttons/KitButton_icon_ink.png` (the owner's `KitButton_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`) | 2026-12-10 |
 | KitMenu_icon | `99028014370229` | not used (replaced by KitButton_icon, 2026-12-10), from `ui/icons/kits/KitMenu_icon.png` (the owner's `KitMenu_icon_plain.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.45 --contrast 1.15`) | 2026-12-10 |
-| Might_icon | `132306759447614` | `Config.Items.Might.Icon`, from `ui/icons/items/Might_icon.png` | 2026-12-09 |
+| Might_icon | `132306759447614` | replaced by PowerMight_icon (2026-12-20), no longer used | 2026-12-09 |
+| PowerMight_icon | `123742823043568` | `Config.Items.Might.Icon`, from `ui/icons/items/PowerMight_icon.png` (owner gave it, uploaded as given) | 2026-12-20 |
 | Haste_icon | `133823759143810` | replaced by PowerHaste_icon (2026-12-18), no longer used | 2026-12-09 |
-| PowerHaste_icon | `109650546377920` | `Config.Items.Haste.Icon`, from `ui/icons/items/PowerHaste_icon.png` (owner gave it, uploaded as given) | 2026-12-18 |
-| Magnet_icon | `93885028726166` | `Config.Items.Magnet.Icon` | 2026-12-09 |
-| Swift_icon | `118723414128332` | `Config.Items.Swift.Icon` | 2026-12-09 |
-| Reach_icon | `97090207090859` | `Config.Items.Reach.Icon` | 2026-12-09 |
+| PowerHaste_icon | `109650546377920` | replaced by the 2026-12-20 PowerHaste_icon, no longer used | 2026-12-18 |
+| PowerHaste_icon (new) | `83625371688518` | `Config.Items.Haste.Icon`, from `ui/icons/items/PowerHaste_icon.png` (owner's new version, uploaded as given) | 2026-12-20 |
+| Magnet_icon | `93885028726166` | replaced by PowerMagnet_icon (2026-12-20), no longer used | 2026-12-09 |
+| PowerMagnet_icon | `99618384045037` | `Config.Items.Magnet.Icon`, from `ui/icons/items/PowerMagnet_icon.png` (owner gave it, uploaded as given) | 2026-12-20 |
+| Swift_icon | `118723414128332` | replaced by PowerSwift_icon (2026-12-20), no longer used | 2026-12-09 |
+| PowerSwift_icon | `121445536498665` | `Config.Items.Swift.Icon`, from `ui/icons/items/PowerSwift_icon.png` (owner gave it, uploaded as given) | 2026-12-20 |
+| Reach_icon | `97090207090859` | replaced by PowerReach_icon (2026-12-20), no longer used | 2026-12-09 |
+| PowerReach_icon | `140600925282117` | `Config.Items.Reach.Icon`, from `ui/icons/items/PowerReach_icon.png` (owner gave it, uploaded as given) | 2026-12-20 |
 | Guard_icon | `130180744541179` | replaced by PowerGuard_icon (2026-12-18), no longer used | 2026-12-09 |
-| PowerGuard_icon | `79724297940751` | `Config.Items.Guard.Icon`, from `ui/icons/items/PowerGuard_icon.png` (owner gave it, uploaded as given) | 2026-12-18 |
+| PowerGuard_icon | `79724297940751` | replaced by the 2026-12-20 PowerGuard_icon, no longer used | 2026-12-18 |
+| PowerGuard_icon (new) | `127722246277455` | `Config.Items.Guard.Icon`, from `ui/icons/items/PowerGuard_icon.png` (owner's new version, uploaded as given) | 2026-12-20 |
 | Insight_icon | `115585335236846` | `Config.Items.Insight.Icon`, from `ui/icons/items/PowerInsight_icon.png` (owner gave it) | 2026-12-14 |
 | Fortune_icon | `117528472087655` | `Config.Items.Fortune.Icon`, from `ui/icons/items/PowerFortune_icon.png` (owner gave it) | 2026-12-14 |
 | Clover_icon | `95255966291978` | `Config.Items.Clover.Icon`, from `ui/icons/items/PowerLuck_icon.png` (owner gave it) | 2026-12-14 |
