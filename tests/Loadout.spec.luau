@@ -329,4 +329,21 @@ do
 	assert(Loadout.weaponStats(owl, 5, clone).Owls == 3, "Clone Scroll does not add owls")
 	assert(Loadout.weaponStats(lasting, 1, neutral).Owls == nil, "no Owls, no Owls")
 end
+do
+	-- Prism Beam: Count is the number of beams, and Clone Scroll adds one for each projectile it gives.
+	-- (the weapon files use Color3, so a def of the same shape stands in; RealConfig.spec checks the real file)
+	local prism = {
+		Damage = 8,
+		Cooldown = 8,
+		Range = 35,
+		Width = 2.5,
+		Count = 1,
+		PerLevel = { Damage = 2, Cooldown = -0.4, Range = 2 },
+	}
+	local neutral = Loadout.neutral()
+	assert(Loadout.weaponStats(prism, 1, neutral).Count == 1, "one beam without Clone Scroll")
+	local scrolled = Loadout.neutral()
+	scrolled.projectiles = 2
+	assert(Loadout.weaponStats(prism, 1, scrolled).Count == 3, "Clone Scroll level 2 gives 3 beams")
+end
 print("Loadout mage stats ok")

@@ -5,6 +5,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Beam = require(ReplicatedStorage.Shared.Beam)
 local Boomerang = require(ReplicatedStorage.Shared.Boomerang)
 local Config = require(ReplicatedStorage.Shared.Config)
 local SwingPose = require(ReplicatedStorage.Shared.SwingPose)
@@ -90,7 +91,7 @@ function WeaponFxController:OwlInit()
 	self._cannonFree = {} -- bullets that have landed, kept to be used again (a stream makes many a second)
 	self._missiles = {} -- Arcane Missiles in flight: { part, from, mid, to, born, seconds }
 	self._owls = {} -- Player -> their Spirit Owls: { { part, dive = { to, born }? } }
-	self._prisms = {} -- Prism Beams turning: { part, player, born, seconds, spin, angle, range }
+	self._prisms = {} -- Prism Beams running: { parts, prism, player, born, last, seconds, turn, angle, count, fan }
 	self._sweeps = {} -- Whip swing planes still playing: { plane, picture, born, seconds, grid }
 	self._paused = false
 	self._time = 0 -- seconds that stand still while the run is paused, as the server's zones do
@@ -156,7 +157,7 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 			self:_playOwn(flat[1], "SpiritOwl")
 		end
 	end,
-	-- A Fired with a swing starts the beam ({ seconds, spin, angle }); its hits come without one and draw nothing more.
+	-- A Fired with a swing starts the beams ({ seconds, turn, angle, count, fan }); their hits come without one and draw nothing more.
 	PrismBeam = function(self, folder, flat, swing, area)
 		if swing then
 			self:_prism(folder, flat, swing, area or 0)
@@ -1682,33 +1683,40 @@ function WeaponFxController:_poseOwls(now: number)
 	end
 end
 
--- Prism Beam: a laser `range` long turning round the player at `spin` radians a second from `angle` for `seconds`, the way
--- the server's lane turns, with the prism model floating over the player. A look only, aged on self._time.
+-- Prism Beam: `count` lasers `range` long, fanned `fan` apart, each a pair of scrolling Beams, with the prism model floating
+-- over the player. They point the way the server's do: the first angle is the one the server sends and then they turn toward
+-- the way the player faces, at most `turn` radians a second (Shared/Beam, the same rule). A look only, aged on self._time.
 function WeaponFxController:_prism(folder: Folder, flat: { number }, swing: { number }, range: number)
 	local player = Players:GetPlayerByUserId(flat[1])
 	if not player then
 		return
 	end
 	local fx, def = Config.Weapons.PrismBeam.Fx, Config.Weapons.PrismBeam
-	-- One invisible part turned along the beam: the first attachment is at the player, the second `range` ahead.
-	local part = neonPart(folder, fx.Color, Vector3.one * 0.2, CFrame.new())
-	part.Transparency = 1
-	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-	a1.Position = Vector3.new(0, 0, -range)
-	a0.Parent, a1.Parent = part, part
-	beamLine(part, a0, a1, fx.Plasma, fx.Color, def.Width * 1.6, -3, 0.55)
-	beamLine(part, a0, a1, fx.Laser, fx.Color, def.Width, 3, 0.05)
+	local parts = {}
+	for i = 1, swing[4] do
+		-- One invisible part turned along the beam: the first attachment is at the player, the second `range` ahead.
+		local part = neonPart(folder, fx.Color, Vector3.one * 0.2, CFrame.new())
+		part.Transparency = 1
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a1.Position = Vector3.new(0, 0, -range)
+		a0.Parent, a1.Parent = part, part
+		beamLine(part, a0, a1, fx.Plasma, fx.Color, def.Width * 1.6, -3, 0.55)
+		beamLine(part, a0, a1, fx.Laser, fx.Color, def.Width, 3, 0.05)
+		parts[i] = part
+	end
 	local prism = modelPart(PRISM, fx.ModelSize, fx.Color)
 	prism.Parent = folder
 	table.insert(self._prisms, {
-		part = part,
+		parts = parts,
 		prism = prism,
 		player = player,
 		born = self._time,
+		last = self._time,
 		seconds = swing[1],
-		spin = swing[2],
+		turn = swing[2],
 		angle = swing[3],
-		range = range,
+		count = swing[4],
+		fan = swing[5],
 	})
 	self:_flyPrisms(self._time) -- poses it at once, so nothing shows at the origin for a frame
 end
@@ -1722,13 +1730,21 @@ function WeaponFxController:_flyPrisms(now: number)
 			and beam.player.Character:FindFirstChild("HumanoidRootPart")
 		local age = now - beam.born
 		if not body or age >= beam.seconds then
-			beam.part:Destroy()
+			for _, part in beam.parts do
+				part:Destroy()
+			end
 			beam.prism:Destroy()
 			table.remove(self._prisms, n)
 		else
-			local angle = beam.angle + beam.spin * age
-			local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
-			beam.part.CFrame = CFrame.lookAlong(Vector3.new(body.Position.X, fx.Height, body.Position.Z), dir)
+			local look = body.CFrame.LookVector
+			if look.X * look.X + look.Z * look.Z > 1e-6 then
+				beam.angle = Beam.turn(beam.angle, math.atan2(look.Z, look.X), beam.turn * (now - beam.last))
+			end
+			beam.last = now
+			local from = Vector3.new(body.Position.X, fx.Height, body.Position.Z)
+			for i, angle in Beam.angles(beam.angle, beam.count, beam.fan) do
+				beam.parts[i].CFrame = CFrame.lookAlong(from, Vector3.new(math.cos(angle), 0, math.sin(angle)))
+			end
 			beam.prism.CFrame = faceCamera(body.Position + Vector3.new(0, fx.Hover + 0.3 * math.sin(age * 3), 0))
 		end
 	end

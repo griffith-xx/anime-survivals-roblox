@@ -45,4 +45,14 @@ end
 for _, id in crestBox.Order do
 	assert(crestBox.Chests[id], `Config.CrestBox.Order: no chest {id}`)
 end
+
+-- Prism Beam is aimed by walking (owner, 2026-12-20): Count beams, a Turn speed, a Spread, and no Spin any more.
+do
+	local text = fs.readFile("src/ReplicatedStorage/Shared/Config/Weapons/PrismBeam.luau")
+	assert(text:find("\n\tCount = 1,", 1, true), "PrismBeam needs Count = 1 so Clone Scroll adds beams")
+	assert(text:find("\n\tTurn = ", 1, true), "PrismBeam needs a Turn speed")
+	assert(text:find("\n\tSpread = ", 1, true), "PrismBeam needs a Spread angle")
+	assert(not text:find("Spin", 1, true), "PrismBeam has no Spin any more")
+end
+
 print("RealConfig ok")

@@ -137,7 +137,7 @@ Numbers per weapon, item and crest (damage, cooldown, range, per level, unlock) 
   - **Void Orb:** drops an orb on the nearest enemy that drags everything within its circle toward the middle for 2 seconds, then bursts for three times the damage. Bosses are hurt, not dragged.
   - **Meteor Staff:** marks the thickest crowd in reach; a moment later a meteor blasts a big circle there.
   - **Spirit Owl:** owls circle the player and dive at the farthest enemies in reach (shooters and stragglers); one more owl at levels 3 and 5. Clone Scroll adds none.
-  - **Prism Beam:** a beam turns round the player for 4 seconds and cuts everything it sweeps.
+  - **Prism Beam** (owner, 2026-12-20: it turned round the player like the other circle weapons, so it is aimed by walking now): a long, narrow beam points the way the character faces for 4 seconds and cuts everything in its line. It turns toward a new facing slowly (a half turn takes about 2 seconds), so the player steers it by walking, and it holds still while the player stands still. Clone Scroll adds a beam for each level, fanned 25 degrees apart. It starts only with an enemy in reach. Design: [prism beam rework](docs/superpowers/specs/2026-12-20-prism-beam-rework-design.md).
 - The Reach item enlarges the area of most of them.
 
 **Items**

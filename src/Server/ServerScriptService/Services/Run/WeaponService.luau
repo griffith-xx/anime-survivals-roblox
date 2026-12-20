@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Beam = require(ReplicatedStorage.Shared.Beam)
 local Boomerang = require(ReplicatedStorage.Shared.Boomerang)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
@@ -187,8 +188,9 @@ function WeaponService:_stepZones(dt: number)
 	end
 end
 
--- Prism Beams: each turns Spin radians a second for its Duration of run time, and every Tick hits the lane it points along
--- from where its player stands now. A player who is gone or down loses it, like a Seal.
+-- Prism Beams (aimed by walking): each turns toward the way its player faces, at most Turn radians a second, for its Duration
+-- of run time, and every Tick hits the lane of each of its Count beams (fanned Fan apart) from where the player stands now.
+-- A player who stands still keeps the beam where it was. A player who is gone or down loses it, like a Seal.
 function WeaponService:_stepBeams(dt: number)
 	for n = #self._beams, 1, -1 do
 		local beam = self._beams[n]
@@ -199,30 +201,35 @@ function WeaponService:_stepBeams(dt: number)
 		end
 		beam.left -= dt
 		beam.wait -= dt
-		beam.angle += beam.spin * dt
+		local look = root.CFrame.LookVector
+		if look.X * look.X + look.Z * look.Z > 1e-6 then
+			beam.angle = Beam.turn(beam.angle, math.atan2(look.Z, look.X), beam.turn * dt)
+		end
 		if beam.wait <= 0 then
 			beam.wait += beam.tick
 			local px, pz = root.Position.X, root.Position.Z
-			local hits, kills = self.EnemyService:HitLane(
-				px,
-				pz,
-				math.cos(beam.angle),
-				math.sin(beam.angle),
-				beam.stats.Range,
-				beam.stats.Width / 2,
-				beam.stats.Damage,
-				0,
-				self._struck,
-				self._deadXZ
-			)
-			self:_after(beam.userId, hits, kills)
-			if hits > 0 then
-				self.Client.Fired:FireAll(
-					{ beam.userId, px, pz, table.unpack(self._struck, 1, 4 * hits) },
-					nil,
-					beam.id,
-					beam.stats.Range
+			for _, angle in Beam.angles(beam.angle, beam.count, beam.fan) do
+				local hits, kills = self.EnemyService:HitLane(
+					px,
+					pz,
+					math.cos(angle),
+					math.sin(angle),
+					beam.stats.Range,
+					beam.stats.Width / 2,
+					beam.stats.Damage,
+					0,
+					self._struck,
+					self._deadXZ
 				)
+				self:_after(beam.userId, hits, kills)
+				if hits > 0 then
+					self.Client.Fired:FireAll(
+						{ beam.userId, px, pz, table.unpack(self._struck, 1, 4 * hits) },
+						nil,
+						beam.id,
+						beam.stats.Range
+					)
+				end
 			end
 		end
 		if beam.left <= 0 then
@@ -499,17 +506,25 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 		local lx, lz = cf.LookVector.X, cf.LookVector.Z
 		if ox then
 			local angle = math.atan2(lz, lx)
+			local fan = math.rad(def.Spread)
 			table.insert(self._beams, {
 				userId = userId,
 				id = held.id,
 				stats = stats,
 				angle = angle,
-				spin = def.Spin,
+				turn = def.Turn,
+				count = stats.Count,
+				fan = fan,
 				left = stats.Duration,
 				wait = 0,
 				tick = def.Tick,
 			})
-			self.Client.Fired:FireAll({ userId, px, pz }, { stats.Duration, def.Spin, angle }, held.id, stats.Range)
+			self.Client.Fired:FireAll(
+				{ userId, px, pz },
+				{ stats.Duration, def.Turn, angle, stats.Count, fan },
+				held.id,
+				stats.Range
+			)
 			next[held.id] = now + stats.Cooldown
 		end
 		return

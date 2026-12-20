@@ -54,3 +54,10 @@ Entry numbers are the same as in [MISTAKE_INDEX.md](../../MISTAKE_INDEX.md). Add
 - **Why:** `OwlInit` sets `self._missiles = {}` (the missiles in flight) and the controller also had a method `WeaponFxController:_missiles(...)`. An instance field wins over the class method, so `self:_missiles(...)` called the table. The same was true for `_owls`. No spec or lint can see it, and it was never run before the owner's Play.
 - **Fix:** The methods are now `_launchMissiles` and `_callOwls`.
 - **How to avoid:** Before adding a method to a Controller, search it for `self._<name> =`. A field that holds a list takes the plural name, so a method takes a verb (`_launchMissiles`). Run every new look once and read the console, as in 33.
+
+## 35. A new config key was read as another weapon's flag
+
+- **What happened:** After the Prism Beam rework, `/give PrismBeam` played the sound but drew no beam. The client got `{ dx, dz, length }`, the swing of Red's bolt, and `_prism` stopped on `for i = 1, swing[4]` (nil).
+- **Why:** The new key `Fan = 25` (degrees between beams) has the same name as the flag `Fan = true` of Kunai Fan. In `WeaponService._fire` the `elseif def.Fan` branch comes before `elseif def.Beam`, so Prism Beam was fired as a kunai volley and its beam never started. Specs only read the config text and the pure `Beam` module, so none could see the branch taken.
+- **Fix:** The key is `Spread`.
+- **How to avoid:** `_fire` picks a behaviour by the first config key it finds. Before adding a key to a weapon, search `def.<Key>` in `WeaponService` and pick a name no branch uses. After a rework, give the weapon once and read the console.

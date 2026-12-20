@@ -37,7 +37,7 @@ HOW = {
     "VoidOrb": "Auto. Needs an enemy in reach; drops an orb on the nearest one that pulls everything within Radius toward it every Tick for Duration seconds, then bursts for BlastMult times Damage. Bosses are hurt, not pulled.",
     "MeteorStaff": "Auto. Needs an enemy in reach; marks the thickest crowd (best of Dense random enemies) and blasts a circle there after Delay seconds.",
     "SpiritOwl": "Auto. Needs an enemy in reach; each owl (Owls, more at levels 3 and 5) dives at one of the farthest enemies in Range and hurts it and those within Splash. Clone Scroll adds none.",
-    "PrismBeam": "Auto. Needs an enemy in reach; a beam turns round the player at Spin radians a second for Duration seconds, hitting its lane every Tick.",
+    "PrismBeam": "Auto. Needs an enemy in reach; a beam points the way the player faces for Duration seconds, turning toward a new facing at Turn radians a second, hitting its lane every Tick. Clone Scroll adds beams, Spread degrees apart.",
 }
 STAT_WORDS = {
     "damage": "damage", "cooldown": "weapon cooldown", "speed": "move speed", "xp": "XP", "gold": "Gold",
