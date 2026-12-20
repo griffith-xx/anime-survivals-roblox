@@ -356,36 +356,17 @@ function WeaponService:_kunai(userId: number, px: number, pz: number, dx: number
 	)
 end
 
--- Kunai Fan: a volley of Count kunai, one after another every Interval seconds, each the way the player faces and from
--- where they stand when it leaves. The first goes at once; a pause holds the rest, and a player who is gone or down drops them.
+-- Kunai Fan: Count kunai thrown at once, Fan radians apart and centred on the way the player faces, each a lane shot
+-- like Red's. Lanes overlap near the player, so a close enemy can be hit by several.
 function WeaponService:_fan(userId: number, cf: CFrame, held, stats)
 	local lx, lz = cf.LookVector.X, cf.LookVector.Z
 	if lx * lx + lz * lz <= 1e-6 then
 		return false
 	end
-	local interval = Config.Weapons[held.id].Interval
-	local function throw(at: CFrame)
-		local fx, fz = at.LookVector.X, at.LookVector.Z
-		local len = math.sqrt(fx * fx + fz * fz)
-		if len > 1e-3 then
-			self:_kunai(userId, at.Position.X, at.Position.Z, fx / len, fz / len, held, stats)
-		end
+	local pos = cf.Position
+	for _, angle in Beam.angles(math.atan2(lz, lx), stats.Count, Config.Weapons[held.id].Fan) do
+		self:_kunai(userId, pos.X, pos.Z, math.cos(angle), math.sin(angle), held, stats)
 	end
-	throw(cf)
-	task.spawn(function()
-		for _ = 2, stats.Count do
-			task.wait(interval)
-			while self.RunDirector:IsRunning() and not self.RunDirector:IsActive() do
-				task.wait(0.1)
-			end
-			local plr = Players:GetPlayerByUserId(userId)
-			local root = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-			if not (root and self.RunDirector:IsActive() and self.PartyService:IsAlive(plr)) then
-				return
-			end
-			throw(root.CFrame)
-		end
-	end)
 	return true
 end
 

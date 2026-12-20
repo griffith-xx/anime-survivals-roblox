@@ -22,7 +22,7 @@ HOW = {
     "Katana": "Auto. Needs an enemy in reach; cuts every enemy in an arc toward the nearest one, left and right in turn.",
     "Lightning": "Auto. Strikes random enemies within range; at level 1 hits one enemy only, each level widens the strike circle, every second level adds a strike.",
     "Pistol": "Auto. Shoots the nearest enemy; the shot also hurts enemies within Splash of it.",
-    "KunaiFan": "Auto. Throws a volley of kunai one after another the way the player faces; each one hits its whole lane (no carry).",
+    "KunaiFan": "Auto. Throws a fan of kunai at once, spread 14 degrees apart, the way the player faces; each one hits its whole lane (no carry).",
     "BlastTag": "Auto. Puts a talisman where the nearest enemy stands; it blasts a circle after Delay seconds.",
     "Blue": "Auto. A pulse around the player: hits everything in the circle and pushes it back, Rounds times, RoundGap apart. Bosses are hurt, not pushed.",
     "Red": "Auto. Fires a bolt (even with no enemy) at the nearest enemy within 45 degrees either side of the way the player faces, else straight ahead; hits everything in the lane, carries non-bosses to its end and blasts a circle (Splash) there.",
