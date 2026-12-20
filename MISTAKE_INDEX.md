@@ -2,7 +2,7 @@
 
 Mistakes already made and fixed. Full entries (what happened, why, fix, how to avoid) are in [docs/mistakes/](docs/mistakes/), grouped by topic. Read only the group file for the topic you are about to work on.
 
-**Adding an entry:** when a mistake is fixed, write the full entry at the end of the fitting group file (new group file if none fits), give it the next number (next: **34**), and add one line here.
+**Adding an entry:** when a mistake is fixed, write the full entry at the end of the fitting group file (new group file if none fits), give it the next number (next: **35**), and add one line here.
 
 ## OwlKnit and Services: [owlknit.md](docs/mistakes/owlknit.md)
 
@@ -17,6 +17,7 @@ Read before: writing a Service or Controller, a Property or Signal, middleware, 
 | 11 | OwlKnit does not start with a player already in the server | `Owl._GetPlrToken` must be set before `Owl.Start`; Play after anything that delays Start. |
 | 26 | A new Property hit the Service's rate limit | Property reads count against the Service's rate limit; raise it with the Property count. |
 | 27 | A Studio test attribute applied one Play late | Change a profile on `Data.ProfileLoaded`, not in the load promise. |
+| 34 | A method was hidden by a table field of the same name | `self._x = {}` hides `:_x()`; name a method with a verb, search `self._name =` first. |
 
 ## Replication and enemy simulation: [netcode-sim.md](docs/mistakes/netcode-sim.md)
 

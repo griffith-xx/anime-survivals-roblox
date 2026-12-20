@@ -118,7 +118,7 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 		self:_shoot(folder, flat, area or 0, if swing then swing[1] else 1)
 	end,
 	ArcaneMissiles = function(self, folder, flat, swing)
-		self:_missiles(folder, flat, if swing then swing[1] else 1)
+		self:_launchMissiles(folder, flat, if swing then swing[1] else 1)
 		self:_playOwn(flat[1], "ArcaneMissiles")
 	end,
 	FrostNova = function(self, folder, flat, _, area)
@@ -152,7 +152,7 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 	-- A Fired with a swing is a dive of the owls ({ targets, owls }); the owls themselves hover from the first one on.
 	SpiritOwl = function(self, folder, flat, swing)
 		if swing then
-			self:_owls(folder, flat, swing[1], swing[2] or 1)
+			self:_callOwls(folder, flat, swing[1], swing[2] or 1)
 			self:_playOwn(flat[1], "SpiritOwl")
 		end
 	end,
@@ -1414,7 +1414,7 @@ end
 -- Arcane Missiles: one violet model for each of the shot's own targets (the first `targets` groups of `flat`), flying from
 -- the player along a curve that bulges up and to alternate sides, with a streak behind and a burst where it lands. A look
 -- only. They age on self._time, so a pause holds them.
-function WeaponFxController:_missiles(folder: Folder, flat: { number }, targets: number)
+function WeaponFxController:_launchMissiles(folder: Folder, flat: { number }, targets: number)
 	local player = Players:GetPlayerByUserId(flat[1])
 	local body = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not body then
@@ -1617,7 +1617,7 @@ end
 -- Spirit Owl: an owl model for each owl the player holds, circling them with a trail of sparkles; each dive of the server's
 -- hit sends the first `targets` owls out to their targets and back. A look only. They age on self._time, so a pause holds
 -- them.
-function WeaponFxController:_owls(folder: Folder, flat: { number }, targets: number, owls: number)
+function WeaponFxController:_callOwls(folder: Folder, flat: { number }, targets: number, owls: number)
 	local player = Players:GetPlayerByUserId(flat[1])
 	if not player then
 		return

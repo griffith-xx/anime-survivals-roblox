@@ -47,3 +47,10 @@ Entry numbers are the same as in [MISTAKE_INDEX.md](../../MISTAKE_INDEX.md). Add
 - **Why:** OwlData calls the `OwlOnProfileLoaded` hooks before the load promise resolves.
 - **Fix:** The override runs on the `Data.ProfileLoaded` signal, which fires before the hooks.
 - **How to avoid:** To change a profile before Services read it, use `Data.ProfileLoaded`, not the promise. Check a new test attribute on its first Play, with a value that differs from the saved one.
+
+## 34. A method was hidden by a table field of the same name
+
+- **What happened:** In a Play, Arcane Missiles and Spirit Owl drew nothing and the console repeated `attempt to call a table value` from `WeaponFxController`.
+- **Why:** `OwlInit` sets `self._missiles = {}` (the missiles in flight) and the controller also had a method `WeaponFxController:_missiles(...)`. An instance field wins over the class method, so `self:_missiles(...)` called the table. The same was true for `_owls`. No spec or lint can see it, and it was never run before the owner's Play.
+- **Fix:** The methods are now `_launchMissiles` and `_callOwls`.
+- **How to avoid:** Before adding a method to a Controller, search it for `self._<name> =`. A field that holds a list takes the plural name, so a method takes a verb (`_launchMissiles`). Run every new look once and read the console, as in 33.
