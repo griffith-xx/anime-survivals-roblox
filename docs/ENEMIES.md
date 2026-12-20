@@ -26,12 +26,12 @@ Hp. A map picks its models by name in its row of `Config.Maps`, so adding a mode
 | Role in `Enemies` | Needs | Notes |
 |---|---|---|
 | `Chasers` (a list, at least one) | a `Walk` clip | the common enemy; `Speeds`, `Hp`, damage are in `Config.Enemy`, the same for every model |
-| `Miniboss` | a `Walk` clip | any chaser model, drawn `Config.Enemy.MiniScale` (3 times a chaser); Ninja uses the Toad, Farm its Cabbage Crawler |
-| `Shooter` | an `Attack` clip and a bone for what flies | `ShotBone`, `ShotScale`, `ShooterWholeBones`; the clip is timed to `Config.Shooter.AttackSeconds` and `ReleaseSeconds`. Optional `ShotOrb = { Color, Size }` draws the shot as a glowing round orb with a trail (particles, `BulletController`) instead of the `ShotBone`; Mage uses it |
+| Miniboss | nothing to name | each one is a random model of the map's pool (the `Chasers` and the `Shooter`, if any), drawn `Config.Enemy.MiniScale` (3 times a chaser). A shooter miniboss (kind 7) shoots like the shooter, with the same `Config.Shooter` numbers |
+| `Shooter` (optional) | an `Attack` clip and a bone for what flies | a map with no `Shooter` spawns no shooters. `ShotBone`, `ShotScale`, `ShooterWholeBones`; the clip is timed to `Config.Shooter.AttackSeconds` and `ReleaseSeconds`. Optional `ShotOrb = { Color, Size }` draws the shot as a glowing round orb with a trail (particles, `BulletController`) instead of the `ShotBone`; Mage uses it |
 | `Boss` | a boss model | with `BossScale`; Death (25:00) is the same on every map |
 
-A model with only a `Walk` clip can be a chaser or the miniboss, not the shooter. The map row must name all of
-`Shooter`, `ShotBone`, `ShotScale`, `Miniboss`, `Boss` and `BossScale`; `Config` refuses to start without them, and
+A model with only a `Walk` clip can be a chaser, not the shooter. The map row must name `Boss` and `BossScale`, and
+`ShotBone` and `ShotScale` when it has a `Shooter`; `Config` refuses to start without them, and
 `Main.server` checks that every named model exists and that the shooter has a part on its shot bone. Until a map has its
 own shooter or boss, name the forest's as a stand-in and say so in a comment.
 
@@ -45,7 +45,6 @@ Enemies = {
 	ShooterWholeBones = { bow = true, arrow = true },
 	ShotBone = "arrow",
 	ShotScale = 1,
-	Miniboss = "ToadSummon",
 	Boss = "GoblinKing",
 	BossScale = 0.42,
 },

@@ -12,7 +12,6 @@ return {
 		ShotBone = "orb", -- kept for the checks: the shot is drawn as ShotOrb below, not as this bone
 		ShotScale = 2,
 		ShotOrb = { Color = Color3.fromRGB(150, 80, 255), Size = 1.8 }, -- a round violet orb with a glow and a trail (owner, 2026-12-17; proposal)
-		Miniboss = "DemonBrute",
 		Boss = "GoblinKing",
 		BossScale = 0.42,
 	},

@@ -13,7 +13,6 @@ return {
 		ShooterWholeBones = { bow = true, arrow = true },
 		ShotBone = "arrow",
 		ShotScale = 1,
-		Miniboss = "ToadSummon",
 		Boss = "GoblinKing",
 		BossScale = 0.42,
 	},

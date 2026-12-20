@@ -138,8 +138,8 @@ function BulletController:OwlStart()
 	folder.Name = "Bullets"
 	folder.Parent = workspace
 	-- A map can draw its shooter's shot as a glowing orb (Enemies.ShotOrb) instead of the model's ShotBone.
-	local orb = Config.Maps[Config.pickMap(ReplicatedStorage:GetAttribute("Map"))].Enemies.ShotOrb
-	local arrow = if orb then buildOrb(orb) else buildArrow()
+	local enemies = Config.Maps[Config.pickMap(ReplicatedStorage:GetAttribute("Map"))].Enemies
+	local arrow = if enemies.ShotOrb then buildOrb(enemies.ShotOrb) elseif enemies.Shooter then buildArrow() else nil -- no Shooter on this map: no bullet is ever fired
 
 	self.EnemyService.Bullets:Connect(function(flat: { number })
 		for k = 1, #flat, 5 do

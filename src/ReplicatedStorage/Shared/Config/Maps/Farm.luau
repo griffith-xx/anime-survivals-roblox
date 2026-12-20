@@ -10,7 +10,6 @@ return {
 		ShooterWholeBones = { sling = true, stone = true, ["band.L"] = true, ["band.R"] = true },
 		ShotBone = "stone", -- the bone of the shooter's model that flies
 		ShotScale = 2.5, -- the stone is 0.4 studs in the data, 1 stud in flight (proposal)
-		Miniboss = "CabbageCrawler",
 		Boss = "GoblinKing",
 		BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
 	},

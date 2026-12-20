@@ -11,7 +11,7 @@ local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 local BoxPick = require(ReplicatedStorage.Shared.BoxPick)
 local BossAnimator = require(ReplicatedStorage.Shared.BossAnimator)
 
-local BOSS, SHOOTER, FINAL, GRAVE, MINI = 2, 3, 4, 5, 6 -- the other kind, 1, is a chaser; FINAL is Death, the boss at 25:00; GRAVE a downed player; MINI a big bat
+local BOSS, SHOOTER, FINAL, GRAVE, MINI, SHOOTER_MINI = 2, 3, 4, 5, 6, 7 -- SHOOTER_MINI a miniboss drawn as the shooter; the other kind, 1, is a chaser; FINAL is Death, the boss at 25:00; GRAVE a downed player; MINI a big bat
 local GRAVE_FRONT = Vector3.new(0, 0, -1) -- a grave keeps its model's own facing instead of turning to the players
 local REPICK_SECONDS = 0.25 -- how often the animated models are chosen again
 
@@ -111,9 +111,26 @@ function EnemyRenderController:OwlStart()
 		self._looks[i] =
 			buildLook(name, enemies.ModelBoxes or Config.Enemy.ModelBoxes, nil, Config.Enemy.ModelScale * size)
 	end
-	self._shooter =
-		buildLook(enemies.Shooter, enemies.ModelBoxes or Config.Enemy.ShooterBoxes, enemies.ShooterWholeBones)
-	self._mini = buildLook(enemies.Miniboss, enemies.ModelBoxes or Config.Enemy.MiniBoxes, nil, Config.Enemy.MiniScale)
+	if enemies.Shooter then
+		self._shooter =
+			buildLook(enemies.Shooter, enemies.ModelBoxes or Config.Enemy.ShooterBoxes, enemies.ShooterWholeBones)
+	end
+	-- The miniboss is one of the map's Chasers (told by its id) or its Shooter (its own kind), drawn big.
+	self._minis = {}
+	for _, name in enemies.Chasers do
+		table.insert(
+			self._minis,
+			buildLook(name, enemies.ModelBoxes or Config.Enemy.MiniBoxes, nil, Config.Enemy.MiniScale)
+		)
+	end
+	if enemies.Shooter then
+		self._shooterMini = buildLook(
+			enemies.Shooter,
+			enemies.ModelBoxes or Config.Enemy.MiniBoxes,
+			enemies.ShooterWholeBones,
+			Config.Enemy.MiniScale
+		)
+	end
 	self._boss = buildBoss(enemies.Boss, enemies.BossScale)
 	self._final = buildBoss(Config.Enemy.FinalLook, Config.Enemy.FinalScale)
 	self._grave = buildGrave(Config.Party.GraveScale)
@@ -395,7 +412,9 @@ function EnemyRenderController:_acquire(id: number, kind: number): Part
 	elseif kind == GRAVE then
 		return self:_acquireGrave(id)
 	elseif kind == MINI then
-		return self:_acquireRig(id, self._mini)
+		return self:_acquireRig(id, self._minis[id % #self._minis + 1])
+	elseif kind == SHOOTER_MINI then
+		return self:_acquireRig(id, self._shooterMini)
 	end
 	local look = if kind == SHOOTER then self._shooter else self._looks[id % #self._looks + 1]
 	return self:_acquireRig(id, look)

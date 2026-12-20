@@ -10,7 +10,6 @@ return {
 		ShooterWholeBones = { bow = true, arrow = true }, -- bones that keep all their boxes (ModelBoxes would cut them)
 		ShotBone = "arrow", -- the bone of the shooter's model that flies
 		ShotScale = 1, -- at the data's own size: smaller was too thin to see
-		Miniboss = "CaveBat",
 		Boss = "GoblinKing",
 		BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
 	},

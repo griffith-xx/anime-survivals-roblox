@@ -85,7 +85,7 @@ Minions and bosses are built and animated in different ways. Both are drawn on t
 | Files | `<Name>Data.luau`, `<Name>Clips.luau` | `<Name>.rbxm`, `<Name>Clips.luau` |
 | Model | built from boxes by `Shared/ModelBuild` | MeshParts held by `Motor6D` |
 | Animation | `Shared/ModelAnimator` | `Shared/BossAnimator` |
-| Which models a map uses | `Enemies.Chasers`, `Shooter`, `Miniboss` in `Config/Maps/<Id>.luau` | `Enemies.Boss`, `BossScale` in the same file |
+| Which models a map uses | `Enemies.Chasers`, `Shooter` (optional; the miniboss is drawn at random from these) in `Config/Maps/<Id>.luau` | `Enemies.Boss`, `BossScale` in the same file |
 | Shared config | `Config.Enemy.ModelScale`, `ModelBoxes` (a map's `Enemies.ModelBoxes` overrides the box limit of all its minions); shooter: `ShooterBoxes` | `Config.Enemy.FinalLook`, `FinalScale` (Death, every map) |
 
 A shooter model needs a bone for what flies (the map's `ShotBone`, drawn at `ShotScale`; `ShooterWholeBones` keeps all boxes of small bones) and an `Attack` clip timed to `Config.Shooter.AttackSeconds` and `ReleaseSeconds`. A map's `Power` (1 is normal) multiplies the damage of the enemies on it, and a smaller share of it (`Config.Enemy.HpShare`) their Hp: `Shared/Difficulty` (spec `tests/Difficulty.spec`).

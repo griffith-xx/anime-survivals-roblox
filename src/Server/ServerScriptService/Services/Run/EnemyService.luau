@@ -14,6 +14,7 @@ local Timeline = require(ReplicatedStorage.Shared.Timeline)
 local MAX_DT = 0.25 -- a stalled tick must not teleport enemies
 local BOSS_KIND = 2 -- a killed boss drops a chest
 local MINI_KIND = 6 -- the miniboss: a big bat every Config.Timeline.MiniEvery seconds, drops a chest like a boss
+local SHOOTER_MINI_KIND = 7 -- a miniboss drawn as the map's shooter: it attacks like kind 3
 local FINAL_KIND = 4 -- Death: nearly unkillable, no chest. Config.Enemy.Heavy lists the kinds that are never pushed
 local GRAVE_KIND = 5 -- a downed player's grave: weapons hit it like an enemy, and it gives no XP, no kill and no corpse buff
 local RANDOM = Random.new() -- which enemies a random weapon picks; no one needs to predict it
@@ -51,6 +52,8 @@ function EnemyService:OwlInit()
 	-- Players stop at the limit. Enemies appear in the trees, up to SpawnDepthMax past it, and stay within that.
 	self._limitX, self._limitZ = map.HalfX - map.Margin, map.HalfZ - map.Margin
 	self._reachX, self._reachZ = self._limitX + Config.Enemy.SpawnDepthMax, self._limitZ + Config.Enemy.SpawnDepthMax
+	self._hasShooter = map.Enemies.Shooter ~= nil -- a map with no Shooter spawns none
+	self._miniPool = Config.miniPool(map.Enemies) -- a miniboss is one of these; the shooter, last, is kind 7
 	self._difficulty = Difficulty.of(map.Power, Config.Enemy.HpShare)
 	self._grid = SpatialGrid.new(Config.Enemy.GridCell)
 	self._rng = Random.new(1)
@@ -408,7 +411,7 @@ function EnemyService:_strike(
 				table.insert(self._pickupSpots, sim.xs[i])
 				table.insert(self._pickupSpots, sim.zs[i])
 			end
-			if sim.kinds[i] == BOSS_KIND or sim.kinds[i] == MINI_KIND then
+			if sim.kinds[i] == BOSS_KIND or sim.kinds[i] == MINI_KIND or sim.kinds[i] == SHOOTER_MINI_KIND then
 				table.insert(self._bossDeaths, sim.xs[i])
 				table.insert(self._bossDeaths, sim.zs[i])
 			end
@@ -454,6 +457,28 @@ function EnemyService:_spawnAt(kind: number, ox: number, oz: number, minDistance
 	return EnemySim.spawn(self._sim, kind, x, z, cfg.Hp[kind] * hpMul)
 end
 
+-- Dev only (/mini): a miniboss drawn as `name`, one of Config.miniPool. The shooter is kind 7; a chaser is kind 6 and the
+-- client picks its model by id % chaser count, so the id ring is stepped to an id that gives it. Returns false when the
+-- name is not in the pool or the sim is full.
+function EnemyService:SpawnMini(name: string, x: number, z: number): boolean
+	local sim, enemies = self._sim, Config.Maps[Config.Run.Map].Enemies
+	local kind = MINI_KIND
+	if name == enemies.Shooter then
+		kind = SHOOTER_MINI_KIND
+	else
+		local want = table.find(enemies.Chasers, name)
+		if want == nil then
+			return false
+		end
+		local id, n = sim.nextId, #enemies.Chasers
+		while id % n ~= want - 1 or sim.used[id] do
+			id = id % 65535 + 1
+		end
+		sim.nextId = id
+	end
+	return EnemySim.spawn(sim, kind, x, z, Config.Enemy.Hp[kind] * self._difficulty.Hp) ~= nil
+end
+
 -- Fills toward the wave size around the first target and spawns any boss that is due.
 function EnemyService:_spawnWave(ox: number, oz: number)
 	local cfg, elapsed = Config.Enemy, self.RunDirector:Elapsed()
@@ -467,7 +492,9 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 	end
 	-- shortcut: a living boss takes one chaser slot; count by kind if that ever matters.
 	for _ = 1, math.min(Config.Timeline.SpawnPerTick, count - self._sim.count) do
-		local shooter = elapsed >= Config.Shooter.From and self._rng:NextNumber() < Config.Shooter.Share
+		local shooter = self._hasShooter
+			and elapsed >= Config.Shooter.From
+			and self._rng:NextNumber() < Config.Shooter.Share
 		self:_spawnAt(if shooter then 3 else 1, ox, oz, cfg.SpawnMinDistance, hpMul)
 	end
 	while self._bosses < Timeline.bossesDue(Config.Timeline, elapsed) do
@@ -477,7 +504,15 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 	end
 	while self._minis < Timeline.minisDue(Config.Timeline, elapsed) do
 		self._minis += 1
-		self:_spawnAt(MINI_KIND, ox, oz, cfg.BossSpawnMinDistance, hpMul)
+		-- one model of the pool at random; the shooter (last) is its own kind, since it shoots
+		local pick = self._rng:NextInteger(1, #self._miniPool)
+		self:_spawnAt(
+			if pick > #Config.Maps[Config.Run.Map].Enemies.Chasers then SHOOTER_MINI_KIND else MINI_KIND,
+			ox,
+			oz,
+			cfg.BossSpawnMinDistance,
+			hpMul
+		)
 		print("[EnemyService] miniboss", self._minis)
 	end
 	if not self._finalSpawned and Timeline.finalDue(Config.Timeline, elapsed) then
@@ -494,19 +529,24 @@ function EnemyService:_stepBullets(dt: number, targetCount: number)
 	Projectiles.step(bullets, dt)
 	-- FireEvery counts from shot to shot, so the wait for the next attack is what the attack leaves of it.
 	local chance = dt / math.max(cfg.FireEvery - cfg.AttackSeconds, dt)
-	local started, shots = EnemySim.attack(
-		self._sim,
-		3,
-		dt,
-		chance,
-		cfg.AttackSeconds,
-		cfg.ReleaseSeconds,
-		self._random,
-		self._tx,
-		self._tz,
-		targetCount,
-		cfg.Range -- it walks on at every distance; it only starts an attack once a player is this near
-	)
+	local started, shots = {}, {}
+	for _, kind in { 3, SHOOTER_MINI_KIND } do
+		local s, sh = EnemySim.attack(
+			self._sim,
+			kind,
+			dt,
+			chance,
+			cfg.AttackSeconds,
+			cfg.ReleaseSeconds,
+			self._random,
+			self._tx,
+			self._tz,
+			targetCount,
+			cfg.Range -- it walks on at every distance; it only starts an attack once a player is this near
+		)
+		table.move(s, 1, #s, #started + 1, started)
+		table.move(sh, 1, #sh, #shots + 1, shots)
+	end
 	if #started > 0 then
 		self.Client.Shooting:FireAll(started)
 	end

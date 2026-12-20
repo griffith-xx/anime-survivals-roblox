@@ -14,7 +14,7 @@ local TypeChecker = Owl.Util.TypeChecker
 -- ServerStorage.Config.Dev (server only) pass, and the server checks it on every call, whatever the client sends.
 local DevService = Owl.CreateService({
 	Name = "DevService",
-	Dependencies = { "LoadoutService", "ChestService", "PickupService" },
+	Dependencies = { "LoadoutService", "ChestService", "PickupService", "EnemyService" },
 	Middleware = {
 		Inbound = {
 			RateLimiter.perPlayer(4, 1, "DevService"),
@@ -32,6 +32,7 @@ function DevService:OwlInit()
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self.ChestService = Owl.GetService("ChestService")
 	self.PickupService = Owl.GetService("PickupService")
+	self.EnemyService = Owl.GetService("EnemyService")
 end
 
 -- Raises the weapon or item to level (default: its maximum). Returns the text to show the caller, "" for a stranger.
@@ -87,6 +88,34 @@ function DevService.Client:Pickup(plr: Player, name: string): string
 		end
 	end
 	return `Unknown pickup: {name}`
+end
+
+-- /mini [Model]: a miniboss of that model (case ignored), or one of each model of the map's pool when none is named,
+-- 25 studs in front of the caller in a row. For looking at them; they walk at the caller like any miniboss.
+function DevService.Client:Mini(plr: Player, name: string): string
+	if not allowed(plr) then
+		return ""
+	end
+	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return "No character"
+	end
+	local pool = Config.miniPool(Config.Maps[Config.Run.Map].Enemies)
+	local picked = {}
+	for _, model in pool do
+		if name == "" or string.lower(model) == string.lower(name) then
+			table.insert(picked, model)
+		end
+	end
+	if #picked == 0 then
+		return `Unknown model: {name}. This map has {table.concat(pool, ", ")}`
+	end
+	local right = root.CFrame.RightVector
+	for i, model in picked do
+		local at = root.Position + root.CFrame.LookVector * 25 + right * (i - (#picked + 1) / 2) * 18
+		self.EnemyService:SpawnMini(model, at.X, at.Z)
+	end
+	return `Miniboss: {table.concat(picked, ", ")}`
 end
 
 return DevService

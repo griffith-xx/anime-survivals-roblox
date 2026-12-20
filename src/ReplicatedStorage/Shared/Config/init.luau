@@ -16,7 +16,8 @@ Config.Net = {
 
 -- Speeds, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss, 3 shooter, 4 the final boss (Death, 25:00), 5 a grave
 -- (a downed player: it stands still, hurts no one, and weapons hit it like an enemy; see Config.Party), 6 a miniboss (a big
--- bat every MiniEvery seconds that drops a chest, owner, 2026-12-12).
+-- bat every MiniEvery seconds that drops a chest, owner, 2026-12-12), 7 a miniboss drawn as the map's shooter: it shoots
+-- like one (the same rows as 6).
 Config.Enemy = {
 	Capacity = 1024,
 	HpShare = 0.5, -- a map's Power raises enemy damage by all of its bonus and Hp by this share of it, so Hp stays below damage (Shared/Difficulty; proposal)
@@ -25,7 +26,7 @@ Config.Enemy = {
 	SpawnDepthMin = 2, -- an enemy appears this far to this far past the edge a player can walk to (owner, 2026-12-11), in the trees
 	SpawnDepthMax = 10, -- and enemies stay inside this much past it
 	StopRadius = 2.5,
-	Speeds = { 6, 5, 4, 50, 0, 5 }, -- studs per second; the player walks 16. It was { 10, 8, 6 }: they closed in too fast. Death outruns a player
+	Speeds = { 6, 5, 4, 50, 0, 5, 5 }, -- studs per second; the player walks 16. It was { 10, 8, 6 }: they closed in too fast. Death outruns a player
 	Y = 1.5, -- chaser centre height, used by weapon effects
 	-- Which models walk on a map, and how tough it is, are in Config/Maps/<Id>.luau (Enemies, Power).
 	ShooterBoxes = 60, -- its ModelBoxes: more, since the bow is kept whole and at 40 the top of the head was lost
@@ -38,13 +39,13 @@ Config.Enemy = {
 	FaceColors = { EY = true, IR = true, MO = true, TH = true }, -- colour keys of eyes, irises, mouth and teeth: thin plates that ModelBoxes would cut, so always kept and not counted in it
 	AnimatedModels = 60, -- the models nearest a player move every frame
 	FarAnimationEvery = 4, -- the others move once in this many frames
-	Hp = { 20, 1500, 20, 500000, 0, 300 }, -- at the start of the run (proposal). Death's is not grown by run time
-	Heavy = { [2] = true, [4] = true, [5] = true, [6] = true }, -- not pushed or held back by the crowd
+	Hp = { 20, 1500, 20, 500000, 0, 300, 300 }, -- at the start of the run (proposal). Death's is not grown by run time
+	Heavy = { [2] = true, [4] = true, [5] = true, [6] = true, [7] = true }, -- not pushed or held back by the crowd
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
 	SeparationRadius = 2, -- chaser body width
 	SeparationMaxNeighbors = 6,
 	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
-	ContactDps = { 1, 10, 1, 200, 0, 4 }, -- damage per second to a player for each enemy touching them (proposal). At 25:00 Death's is x3: a player of 100 Hp lasts a fraction of a second
+	ContactDps = { 1, 10, 1, 200, 0, 4, 4 }, -- damage per second to a player for each enemy touching them (proposal). At 25:00 Death's is x3: a player of 100 Hp lasts a fraction of a second
 }
 
 -- The run clock: waves grow to PeakCount, a boss every BossEvery. At EndAt the run counts as won and Death appears; the run
@@ -407,6 +408,16 @@ function Config.pickMap(id: any): string
 	return Config.Run.Map
 end
 
+-- The models a miniboss can be on a map: its Chasers, then its Shooter. A miniboss's id picks one (id % count + 1) on
+-- the client, so the order here is what the server's /mini steps ids by.
+function Config.miniPool(enemies: any): { string }
+	local pool = table.clone(enemies.Chasers)
+	if enemies.Shooter then
+		table.insert(pool, enemies.Shooter)
+	end
+	return pool
+end
+
 -- The highest level of a weapon or an item: its own MaxLevel, else Config.Loadout.MaxLevel.
 function Config.maxLevel(id: string): number
 	local def = Config.Weapons[id] or Config.Items[id]
@@ -468,13 +479,13 @@ function Config.validate()
 		local enemies = map.Enemies
 		assert(enemies and #enemies.Chasers > 0, `Config.Maps.{id}: Enemies.Chasers needs a model name`)
 		assert(
-			type(enemies.Shooter) == "string"
-				and type(enemies.Miniboss) == "string"
-				and type(enemies.Boss) == "string"
-				and type(enemies.BossScale) == "number"
-				and type(enemies.ShotBone) == "string"
-				and type(enemies.ShotScale) == "number",
-			`Config.Maps.{id}: Enemies needs Shooter, ShotBone, ShotScale, Miniboss, Boss and BossScale`
+			type(enemies.Boss) == "string" and type(enemies.BossScale) == "number",
+			`Config.Maps.{id}: Enemies needs Boss and BossScale`
+		)
+		-- No Shooter: the map spawns none. The miniboss is drawn from the Chasers and the Shooter.
+		assert(
+			enemies.Shooter == nil or (type(enemies.ShotBone) == "string" and type(enemies.ShotScale) == "number"),
+			`Config.Maps.{id}: a Shooter needs ShotBone and ShotScale`
 		)
 		for name in enemies.Sizes or {} do
 			assert(

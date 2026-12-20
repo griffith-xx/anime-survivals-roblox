@@ -8,6 +8,7 @@ local Dev = require(ReplicatedStorage.Shared.Dev)
 -- parses and sends the words: DevService decides who may use it and what the loadout becomes. A stranger gets no reply.
 -- /chest drops a treasure chest in front of the owner, to test the chest screen without killing a boss.
 -- /pickup <Chicken|Flame|Hourglass> puts that pickup in front of the owner.
+-- /mini [Model] puts a miniboss (each model of the map's pool when none is named) in front of the owner.
 local DevController = Owl.CreateController({
 	Name = "DevController",
 })
@@ -66,6 +67,22 @@ function DevController:OwlStart()
 		end)
 	end)
 	pickup.Parent = TextChatService
+
+	-- /mini [Model]: a miniboss of that model, or one of each model of the map's pool.
+	local mini = Instance.new("TextChatCommand")
+	mini.Name = "DevMini"
+	mini.PrimaryAlias = "/mini"
+	mini.Triggered:Connect(function(_, text: string)
+		local name = string.match(text, "^%S+%s+(%S+)") or ""
+		self.DevService:Mini(name):andThen(function(reply: string)
+			local channel = TextChatService:FindFirstChild("TextChannels")
+			local general = channel and channel:FindFirstChild("RBXGeneral")
+			if reply ~= "" and general then
+				general:DisplaySystemMessage(`[dev] {reply}`)
+			end
+		end)
+	end)
+	mini.Parent = TextChatService
 end
 
 return DevController
