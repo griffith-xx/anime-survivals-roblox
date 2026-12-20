@@ -27,6 +27,7 @@ PartyService._max = {} -- Player -> max HP
 PartyService._alive = {} -- Player -> boolean
 PartyService._shown = {} -- Player -> last whole HP sent to the client
 PartyService._hurtAt = {} -- Player -> os.clock() of the last Hurt sent
+PartyService._shield = {} -- Player -> os.clock() until which contact and arrow damage do nothing (a level-up chooser)
 PartyService._order = {} -- Players in join order, for the level-up rotation
 PartyService._coffins = Coffins.new()
 PartyService._graves = {} -- Player -> enemy id of their grave
@@ -107,6 +108,11 @@ function PartyService:Heal(plr: Player, amount: number): boolean
 	self._shown[plr] = math.ceil(hp)
 	self.Client.Hp:SetFor(plr, self._shown[plr])
 	return true
+end
+
+-- The player takes no contact or arrow damage while os.clock() is below untilClock (math.huge: until cleared, nil clears).
+function PartyService:Shield(plr: Player, untilClock: number?)
+	self._shield[plr] = untilClock
 end
 
 local function rootOf(plr: Player)
@@ -239,6 +245,7 @@ function PartyService:OwlOnPlayerRemoving(plr: Player)
 	self._hp[plr], self._alive[plr], self._shown[plr] = nil, nil, nil
 	self._max[plr] = nil
 	self._hurtAt[plr] = nil
+	self._shield[plr] = nil
 	self._standing[plr], self._returnTo[plr], self._good[plr] = nil, nil, nil
 	local at = table.find(self._order, plr)
 	if at then
@@ -286,7 +293,8 @@ function PartyService:_tick()
 	self._lastTick = now -- updated while paused too, so a pause never becomes one huge dt
 	self:_syncMaxHp()
 	if not self.RunDirector:IsActive() then
-		-- Players other than the chooser still walk in a level-up pause: keep checking the arena edge.
+		-- A global pause (a chest, or a level-up with one player alive) anchors every character, but one made during it
+		-- (Reset, a revive) can still be moved: keep checking the arena edge.
 		if self.RunDirector:IsRunning() and self.RunDirector:HasStarted() then
 			self:_keepInArena(dt)
 		end
@@ -317,7 +325,11 @@ function PartyService:_tick()
 				humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed * mods.speed
 			end
 			local dps = self.EnemyService:ContactDamage(pos.X, pos.Z, Config.Player.ContactRadius)
+			-- Taken even when shielded, so an arrow that reaches a shielded player is gone and does not hit later.
 			local hits = self.EnemyService:TakeBulletHits(pos.X, pos.Z)
+			if now < (self._shield[plr] or 0) then
+				dps, hits = 0, 0
+			end
 			local hp = math.max(0, self._hp[plr] - (dps * dt + hits) * mods.armor)
 			if hp > 0 and mods.regen > 0 then
 				hp = math.min(self._max[plr], hp + self._max[plr] * mods.regen * dt) -- NoodleBowl

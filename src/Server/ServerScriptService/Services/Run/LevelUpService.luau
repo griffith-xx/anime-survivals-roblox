@@ -13,13 +13,15 @@ local function pick(n: number): number
 	return math.random(n)
 end
 
--- Level-up: the whole game pauses on the server and every character stands still (owner, 2026-12-12; before, only the
--- chooser did), one living player (rotating) picks 1 of 3 offers, and after ChooseSeconds the server picks one at random (GAME_DESIGN.md,
--- Co-op: shared XP). A player with Auto level-up on (Settings) is never asked: the server picks one of the offers at
--- random for them at once, with no pause and no screen (owner, 2026-12-11).
+-- Level-up: one living player (rotating) picks 1 of 3 offers, and after ChooseSeconds the server picks one at random
+-- (GAME_DESIGN.md, Co-op: shared XP). With 2 or more living players only the chooser stops: they stand still and take no
+-- damage while the others play on (owner, 2026-12-20; the whole game paused for everyone from 2026-12-12 and friends found
+-- the wait annoying). With one living player the whole game pauses on the server and every character stands still. A
+-- player with Auto level-up on (Settings) is never asked: the server picks one of the offers at random for them at once,
+-- with no pause and no screen (owner, 2026-12-11).
 local LevelUpService = Owl.CreateService({
 	Name = "LevelUpService",
-	Dependencies = { "RunDirectorService", "PartyService", "LoadoutService", "PlayerDataService" },
+	Dependencies = { "RunDirectorService", "PartyService", "LoadoutService", "PlayerDataService", "EnemyService" },
 	Middleware = {
 		Inbound = {
 			RateLimiter.perPlayer(5, 1, "LevelUpService"),
@@ -38,9 +40,10 @@ function LevelUpService:OwlInit()
 	self.PartyService = Owl.GetService("PartyService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
+	self.EnemyService = Owl.GetService("EnemyService")
 	self._pending = 0 -- level-ups still to resolve, including the open one
 	self._cursor = 0 -- roster index of the last chooser
-	self._current = nil -- { plr, offers, deadline } while a choice is open
+	self._current = nil -- { plr, offers, deadline, party } while a choice is open; party: only the chooser is stopped
 	self._auto = {} -- Player -> true while their Auto level-up switch is on
 end
 
@@ -86,9 +89,13 @@ function LevelUpService:_begin(exclude: Player?)
 		end
 		local roster = self.PartyService:Roster()
 		local alive = {}
+		local living = 0
 		for i, plr in roster do
 			-- A member whose data has not loaded has no loadout and nothing to choose: the turn goes to the next one.
 			alive[i] = plr ~= exclude and self.PartyService:IsAlive(plr) and self.LoadoutService:Get(plr) ~= nil
+			if alive[i] then
+				living += 1
+			end
 		end
 		local index = PartyRotation.next(self._cursor, alive, #roster)
 		if index == nil then
@@ -130,8 +137,13 @@ function LevelUpService:_begin(exclude: Player?)
 			self._pending -= 1
 		else
 			local seconds = Config.LevelUp.ChooseSeconds
-			self._current = { plr = plr, offers = offers, deadline = os.clock() + seconds }
-			self.RunDirector:Pause()
+			local party = living > 1
+			self._current = { plr = plr, offers = offers, deadline = os.clock() + seconds, party = party }
+			if party then
+				self:_hold(plr)
+			else
+				self.RunDirector:Pause()
+			end
 			self.Client.Choosing:Set(plr.UserId)
 			self.Client.Offered:Fire(plr, offers, seconds)
 			return
@@ -142,12 +154,53 @@ function LevelUpService:_begin(exclude: Player?)
 	self.RunDirector:Resume()
 end
 
+-- A party choice stops only the chooser: they stand still and take no damage until they choose.
+function LevelUpService:_hold(plr: Player)
+	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.Anchored = true
+	end
+	self.PartyService:Shield(plr, math.huge)
+	print(`[LevelUpService] {plr.Name} chooses, the others play on`)
+end
+
+-- The chooser walks free. The horde that piled round them while they stood is pushed out, and they stay unhurtable for
+-- GraceSeconds more. A boss is not pushed (Config.Enemy.Heavy), the shield covers it.
+function LevelUpService:_release(plr: Player)
+	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.Anchored = false
+		local pos = root.Position
+		self.EnemyService:PushAway(pos.X, pos.Z, Config.LevelUp.PushRadius, Config.LevelUp.PushRadius)
+	end
+	self.PartyService:Shield(plr, os.clock() + Config.LevelUp.GraceSeconds)
+	print(`[LevelUpService] {plr.Name} chose, released`)
+end
+
+-- A Reset Character during a party choice makes a new character: it must stand still too.
+function LevelUpService:OwlOnCharacterAdded(plr: Player, char: Model)
+	local c = self._current
+	if c and c.party and c.plr == plr then
+		local root = char:WaitForChild("HumanoidRootPart", 5)
+		if root and self._current == c then
+			root.Anchored = true
+		end
+	end
+end
+
+function LevelUpService:IsChoosing(): boolean
+	return self._current ~= nil
+end
+
 function LevelUpService:_resolve(index: number)
 	local c = self._current
 	self._current = nil
 	local offer = c.offers[index]
 	self.LoadoutService:Grant(c.plr, offer.kind, offer.id)
 	self._pending -= 1
+	if c.party then
+		self:_release(c.plr)
+	end
 	self:_begin(nil) -- opens the next one, or sets Choosing to 0 and resumes
 end
 

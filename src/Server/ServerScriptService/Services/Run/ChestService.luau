@@ -11,7 +11,14 @@ local RateLimiter = Owl.Util.RateLimiter
 -- already hold, and the whole party pauses while they are shown.
 local ChestService = Owl.CreateService({
 	Name = "ChestService",
-	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "LoadoutService", "PlayerDataService" },
+	Dependencies = {
+		"RunDirectorService",
+		"EnemyService",
+		"PartyService",
+		"LoadoutService",
+		"PlayerDataService",
+		"LevelUpService",
+	},
 	Middleware = {
 		Inbound = { RateLimiter.perPlayer(5, 1, "ChestService") },
 	},
@@ -30,6 +37,7 @@ function ChestService:OwlInit()
 	self.PartyService = Owl.GetService("PartyService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
+	self.LevelUpService = Owl.GetService("LevelUpService")
 	self._chests = {} -- { id, x, z }
 	self._nextId = 1
 	self._open = nil -- { plr, chest, deadline } while a chest is being shown
@@ -72,6 +80,11 @@ function ChestService:_tick()
 		return
 	end
 	if not self.RunDirector:IsActive() then
+		return
+	end
+	-- A party level-up does not pause the run, so its choice and a chest screen would overlap: the chest stays on the
+	-- ground and opens once the choice is done.
+	if self.LevelUpService:IsChoosing() then
 		return
 	end
 	for _, chest in self._chests do

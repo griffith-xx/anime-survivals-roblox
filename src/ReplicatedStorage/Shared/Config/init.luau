@@ -216,6 +216,9 @@ Config.Knockback = {
 Config.LevelUp = {
 	Offers = 3,
 	ChooseSeconds = 10, -- owner's decision (it was 30 until 2026-12-12)
+	-- With 2 or more living players only the chooser stops (owner, 2026-12-20); both numbers are proposals.
+	PushRadius = 8, -- (18 was too far, owner, 2026-12-20; contact damage reaches 3) studs: when the choice ends, non-boss enemies inside it are pushed out by this many studs
+	GraceSeconds = 2, -- seconds the chooser stays unhurtable after choosing, to walk out of the pile
 }
 
 Config.Gem = {

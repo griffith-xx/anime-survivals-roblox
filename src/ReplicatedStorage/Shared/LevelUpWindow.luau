@@ -32,7 +32,7 @@ local TRACK = Color3.fromRGB(0, 31, 51)
 --
 --   local window = LevelUpWindow()
 --   window.Show(offers, seconds, function(index) ... end) -- offers: { { kind = "weapon" | "item", id, level } }
---   window.Hide() · window.IsOpen() · window.SetWaiting(boolean) · window.Destroy()
+--   window.Hide() · window.IsOpen() · window.Destroy()
 
 -- What the card says it does: a weapon's own sentence, an item's "+15% damage dealt per level".
 local function describe(offer, def): string
@@ -178,23 +178,16 @@ return function()
 	countdown.AnchorPoint = Vector2.new(0.5, 0)
 	countdown.Position = UDim2.fromScale(0.5, 0.915)
 
-	local waiting = K.label(gui, "Another player is choosing...", UDim2.fromScale(0.4, 0.07), "body")
-	waiting.AnchorPoint = Vector2.new(0.5, 0)
-	waiting.Position = UDim2.fromScale(0.5, 0.06)
-	waiting.Visible = false
-
 	local cards = {}
 	local deadline = 0
 	local total = 1 -- the seconds the open choice lasts
 	local open = false -- the cards are showing
-	local others = false -- another player is choosing
 
 	local function apply()
-		gui.Enabled = open or others
+		gui.Enabled = open
 		for _, shown in { wash, title, row, track, countdown } do
 			shown.Visible = open
 		end
-		waiting.Visible = others and not open
 	end
 
 	local function clear()
@@ -317,11 +310,6 @@ return function()
 
 	function window.IsOpen(): boolean
 		return open
-	end
-
-	function window.SetWaiting(on: boolean)
-		others = on
-		apply()
 	end
 
 	-- Called a few times a second by the controller; the text says how long is left before the random pick.

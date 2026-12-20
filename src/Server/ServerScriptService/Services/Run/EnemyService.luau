@@ -239,6 +239,15 @@ function EnemyService:HitCircle(
 	return self:_strike(n, damage, struck, deadXZ)
 end
 
+-- Pushes everyone within `radius` of (x, z) that is not a boss `distance` studs away from it, with no damage
+-- (a level-up chooser's release).
+function EnemyService:PushAway(x: number, z: number, radius: number, distance: number)
+	local sim, idx, seen = self._sim, self._hitIdx, self._seen
+	table.clear(seen)
+	local n = EnemySim.addInCircle(sim, x, z, radius, idx, 0, seen)
+	EnemySim.knockAway(sim, idx, n, x, z, distance, Config.Knockback.Seconds, Config.Enemy.Heavy)
+end
+
 -- Damages once everyone within `radius` of any of the (x, z) pairs in `spots`: overlapping circles do not add up.
 -- Enemies whose id is in `skip` are left out and those hit are put in it, for a weapon that hits each only once.
 function EnemyService:HitSpots(
