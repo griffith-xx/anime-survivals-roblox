@@ -295,6 +295,8 @@ Shooter projectiles are extra data the server must update and replicate, so the 
 | Ninja | 1.4 | 2.0 | 20:00 on Farm | A walled village courtyard: sand yard with low decor, a low stone wall, a ring of ninja houses, an outer wall with a watchtower on each corner and a gate on the north, trees and mountains beyond (about 5500 props, frame rate still to be checked). Chasers Rogue Ninja, Puppet Warrior and Toad Summon (the Toad is the miniboss); shooter and boss are the forest's for now. |
 | Mage | 1.7 | 2.5 | 20:00 on Ninja | A world of magic at night in violet and blue: dark stone floor with a painted rune circle, low mushrooms, crystal shards and rune stones, mana crystals as the light, ruined pillars, arches, obelisks and wizard towers round the outside, floating islands in the sky (about 2200 props; not yet seen in Studio). Chasers Imp Jester and Demon Brute (the Demon Brute is the miniboss), shooter Hex Warlock (throws an orb); the boss is the forest's (the Imp Caster is only a concept). |
 
+The Skeleton (owner, 2026-12-20) is a chaser on every map: it is in each map's `Enemies.Chasers`, so it is also one of the models a miniboss can be.
+
 Designs: [forest map](docs/superpowers/specs/2026-12-11-forest-map-design.md), [farm map and unlock](docs/superpowers/specs/2026-12-11-farm-map-unlock-design.md). Each map has its own music. The Forest band was sized for the old camera and is still to be judged with the default one.
 
 ## Architecture (chosen approach)

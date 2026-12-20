@@ -5,7 +5,7 @@ return {
 	-- mage models (2026-12-17); the HexWarlock is the shooter and throws its orb. The boss is the forest's, a stand-in
 	-- until the owner makes a mage one (ImpCaster is a concept only). Death is the same on every map (Config.Enemy.FinalLook).
 	Enemies = {
-		Chasers = { "ImpJester", "DemonBrute" },
+		Chasers = { "ImpJester", "DemonBrute", "Skeleton" },
 		ModelBoxes = 50,
 		Shooter = "HexWarlock",
 		ShooterWholeBones = { orb = true },

@@ -6,7 +6,7 @@ return {
 	-- stand-in until the owner makes them (the new models have only a Walk clip). Death is the same on every map
 	-- (Config.Enemy.FinalLook).
 	Enemies = {
-		Chasers = { "RogueNinja", "PuppetWarrior", "ToadSummon" },
+		Chasers = { "RogueNinja", "PuppetWarrior", "ToadSummon", "Skeleton" },
 		Sizes = { RogueNinja = 1.4 }, -- drawn 1.4 times the usual chaser size (it is narrow); the hit area is unchanged
 		ModelBoxes = 50, -- the new models have 68 to 82 boxes: look in game that no limb is lost (MISTAKE.md 32)
 		Shooter = "GoblinArcher",

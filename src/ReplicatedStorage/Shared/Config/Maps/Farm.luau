@@ -4,7 +4,7 @@ return {
 	-- The enemies of this map: model names in Assets/Enemies (chasers, the shooter and the miniboss in Minions, the
 	-- boss in Bosses). BossScale fits the boss model's own size. Death is the same on every map (Config.Enemy.FinalLook).
 	Enemies = {
-		Chasers = { "CarrotGrunt", "CabbageCrawler" },
+		Chasers = { "CarrotGrunt", "CabbageCrawler", "Skeleton" },
 		ModelBoxes = 50, -- boxes drawn per minion, the shooter and miniboss too (owner, for now)
 		Shooter = "CornGunner",
 		ShooterWholeBones = { sling = true, stone = true, ["band.L"] = true, ["band.R"] = true },
