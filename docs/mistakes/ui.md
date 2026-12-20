@@ -1,0 +1,31 @@
+# Mistakes: UI and windows
+
+Entry numbers are the same as in [MISTAKE_INDEX.md](../../MISTAKE_INDEX.md). Add a new entry here and in the index.
+
+## 20. The "Level up" title sat under the offers
+
+- **What happened:** The level-up panel showed the three offers first and the title below them. It had been like that since the panel was built.
+- **Why:** A `UIListLayout` made with `Instance.new` sorts by `Name`, so `LayoutOrder` was ignored and `TextButton` came before `TextLabel`.
+- **Fix:** `layout.SortOrder = Enum.SortOrder.LayoutOrder`.
+- **How to avoid:** Set `SortOrder` on every list layout built in code, and look at a new screen once before calling it done.
+
+## 29. A list row's icon covered the name
+
+- **What happened:** In the Weapons window the icons lay over the weapon names and the "Unlocked" line.
+- **Why:** `K.row` sized the icon from the row's height (82% of it) but started the text at 16% of the row's width. A tall row, or a narrow screen, makes the icon wider than that gap.
+- **Fix:** The icon's width is a part of the row (13%); `ScaleType = Fit` keeps the picture's shape.
+- **How to avoid:** Do not size one element from the height and place its neighbour by the width. Look at every new window in a capture before calling it done; lint and specs cannot see overlap.
+
+## 30. A count-up on the end screen stopped part of the way
+
+- **What happened:** The end screen showed `+2` or `+3` Gold when the HUD and the server log said `4`. A capture with sample data (1584) looked right.
+- **Why:** The number was a `NumberValue` with a tween and a `Changed` listener, and nothing held them after `Show` returned. The likely cause is that they were collected before the tween ended (inferred: the server value and its arrival order on the client were correct, checked with prints).
+- **Fix:** A thread counts the number up and ends on the exact value.
+- **How to avoid:** For a value that must end right, do not leave a tween on an unparented instance that nothing holds. Test a count-up with real data and read the label after it ends, then compare it with the source. `K.money` in `KitUI` used the same pattern; it counts with a thread too now (2026-12-15), not tested in Studio yet.
+
+## 33. A bad constructor argument in a window stopped a whole controller and its chat command
+
+- **What happened:** After the chest screen's title was redrawn, `/chestdemo 2` showed nothing, and a real chest would not have shown its screen either. The Studio test of the earlier version had passed, and `selene` and `stylua` passed on the new one.
+- **Why:** The title's side lines were given `NumberSequence.new({ 1, 0 })`. `NumberSequence.new` takes a number, two numbers or a list of `NumberSequenceKeypoint`, not a list of numbers, so it raised when `ChestWindow` was built. `ChestDemoController` and `ChestController` both build it in `OwlStart`, so the error stopped that controller before `/chestdemo` was registered. Lint cannot see a wrong argument to a Roblox constructor.
+- **Fix:** `NumberSequence.new(1, 0)` and `NumberSequence.new(0, 1)`.
+- **How to avoid:** Do not hand over a UI change as done without running its code once: Play and open the screen, then read the Output. A window that is built in `OwlStart` can take its whole controller down, so a silent command or a missing screen after a UI edit means look at the Output first. Check the argument types of Roblox constructors (`NumberSequence`, `ColorSequence`, `UDim2`) when they are written.

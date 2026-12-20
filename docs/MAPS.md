@@ -24,8 +24,8 @@ Ninja on 2026-12-15; use `Config/Maps/Ninja.luau` and `Shared/NinjaArena.luau` a
      repo (Ninja's is in `D:\Github\Roblox\owner-sources\`) so the root stays clean; do not delete it.
 2. **Heights.** The arena floor top must be at y = 0 (enemies, gems and graves assume it). If the file puts it elsewhere,
    keep its numbers and lower everything in `build` (`LIFT` in `NinjaArena`). No two tops on one plane, and the floor,
-   the ground round it and the outside plate must be solid (MISTAKE.md 24). Keep a 10 stud strip beyond the walkable edge
-   empty: enemies appear there (MISTAKE.md 25).
+   the ground round it and the outside plate must be solid (MISTAKE_INDEX.md 24). Keep a 10 stud strip beyond the walkable edge
+   empty: enemies appear there (MISTAKE_INDEX.md 25).
 3. **The row: `src/ReplicatedStorage/Shared/Config/Maps/<Id>.luau`.** Copy `Ninja.luau` or `Farm.luau`. Fields:
    `Name`, `Builder` (the module name in `Shared`), `Enemies` (model names in `Assets/Enemies`; see
    [ENEMIES.md](ENEMIES.md)), `Power` (at least 1, 1 is normal), `GoldMultiplier` (at least `Power`), `Music`, `HalfX`, `HalfZ`,
@@ -56,12 +56,12 @@ Then in Studio (ask the user first, see DEVELOPMENT.md Testing):
 - To see it in the lobby picker as open, set the Workspace attribute `StudioUnlock` to its id.
 - Read the console after Play: `[MapService] map <Name> built props=... parts=...`.
 - Measure the FPS with 100 enemies (`Config.Timeline.PeakCount`). The prop count matters: Forest has about 240, Farm 2300,
-  Ninja 5500 (MISTAKE.md 15). If it is slow, cut props before anything else.
+  Ninja 5500 (MISTAKE_INDEX.md 15). If it is slow, cut props before anything else.
 
 ### Things that bit before
 
 - A new enemy model is drawn from its biggest boxes only (`Enemies.ModelBoxes`): look at it in game next to the full
-  model before calling it wired (MISTAKE.md 32).
-- Studio's default `Baseplate` is removed by `MapService`; do not build a floor into the place itself (MISTAKE.md 12).
+  model before calling it wired (MISTAKE_INDEX.md 32).
+- Studio's default `Baseplate` is removed by `MapService`; do not build a floor into the place itself (MISTAKE_INDEX.md 12).
 - Enemies, kits and the look are original and only inspired by anime (GAME_DESIGN.md); check an uploaded picture's
-  silhouette before uploading (MISTAKE.md 31).
+  silhouette before uploading (MISTAKE_INDEX.md 31).

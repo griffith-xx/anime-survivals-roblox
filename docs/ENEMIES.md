@@ -54,8 +54,8 @@ Enemies = {
 ### 4. Boxes and speed
 
 A minion is built from boxes (`Shared/ModelBuild`) and the biggest ones are kept: `Config.Enemy.ModelBoxes` (20), or the
-map's `Enemies.ModelBoxes` for all its minions. At 100 enemies every box is a part (MISTAKE.md 15), but too few boxes lose
-limbs (MISTAKE.md 32).
+map's `Enemies.ModelBoxes` for all its minions. At 100 enemies every box is a part (MISTAKE_INDEX.md 15), but too few boxes lose
+limbs (MISTAKE_INDEX.md 32).
 
 - Count a model's boxes: `grep -cE '^\s*\{ "[A-Za-z.]+", "[A-Za-z0-9]+", Vector3' <Name>Data.luau` (Ninja's three: 76 to
   89; the eyes, iris, mouth and teeth plates are always kept and not counted in the limit).
