@@ -196,7 +196,7 @@ function ChestController:OwlStart()
 	self.ChestService.Chests:Observe(function(flat: { number })
 		self:_draw(folder, template, flat)
 	end)
-	self.ChestService.Opened:Connect(function(userId: number, chestId: number, upgrades, _seconds, evolved: string?)
+	self.ChestService.Opened:Connect(function(userId, chestId, upgrades, _seconds, evolved: string?, party: boolean?)
 		local list = {}
 		-- An evolution is the first reel, in purple: "Blue + Red" turned into Purple.
 		for _, recipe in Config.Evolutions do
@@ -231,9 +231,13 @@ function ChestController:OwlStart()
 			actions:Enable()
 		end
 		shown = false
+		-- In a party only the opener stops and sees the screen; the others play on and just see the lid open.
+		local screen = self._mine or not party
 		-- Nothing to upgrade: the chest still opens, the window just has nothing to spin.
-		prizes = if #list > 0 then list else nil
-		window.Lid()
+		prizes = if #list > 0 and screen then list else nil
+		if screen then
+			window.Lid()
+		end
 		local model = self._models[chestId]
 		if model == nil then
 			-- Opened came before the chest was drawn: no lid to play, show the result at once.

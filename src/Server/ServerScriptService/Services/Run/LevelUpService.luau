@@ -21,7 +21,7 @@ end
 -- with no pause and no screen (owner, 2026-12-11).
 local LevelUpService = Owl.CreateService({
 	Name = "LevelUpService",
-	Dependencies = { "RunDirectorService", "PartyService", "LoadoutService", "PlayerDataService", "EnemyService" },
+	Dependencies = { "RunDirectorService", "PartyService", "LoadoutService", "PlayerDataService" },
 	Middleware = {
 		Inbound = {
 			RateLimiter.perPlayer(5, 1, "LevelUpService"),
@@ -40,7 +40,6 @@ function LevelUpService:OwlInit()
 	self.PartyService = Owl.GetService("PartyService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
-	self.EnemyService = Owl.GetService("EnemyService")
 	self._pending = 0 -- level-ups still to resolve, including the open one
 	self._cursor = 0 -- roster index of the last chooser
 	self._current = nil -- { plr, offers, deadline, party } while a choice is open; party: only the chooser is stopped
@@ -55,6 +54,8 @@ function LevelUpService:OwlStart()
 		end
 		if c and os.clock() >= c.deadline then
 			self:_resolve(math.random(#c.offers))
+		elseif c == nil and self._pending > 0 then
+			self:_begin(nil) -- it waited for a chest screen
 		end
 	end, { BudgetCost = 0.1 })
 end
@@ -83,6 +84,10 @@ end
 
 -- Opens the next level-up, or nothing when none is pending. `exclude` is a player who is leaving.
 function LevelUpService:_begin(exclude: Player?)
+	-- A chest screen of another player is open: no two screens at once, the level-ups wait (the scheduler tries again).
+	if self.PartyService:AnyHeld() then
+		return
+	end
 	while self._pending > 0 and self._current == nil do
 		if not self.RunDirector:IsRunning() then
 			break
@@ -140,7 +145,7 @@ function LevelUpService:_begin(exclude: Player?)
 			local party = living > 1
 			self._current = { plr = plr, offers = offers, deadline = os.clock() + seconds, party = party }
 			if party then
-				self:_hold(plr)
+				self.PartyService:Hold(plr, "Choosing...")
 			else
 				self.RunDirector:Pause()
 			end
@@ -154,44 +159,6 @@ function LevelUpService:_begin(exclude: Player?)
 	self.RunDirector:Resume()
 end
 
--- A party choice stops only the chooser: they stand still and take no damage until they choose.
-function LevelUpService:_hold(plr: Player)
-	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-	if root then
-		root.Anchored = true
-	end
-	self.PartyService:Shield(plr, math.huge)
-	print(`[LevelUpService] {plr.Name} chooses, the others play on`)
-end
-
--- The chooser walks free. The horde that piled round them while they stood is pushed out, and they stay unhurtable for
--- GraceSeconds more. A boss is not pushed (Config.Enemy.Heavy), the shield covers it.
-function LevelUpService:_release(plr: Player)
-	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-	if root then
-		root.Anchored = false
-		local pos = root.Position
-		self.EnemyService:PushAway(pos.X, pos.Z, Config.LevelUp.PushRadius, Config.LevelUp.PushRadius)
-	end
-	self.PartyService:Shield(plr, os.clock() + Config.LevelUp.GraceSeconds)
-	print(`[LevelUpService] {plr.Name} chose, released`)
-end
-
--- A Reset Character during a party choice makes a new character: it must stand still too.
-function LevelUpService:OwlOnCharacterAdded(plr: Player, char: Model)
-	local c = self._current
-	if c and c.party and c.plr == plr then
-		local root = char:WaitForChild("HumanoidRootPart", 5)
-		if root and self._current == c then
-			root.Anchored = true
-		end
-	end
-end
-
-function LevelUpService:IsChoosing(): boolean
-	return self._current ~= nil
-end
-
 function LevelUpService:_resolve(index: number)
 	local c = self._current
 	self._current = nil
@@ -199,7 +166,7 @@ function LevelUpService:_resolve(index: number)
 	self.LoadoutService:Grant(c.plr, offer.kind, offer.id)
 	self._pending -= 1
 	if c.party then
-		self:_release(c.plr)
+		self.PartyService:Release(c.plr)
 	end
 	self:_begin(nil) -- opens the next one, or sets Choosing to 0 and resumes
 end
@@ -236,6 +203,7 @@ function LevelUpService:OwlOnPlayerRemoving(plr: Player)
 	local c = self._current
 	if c and c.plr == plr then
 		self._current = nil
+		self.PartyService:Release(plr) -- PartyService may not have heard that they left yet
 		self:_begin(plr)
 	end
 end

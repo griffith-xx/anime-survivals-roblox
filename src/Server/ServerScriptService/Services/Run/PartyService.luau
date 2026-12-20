@@ -18,6 +18,7 @@ local PartyService = Owl.CreateService({
 		Hp = Owl.CreateProperty(0),
 		MaxHp = Owl.CreateProperty(Config.Player.MaxHp), -- with the permanent HP upgrade, for the HP bar
 		Hurt = Owl.CreateSignal(), -- UserId of a player taking damage, at most once every Config.Hurt.Every
+		Held = Owl.CreateProperty({}), -- flat array: UserId, label, ... of the players held (Hold), for the tag over their head
 	},
 })
 
@@ -27,7 +28,8 @@ PartyService._max = {} -- Player -> max HP
 PartyService._alive = {} -- Player -> boolean
 PartyService._shown = {} -- Player -> last whole HP sent to the client
 PartyService._hurtAt = {} -- Player -> os.clock() of the last Hurt sent
-PartyService._shield = {} -- Player -> os.clock() until which contact and arrow damage do nothing (a level-up chooser)
+PartyService._shield = {} -- Player -> os.clock() until which contact and arrow damage do nothing (Hold, Release)
+PartyService._held = {} -- Player -> the label shown over their head while a screen of theirs is open (Hold)
 PartyService._order = {} -- Players in join order, for the level-up rotation
 PartyService._coffins = Coffins.new()
 PartyService._graves = {} -- Player -> enemy id of their grave
@@ -86,6 +88,13 @@ function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
 		end)
 	end
 	self._good[plr] = nil -- a new character starts at a spawn
+	-- A Reset while held makes a new character: it must stand still too.
+	if self._held[plr] then
+		local root = char:WaitForChild("HumanoidRootPart", 5)
+		if root and self._held[plr] then
+			root.Anchored = true
+		end
+	end
 end
 
 -- Players in the order they joined. The list is shared: do not change it.
@@ -110,13 +119,64 @@ function PartyService:Heal(plr: Player, amount: number): boolean
 	return true
 end
 
--- The player takes no contact or arrow damage while os.clock() is below untilClock (math.huge: until cleared, nil clears).
-function PartyService:Shield(plr: Player, untilClock: number?)
-	self._shield[plr] = untilClock
-end
-
 local function rootOf(plr: Player)
 	return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+end
+
+-- How many players are alive.
+function PartyService:Living(): number
+	local n = 0
+	for _, alive in self._alive do
+		if alive then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Holds a player while a screen of theirs is open (a level-up choice or a chest) without pausing the run (owner,
+-- 2026-12-20): they stand still and take no contact or arrow damage. `label` is shown over their head to the others.
+function PartyService:Hold(plr: Player, label: string)
+	self._held[plr] = label
+	local root = rootOf(plr)
+	if root then
+		root.Anchored = true
+	end
+	self._shield[plr] = math.huge
+	self:_publishHeld()
+	print(`[PartyService] {plr.Name} held: {label}`)
+end
+
+-- Lets the player go. The horde that piled round them while they stood is pushed out (a boss is not, Config.Enemy.Heavy)
+-- and they stay unhurtable for GraceSeconds more, to walk out.
+function PartyService:Release(plr: Player)
+	if self._held[plr] == nil then
+		return
+	end
+	self._held[plr] = nil
+	local root = rootOf(plr)
+	if root then
+		root.Anchored = false
+		local pos = root.Position
+		self.EnemyService:PushAway(pos.X, pos.Z, Config.LevelUp.PushRadius, Config.LevelUp.PushRadius)
+	end
+	self._shield[plr] = os.clock() + Config.LevelUp.GraceSeconds
+	self:_publishHeld()
+	print(`[PartyService] {plr.Name} released`)
+end
+
+-- True while any player is held: a level-up choice and a chest screen never overlap, the second waits.
+function PartyService:AnyHeld(): boolean
+	return next(self._held) ~= nil
+end
+
+function PartyService:_publishHeld()
+	local flat = {}
+	for plr, label in self._held do
+		table.insert(flat, plr.UserId)
+		table.insert(flat, label)
+	end
+	self.Client.Held:Set(flat)
 end
 
 -- Mean position of the standing players, or nil when there is none.
@@ -246,6 +306,10 @@ function PartyService:OwlOnPlayerRemoving(plr: Player)
 	self._max[plr] = nil
 	self._hurtAt[plr] = nil
 	self._shield[plr] = nil
+	if self._held[plr] then
+		self._held[plr] = nil
+		self:_publishHeld()
+	end
 	self._standing[plr], self._returnTo[plr], self._good[plr] = nil, nil, nil
 	local at = table.find(self._order, plr)
 	if at then

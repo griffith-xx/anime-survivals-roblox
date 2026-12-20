@@ -8,17 +8,10 @@ local Loadout = require(ReplicatedStorage.Shared.Loadout)
 local RateLimiter = Owl.Util.RateLimiter
 
 -- A killed boss drops a chest. The first living player to walk into it gets upgrades of things they
--- already hold, and the whole party pauses while they are shown.
+-- already hold. While the screen is open only they stop (with one player alive, the whole run pauses).
 local ChestService = Owl.CreateService({
 	Name = "ChestService",
-	Dependencies = {
-		"RunDirectorService",
-		"EnemyService",
-		"PartyService",
-		"LoadoutService",
-		"PlayerDataService",
-		"LevelUpService",
-	},
+	Dependencies = { "RunDirectorService", "EnemyService", "PartyService", "LoadoutService", "PlayerDataService" },
 	Middleware = {
 		Inbound = { RateLimiter.perPlayer(5, 1, "ChestService") },
 	},
@@ -37,10 +30,9 @@ function ChestService:OwlInit()
 	self.PartyService = Owl.GetService("PartyService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
-	self.LevelUpService = Owl.GetService("LevelUpService")
 	self._chests = {} -- { id, x, z }
 	self._nextId = 1
-	self._open = nil -- { plr, chest, deadline } while a chest is being shown
+	self._open = nil -- { plr, chest, deadline, party } while a chest is being shown
 end
 
 function ChestService:OwlStart()
@@ -82,9 +74,9 @@ function ChestService:_tick()
 	if not self.RunDirector:IsActive() then
 		return
 	end
-	-- A party level-up does not pause the run, so its choice and a chest screen would overlap: the chest stays on the
+	-- A party level-up choice does not pause the run, so it and a chest screen would overlap: the chest stays on the
 	-- ground and opens once the choice is done.
-	if self.LevelUpService:IsChoosing() then
+	if self.PartyService:AnyHeld() then
 		return
 	end
 	for _, chest in self._chests do
@@ -124,9 +116,16 @@ function ChestService:_openChest(chest, plr: Player)
 	end
 
 	local seconds = Config.Chest.Seconds
-	self._open = { plr = plr, chest = chest, deadline = os.clock() + seconds }
-	self.RunDirector:Pause()
-	self.Client.Opened:FireAll(plr.UserId, chest.id, upgrades, seconds, evolved)
+	-- With 2 or more players alive only the opener stops, the others play on and do not see the screen (owner,
+	-- 2026-12-20); with one alive the whole run pauses as before.
+	local party = self.PartyService:Living() > 1
+	self._open = { plr = plr, chest = chest, deadline = os.clock() + seconds, party = party }
+	if party then
+		self.PartyService:Hold(plr, "Opening chest...")
+	else
+		self.RunDirector:Pause()
+	end
+	self.Client.Opened:FireAll(plr.UserId, chest.id, upgrades, seconds, evolved, party)
 end
 
 -- A chest on the ground at x, z without a boss kill (the dev command /chest, DevService).
@@ -140,8 +139,13 @@ end
 function ChestService:_close()
 	table.remove(self._chests, table.find(self._chests, self._open.chest))
 	self:_send()
+	local open = self._open
 	self._open = nil
-	self.RunDirector:Resume()
+	if open.party then
+		self.PartyService:Release(open.plr)
+	else
+		self.RunDirector:Resume()
+	end
 	self.Client.Closed:FireAll()
 end
 

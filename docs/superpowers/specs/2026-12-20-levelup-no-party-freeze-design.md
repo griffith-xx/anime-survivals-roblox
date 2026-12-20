@@ -19,7 +19,7 @@ The change: in a party, only the player who is choosing stops. Everyone else kee
 
 ## Non-goals
 
-- Chests (a boss or miniboss chest still pauses the whole party for its screen, up to `Config.Chest.Seconds`). The same complaint may apply there; see "Open for the owner".
+- Chests were out of scope at first; the owner asked for the same treatment the same day (see "Chests" below).
 - More than one chooser at a time, or one pick for every player at every level-up (approach C below).
 - Any change to the XP bar (still shared), the offers, or the rotation.
 
@@ -101,5 +101,14 @@ Pure rules (the mode choice, the shield window) are small enough to stay in the 
 
 ## Open for the owner
 
-- **Chests** pause the whole party too, with the same dead time for everyone but the opener. Not changed here. Do you want the same treatment (the opener sees the screen, the others play on) as a follow-up?
+- Chests: done, see "Chests" below.
 - `PushRadius` 8, `GraceSeconds` 2 and keeping `ChooseSeconds` at 10 for a party are proposals to judge in a playtest.
+
+## Chests (added 2026-12-20, owner's request)
+
+A boss or miniboss chest works the same way. With 2 or more players alive, only the opener stops (anchored, shielded) while the chest screen is open (`Config.Chest.Seconds`, or until they skip it); the others play on, see the lid open and a yellow-orange `Opening chest...` over the opener's head, and do not see the chest screen. With one player alive the run pauses as before, and the others (graves) still watch the screen.
+
+- The hold, the shield, the push and the grace moved into `PartyService` (`Hold(plr, label)`, `Release(plr)`, `AnyHeld()`, `Living()`) so both features share them and neither service has to depend on the other. The `Held` Property (UserId, label, ...) feeds the tag over heads; `HeldTagController` draws it, in place of the code that was in `LevelUpController`.
+- A chest screen and a level-up choice never overlap, so a player is never asked two things at once: a chest waits while anyone is held, and a level-up waits while a chest screen is open (`LevelUpService` tries again every 0.25 s). A wait is at most `Config.Chest.Seconds` or `ChooseSeconds`.
+- `ChestService.Opened` gains a last argument, `party: boolean`; a non-opener ignores the window when it is true.
+- The push and grace numbers are the same (`Config.LevelUp.PushRadius`, `GraceSeconds`).

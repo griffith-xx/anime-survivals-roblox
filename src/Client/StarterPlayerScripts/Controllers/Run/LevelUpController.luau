@@ -5,10 +5,6 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
 local LevelUpWindow = require(ReplicatedStorage.Shared.LevelUpWindow)
 
-local TAG_COLOR = Color3.fromRGB(255, 170, 0) -- yellow-orange, as a critical hit's number
-local TAG_WIDTH, TAG_HEIGHT = 180, 18 -- pixels
-local NAMEPAD_HEIGHT = 34 -- pixels of NamepadService's username (20) and role tag (14): the tag goes above them
-
 -- The screen itself is Shared/LevelUpWindow; this controller only passes the server's offers to it and the pick back.
 local LevelUpController = Owl.CreateController({
 	Name = "LevelUpController",
@@ -57,64 +53,9 @@ function LevelUpController:OwlStart()
 		show(offers, seconds)
 	end)
 
-	-- Over the head of the player who is choosing (owner, 2026-12-20), in place of a line of text on the screen. The
-	-- chooser themselves has the cards, so they get no tag. It sits over the Namepad (NamepadService), role tag included.
-	local tag: BillboardGui? = nil
-	local tagConnection: RBXScriptConnection? = nil
-	local chooser = 0
-	local function clearTag()
-		if tag then
-			tag:Destroy()
-			tag = nil
-		end
-		if tagConnection then
-			tagConnection:Disconnect()
-			tagConnection = nil
-		end
-	end
-	local function putTag(char: Model, userId: number)
-		local head = char:WaitForChild("Head", 5)
-		if not head or chooser ~= userId then
-			return
-		end
-		if tag then
-			tag:Destroy()
-		end
-		local gui = Instance.new("BillboardGui")
-		gui.Name = "Choosing"
-		gui.Adornee = head
-		gui.Size = UDim2.fromOffset(TAG_WIDTH, TAG_HEIGHT)
-		gui.SizeOffset = Vector2.new(0, 0.5 + NAMEPAD_HEIGHT / TAG_HEIGHT)
-		gui.StudsOffsetWorldSpace = Vector3.new(0, 1.8, 0)
-		gui.MaxDistance = 150
-		local text = Instance.new("TextLabel")
-		text.Size = UDim2.fromScale(1, 1)
-		text.BackgroundTransparency = 1
-		text.Font = Enum.Font.FredokaOne
-		text.TextScaled = true
-		text.Text = "Choosing..."
-		text.TextColor3 = TAG_COLOR
-		text.TextStrokeTransparency = 0
-		text.Parent = gui
-		gui.Parent = head
-		tag = gui
-	end
-
 	self.LevelUpService.Choosing:Observe(function(userId: number)
-		chooser = userId
-		clearTag()
 		if userId == 0 then
 			window.Hide()
-			return
-		end
-		local who = if userId ~= plr.UserId then Players:GetPlayerByUserId(userId) else nil
-		if who then
-			tagConnection = who.CharacterAdded:Connect(function(char)
-				putTag(char, userId)
-			end)
-			if who.Character then
-				task.spawn(putTag, who.Character, userId)
-			end
 		end
 	end)
 
