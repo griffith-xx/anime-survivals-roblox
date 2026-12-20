@@ -203,7 +203,7 @@ function Loadout.weaponStats(
 		Slow: number?, -- share of walking speed a hit enemy loses (Frost Nova)
 		SlowSeconds: number?, -- for how long
 		Owls: number?, -- how many owls a Spirit Owl holds
-		HitRadius: number?, -- of a thing that flies (Gale Ring)
+		HitRadius: number?, -- of a thing that flies (Wind Ring)
 		ReachScale: number?,
 		PerLevel: {
 			Damage: number,

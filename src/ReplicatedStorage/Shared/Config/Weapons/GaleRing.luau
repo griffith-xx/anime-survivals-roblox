@@ -1,6 +1,6 @@
 return {
 	Name = "GaleRing",
-	Title = "Gale Ring", -- shown to players
+	Title = "Wind Ring", -- shown to players
 	Icon = "rbxassetid://97832936884917", -- ids: scripts/ASSETS.md
 	Description = "Throws a wind ring at the nearest enemy that cuts on the way out and again coming back.",
 	Boomerang = true, -- flies Range studs and returns (Shared/Boomerang)

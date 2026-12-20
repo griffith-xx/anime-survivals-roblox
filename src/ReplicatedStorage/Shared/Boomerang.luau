@@ -1,5 +1,5 @@
 --!strict
--- The flight of a thrown ring (Gale Ring), for the server's hits and the client's picture: `left` studs out along the
+-- The flight of a thrown ring (Wind Ring), for the server's hits and the client's picture: `left` studs out along the
 -- unit vector (dx, dz), then home to its player, wherever they stand by then.
 export type Flight = { x: number, z: number, dx: number, dz: number, left: number, back: boolean }
 

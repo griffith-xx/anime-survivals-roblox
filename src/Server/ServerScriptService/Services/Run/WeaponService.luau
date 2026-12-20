@@ -35,7 +35,7 @@ function WeaponService:OwlInit()
 	self._deadXZ = {}
 	self._zones = {} -- Seals on the ground
 	self._trails = {} -- UserId -> { x, z of the last patch, patches } of Ember Steps
-	self._rings = {} -- Gale Rings in flight
+	self._rings = {} -- Wind Rings in flight
 	self._tags = {} -- Blast Tags waiting to blast
 	self._beams = {} -- Prism Beams turning
 end

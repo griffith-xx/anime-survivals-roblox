@@ -85,7 +85,7 @@ function WeaponFxController:OwlInit()
 	self._blasts = {} -- Purple blasts still growing: { held, born, from, to }
 	self._running = false
 	self._marks = {} -- Seals and fire patches on the ground
-	self._rings = {} -- Gale Rings in the air
+	self._rings = {} -- Wind Rings in the air
 	self._kunai = {} -- Kunai in flight: { part, x, z, dx, dz, length, born }
 	self._cannon = {} -- Cannon bullets in flight, the same fields as a kunai
 	self._cannonFree = {} -- bullets that have landed, kept to be used again (a stream makes many a second)
@@ -1783,7 +1783,7 @@ function WeaponFxController:_tag(folder: Folder, flat: { number }, seconds: numb
 	})
 end
 
--- Gale Ring: its model, as wide as the circle that hits, flying as the server's does (Shared/Boomerang), spinning, with
+-- Wind Ring: its model, as wide as the circle that hits, flying as the server's does (Shared/Boomerang), spinning, with
 -- a swirl off each spike and a wake behind.
 function WeaponFxController:_throw(folder: Folder, flat: { number }, shot: { number }, radius: number)
 	local player = Players:GetPlayerByUserId(flat[1])
