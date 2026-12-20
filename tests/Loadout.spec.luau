@@ -292,3 +292,41 @@ do
 	)
 end
 print("Loadout projectiles ok")
+
+do
+	-- The mage items' stats (Ward Charm, Frost Amulet, Phoenix Feather, Arcane Focus, Soul Vial, Blink Cloak).
+	local neutral = Loadout.neutral()
+	assert(
+		neutral.ward == 0 and neutral.chill == 0 and neutral.revive == 0 and neutral.leech == 0 and neutral.dodge == 0,
+		"the amount stats start at 0"
+	)
+	assert(neutral.duration == 1, "duration is a multiplier that starts at 1")
+	local focus =
+		Loadout.mods(Loadout.new({}, { ArcaneFocus = 2 }), { ArcaneFocus = { Stat = "duration", PerLevel = 0.15 } })
+	assert(math.abs(focus.duration - 1.3) < 1e-9, "Arcane Focus level 2 is x1.3")
+	local lasting = { Damage = 1, Cooldown = 1, Range = 1, Duration = 2, PerLevel = { Damage = 0, Cooldown = 0 } }
+	assert(
+		math.abs(Loadout.weaponStats(lasting, 1, focus).Duration - 2.6) < 1e-9,
+		"Duration is scaled by mods.duration"
+	)
+	local nova = {
+		Damage = 1,
+		Cooldown = 1,
+		Range = 0,
+		Radius = 10,
+		Slow = 0.5,
+		SlowSeconds = 2,
+		PerLevel = { Damage = 0, Cooldown = 0, SlowSeconds = 0.3 },
+	}
+	local n3 = Loadout.weaponStats(nova, 3, neutral)
+	assert(n3.Slow == 0.5 and math.abs(n3.SlowSeconds - 2.6) < 1e-9, "SlowSeconds grows with the level")
+	assert(math.abs(Loadout.weaponStats(nova, 3, focus).SlowSeconds - 3.38) < 1e-9, "and is scaled by mods.duration")
+	local owl = { Damage = 1, Cooldown = 1, Range = 1, Owls = 1, PerLevel = { Damage = 0, Cooldown = 0, Owls = 0.5 } }
+	assert(Loadout.weaponStats(owl, 5, neutral).Owls == 3, "one owl more at levels 3 and 5")
+	assert(Loadout.weaponStats(owl, 2, neutral).Owls == 1, "level 2 still has one")
+	local clone =
+		Loadout.mods(Loadout.new({}, { CloneScroll = 3 }), { CloneScroll = { Stat = "projectiles", PerLevel = 1 } })
+	assert(Loadout.weaponStats(owl, 5, clone).Owls == 3, "Clone Scroll does not add owls")
+	assert(Loadout.weaponStats(lasting, 1, neutral).Owls == nil, "no Owls, no Owls")
+end
+print("Loadout mage stats ok")

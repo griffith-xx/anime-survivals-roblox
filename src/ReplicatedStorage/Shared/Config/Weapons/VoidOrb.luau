@@ -1,0 +1,29 @@
+return {
+	Name = "VoidOrb",
+	Title = "Void Orb", -- shown to players
+	Icon = "rbxassetid://70456153894837", -- ids: scripts/ASSETS.md
+	Description = "Drops a black orb that drags enemies in, then bursts. Bosses are not dragged.", -- what the weapon does, in a sentence
+	Damage = 6, -- every Tick while it pulls
+	Cooldown = 7,
+	Range = 35, -- studs: how far from the player an enemy can be for the orb to land on it
+	Radius = 10, -- studs; the Reach item enlarges it
+	Duration = 2, -- seconds it pulls; Arcane Focus lengthens it
+	Tick = 0.5, -- seconds between a pull and its hit
+	Pull = 3, -- studs each pull drags an enemy toward the middle, never past it
+	BlastMult = 3, -- the burst at the end hurts this many times Damage
+	PerLevel = { Damage = 3, Cooldown = -0.3, Radius = 1, Duration = 0.2 },
+	Fx = {
+		Color = Color3.fromRGB(110, 40, 200),
+		Core = 3, -- studs, the black sphere; the model (Assets/Weapons/VoidOrb) is drawn 2 times this wide
+		Hole = "rbxassetid://118200147893817", -- 4 x 4 flipbook of the whirl on the ground, ui/vfx/VoidHole_4x4.png
+		Sigil = "rbxassetid://101306042975221", -- ui/vfx/MageSigil_glow.png
+		Ring = "rbxassetid://104081973168644",
+		Pop = "rbxassetid://93573882547695",
+	},
+	Sound = {
+		Id = "rbxassetid://110544192028970", -- the pull, when the orb drops (void_orb_pull)
+		Volume = 0.4, -- proposal
+		PitchSpread = 0.05,
+		EndId = "rbxassetid://129723212381689", -- the burst at the end (void_orb_explode)
+	},
+}

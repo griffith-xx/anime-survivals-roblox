@@ -124,6 +124,12 @@ Config.Weapons = {
 	Purple = require(script.Weapons.Purple),
 	Cannon = require(script.Weapons.Cannon),
 	DragonSlash = require(script.Weapons.DragonSlash),
+	ArcaneMissiles = require(script.Weapons.ArcaneMissiles),
+	FrostNova = require(script.Weapons.FrostNova),
+	VoidOrb = require(script.Weapons.VoidOrb),
+	MeteorStaff = require(script.Weapons.MeteorStaff),
+	SpiritOwl = require(script.Weapons.SpiritOwl),
+	PrismBeam = require(script.Weapons.PrismBeam),
 }
 Config.WeaponFxSeconds = 0.1
 
@@ -203,8 +209,37 @@ Config.Loadout = {
 Config.Unlocked = {
 	-- KunaiFan, BlastTag and the items NoodleBowl, CloneScroll, SpiritMask and Vitality are here so they can be tried
 	-- (owner, 2026-12-16): how they are unlocked is decided later, and then they leave this list.
-	Weapons = { "Whip", "Katana", "Lightning", "Pistol", "KunaiFan", "BlastTag" },
-	Items = { "Guard", "Haste", "Might", "Magnet", "Swift", "NoodleBowl", "CloneScroll", "SpiritMask", "Vitality" },
+	Weapons = {
+		"Whip",
+		"Katana",
+		"Lightning",
+		"Pistol",
+		"KunaiFan",
+		"BlastTag",
+		"ArcaneMissiles",
+		"FrostNova",
+		"VoidOrb",
+		"MeteorStaff",
+		"SpiritOwl",
+		"PrismBeam",
+	},
+	Items = {
+		"Guard",
+		"Haste",
+		"Might",
+		"Magnet",
+		"Swift",
+		"NoodleBowl",
+		"CloneScroll",
+		"SpiritMask",
+		"Vitality",
+		"WardCharm",
+		"PhoenixFeather",
+		"FrostAmulet",
+		"ArcaneFocus",
+		"SoulVial",
+		"BlinkCloak",
+	},
 }
 Config.Missions = require(script.Missions)
 Config.ItemUnlocks = require(script.ItemUnlocks)
@@ -428,6 +463,23 @@ end
 -- time a weapon fires. The multiplier is a proposal.
 Config.Crit = { Multiplier = 2 }
 
+-- Frost Amulet: a slowed enemy walks at (1 - Slow) of its speed for Seconds (Arcane Focus lengthens it). A proposal.
+Config.Chill = { Slow = 0.3, Seconds = 2 }
+
+-- The defensive mage items (owner, 2026-12-20; every number is a proposal), rules in Shared/Defense.
+Config.Defense = {
+	-- Ward Charm: the first hit makes the player unhurtable for Window seconds (contact damage is continuous), then the
+	-- ward recharges Recharge - PerLevel * level seconds.
+	Ward = { Recharge = 25, PerLevel = 4, Window = 1.5 },
+	-- Blink Cloak: one roll for each Window seconds of incoming damage, PerLevel * level chance, at most Max.
+	Dodge = { PerLevel = 0.06, Max = 0.3, Window = 0.5 },
+	-- Phoenix Feather: once a run, stand up with Hp + PerLevel * (level - 1) of max HP, unhurtable for Grace seconds, with the
+	-- enemies within Push studs pushed out.
+	Revive = { Hp = 0.4, PerLevel = 0.1, Grace = 3, Push = 10 },
+	-- Soul Vial: each kill heals PerLevel * level of max HP, at most MaxPerSecond of max HP in any one second.
+	Leech = { PerLevel = 0.002, MaxPerSecond = 0.03 },
+}
+
 -- Catches a typo in the weapon, item and evolution tables when the server starts, instead of in the middle of a run.
 -- The stat keys are the ones of Loadout.neutral(); add a key there first when an item gets a new Stat.
 local ITEM_STATS = {
@@ -444,6 +496,12 @@ local ITEM_STATS = {
 	crit = true,
 	projectiles = true,
 	maxhp = true,
+	ward = true,
+	chill = true,
+	revive = true,
+	duration = true,
+	leech = true,
+	dodge = true,
 }
 
 function Config.validate()

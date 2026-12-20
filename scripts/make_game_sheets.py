@@ -32,10 +32,18 @@ HOW = {
     "Seal": "Auto. Lays a talisman circle under the player that burns what stands in it for Duration seconds.",
     "GaleRing": "Auto. Throws a ring at the nearest enemy that flies out, turns and comes back, cutting both ways.",
     "EmberSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",
+    "ArcaneMissiles": "Auto. Needs an enemy in reach; fires Targets missiles at that many different enemies, nearest first. Clone Scroll adds missiles.",
+    "FrostNova": "Auto. Needs an enemy in the circle; hurts everything within Radius of the player and slows it by Slow for SlowSeconds. Bosses are hurt, not slowed.",
+    "VoidOrb": "Auto. Needs an enemy in reach; drops an orb on the nearest one that pulls everything within Radius toward it every Tick for Duration seconds, then bursts for BlastMult times Damage. Bosses are hurt, not pulled.",
+    "MeteorStaff": "Auto. Needs an enemy in reach; marks the thickest crowd (best of Dense random enemies) and blasts a circle there after Delay seconds.",
+    "SpiritOwl": "Auto. Needs an enemy in reach; each owl (Owls, more at levels 3 and 5) dives at one of the farthest enemies in Range and hurts it and those within Splash. Clone Scroll adds none.",
+    "PrismBeam": "Auto. Needs an enemy in reach; a beam turns round the player at Spin radians a second for Duration seconds, hitting its lane every Tick.",
 }
 STAT_WORDS = {
     "damage": "damage", "cooldown": "weapon cooldown", "speed": "move speed", "xp": "XP", "gold": "Gold",
     "size": "attack size", "armor": "damage taken", "pickup": "pickup range", "luck": "chest luck",
+    "ward": "ward level", "chill": "slow chance", "revive": "revive level", "duration": "effect duration",
+    "leech": "heal-on-kill level", "dodge": "dodge level",
 }
 
 
@@ -74,7 +82,7 @@ def pct(x):
 
 def unlocked(name):
     block = re.search(r"Config\.Unlocked = \{(.*?)\n\}", (CFG / "init.luau").read_text(encoding="utf-8"), re.S).group(1)
-    return re.findall(r'"(\w+)"', re.search(rf"{name} = \{{(.*?)\}}", block).group(1))
+    return re.findall(r'"(\w+)"', re.search(rf"{name} = \{{(.*?)\}}", block, re.S).group(1))
 
 
 def sheet(wb, title, header, rows, widths):

@@ -69,11 +69,32 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | WhipSwing_4x4 | `97324871146142` | not used: replaced by WhipSwing180_4x4 on 2026-12-16 (a library crescent that swept only part of the half circle at a time) | 2026-12-16 |
 | WhipSwing180_4x4 | `109359882685254` | not used: replaced by WhipSwing180b_4x4 on 2026-12-16 (the same swing with a thicker crescent) | 2026-12-16 |
 | WhipSwing180b_4x4 | `70827306314268` | `Config.Weapons.Whip.Fx.Swing.Texture`, drawn by `scripts/make_whip_swing.py` into `ui/vfx/WhipSwing180_4x4.png` (the half circle in front, a head sweeping across and fading; thinner crescent) | 2026-12-16 |
+| MageRing_glow | `104081973168644` | a glow ring, `Fx.Ring` of FrostNova, VoidOrb and MeteorStaff, ui/vfx/MageRing_glow.png (roblox-vfx library `sprites/rings/ring_glow_02`); uploaded as given | 2026-12-20 |
+| MageSigil_glow | `101306042975221` | a rune circle, `Fx.Sigil` of VoidOrb and MeteorStaff, ui/vfx/MageSigil_glow.png (library `sprites/sigils/sigil_glow_00`); uploaded as given | 2026-12-20 |
+| VoidHole_4x4 | `118200147893817` | 4 x 4 flipbook of a whirl, `Config.Weapons.VoidOrb.Fx.Hole`, ui/vfx/VoidHole_4x4.png (library `flipbooks/magic/black_hole_glow_00`); uploaded as given | 2026-12-20 |
+| MeteorFire_4x4 | `70805990279407` | 4 x 4 flipbook of a fireball, `Config.Weapons.MeteorStaff.Fx.Fire`, ui/vfx/MeteorFire_4x4.png (library `flipbooks/fire/fireball_loop_hot_00`); uploaded as given | 2026-12-20 |
+| MageImpact_4x4 | `93573882547695` | 4 x 4 flipbook of a star burst, `Fx.Pop` of ArcaneMissiles, VoidOrb, MeteorStaff and SpiritOwl, ui/vfx/MageImpact_4x4.png (library `flipbooks/impacts/impact_glow_00`); uploaded as given | 2026-12-20 |
+| MissileStreak_beam | `82126584600283` | a comet streak for a Trail, `Config.Weapons.ArcaneMissiles.Fx.Trail`, ui/vfx/MissileStreak_beam.png (library `beams/streak_glow_00`); uploaded as given | 2026-12-20 |
+| OwlSparkle_beam | `105207163837572` | sparkles for a Trail, `Config.Weapons.SpiritOwl.Fx.Trail`, ui/vfx/OwlSparkle_beam.png (library `beams/sparkle_trail_glow_00`); uploaded as given | 2026-12-20 |
+| PrismLaser_beam | `81253024087001` | a laser for a Beam, `Config.Weapons.PrismBeam.Fx.Laser`, ui/vfx/PrismLaser_beam.png (library `beams/laser_glow_03`); uploaded as given | 2026-12-20 |
+| PrismPlasma_beam | `112541085941505` | a plasma crackle for a Beam, `Config.Weapons.PrismBeam.Fx.Plasma`, ui/vfx/PrismPlasma_beam.png (library `beams/plasma_glow_00`); uploaded as given | 2026-12-20 |
 | TetherSickle_icon | `91009990572231` | Not used: TetherSickle was removed, with its model and picture files (owner, 2026-12-16) | 2026-12-16 |
 | BlastTag_icon | `139714700346533` | `Config.Weapons.BlastTag.Icon`, from `ui/icons/weapons/BlastTag_icon.png` (owner gave it, as given) | 2026-12-16 |
 | NoodleBowl_icon | `133288094962217` | `Config.Items.NoodleBowl.Icon`, from `ui/icons/items/NoodleBowl_icon.png` (owner gave it, as given) | 2026-12-16 |
 | CloneScroll_icon | `134897845884756` | `Config.Items.CloneScroll.Icon`, from `ui/icons/items/CloneScroll_icon.png` (owner gave it, as given) | 2026-12-16 |
 | SpiritMask_icon | `90663128310597` | `Config.Items.SpiritMask.Icon`, from `ui/icons/items/SpiritMask_icon.png` (owner gave it, as given) | 2026-12-16 |
+| WardCharm_icon | `90508340015038` | `Config.Items.WardCharm.Icon`, from `ui/icons/items/WardCharm_icon.png` (owner gave it, as given) | 2026-12-20 |
+| PhoenixFeather_icon | `102420624436443` | `Config.Items.PhoenixFeather.Icon`, from `ui/icons/items/PhoenixFeather_icon.png` (owner gave it, as given) | 2026-12-20 |
+| FrostAmulet_icon | `111593967865110` | `Config.Items.FrostAmulet.Icon`, from `ui/icons/items/FrostAmulet_icon.png` (owner gave it, as given) | 2026-12-20 |
+| ArcaneFocus_icon | `84179049813172` | `Config.Items.ArcaneFocus.Icon`, from `ui/icons/items/ArcaneFocus_icon.png` (owner gave it, as given) | 2026-12-20 |
+| SoulVial_icon | `93880208097389` | `Config.Items.SoulVial.Icon`, from `ui/icons/items/SoulVial_icon.png` (owner gave it, as given) | 2026-12-20 |
+| BlinkCloak_icon | `108101347686250` | `Config.Items.BlinkCloak.Icon`, from `ui/icons/items/BlinkCloak_icon.png` (owner gave it, as given) | 2026-12-20 |
+| ArcaneMissiles_icon | `78426488386870` | `Config.Weapons.ArcaneMissiles.Icon`, from `ui/icons/weapons/ArcaneMissiles_icon.png` (owner gave it, as given) | 2026-12-20 |
+| FrostNova_icon | `77647311066845` | `Config.Weapons.FrostNova.Icon`, from `ui/icons/weapons/FrostNova_icon.png` (owner gave it, as given) | 2026-12-20 |
+| VoidOrb_icon | `70456153894837` | `Config.Weapons.VoidOrb.Icon`, from `ui/icons/weapons/VoidOrb_icon.png` (owner gave it, as given) | 2026-12-20 |
+| MeteorStaff_icon | `128531220500440` | `Config.Weapons.MeteorStaff.Icon`, from `ui/icons/weapons/MeteorStaff_icon.png` (owner gave it, as given) | 2026-12-20 |
+| SpiritOwl_icon | `70501570164779` | `Config.Weapons.SpiritOwl.Icon`, from `ui/icons/weapons/SpiritOwl_icon.png` (owner gave it, as given) | 2026-12-20 |
+| PrismBeam_icon | `97363847620160` | `Config.Weapons.PrismBeam.Icon`, from `ui/icons/weapons/PrismBeam_icon.png` (owner gave it, as given) | 2026-12-20 |
 | Lightning_sheet | `14197146644` | `Config.Weapons.Lightning.Fx.Texture` (flipbook of 20 lightning frames, 8 x 8 grid). Not uploaded by us: a public image by another creator on Roblox, chosen by the owner | 2026-12-11 |
 | Cannon_icon | `138009988759774` | `Config.Weapons.Cannon.Icon`, from `ui/icons/weapons/Cannon_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
 | DragonSlash_icon | `138959294959674` | `Config.Weapons.DragonSlash.Icon`, from `ui/icons/weapons/DragonSlash.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
@@ -101,6 +122,14 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Anime Soft BGM 01 Quiet | `108109775235094` | `Config.Sound.Music`, the track of a map that has no `Music` (both maps have one now) | 2026-12-09 |
 | Anime Soft BGM 01 | `125402627978877` | Not used (replaced by `108109775235094`) | 2026-12-08 |
 | player_hit | `95012945153253` | `Config.Sound.Hurt` | 2026-12-09 |
+| arcane_missiles | `79183374597082` | `Config.Weapons.ArcaneMissiles.Sound.Id` | 2026-12-20 |
+| frost_nova | `117099317902951` | `Config.Weapons.FrostNova.Sound.Id` | 2026-12-20 |
+| void_orb_pull | `110544192028970` | `Config.Weapons.VoidOrb.Sound.Id` | 2026-12-20 |
+| void_orb_explode | `129723212381689` | `Config.Weapons.VoidOrb.Sound.EndId` | 2026-12-20 |
+| meteor_fall | `81275233045132` | `Config.Weapons.MeteorStaff.Sound.Id` | 2026-12-20 |
+| meteor_impact | `88445608296039` | `Config.Weapons.MeteorStaff.Sound.EndId` | 2026-12-20 |
+| spirit_owl | `124654568766814` | `Config.Weapons.SpiritOwl.Sound.Id` | 2026-12-20 |
+| prism_beam | `136911871317250` | `Config.Weapons.PrismBeam.Sound.Id` | 2026-12-20 |
 | xp_pickup | `96927706790266` | Not used (replaced by `126178956649038`) | 2026-12-08 |
 | level_up | `92293504545017` | Not used (replaced by `112449095891156`) | 2026-12-08 |
 | player_hit | `92966987619241` | Not used (replaced by `95012945153253`) | 2026-12-08 |

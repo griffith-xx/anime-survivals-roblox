@@ -15,6 +15,8 @@ export type Sim = {
 	kvx: { number }, -- push velocity now, studs per second; the push fades to 0 as kbs runs out
 	kvz: { number },
 	kbs: { number }, -- seconds of push left, 0 for none
+	slow: { number }, -- share of walking speed lost while slows > 0 (0 to 1)
+	slows: { number }, -- seconds of slow left, 0 for none
 	nextId: number,
 	used: { [number]: boolean },
 }
@@ -36,6 +38,8 @@ function EnemySim.new(capacity: number): Sim
 		kvx = {},
 		kvz = {},
 		kbs = {},
+		slow = {},
+		slows = {},
 		nextId = 1,
 		used = {},
 	}
@@ -58,6 +62,7 @@ function EnemySim.spawn(sim: Sim, kind: number, x: number, z: number, hp: number
 	sim.ids[i], sim.kinds[i], sim.xs[i], sim.zs[i], sim.hps[i] = id, kind, x, z, hp
 	sim.holds[i], sim.aims[i] = 0, 0
 	sim.kvx[i], sim.kvz[i], sim.kbs[i] = 0, 0, 0
+	sim.slow[i], sim.slows[i] = 0, 0
 	return id
 end
 
@@ -73,6 +78,8 @@ function EnemySim.remove(sim: Sim, i: number)
 	sim.holds[last], sim.aims[last] = nil, nil
 	sim.kvx[i], sim.kvz[i], sim.kbs[i] = sim.kvx[last], sim.kvz[last], sim.kbs[last]
 	sim.kvx[last], sim.kvz[last], sim.kbs[last] = nil, nil, nil
+	sim.slow[i], sim.slows[i] = sim.slow[last], sim.slows[last]
+	sim.slow[last], sim.slows[last] = nil, nil
 	sim.count = last - 1
 end
 
@@ -250,6 +257,108 @@ function EnemySim.knockAway(
 	end
 end
 
+-- Pulls the first n enemies of idx whose kind is not in `immune` toward (x, z) by `distance` studs, never past the point.
+-- One already on the point stays.
+function EnemySim.knockToward(
+	sim: Sim,
+	idx: { number },
+	n: number,
+	x: number,
+	z: number,
+	distance: number,
+	seconds: number,
+	immune: { [number]: boolean }
+)
+	for k = 1, n do
+		local i = idx[k]
+		if not immune[sim.kinds[i]] then
+			local dx, dz = x - sim.xs[i], z - sim.zs[i]
+			local len = math.sqrt(dx * dx + dz * dz)
+			if len > 1e-6 then
+				EnemySim.knock(sim, i, dx / len, dz / len, math.min(distance, len), seconds)
+			end
+		end
+	end
+end
+
+-- Slows enemy i to (1 - strength) of its walking speed for `seconds`. A slow already running is not weakened or
+-- shortened: the larger strength and the longer time stand.
+function EnemySim.slow(sim: Sim, i: number, strength: number, seconds: number)
+	if sim.slows[i] > 0 then
+		sim.slow[i] = math.max(sim.slow[i], strength)
+		sim.slows[i] = math.max(sim.slows[i], seconds)
+	else
+		sim.slow[i], sim.slows[i] = strength, seconds
+	end
+end
+
+-- Slows the first n enemies of idx whose kind is not in `immune` (bosses and Death are never slowed).
+function EnemySim.slowAll(
+	sim: Sim,
+	idx: { number },
+	n: number,
+	strength: number,
+	seconds: number,
+	immune: { [number]: boolean }
+)
+	for k = 1, n do
+		local i = idx[k]
+		if not immune[sim.kinds[i]] then
+			EnemySim.slow(sim, i, strength, seconds)
+		end
+	end
+end
+
+-- Writes up to k indices of enemies within range of (x, z), farthest first, into out. Returns how many.
+function EnemySim.farthest(sim: Sim, x: number, z: number, range: number, k: number, out: { number }): number
+	local xs, zs = sim.xs, sim.zs
+	local rangeSq = range * range
+	local best: { number } = {} -- squared distances, parallel to out
+	local n = 0
+	for i = 1, sim.count do
+		local dx, dz = xs[i] - x, zs[i] - z
+		local sq = dx * dx + dz * dz
+		if sq <= rangeSq and (n < k or sq > best[n]) then
+			local pos = if n < k then n + 1 else n
+			while pos > 1 and best[pos - 1] < sq do
+				best[pos], out[pos] = best[pos - 1], out[pos - 1]
+				pos -= 1
+			end
+			best[pos], out[pos] = sq, i
+			n = math.min(n + 1, k)
+		end
+	end
+	return n
+end
+
+-- Takes up to `samples` random enemies within `range` of (x, z) and returns the position of the one with the most enemies
+-- within `radius` of it; nil, nil when none is in range. `randomInt(low, high)` decides the sample.
+function EnemySim.densest(
+	sim: Sim,
+	x: number,
+	z: number,
+	range: number,
+	radius: number,
+	samples: number,
+	randomInt: (number, number) -> number
+): (number?, number?)
+	local pool: { number } = {}
+	local n = EnemySim.addInCircle(sim, x, z, range, pool, 0, {})
+	if n == 0 then
+		return nil, nil
+	end
+	local picked = EnemySim.pickRandom(pool, n, samples, randomInt)
+	local bestAt, bestCount = pool[1], -1
+	for k = 1, picked do
+		local i = pool[k]
+		local count = EnemySim.countWithin(sim, sim.xs[i], sim.zs[i], radius)
+		if count > bestCount then
+			bestAt, bestCount = i, count
+		end
+	end
+	return sim.xs[bestAt], sim.zs[bestAt]
+end
+
 -- Carries the first n enemies of idx whose kind is not in `immune` along the unit vector (ux, uz) from (x, z) to
 -- `length` along it, each keeping its side, in `seconds`. A nearer one goes farther; all arrive together.
 function EnemySim.carryAlong(
@@ -301,6 +410,12 @@ function EnemySim.step(
 	local stopSq = stopRadius * stopRadius
 	for i = 1, sim.count do
 		local x, z = xs[i], zs[i]
+		local slows = sim.slows[i]
+		if slows > 0 then
+			-- Ages whether the enemy walks, is pushed or stands; a left-over under a billionth of a second is none.
+			local left = slows - dt
+			sim.slows[i] = if left > 1e-9 then left else 0
+		end
 		local push = sim.kbs[i]
 		if push > 0 then
 			-- The speed falls linearly to 0 at the end of the push, so the average over this step is exact.
@@ -327,7 +442,12 @@ function EnemySim.step(
 		end
 		if bestSq > stopSq then
 			local dist = math.sqrt(bestSq)
-			local travel = math.min(speeds[kinds[i]] * dt, dist - stopRadius)
+			local speed = speeds[kinds[i]]
+			if slows > 0 then
+				-- shortcut: the whole step is slowed even when the slow ends inside it (at most one tick of error)
+				speed *= 1 - sim.slow[i]
+			end
+			local travel = math.min(speed * dt, dist - stopRadius)
 			xs[i], zs[i] = x + bestDx / dist * travel, z + bestDz / dist * travel
 		end
 	end

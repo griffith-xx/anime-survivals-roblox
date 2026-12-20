@@ -182,6 +182,7 @@ end
 -- Damages the `count` nearest enemies within `range` (with `random`, `count` enemies chosen at random within it), and
 -- with `splash` also everyone within that radius of them. See _strike for what is written and returned; the targets come
 -- first in `struck`. The third result is how many targets there were, the rest of what was struck is splash.
+-- With `farthest` the targets are the farthest ones within `range` instead of the nearest (a Spirit Owl).
 function EnemyService:HitNearest(
 	x: number,
 	z: number,
@@ -191,11 +192,13 @@ function EnemyService:HitNearest(
 	struck: { number },
 	deadXZ: { number },
 	splash: number?,
-	random: boolean?
+	random: boolean?,
+	farthest: boolean?
 ): (number, number, number)
 	local sim = self._sim
+	local pick = if farthest then EnemySim.farthest else EnemySim.nearest
 	if not splash and not random then
-		local found = EnemySim.nearest(sim, x, z, range, count, self._hitIdx)
+		local found = pick(sim, x, z, range, count, self._hitIdx)
 		local hits, kills = self:_strike(found, damage, struck, deadXZ)
 		return hits, kills, found
 	end
@@ -207,7 +210,7 @@ function EnemyService:HitNearest(
 		table.clear(seen)
 		found = EnemySim.pickRandom(primary, EnemySim.addInCircle(sim, x, z, range, primary, 0, seen), count, randomInt)
 	else
-		found = EnemySim.nearest(sim, x, z, range, count, primary)
+		found = pick(sim, x, z, range, count, primary)
 	end
 	table.clear(seen)
 	for k = 1, found do
@@ -240,6 +243,72 @@ function EnemyService:HitCircle(
 	local n = EnemySim.addInCircle(sim, x, z, radius, idx, 0, seen)
 	EnemySim.knockAway(sim, idx, n, x, z, knockback, Config.Knockback.Seconds, Config.Enemy.Heavy)
 	return self:_strike(n, damage, struck, deadXZ)
+end
+
+-- Damages everyone within `radius` of (x, z) and slows each one that is not a boss to (1 - strength) of its speed for
+-- `seconds` (Frost Nova). The slow comes first: _strike removes the dead by swap, which would leave the indices stale.
+function EnemyService:HitChill(
+	x: number,
+	z: number,
+	radius: number,
+	damage: number,
+	strength: number,
+	seconds: number,
+	struck: { number },
+	deadXZ: { number }
+): (number, number)
+	local sim, idx, seen = self._sim, self._hitIdx, self._seen
+	table.clear(seen)
+	local n = EnemySim.addInCircle(sim, x, z, radius, idx, 0, seen)
+	EnemySim.slowAll(sim, idx, n, strength, seconds, Config.Enemy.Heavy)
+	return self:_strike(n, damage, struck, deadXZ)
+end
+
+-- Damages everyone within `radius` of (x, z) and pulls each one that is not a boss up to `pull` studs toward it, never past
+-- it (a Void Orb). The pull comes first, for the same reason as in HitChill.
+function EnemyService:HitPull(
+	x: number,
+	z: number,
+	radius: number,
+	damage: number,
+	pull: number,
+	struck: { number },
+	deadXZ: { number }
+): (number, number)
+	local sim, idx, seen = self._sim, self._hitIdx, self._seen
+	table.clear(seen)
+	local n = EnemySim.addInCircle(sim, x, z, radius, idx, 0, seen)
+	EnemySim.knockToward(sim, idx, n, x, z, pull, Config.Knockback.Seconds, Config.Enemy.Heavy)
+	return self:_strike(n, damage, struck, deadXZ)
+end
+
+-- Where the thickest group of enemies stands: of `samples` random enemies within `range` of (x, z), the one with the most
+-- enemies within `radius` of it. Nil, nil when none is in range (a Meteor Staff).
+function EnemyService:DensestSpot(
+	x: number,
+	z: number,
+	range: number,
+	radius: number,
+	samples: number
+): (number?, number?)
+	return EnemySim.densest(self._sim, x, z, range, radius, samples, randomInt)
+end
+
+-- Slows, with `chance` each, the enemies whose ids are written in the first `hits` entries of `struck` (id, x, z, damage
+-- groups, as _strike wrote them) and are still alive and not a boss (a Frost Amulet). Call it right after the hit.
+function EnemyService:SlowStruck(struck: { number }, hits: number, chance: number, strength: number, seconds: number)
+	local sim = self._sim
+	local chosen = self._seen
+	table.clear(chosen)
+	for k = 1, hits do
+		chosen[struck[4 * (k - 1) + 1]] = true
+	end
+	for i = 1, sim.count do
+		if chosen[sim.ids[i]] and not Config.Enemy.Heavy[sim.kinds[i]] and RANDOM:NextNumber() < chance then
+			EnemySim.slow(sim, i, strength, seconds)
+		end
+	end
+	table.clear(chosen)
 end
 
 -- Pushes everyone within `radius` of (x, z) that is not a boss `distance` studs away from it, with no damage

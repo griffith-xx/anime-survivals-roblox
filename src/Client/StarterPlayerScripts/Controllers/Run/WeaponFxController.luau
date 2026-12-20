@@ -40,6 +40,14 @@ local PURPLE_ORB = weaponAsset("Purple", "PurpleVFX") :: BasePart
 -- already lying the right way up.
 local GALE = meshOf(weaponAsset("Gale_Ring")) :: MeshPart
 local SEAL = meshOf(weaponAsset("Seal")) :: MeshPart
+-- Each is one MeshPart like the Seal's, thin along Z (about 2 studs), made by the owner. Drawn standing and turned to the
+-- camera, or lying flat (FrostNova). METEOR has no model yet (the folder is empty): a ball is drawn until the owner saves one.
+local FROST = meshOf(weaponAsset("FrostNova"))
+local VOID = meshOf(weaponAsset("VoidOrb"))
+local MISSILE = meshOf(weaponAsset("ArcaneMissiles"))
+local OWL = meshOf(weaponAsset("SpiritOwl"))
+local PRISM = meshOf(weaponAsset("PrismBeam"))
+local METEOR = meshOf(weaponAsset("MeteorStaff"))
 -- Each is one MeshPart standing on its grip, the tip on +Y, like the Katana. The tag stands on its short side, face to +Z.
 local KUNAI = meshOf(weaponAsset("KunaiFan")) :: MeshPart
 local TAG = meshOf(weaponAsset("BlastTag")) :: MeshPart
@@ -80,6 +88,9 @@ function WeaponFxController:OwlInit()
 	self._kunai = {} -- Kunai in flight: { part, x, z, dx, dz, length, born }
 	self._cannon = {} -- Cannon bullets in flight, the same fields as a kunai
 	self._cannonFree = {} -- bullets that have landed, kept to be used again (a stream makes many a second)
+	self._missiles = {} -- Arcane Missiles in flight: { part, from, mid, to, born, seconds }
+	self._owls = {} -- Player -> their Spirit Owls: { { part, dive = { to, born }? } }
+	self._prisms = {} -- Prism Beams turning: { part, player, born, seconds, spin, angle, range }
 	self._sweeps = {} -- Whip swing planes still playing: { plane, picture, born, seconds, grid }
 	self._paused = false
 	self._time = 0 -- seconds that stand still while the run is paused, as the server's zones do
@@ -105,6 +116,52 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 	end,
 	Pistol = function(self, folder, flat, swing, area)
 		self:_shoot(folder, flat, area or 0, if swing then swing[1] else 1)
+	end,
+	ArcaneMissiles = function(self, folder, flat, swing)
+		self:_missiles(folder, flat, if swing then swing[1] else 1)
+		self:_playOwn(flat[1], "ArcaneMissiles")
+	end,
+	FrostNova = function(self, folder, flat, _, area)
+		self:_frost(folder, flat[2], flat[3], area or 0)
+		self:_playOwn(flat[1], "FrostNova")
+	end,
+	-- A Fired with a swing drops the orb ({ seconds it pulls }); one without is a hit of its pull, and one with `final` is
+	-- the burst at the end.
+	VoidOrb = function(self, folder, flat, swing, area, final)
+		if swing then
+			self:_voidOrb(folder, flat[2], flat[3], swing[1], area or 0)
+			self:_playOwn(flat[1], "VoidOrb")
+		elseif final then
+			self:_voidBurst(folder, flat[2], flat[3], area or 0)
+			self:_playOwn(flat[1], "VoidOrb", true)
+		else
+			local fx = Config.Weapons.VoidOrb.Fx
+			self:_ring(folder, flat[2], flat[3], (area or 0) * 0.5, fx.Color, fx.Ring, 0.25, 0.45)
+		end
+	end,
+	-- Like Blast Tag: a Fired with a swing drops the meteor ({ seconds until it lands }); one without is the blast.
+	MeteorStaff = function(self, folder, flat, swing, area)
+		if swing then
+			self:_meteor(folder, flat[2], flat[3], swing[1], area or 0)
+			self:_playOwn(flat[1], "MeteorStaff")
+		else
+			self:_meteorBlast(folder, flat[2], flat[3], area or 0)
+			self:_playOwn(flat[1], "MeteorStaff", true)
+		end
+	end,
+	-- A Fired with a swing is a dive of the owls ({ targets, owls }); the owls themselves hover from the first one on.
+	SpiritOwl = function(self, folder, flat, swing)
+		if swing then
+			self:_owls(folder, flat, swing[1], swing[2] or 1)
+			self:_playOwn(flat[1], "SpiritOwl")
+		end
+	end,
+	-- A Fired with a swing starts the beam ({ seconds, spin, angle }); its hits come without one and draw nothing more.
+	PrismBeam = function(self, folder, flat, swing, area)
+		if swing then
+			self:_prism(folder, flat, swing, area or 0)
+			self:_playOwn(flat[1], "PrismBeam")
+		end
 	end,
 	Blue = function(self, folder, flat, _, area, again)
 		if not again then
@@ -282,7 +339,8 @@ function WeaponFxController:_playSweeps(now: number)
 			sweep.plane:Destroy()
 			table.remove(self._sweeps, n)
 		else
-			local frame = math.min(sweep.frames - 1, math.floor(t * sweep.frames))
+			-- A sweep with `loops` plays its flipbook that many times in its life (the Void Orb's whirl).
+			local frame = math.floor(t * sweep.frames * (sweep.loops or 1)) % sweep.frames
 			local size = sweep.picture.ImageRectSize.X
 			sweep.picture.ImageRectOffset = Vector2.new(frame % sweep.grid * size, frame // sweep.grid * size)
 			-- Stays centred on the player as they walk, or the arc is left behind and sinks into the body.
@@ -338,12 +396,21 @@ function WeaponFxController:_lash(folder: Folder, flat: { number }, shot: { numb
 end
 
 -- Plays a weapon's sound, at a slightly random pitch when its Sound has a PitchSpread.
-function WeaponFxController:_play(weaponId: string)
-	local sound, spread = self._sounds[weaponId], Config.Weapons[weaponId].Sound.PitchSpread
+-- `ending` plays the weapon's second sound (`Sound.EndId`: the Void Orb's burst, the Meteor's blast).
+function WeaponFxController:_play(weaponId: string, ending: boolean?)
+	local sound, spread =
+		self._sounds[if ending then weaponId .. "End" else weaponId], Config.Weapons[weaponId].Sound.PitchSpread
 	if spread then
 		sound.PlaybackSpeed = 1 + (math.random() * 2 - 1) * spread
 	end
 	sound:Play()
+end
+
+-- Only the player whose weapon it is hears it.
+function WeaponFxController:_playOwn(userId: number, weaponId: string, ending: boolean?)
+	if userId == Players.LocalPlayer.UserId then
+		self:_play(weaponId, ending)
+	end
 end
 
 function WeaponFxController:OwlStart()
@@ -360,6 +427,12 @@ function WeaponFxController:OwlStart()
 			sound.Volume = def.Sound.Volume or Config.Sound.Volume
 			sound.Parent = SoundService
 			self._sounds[id] = sound
+			if def.Sound.EndId then
+				local ending = sound:Clone()
+				ending.SoundId = def.Sound.EndId
+				ending.Parent = SoundService
+				self._sounds[id .. "End"] = ending
+			end
 		end
 	end
 	self._shotSoundAt = -math.huge -- when the pistol sound last played
@@ -419,6 +492,9 @@ function WeaponFxController:OwlStart()
 		self:_grow(self._time)
 		self:_flyKunai(self._time)
 		self:_flyCannon(self._time)
+		self:_flyMissiles(self._time)
+		self:_poseOwls(self._time)
+		self:_flyPrisms(self._time)
 		self:_playSweeps(self._time)
 	end, { Interval = 0 })
 end
@@ -856,6 +932,206 @@ local function rising(props: { [string]: any }): { [string]: any }
 	return props
 end
 
+local RING_FILL = 0.73 -- share of the ring texture's width the ring itself spans (MageRing_glow.png)
+local SIGIL_FILL = 0.91 -- the same for the rune circle (MageSigil_glow.png)
+
+-- A flat picture lying on the ground: an invisible part with the image on its top face, `side` studs across (as the Whip's
+-- swing is). The canvas has a fixed size, so a big circle does not make a big texture.
+local function groundPic(
+	folder: Instance,
+	x: number,
+	y: number,
+	z: number,
+	side: number,
+	image: string,
+	color: Color3
+): (Part, ImageLabel)
+	local plane = Instance.new("Part")
+	plane.Anchored = true
+	plane.Transparency = 1
+	plane.CanCollide, plane.CanQuery, plane.CanTouch, plane.CastShadow = false, false, false, false
+	plane.Size = Vector3.new(side, 0.05, side)
+	plane.CFrame = CFrame.new(x, y, z)
+	local screen = Instance.new("SurfaceGui")
+	screen.Face = Enum.NormalId.Top
+	screen.LightInfluence = 0
+	screen.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	screen.CanvasSize = Vector2.new(512, 512)
+	screen.Parent = plane
+	local picture = Instance.new("ImageLabel")
+	picture.BackgroundTransparency = 1
+	picture.Size = UDim2.fromScale(1, 1)
+	picture.Image = image
+	picture.ImageColor3 = color
+	picture.Parent = screen
+	plane.Parent = folder
+	return plane, picture
+end
+
+-- One of the owner's weapon models as an anchored part `width` studs across its wide side, not yet parented. A model that
+-- is missing is drawn as a glowing ball of that width instead, so its weapon still shows something.
+local function modelPart(source: MeshPart?, width: number, color: Color3): BasePart
+	local part: BasePart
+	if source then
+		part = source:Clone()
+		part.Size = source.Size * (width / math.max(source.Size.X, source.Size.Y))
+	else
+		local ball = Instance.new("Part")
+		ball.Shape = Enum.PartType.Ball
+		ball.Material = Enum.Material.Neon
+		ball.Color = color
+		ball.Size = Vector3.one * width
+		part = ball
+	end
+	part.Anchored = true
+	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
+	return part
+end
+
+-- Upright at `position` with its front to the camera, so a flat model is seen face on.
+local function faceCamera(position: Vector3): CFrame
+	local camera = workspace.CurrentCamera
+	local away = if camera
+		then Vector3.new(camera.CFrame.Position.X - position.X, 0, camera.CFrame.Position.Z - position.Z)
+		else Vector3.zero
+	if away.Magnitude < 1e-3 then
+		return CFrame.new(position)
+	end
+	return CFrame.lookAt(position, position + away.Unit)
+end
+
+-- A Trail behind `part`, `width` studs across, textured with `image`.
+local function trailOn(part: BasePart, image: string, color: Color3, width: number, seconds: number)
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position = Vector3.new(0, width / 2, 0), Vector3.new(0, -width / 2, 0)
+	a0.Parent, a1.Parent = part, part
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = a0, a1
+	trail.Texture = image
+	trail.TextureMode = Enum.TextureMode.Stretch
+	trail.FaceCamera = true
+	trail.LightEmission = 1
+	trail.LightInfluence = 0
+	trail.Color = ColorSequence.new(color)
+	trail.Transparency = NumberSequence.new(0.1, 1)
+	trail.Lifetime = seconds
+	trail.Parent = part
+end
+
+-- A Beam from `a0` to `a1`, `width` studs across, its texture scrolling at `speed` studs a second.
+local function beamLine(
+	parent: Instance,
+	a0: Attachment,
+	a1: Attachment,
+	image: string,
+	color: Color3,
+	width: number,
+	speed: number,
+	transparency: number
+)
+	local beam = Instance.new("Beam")
+	beam.Attachment0, beam.Attachment1 = a0, a1
+	beam.Texture = image
+	beam.TextureMode = Enum.TextureMode.Wrap
+	beam.TextureLength = width * 4 -- the texture is 4 times as long as it is wide
+	beam.TextureSpeed = speed
+	beam.Color = ColorSequence.new(color)
+	beam.Transparency = NumberSequence.new(transparency)
+	beam.LightEmission = 1
+	beam.LightInfluence = 0
+	beam.FaceCamera = true
+	beam.Segments = 1
+	beam.Width0, beam.Width1 = width, width
+	beam.Parent = parent
+end
+
+-- A glow ring that opens on the ground from a small one to `radius` (where the ring itself ends) and fades.
+function WeaponFxController:_ring(
+	folder: Folder,
+	x: number,
+	z: number,
+	radius: number,
+	color: Color3,
+	image: string,
+	seconds: number,
+	startAlpha: number?
+)
+	local plane, picture = groundPic(folder, x, 0.45, z, radius * 0.4 / RING_FILL, image, color)
+	picture.ImageTransparency = startAlpha or 0.1
+	local side = radius * 2 / RING_FILL
+	TweenService:Create(plane, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(side, 0.05, side),
+	}):Play()
+	TweenService:Create(picture, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { ImageTransparency = 1 }):Play()
+	Debris:AddItem(plane, seconds)
+end
+
+-- A flipbook burst at a point: one particle `size` studs across that plays the 4 x 4 sheet once.
+function WeaponFxController:_pop(folder: Folder, position: Vector3, color: Color3, size: number, image: string)
+	local holder = neonPart(folder, color, Vector3.one * 0.2, CFrame.new(position))
+	holder.Transparency = 1
+	emit(holder, {
+		Texture = image,
+		FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
+		FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+		Color = ColorSequence.new(color),
+		LightEmission = 1,
+		LightInfluence = 0,
+		Size = NumberSequence.new(size / 2), -- the emitter's Size is half the drawn width
+		Lifetime = NumberRange.new(0.5),
+		Speed = NumberRange.new(0),
+		Rate = 0,
+	}):Emit(1)
+	Debris:AddItem(holder, 0.7)
+end
+
+-- Frost Nova: a ring opening to the edge of the circle that hits, the model lying flat under it, turning, growing and
+-- fading, ice shards flying out and snow rising. A look only.
+function WeaponFxController:_frost(folder: Folder, x: number, z: number, radius: number)
+	local fx = Config.Weapons.FrostNova.Fx
+	self:_ring(folder, x, z, radius, fx.Color, fx.Ring, fx.Seconds * 0.6)
+	local flake = modelPart(FROST, radius * 1.6, fx.Color)
+	local at = CFrame.new(x, 0.7, z)
+	flake.CFrame = at * LAY_FLAT
+	flake.Transparency = 0.15
+	flake.Parent = folder
+	TweenService:Create(flake, TweenInfo.new(fx.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = flake.Size * 1.3,
+		Transparency = 1,
+		CFrame = at * CFrame.Angles(0, math.pi / 2, 0) * LAY_FLAT,
+	}):Play()
+	Debris:AddItem(flake, fx.Seconds)
+	local shards = field(folder, x, z, radius * 0.3)
+	emit(shards, {
+		Texture = SPARK,
+		Color = ColorSequence.new(Color3.new(1, 1, 1), fx.Color),
+		LightEmission = 0.4,
+		Size = NumberSequence.new(1.2, 0),
+		Lifetime = NumberRange.new(fx.Seconds * 0.5, fx.Seconds * 0.7),
+		Speed = NumberRange.new(radius / (fx.Seconds * 0.6) * 0.7, radius / (fx.Seconds * 0.6)),
+		Shape = Enum.ParticleEmitterShape.Disc,
+		ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
+		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+		EmissionDirection = Enum.NormalId.Top,
+		Rate = 0,
+	}):Emit(40)
+	local snow = field(folder, x, z, radius)
+	emit(
+		snow,
+		rising({
+			Texture = SPARK,
+			Color = ColorSequence.new(Color3.new(1, 1, 1)),
+			LightEmission = 0.5,
+			Size = NumberSequence.new(0.5, 0),
+			Lifetime = NumberRange.new(0.8, 1.4),
+			Speed = NumberRange.new(2, 6),
+			Rate = 0,
+		})
+	):Emit(30)
+	Debris:AddItem(shards, 1.6)
+	Debris:AddItem(snow, 1.6)
+end
+
 -- A flat circle of light that opens to `radius` and fades.
 function WeaponFxController:_wave(folder: Folder, x: number, z: number, radius: number, color: Color3)
 	local at = CFrame.new(x, 0.4, z) * CFrame.Angles(0, 0, math.pi / 2)
@@ -1131,6 +1407,329 @@ function WeaponFxController:_flyCannon(now: number)
 			bullet.part.Parent = nil
 			table.insert(self._cannonFree, bullet.part)
 			table.remove(self._cannon, n)
+		end
+	end
+end
+
+-- Arcane Missiles: one violet model for each of the shot's own targets (the first `targets` groups of `flat`), flying from
+-- the player along a curve that bulges up and to alternate sides, with a streak behind and a burst where it lands. A look
+-- only. They age on self._time, so a pause holds them.
+function WeaponFxController:_missiles(folder: Folder, flat: { number }, targets: number)
+	local player = Players:GetPlayerByUserId(flat[1])
+	local body = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not body then
+		return
+	end
+	local fx = Config.Weapons.ArcaneMissiles.Fx
+	local from = body.Position + Vector3.new(0, 2, 0)
+	local count = 0
+	for k = 4, math.min(#flat, 3 + 4 * targets), 4 do
+		count += 1
+		local to = Vector3.new(flat[k + 1], Config.Enemy.Y + 1, flat[k + 2])
+		local across = (to - from):Cross(Vector3.yAxis)
+		local side = if across.Magnitude > 1e-3
+			then across.Unit * fx.Bend * (if count % 2 == 0 then 1 else -1)
+			else Vector3.zero
+		local part = modelPart(MISSILE, fx.ModelSize, fx.Color)
+		part.CFrame = faceCamera(from)
+		trailOn(part, fx.Trail, fx.Color, fx.TrailWidth, 0.3)
+		emit(part, {
+			Texture = SPARK,
+			Color = ColorSequence.new(fx.Color),
+			LightEmission = 0.6,
+			Size = NumberSequence.new(0.5, 0),
+			Lifetime = NumberRange.new(0.25, 0.4),
+			Speed = NumberRange.new(1, 3),
+			SpreadAngle = Vector2.new(180, 180),
+			Rate = 40,
+		})
+		part.Parent = folder
+		table.insert(self._missiles, {
+			part = part,
+			folder = folder,
+			from = from,
+			mid = (from + to) / 2 + Vector3.new(0, fx.Bend, 0) + side,
+			to = to,
+			born = self._time,
+			seconds = math.max(0.1, (to - from).Magnitude / fx.Speed),
+		})
+	end
+end
+
+function WeaponFxController:_flyMissiles(now: number)
+	local fx = Config.Weapons.ArcaneMissiles.Fx
+	for n = #self._missiles, 1, -1 do
+		local m = self._missiles[n]
+		local t = (now - m.born) / m.seconds
+		if t >= 1 then
+			self:_pop(m.folder, m.to, fx.Color, fx.PopSize, fx.Pop)
+			m.part:Destroy()
+			table.remove(self._missiles, n)
+		else
+			local u = 1 - t
+			-- a quadratic curve through the bend
+			m.part.CFrame = faceCamera(m.from * (u * u) + m.mid * (2 * u * t) + m.to * (t * t))
+		end
+	end
+end
+
+-- Void Orb, for `seconds`: the whirl flipbook turning on the ground with a rune circle, sparks flying in from the edge, and
+-- the model hanging over the middle, pulsing. A look only; the burst at the end is a Fired of its own.
+function WeaponFxController:_voidOrb(folder: Folder, x: number, z: number, seconds: number, radius: number)
+	local fx = Config.Weapons.VoidOrb.Fx
+	local whirl, picture = groundPic(folder, x, 0.45, z, radius * 2, fx.Hole, fx.Color)
+	picture.ImageTransparency = 0.25
+	picture.ImageRectSize = Vector2.new(256, 256)
+	table.insert(self._sweeps, {
+		plane = whirl,
+		picture = picture,
+		born = self._time,
+		seconds = seconds,
+		grid = 4,
+		frames = 16,
+		loops = seconds, -- one turn of the sheet a second
+	})
+	self:_playSweeps(self._time)
+	local sigil, sigilPicture = groundPic(folder, x, 0.5, z, radius * 2 / SIGIL_FILL, fx.Sigil, fx.Color)
+	sigilPicture.ImageTransparency = 0.45
+	TweenService:Create(sigil, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
+		CFrame = sigil.CFrame * CFrame.Angles(0, math.pi * 0.66, 0),
+	}):Play()
+	Debris:AddItem(sigil, seconds)
+	local orb = modelPart(VOID, fx.Core * 2, fx.Color)
+	orb.CFrame = faceCamera(Vector3.new(x, Config.Enemy.Y + fx.Core / 2, z))
+	orb.Parent = folder
+	TweenService:Create(orb, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+		Size = orb.Size * 1.2,
+	}):Play()
+	Debris:AddItem(orb, seconds)
+	local holder = field(folder, x, z, radius)
+	local pull = emit(holder, {
+		Texture = SPARK,
+		Color = ColorSequence.new(fx.Color),
+		LightEmission = 0.6,
+		Size = NumberSequence.new(0.9, 0),
+		Lifetime = NumberRange.new(0.6, 0.8),
+		Speed = NumberRange.new(radius / 0.7),
+		Shape = Enum.ParticleEmitterShape.Disc,
+		ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+		ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+		EmissionDirection = Enum.NormalId.Top,
+		Rate = 40,
+	})
+	task.delay(seconds, function()
+		pull.Enabled = false
+	end)
+	Debris:AddItem(holder, seconds + 1)
+end
+
+-- The burst that ends a Void Orb: a ring out to the edge of the pull and a star flash over the middle.
+function WeaponFxController:_voidBurst(folder: Folder, x: number, z: number, radius: number)
+	local fx = Config.Weapons.VoidOrb.Fx
+	self:_ring(folder, x, z, radius, fx.Color, fx.Ring, 0.45)
+	self:_pop(folder, Vector3.new(x, 2, z), fx.Color, radius * 1.4, fx.Pop)
+end
+
+-- Meteor Staff: a rune circle turning on the ground with a ring that closes on the spot for `seconds` while a rock, wrapped
+-- in flame, falls onto it. A look only, on tweens, so a pause in the middle does not hold it (the server's blast waits for
+-- the pause to end).
+function WeaponFxController:_meteor(folder: Folder, x: number, z: number, seconds: number, radius: number)
+	local fx = Config.Weapons.MeteorStaff.Fx
+	local sigil, sigilPicture = groundPic(folder, x, 0.4, z, radius * 2 / SIGIL_FILL, fx.Sigil, fx.Color)
+	sigilPicture.ImageTransparency = 0.45
+	TweenService:Create(sigil, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
+		CFrame = sigil.CFrame * CFrame.Angles(0, math.pi / 2, 0),
+	}):Play()
+	local ring, ringPicture = groundPic(folder, x, 0.5, z, radius * 2 / RING_FILL, fx.Ring, fx.Color)
+	ringPicture.ImageTransparency = 0.2
+	TweenService:Create(ring, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
+		Size = Vector3.new(radius * 0.5 / RING_FILL, 0.05, radius * 0.5 / RING_FILL),
+	}):Play()
+	local rock = modelPart(METEOR, fx.Size * 1.5, fx.Color)
+	rock.Position = Vector3.new(x, fx.Height, z)
+	rock.Parent = folder
+	emit(rock, {
+		Texture = fx.Fire,
+		FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
+		FlipbookMode = Enum.ParticleFlipbookMode.Loop,
+		LightEmission = 0.7,
+		LightInfluence = 0,
+		Size = NumberSequence.new(fx.Size * 1.1, fx.Size * 0.3), -- half the drawn width
+		Transparency = NumberSequence.new(0.1, 1),
+		Lifetime = NumberRange.new(0.4),
+		Speed = NumberRange.new(0),
+		Rate = 30,
+	})
+	emit(rock, {
+		Texture = SPARK,
+		Color = ColorSequence.new(Color3.fromRGB(255, 180, 80)),
+		LightEmission = 0.6,
+		Size = NumberSequence.new(0.7, 0),
+		Lifetime = NumberRange.new(0.4, 0.8),
+		Speed = NumberRange.new(2, 6),
+		SpreadAngle = Vector2.new(180, 180),
+		Rate = 40,
+	})
+	TweenService:Create(rock, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Position = Vector3.new(x, fx.Size / 2, z),
+	}):Play()
+	Debris:AddItem(sigil, seconds)
+	Debris:AddItem(ring, seconds)
+	Debris:AddItem(rock, seconds)
+end
+
+-- Where a meteor lands: a ring out to the edge of the blast, a star flash, flame rising and embers flying out.
+function WeaponFxController:_meteorBlast(folder: Folder, x: number, z: number, radius: number)
+	local fx = Config.Weapons.MeteorStaff.Fx
+	self:_ring(folder, x, z, radius, fx.Color, fx.Ring, 0.5)
+	self:_pop(folder, Vector3.new(x, radius * 0.3, z), fx.Color, radius * 1.8, fx.Pop)
+	local holder = field(folder, x, z, radius * 0.3)
+	emit(
+		holder,
+		rising({
+			Texture = fx.Fire,
+			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
+			FlipbookMode = Enum.ParticleFlipbookMode.Loop,
+			LightEmission = 0.7,
+			LightInfluence = 0,
+			Size = NumberSequence.new(radius * 0.25, 0),
+			Lifetime = NumberRange.new(0.6, 0.9),
+			Speed = NumberRange.new(8, 16),
+			Rate = 0,
+		})
+	):Emit(14)
+	emit(holder, {
+		Texture = SPARK,
+		Color = ColorSequence.new(Color3.fromRGB(255, 180, 80)),
+		LightEmission = 0.5,
+		Size = NumberSequence.new(1.2, 0),
+		Lifetime = NumberRange.new(0.4, 0.7),
+		Speed = NumberRange.new(radius / 0.5 * 0.6, radius / 0.5),
+		Shape = Enum.ParticleEmitterShape.Disc,
+		ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
+		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+		EmissionDirection = Enum.NormalId.Top,
+		Rate = 0,
+	}):Emit(30)
+	Debris:AddItem(holder, 1.2)
+end
+
+-- Spirit Owl: an owl model for each owl the player holds, circling them with a trail of sparkles; each dive of the server's
+-- hit sends the first `targets` owls out to their targets and back. A look only. They age on self._time, so a pause holds
+-- them.
+function WeaponFxController:_owls(folder: Folder, flat: { number }, targets: number, owls: number)
+	local player = Players:GetPlayerByUserId(flat[1])
+	if not player then
+		return
+	end
+	local fx = Config.Weapons.SpiritOwl.Fx
+	local set = self._owls[player]
+	if not set then
+		set = {}
+		self._owls[player] = set
+	end
+	for i = #set + 1, owls do
+		local part = modelPart(OWL, fx.ModelSize, fx.Color)
+		part.CFrame = faceCamera(Vector3.zero)
+		trailOn(part, fx.Trail, fx.Color, fx.ModelSize * 0.4, 0.4) -- _poseOwls puts it in the folder
+		set[i] = { part = part, folder = folder }
+	end
+	for k = 1, math.min(targets, #set) do
+		local at = 4 * (k - 1) + 4 -- the k-th target's id is at flat[at], its position follows
+		set[k].dive = { to = Vector3.new(flat[at + 1], Config.Enemy.Y + 1, flat[at + 2]), born = self._time }
+	end
+end
+
+function WeaponFxController:_poseOwls(now: number)
+	local fx = Config.Weapons.SpiritOwl.Fx
+	for player, set in self._owls do
+		local body = player.Parent and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not player.Parent then
+			for _, owl in set do
+				owl.part:Destroy()
+			end
+			self._owls[player] = nil
+		elseif not (self._running and body) or player:GetAttribute("Down") then
+			for _, owl in set do
+				owl.part.Parent = nil
+			end
+		else
+			for i, owl in set do
+				local angle = now * fx.TurnSpeed + (i - 1) * 2 * math.pi / #set
+				local home = body.Position
+					+ Vector3.new(
+						math.cos(angle) * fx.Radius,
+						fx.Hover + fx.Bob * math.sin(now * 3 + i),
+						math.sin(angle) * fx.Radius
+					)
+				local at = home
+				if owl.dive then
+					local t = (now - owl.dive.born) / fx.DiveSeconds
+					if t >= 1 then
+						owl.dive = nil
+					else
+						at = home:Lerp(owl.dive.to, math.sin(t * math.pi))
+						if t >= 0.5 and not owl.dive.landed then
+							owl.dive.landed = true
+							self:_pop(owl.folder, owl.dive.to, fx.Color, fx.ModelSize * 1.5, fx.Pop)
+						end
+					end
+				end
+				owl.part.CFrame = faceCamera(at)
+				owl.part.Parent = owl.folder
+			end
+		end
+	end
+end
+
+-- Prism Beam: a laser `range` long turning round the player at `spin` radians a second from `angle` for `seconds`, the way
+-- the server's lane turns, with the prism model floating over the player. A look only, aged on self._time.
+function WeaponFxController:_prism(folder: Folder, flat: { number }, swing: { number }, range: number)
+	local player = Players:GetPlayerByUserId(flat[1])
+	if not player then
+		return
+	end
+	local fx, def = Config.Weapons.PrismBeam.Fx, Config.Weapons.PrismBeam
+	-- One invisible part turned along the beam: the first attachment is at the player, the second `range` ahead.
+	local part = neonPart(folder, fx.Color, Vector3.one * 0.2, CFrame.new())
+	part.Transparency = 1
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a1.Position = Vector3.new(0, 0, -range)
+	a0.Parent, a1.Parent = part, part
+	beamLine(part, a0, a1, fx.Plasma, fx.Color, def.Width * 1.6, -3, 0.55)
+	beamLine(part, a0, a1, fx.Laser, fx.Color, def.Width, 3, 0.05)
+	local prism = modelPart(PRISM, fx.ModelSize, fx.Color)
+	prism.Parent = folder
+	table.insert(self._prisms, {
+		part = part,
+		prism = prism,
+		player = player,
+		born = self._time,
+		seconds = swing[1],
+		spin = swing[2],
+		angle = swing[3],
+		range = range,
+	})
+	self:_flyPrisms(self._time) -- poses it at once, so nothing shows at the origin for a frame
+end
+
+function WeaponFxController:_flyPrisms(now: number)
+	local fx = Config.Weapons.PrismBeam.Fx
+	for n = #self._prisms, 1, -1 do
+		local beam = self._prisms[n]
+		local body = beam.player.Parent
+			and beam.player.Character
+			and beam.player.Character:FindFirstChild("HumanoidRootPart")
+		local age = now - beam.born
+		if not body or age >= beam.seconds then
+			beam.part:Destroy()
+			beam.prism:Destroy()
+			table.remove(self._prisms, n)
+		else
+			local angle = beam.angle + beam.spin * age
+			local dir = Vector3.new(math.cos(angle), 0, math.sin(angle))
+			beam.part.CFrame = CFrame.lookAlong(Vector3.new(body.Position.X, fx.Height, body.Position.Z), dir)
+			beam.prism.CFrame = faceCamera(body.Position + Vector3.new(0, fx.Hover + 0.3 * math.sin(age * 3), 0))
 		end
 	end
 end

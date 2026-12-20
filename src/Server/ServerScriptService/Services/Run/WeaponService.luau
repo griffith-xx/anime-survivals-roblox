@@ -36,6 +36,7 @@ function WeaponService:OwlInit()
 	self._trails = {} -- UserId -> { x, z of the last patch, patches } of Ember Steps
 	self._rings = {} -- Gale Rings in flight
 	self._tags = {} -- Blast Tags waiting to blast
+	self._beams = {} -- Prism Beams turning
 end
 
 function WeaponService:OwlStart()
@@ -68,6 +69,7 @@ function WeaponService:_tick()
 	self:_stepTrails(dt)
 	self:_stepRings(dt)
 	self:_stepTags(dt)
+	self:_stepBeams(dt)
 	for _, plr in Players:GetPlayers() do
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -99,12 +101,31 @@ function WeaponService:_rootOf(userId: number): BasePart?
 	return if root and self.PartyService:IsAlive(plr) then root else nil
 end
 
--- Drops the gems of what a Seal, a patch or a ring killed and sends its hits, if any.
-function WeaponService:_report(userId: number, x: number, z: number, hits: number, kills: number, id: string, area)
-	local struck, deadXZ = self._struck, self._deadXZ
+-- Everything that follows a hit by a player's weapon: drops the gems of the `kills` it made (their places are in
+-- self._deadXZ), then the Frost Amulet slow of the player who hit. It reads self._struck, which holds the hit just made, and the Soul Vial heal for the kills.
+function WeaponService:_after(userId: number, hits: number, kills: number)
+	local deadXZ = self._deadXZ
 	for k = 1, kills do
 		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
 	end
+	if hits <= 0 then
+		return
+	end
+	local plr = Players:GetPlayerByUserId(userId)
+	local mods = plr and self.LoadoutService:Mods(plr)
+	if mods and mods.chill > 0 then
+		local chill = Config.Chill
+		self.EnemyService:SlowStruck(self._struck, hits, mods.chill, chill.Slow, chill.Seconds * mods.duration)
+	end
+	if plr and mods and kills > 0 and mods.leech > 0 then
+		self.PartyService:Leech(plr, kills) -- Soul Vial
+	end
+end
+
+-- Drops the gems of what a Seal, a patch or a ring killed and sends its hits, if any.
+function WeaponService:_report(userId: number, x: number, z: number, hits: number, kills: number, id: string, area)
+	local struck = self._struck
+	self:_after(userId, hits, kills)
 	if hits > 0 then
 		self.Client.Fired:FireAll({ userId, x, z, table.unpack(struck, 1, 4 * hits) }, nil, id, area)
 	end
@@ -118,17 +139,94 @@ function WeaponService:_stepZones(dt: number)
 		zone.wait -= dt
 		if alive and zone.wait <= 0 then
 			zone.wait += zone.tick
-			local hits, kills = self.EnemyService:HitSpots(
-				{ zone.x, zone.z },
+			local hits, kills
+			if zone.pull then
+				hits, kills = self.EnemyService:HitPull(
+					zone.x,
+					zone.z,
+					zone.stats.Radius,
+					zone.stats.Damage,
+					zone.pull,
+					self._struck,
+					self._deadXZ
+				)
+			else
+				hits, kills = self.EnemyService:HitSpots(
+					{ zone.x, zone.z },
+					zone.stats.Radius,
+					zone.stats.Damage,
+					self._struck,
+					self._deadXZ
+				)
+			end
+			self:_report(zone.userId, zone.x, zone.z, hits, kills, zone.id, zone.stats.Radius)
+		end
+		if alive and zone.left <= 0 and zone.blast then
+			-- A Void Orb ends in a burst, sent with `true` in the last slot so clients draw it big (even with no hits).
+			local hits, kills = self.EnemyService:HitCircle(
+				zone.x,
+				zone.z,
 				zone.stats.Radius,
-				zone.stats.Damage,
+				zone.blast,
+				0,
 				self._struck,
 				self._deadXZ
 			)
-			self:_report(zone.userId, zone.x, zone.z, hits, kills, zone.id, zone.stats.Radius)
+			self:_after(zone.userId, hits, kills)
+			self.Client.Fired:FireAll(
+				{ zone.userId, zone.x, zone.z, table.unpack(self._struck, 1, 4 * hits) },
+				nil,
+				zone.id,
+				zone.stats.Radius,
+				true
+			)
 		end
 		if not alive or zone.left <= 0 then
 			table.remove(self._zones, n)
+		end
+	end
+end
+
+-- Prism Beams: each turns Spin radians a second for its Duration of run time, and every Tick hits the lane it points along
+-- from where its player stands now. A player who is gone or down loses it, like a Seal.
+function WeaponService:_stepBeams(dt: number)
+	for n = #self._beams, 1, -1 do
+		local beam = self._beams[n]
+		local root = self:_rootOf(beam.userId)
+		if not root then
+			table.remove(self._beams, n)
+			continue
+		end
+		beam.left -= dt
+		beam.wait -= dt
+		beam.angle += beam.spin * dt
+		if beam.wait <= 0 then
+			beam.wait += beam.tick
+			local px, pz = root.Position.X, root.Position.Z
+			local hits, kills = self.EnemyService:HitLane(
+				px,
+				pz,
+				math.cos(beam.angle),
+				math.sin(beam.angle),
+				beam.stats.Range,
+				beam.stats.Width / 2,
+				beam.stats.Damage,
+				0,
+				self._struck,
+				self._deadXZ
+			)
+			self:_after(beam.userId, hits, kills)
+			if hits > 0 then
+				self.Client.Fired:FireAll(
+					{ beam.userId, px, pz, table.unpack(self._struck, 1, 4 * hits) },
+					nil,
+					beam.id,
+					beam.stats.Range
+				)
+			end
+		end
+		if beam.left <= 0 then
+			table.remove(self._beams, n)
 		end
 	end
 end
@@ -214,9 +312,7 @@ function WeaponService:_stepTags(dt: number)
 				self._deadXZ
 			)
 			-- Sent even when it hit nothing, so clients draw the blast.
-			for k = 1, kills do
-				self.GemService:Drop(self._deadXZ[2 * k - 1], self._deadXZ[2 * k])
-			end
+			self:_after(tag.userId, hits, kills)
 			self.Client.Fired:FireAll(
 				{ tag.userId, tag.x, tag.z, table.unpack(self._struck, 1, 4 * hits) },
 				nil,
@@ -244,9 +340,7 @@ function WeaponService:_kunai(userId: number, px: number, pz: number, dx: number
 		deadXZ,
 		stats.Knockback
 	)
-	for k = 1, kills do
-		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
-	end
+	self:_after(userId, hits, kills)
 	self.Client.Fired:FireAll(
 		{ userId, px, pz, table.unpack(struck, 1, 4 * hits) },
 		{ dx, dz, stats.Range },
@@ -314,9 +408,7 @@ function WeaponService:_again(userId: number, stats, id: string)
 	local px, pz = root.Position.X, root.Position.Z
 	local hits, kills =
 		self.EnemyService:HitCircle(px, pz, stats.Radius, stats.Damage, stats.Knockback or 0, struck, deadXZ)
-	for k = 1, kills do
-		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
-	end
+	self:_after(userId, hits, kills)
 	if hits > 0 then
 		self.Client.Fired:FireAll({ userId, px, pz, table.unpack(struck, 1, 4 * hits) }, nil, id, stats.Radius, true)
 	end
@@ -344,9 +436,7 @@ function WeaponService:_blast(userId: number, stats, id: string)
 	local struck, deadXZ = self._struck, self._deadXZ
 	local px, pz = root.Position.X, root.Position.Z
 	local hits, kills = self.EnemyService:HitCircle(px, pz, stats.Radius, stats.Damage, 0, struck, deadXZ)
-	for k = 1, kills do
-		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
-	end
+	self:_after(userId, hits, kills)
 	self.Client.Fired:FireAll({ userId, px, pz, table.unpack(struck, 1, 4 * hits) }, nil, id, stats.Radius)
 end
 
@@ -361,9 +451,7 @@ function WeaponService:_burst(userId: number, id: string, x: number, z: number, 
 	end
 	local struck, deadXZ = self._struck, self._deadXZ
 	local hits, kills = self.EnemyService:HitCircle(x, z, stats.Splash, stats.Damage, 0, struck, deadXZ)
-	for k = 1, kills do
-		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
-	end
+	self:_after(userId, hits, kills)
 	if hits > 0 then
 		self.Client.Fired:FireAll({ userId, x, z, table.unpack(struck, 1, 4 * hits) }, nil, id, stats.Splash)
 	end
@@ -386,8 +474,14 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 	local struck, deadXZ = self._struck, self._deadXZ
 	local px, pz = cf.Position.X, cf.Position.Z
 	if def.Tag then
-		-- Put where the nearest enemy in reach stands; nothing in reach, nothing is thrown.
-		local tx, tz = self.EnemyService:NearestSpot(px, pz, stats.Range)
+		-- Put where the nearest enemy in reach stands (a Meteor Staff: where the thickest group stands); nothing in reach,
+		-- nothing is thrown.
+		local tx, tz
+		if def.Dense then
+			tx, tz = self.EnemyService:DensestSpot(px, pz, stats.Range, stats.Radius, def.Dense)
+		else
+			tx, tz = self.EnemyService:NearestSpot(px, pz, stats.Range)
+		end
 		if tx then
 			table.insert(self._tags, { userId = userId, id = held.id, x = tx, z = tz, left = def.Delay, stats = stats })
 			self.Client.Fired:FireAll({ userId, tx, tz }, { def.Delay }, held.id, stats.Radius)
@@ -396,6 +490,46 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 		return
 	elseif def.Fan then
 		if self:_fan(userId, cf, held, stats) then
+			next[held.id] = now + stats.Cooldown
+		end
+		return
+	elseif def.Beam then
+		-- A beam starts only with an enemy in reach, from the way the player faces; nothing in reach, no cooldown.
+		local ox = self.EnemyService:NearestSpot(px, pz, stats.Range)
+		local lx, lz = cf.LookVector.X, cf.LookVector.Z
+		if ox then
+			local angle = math.atan2(lz, lx)
+			table.insert(self._beams, {
+				userId = userId,
+				id = held.id,
+				stats = stats,
+				angle = angle,
+				spin = def.Spin,
+				left = stats.Duration,
+				wait = 0,
+				tick = def.Tick,
+			})
+			self.Client.Fired:FireAll({ userId, px, pz }, { stats.Duration, def.Spin, angle }, held.id, stats.Range)
+			next[held.id] = now + stats.Cooldown
+		end
+		return
+	elseif def.Pull then
+		-- A Void Orb lands on the nearest enemy in reach; nothing in reach, nothing is dropped and the cooldown does not start.
+		local ox, oz = self.EnemyService:NearestSpot(px, pz, stats.Range)
+		if ox then
+			table.insert(self._zones, {
+				userId = userId,
+				id = held.id,
+				x = ox,
+				z = oz,
+				stats = stats,
+				tick = def.Tick,
+				wait = def.Tick,
+				left = stats.Duration,
+				pull = def.Pull,
+				blast = stats.Damage * def.BlastMult,
+			})
+			self.Client.Fired:FireAll({ userId, ox, oz }, { stats.Duration }, held.id, stats.Radius)
 			next[held.id] = now + stats.Cooldown
 		end
 		return
@@ -461,8 +595,22 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 			self.EnemyService:HitArc(px, pz, stats.Range, stats.Arc, stats.Damage, struck, deadXZ, stats.Knockback)
 		swing = { angle, stats.Range, stats.Arc }
 	elseif stats.Radius then
-		hits, kills =
-			self.EnemyService:HitCircle(px, pz, stats.Radius, stats.Damage, stats.Knockback or 0, struck, deadXZ)
+		if stats.Slow then
+			-- Frost Nova: the circle also slows what it hits.
+			hits, kills = self.EnemyService:HitChill(
+				px,
+				pz,
+				stats.Radius,
+				stats.Damage,
+				stats.Slow,
+				stats.SlowSeconds,
+				struck,
+				deadXZ
+			)
+		else
+			hits, kills =
+				self.EnemyService:HitCircle(px, pz, stats.Radius, stats.Damage, stats.Knockback or 0, struck, deadXZ)
+		end
 		if hits > 0 and def.Rounds then
 			for round = 1, def.Rounds - 1 do
 				task.delay(round * def.RoundGap, function()
@@ -512,20 +660,19 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 			px,
 			pz,
 			stats.Range,
-			stats.Targets,
+			stats.Owls or stats.Targets, -- an owl is a target, Clone Scroll adds none
 			stats.Damage,
 			struck,
 			deadXZ,
 			if stats.Splash and stats.Splash > 0 then stats.Splash else nil, -- 0 hurts only the targets
-			def.Random
+			def.Random,
+			def.Farthest
 		)
 		-- The client draws one strike or bullet for each of the weapon's own targets (CloneScroll adds some); the rest of
 		-- what was hit is splash.
-		swing = { targets }
+		swing = { targets, stats.Owls } -- Spirit Owl also sends how many owls it holds
 	end
-	for k = 1, kills do
-		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
-	end
+	self:_after(userId, hits, kills)
 	-- A lane weapon (Red) fires whether or not anything stands in it, like the Knife of Vampire Survivors.
 	if hits > 0 or (stats.Width and swing) then
 		self.Client.Fired:FireAll(

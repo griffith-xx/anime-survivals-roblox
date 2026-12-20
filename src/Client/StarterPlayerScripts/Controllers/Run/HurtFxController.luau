@@ -78,6 +78,27 @@ function HurtFxController:OwlStart()
 		end
 	end)
 
+	-- A defensive item acted: a short coloured glow over that player, whatever the Hurt flash does.
+	local GUARD_COLORS = {
+		ward = Color3.fromRGB(110, 220, 255),
+		dodge = Color3.new(1, 1, 1),
+		phoenix = Color3.fromRGB(255, 150, 40),
+	}
+	self.PartyService.Guarded:Connect(function(userId: number, kind: string)
+		local plr = Players:GetPlayerByUserId(userId)
+		local char = plr and plr.Character
+		if not char then
+			return
+		end
+		local glow = Instance.new("Highlight")
+		glow.FillColor = GUARD_COLORS[kind] or Color3.new(1, 1, 1)
+		glow.FillTransparency = 0.35
+		glow.OutlineTransparency = 1
+		glow.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		glow.Parent = char
+		Debris:AddItem(glow, if kind == "phoenix" then 0.8 else 0.35)
+	end)
+
 	-- OnRender is one-shot unless it has an Interval; 0 runs it every frame.
 	Owl.Util.Scheduler:OnRender(function()
 		local now = os.clock()

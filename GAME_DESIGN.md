@@ -108,7 +108,7 @@ Numbers per weapon, item and crest (damage, cooldown, range, per level, unlock) 
 - A crest can only be rolled from a crest box after its starting weapon has been unlocked, so the set of crests a player can roll depends on the weapons they have unlocked.
 
 **Unlocking weapons**
-- A new player has Whip, Katana, Lightning, Pistol, Kunai Fan and Blast Tag, and the free Starter crest, so the first run can start at once.
+- A new player has Whip, Katana, Lightning, Pistol, Kunai Fan and Blast Tag, and for now the six mage weapons below (owner, 2026-12-20, until their unlock rules are designed), and the free Starter crest, so the first run can start at once.
 - Blue, Red, Seal, Gale Ring and Ember Steps are locked for everyone for now: the unlock rules are to be designed. Their missions show as `????` in the Unlocks window, cannot be finished, and a saved finish is ignored. The code stays for tests and the dev `/give` still works. Purple cannot be reached either, since it needs Blue and Red.
 - When a mission is finished (a goal reached in a single run) it is saved for every player in the run, alive or dead. The goals are the run's survived time, the party's level or the party's kills. Missions do not unlock anything by clearing a map yet.
 - The lobby's Unlocks window is a checklist: "Unlocked: N of M" on top, then one line per mission with a tick box, what to do and the icon of what it gives.
@@ -131,6 +131,13 @@ Numbers per weapon, item and crest (damage, cooldown, range, per level, unlock) 
 - **Gale Ring:** thrown at the nearest enemy, flies out and comes back to the player, cutting both ways.
 - **Ember Steps:** leaves patches of fire where the player walks; standing on two does not hurt more.
 - Seal, Gale Ring and Ember Steps freeze while the run is paused and have no evolutions yet.
+- **Mage weapons** (owner, 2026-12-20; open to every player for now, the unlock rules come later; numbers are proposals; design: [mage weapons and items](docs/superpowers/specs/2026-12-20-mage-weapons-items-design.md)). They are in the common pool of every map; the theme is the Mage map's.
+  - **Arcane Missiles:** fires violet missiles at several different enemies at once (the nearest ones); Clone Scroll adds missiles.
+  - **Frost Nova:** a ring of frost round the player hurts everything in it and slows it by half for 2 seconds. Bosses, minibosses and Death are hurt but never slowed.
+  - **Void Orb:** drops an orb on the nearest enemy that drags everything within its circle toward the middle for 2 seconds, then bursts for three times the damage. Bosses are hurt, not dragged.
+  - **Meteor Staff:** marks the thickest crowd in reach; a moment later a meteor blasts a big circle there.
+  - **Spirit Owl:** owls circle the player and dive at the farthest enemies in reach (shooters and stragglers); one more owl at levels 3 and 5. Clone Scroll adds none.
+  - **Prism Beam:** a beam turns round the player for 4 seconds and cuts everything it sweeps.
 - The Reach item enlarges the area of most of them.
 
 **Items**
@@ -143,7 +150,14 @@ Numbers per weapon, item and crest (damage, cooldown, range, per level, unlock) 
 - **Clone Scroll:** +1 projectile, which only matters to weapons that fire several (Kunai Fan, Red, Gale Ring).
 - **Spirit Mask:** a chance of a critical hit.
 - **Vitality:** +20 max HP a level, a flat amount, not a share; a living player's HP rises by the same amount when they take it.
-- **Unlocked from the start:** Guard, Haste, Might, Magnet, Swift, Noodle Bowl, Clone Scroll, Spirit Mask and Vitality. A level-up offers only unlocked items, and the Index shows how many are unlocked out of the total.
+- **Mage items** (owner, 2026-12-20; open to every player for now; numbers are proposals):
+  - **Ward Charm:** a ward takes the first hit: no damage for 1.5 seconds, then it recharges (25 seconds minus 4 a level).
+  - **Frost Amulet:** each hit of the player's weapons has a 10% chance a level to slow the enemy (30% for 2 seconds). Bosses are not slowed.
+  - **Phoenix Feather** (level 3 at most): once a run, a deadly hit stands the player back up with 40% max HP (+10% a level), unhurtable for 3 seconds, the horde within 10 studs pushed out. No grave.
+  - **Arcane Focus:** what lasts, lasts 15% longer a level: Seal, Ember Steps, Void Orb, Prism Beam and every slow.
+  - **Soul Vial:** each kill by the player's weapons heals 0.2% max HP a level, at most 3% max HP in any second.
+  - **Blink Cloak:** a hit that reaches the player is dodged with 6% chance a level (30% at most), one roll every half second of damage.
+- **Unlocked from the start:** Guard, Haste, Might, Magnet, Swift, Noodle Bowl, Clone Scroll, Spirit Mask and Vitality, and for now the six mage items above. A level-up offers only unlocked items, and the Index shows how many are unlocked out of the total.
 - **Unlocked by a goal counted across all of the player's runs** (the Unlocks window shows the progress): Clover by opening 10 chests, Insight by collecting 2000 XP gems, Fortune by spending 500 Gold, Reach by the party defeating 3000 enemies (every player in a run gets the run's kills added, alive or dead).
 - Design: [item unlock design](docs/superpowers/specs/2026-12-15-item-unlock-design.md).
 

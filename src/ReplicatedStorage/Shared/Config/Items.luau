@@ -114,4 +114,63 @@ return {
 		Icon = "rbxassetid://90663128310597",
 		Description = "Your attacks sometimes hit for double damage.", -- what the item does, in a sentence
 	},
+	ArcaneFocus = {
+		Name = "ArcaneFocus",
+		Title = "Arcane Focus", -- shown to players
+		Stat = "duration",
+		PerLevel = 0.15,
+		Info = "effect duration",
+		Icon = "rbxassetid://84179049813172", -- ids: scripts/ASSETS.md
+		Description = "What lasts, lasts longer: Seal, Ember Steps, Void Orb, Prism Beam and every slow.", -- what the item does, in a sentence
+	},
+	SoulVial = {
+		Name = "SoulVial",
+		Title = "Soul Vial", -- shown to players
+		Stat = "leech",
+		PerLevel = 1, -- the level itself: Config.Defense.Leech turns it into HP a kill
+		PerLevelText = "+0.2% max HP healed per kill per level",
+		Info = "HP healed per kill",
+		Icon = "rbxassetid://93880208097389", -- ids: scripts/ASSETS.md
+		Description = "Enemies your weapons kill heal you a little.", -- what the item does, in a sentence
+	},
+	BlinkCloak = {
+		Name = "BlinkCloak",
+		Title = "Blink Cloak", -- shown to players
+		Stat = "dodge",
+		PerLevel = 1, -- the level itself: Config.Defense.Dodge turns it into a chance
+		PerLevelText = "+6% chance to dodge a hit per level",
+		Info = "dodge chance",
+		Icon = "rbxassetid://108101347686250", -- ids: scripts/ASSETS.md
+		Description = "Hits that reach you sometimes miss.", -- what the item does, in a sentence
+	},
+	FrostAmulet = {
+		Name = "FrostAmulet",
+		Title = "Frost Amulet", -- shown to players
+		Stat = "chill",
+		PerLevel = 0.1,
+		Info = "chance a hit slows the enemy",
+		Icon = "rbxassetid://111593967865110", -- ids: scripts/ASSETS.md
+		Description = "Your hits sometimes slow the enemy they land on. Bosses are not slowed.", -- what the item does, in a sentence
+	},
+	WardCharm = {
+		Name = "WardCharm",
+		Title = "Ward Charm", -- shown to players
+		Stat = "ward",
+		PerLevel = 1, -- the level itself: Config.Defense.Ward turns it into a recharge time
+		PerLevelText = "recharges 4 s faster per level",
+		Info = "ward recharge",
+		Icon = "rbxassetid://90508340015038", -- ids: scripts/ASSETS.md
+		Description = "A ward takes your next hit: you take nothing for a moment, then it recharges.", -- what the item does, in a sentence
+	},
+	PhoenixFeather = {
+		Name = "PhoenixFeather",
+		Title = "Phoenix Feather", -- shown to players
+		Stat = "revive",
+		PerLevel = 1,
+		MaxLevel = 3,
+		PerLevelText = "stand up with +10% more HP per level",
+		Info = "HP after standing up",
+		Icon = "rbxassetid://102420624436443", -- ids: scripts/ASSETS.md
+		Description = "Once a run, a deadly hit stands you back up with some HP and pushes the horde away.", -- what the item does, in a sentence
+	},
 }

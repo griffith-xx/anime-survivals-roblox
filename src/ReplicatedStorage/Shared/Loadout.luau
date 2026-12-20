@@ -8,7 +8,9 @@ export type Loadout = { weapons: { Entry }, items: { Entry }, bonus: { [string]:
 -- speed multiplies walking speed, size the hit area of every weapon, armor the damage taken, xp the gems the player
 -- collects and gold the Gold earned. luck - 1 is the chance of a chest drawing its count twice. regen is the share of
 -- max HP healed each second, crit the chance of a critical hit, projectiles the extra ones a multi-shot weapon fires and
--- maxhp the extra max HP, a flat number (Vitality); these four start at 0, not 1.
+-- maxhp the extra max HP, a flat number (Vitality); these four start at 0, not 1. The mage items add ward (the level of
+-- Ward Charm), chill (chance a hit slows), revive (level of Phoenix Feather), leech (level of Soul Vial) and dodge (level of
+-- Blink Cloak), also from 0, and duration, a multiplier of what lasts that starts at 1 (Arcane Focus).
 export type Mods = {
 	damage: number,
 	cooldown: number,
@@ -23,6 +25,12 @@ export type Mods = {
 	crit: number,
 	projectiles: number,
 	maxhp: number,
+	ward: number,
+	chill: number,
+	revive: number,
+	duration: number,
+	leech: number,
+	dodge: number,
 }
 
 local MIN_COOLDOWN = 0.1
@@ -151,6 +159,12 @@ function Loadout.neutral(): Mods
 		crit = 0,
 		projectiles = 0,
 		maxhp = 0,
+		ward = 0,
+		chill = 0,
+		revive = 0,
+		duration = 1,
+		leech = 0,
+		dodge = 0,
 	}
 end
 
@@ -186,6 +200,9 @@ function Loadout.weaponStats(
 		Width: number?, -- with Range as its length, a lane in front of the player
 		Knockback: number?, -- studs a hit enemy is pushed away
 		Duration: number?, -- seconds a thing left on the ground lasts
+		Slow: number?, -- share of walking speed a hit enemy loses (Frost Nova)
+		SlowSeconds: number?, -- for how long
+		Owls: number?, -- how many owls a Spirit Owl holds
 		HitRadius: number?, -- of a thing that flies (Gale Ring)
 		ReachScale: number?,
 		PerLevel: {
@@ -198,6 +215,8 @@ function Loadout.weaponStats(
 			Count: number?,
 			Splash: number?,
 			Duration: number?,
+			SlowSeconds: number?,
+			Owls: number?,
 		},
 	},
 	level: number,
@@ -215,6 +234,9 @@ function Loadout.weaponStats(
 	Knockback: number?,
 	Duration: number?,
 	HitRadius: number?,
+	Slow: number?,
+	SlowSeconds: number?,
+	Owls: number?,
 }
 	local up = level - 1
 	local range = def.Range + (def.PerLevel.Range or 0) * up
@@ -242,8 +264,16 @@ function Loadout.weaponStats(
 		Radius = if def.Radius then (def.Radius + (def.PerLevel.Radius or 0) * up) * grow else nil,
 		Width = if def.Width then def.Width * grow else nil,
 		Knockback = def.Knockback,
-		Duration = if def.Duration then def.Duration + (def.PerLevel.Duration or 0) * up else nil,
+		Duration = if def.Duration
+			then (def.Duration + (def.PerLevel.Duration or 0) * up) * (mods.duration or 1)
+			else nil,
 		HitRadius = if def.HitRadius then def.HitRadius * grow else nil,
+		Slow = def.Slow,
+		SlowSeconds = if def.SlowSeconds
+			then (def.SlowSeconds + (def.PerLevel.SlowSeconds or 0) * up) * (mods.duration or 1)
+			else nil,
+		-- Clone Scroll adds no owls: they hover and hunt, they are not shots.
+		Owls = if def.Owls then math.floor(def.Owls + (def.PerLevel.Owls or 0) * up) else nil,
 	}
 end
 

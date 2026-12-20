@@ -4,6 +4,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Coffins = require(ReplicatedStorage.Shared.Coffins)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Defense = require(ReplicatedStorage.Shared.Defense)
 local PartyCamera = require(ReplicatedStorage.Shared.PartyCamera)
 local Timeline = require(ReplicatedStorage.Shared.Timeline)
 
@@ -18,6 +19,8 @@ local PartyService = Owl.CreateService({
 		Hp = Owl.CreateProperty(0),
 		MaxHp = Owl.CreateProperty(Config.Player.MaxHp), -- with the permanent HP upgrade, for the HP bar
 		Hurt = Owl.CreateSignal(), -- UserId of a player taking damage, at most once every Config.Hurt.Every
+		-- (UserId, kind) when a defensive item acts on a player: "ward", "dodge" or "phoenix", for the flash over them
+		Guarded = Owl.CreateSignal(),
 		Held = Owl.CreateProperty({}), -- flat array: UserId, label, ... of the players held (Hold), for the tag over their head
 	},
 })
@@ -29,6 +32,7 @@ PartyService._alive = {} -- Player -> boolean
 PartyService._shown = {} -- Player -> last whole HP sent to the client
 PartyService._hurtAt = {} -- Player -> os.clock() of the last Hurt sent
 PartyService._shield = {} -- Player -> os.clock() until which contact and arrow damage do nothing (Hold, Release)
+PartyService._defense = {} -- Player -> Defense.State for the whole run (never on the character: a respawn must not reset it)
 PartyService._held = {} -- Player -> the label shown over their head while a screen of theirs is open (Hold)
 PartyService._order = {} -- Players in join order, for the level-up rotation
 PartyService._coffins = Coffins.new()
@@ -94,6 +98,26 @@ function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
 		if root and self._held[plr] then
 			root.Anchored = true
 		end
+	end
+end
+
+-- The player's Defense.State, made when first needed.
+function PartyService:_defenseOf(plr: Player): Defense.State
+	local state = self._defense[plr]
+	if state == nil then
+		state = Defense.new()
+		self._defense[plr] = state
+	end
+	return state
+end
+
+-- Soul Vial: heals the player for `kills` kills of their weapons, at most a share of max HP in any one second.
+function PartyService:Leech(plr: Player, kills: number)
+	local mods = self.LoadoutService:Mods(plr)
+	local max = self._max[plr] or Config.Player.MaxHp
+	local amount = Defense.leech(self:_defenseOf(plr), os.clock(), mods.leech, kills, max, Config.Defense.Leech)
+	if amount > 0 then
+		self:Heal(plr, amount)
 	end
 end
 
@@ -306,6 +330,7 @@ function PartyService:OwlOnPlayerRemoving(plr: Player)
 	self._max[plr] = nil
 	self._hurtAt[plr] = nil
 	self._shield[plr] = nil
+	self._defense[plr] = nil
 	if self._held[plr] then
 		self._held[plr] = nil
 		self:_publishHeld()
@@ -391,12 +416,34 @@ function PartyService:_tick()
 			local dps = self.EnemyService:ContactDamage(pos.X, pos.Z, Config.Player.ContactRadius)
 			-- Taken even when shielded, so an arrow that reaches a shielded player is gone and does not hit later.
 			local hits = self.EnemyService:TakeBulletHits(pos.X, pos.Z)
+			-- Ward Charm: the first hit once it is recharged pops it and makes the player unhurtable for a moment.
+			if (dps > 0 or hits > 0) and now >= (self._shield[plr] or 0) then
+				local defense = self:_defenseOf(plr)
+				if Defense.ward(defense, now, mods.ward, Config.Defense.Ward) then
+					self._shield[plr] = now + Config.Defense.Ward.Window
+					self.Client.Guarded:FireAll(plr.UserId, "ward")
+				elseif Defense.dodge(defense, now, mods.dodge, math.random(), Config.Defense.Dodge) then
+					-- Blink Cloak: this hit misses, and so does everything for the rest of the window.
+					self._shield[plr] = now + Config.Defense.Dodge.Window
+					self.Client.Guarded:FireAll(plr.UserId, "dodge")
+				end
+			end
 			if now < (self._shield[plr] or 0) then
 				dps, hits = 0, 0
 			end
 			local hp = math.max(0, self._hp[plr] - (dps * dt + hits) * mods.armor)
 			if hp > 0 and mods.regen > 0 then
 				hp = math.min(self._max[plr], hp + self._max[plr] * mods.regen * dt) -- NoodleBowl
+			end
+			-- Phoenix Feather: once a run, a lethal hit stands the player back up instead of making a grave.
+			if hp <= 0 then
+				local share = Defense.revive(self:_defenseOf(plr), mods.revive, Config.Defense.Revive)
+				if share then
+					hp = self._max[plr] * share
+					self._shield[plr] = now + Config.Defense.Revive.Grace
+					self.EnemyService:PushAway(pos.X, pos.Z, Config.Defense.Revive.Push, Config.Defense.Revive.Push)
+					self.Client.Guarded:FireAll(plr.UserId, "phoenix")
+				end
 			end
 			self._hp[plr] = hp
 			-- contact damage lands every tick, so the effect is spaced out here
