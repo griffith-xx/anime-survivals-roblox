@@ -14,6 +14,8 @@ return {
 		Color = Color3.fromRGB(140, 210, 255),
 		Ring = "rbxassetid://104081973168644", -- ui/vfx/MageRing_glow.png
 		Seconds = 0.7, -- how long the nova takes to open and fade
+		Floor = "rbxassetid://91300905143666", -- the ground frozen under it, ui/vfx/IceFloor.png
+		FloorSeconds = 2, -- how long the ice lies there, melting away at the end
 	},
 	Sound = {
 		Id = "rbxassetid://117099317902951", -- once per nova, only for the owner (frost_nova)

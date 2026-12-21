@@ -937,6 +937,7 @@ local function rising(props: { [string]: any }): { [string]: any }
 end
 
 local RING_FILL = 0.73 -- share of the ring texture's width the ring itself spans (MageRing_glow.png)
+local ICE_FILL = 0.9 -- the same for the sheet of ice (IceFloor.png)
 local SIGIL_FILL = 0.91 -- the same for the rune circle (MageSigil_glow.png)
 
 -- A flat picture lying on the ground: an invisible part with the image on its top face, `side` studs across (as the Whip's
@@ -1096,11 +1097,27 @@ function WeaponFxController:_pop(
 	Debris:AddItem(holder, 0.7)
 end
 
--- Frost Nova: a ring opening to the edge of the circle that hits, the model lying flat under it, turning, growing and
+-- Frost Nova: the ground freezing over the circle that hits, a ring opening to its edge, the model lying flat under it, turning, growing and
 -- fading, ice shards flying out and snow rising. A look only.
 function WeaponFxController:_frost(folder: Folder, x: number, z: number, radius: number)
 	local fx = Config.Weapons.FrostNova.Fx
 	self:_ring(folder, x, z, radius, fx.Color, fx.Ring, fx.Seconds * 0.6)
+	-- the sheet of ice snaps open, lies a moment and melts away; turned at random so no two look the same
+	local side = radius * 2 / ICE_FILL
+	local ice, sheet = groundPic(folder, x, 0.35, z, side * 0.3, fx.Floor, Color3.new(1, 1, 1))
+	ice.CFrame *= CFrame.Angles(0, math.random() * 2 * math.pi, 0)
+	TweenService:Create(ice, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(side, 0.05, side),
+	}):Play()
+	local melt = 0.7 -- seconds of the fade at the end
+	TweenService:Create(
+		sheet,
+		TweenInfo.new(melt, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, fx.FloorSeconds - melt),
+		{
+			ImageTransparency = 1,
+		}
+	):Play()
+	Debris:AddItem(ice, fx.FloorSeconds)
 	local flake = modelPart(FROST, radius * 1.6, fx.Color)
 	local at = CFrame.new(x, 0.7, z)
 	flake.CFrame = at * LAY_FLAT
