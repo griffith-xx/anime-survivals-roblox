@@ -42,13 +42,15 @@ local PURPLE_ORB = weaponAsset("Purple", "PurpleVFX") :: BasePart
 local GALE = meshOf(weaponAsset("Gale_Ring")) :: MeshPart
 local SEAL = meshOf(weaponAsset("Seal")) :: MeshPart
 -- Each is one MeshPart like the Seal's, thin along Z (about 2 studs), made by the owner. Drawn standing and turned to the
--- camera, or lying flat (FrostNova). METEOR has no model yet (the folder is empty): a ball is drawn until the owner saves one.
+-- camera, or lying flat (FrostNova).
 local FROST = meshOf(weaponAsset("FrostNova"))
-local VOID = meshOf(weaponAsset("VoidOrb"))
 local MISSILE = meshOf(weaponAsset("ArcaneMissiles"))
 local OWL = meshOf(weaponAsset("SpiritOwl"))
 local PRISM = meshOf(weaponAsset("PrismBeam"))
-local METEOR = meshOf(weaponAsset("MeteorStaff"))
+--- MeteorBall.rbxm and MeteorCrack.rbxm are the owner's parts with their emitters: the falling meteor, which flies toward
+--- its front, and the fire where it lands.
+local METEOR_BALL = weaponAsset("MeteorStaff", "MeteorBall") :: BasePart
+local METEOR_CRACK = weaponAsset("MeteorStaff", "MeteorCrack") :: BasePart
 -- Each is one MeshPart standing on its grip, the tip on +Y, like the Katana. The tag stands on its short side, face to +Z.
 local KUNAI = meshOf(weaponAsset("KunaiFan")) :: MeshPart
 local TAG = meshOf(weaponAsset("BlastTag")) :: MeshPart
@@ -64,6 +66,7 @@ local PURPLE_FX = Config.Weapons.Purple.Fx
 local ORB_FADE = 2 -- seconds the last particles of a stopped orb need; the longest emitter lifetime is 1.5
 local WIND_GRACE = 2 -- seconds past its length a Purple wind-up waits for the blast before it is cleared away
 local LAY_FLAT = CFrame.Angles(-math.pi / 2, 0, 0) -- tip forward, flat to the camera above
+local PALE_VOID = Color3.fromRGB(220, 150, 255) -- the light parts of the Void Orb
 local HILT_GAP = 3 -- studs from the middle of the player to the end of the grip
 local HOVER = 2 -- studs above the middle of the player, to give a leaning cut room above the ground
 local RANDOM = Random.new() -- only how a cut looks: what it hits is the server's
@@ -1068,7 +1071,14 @@ function WeaponFxController:_ring(
 end
 
 -- A flipbook burst at a point: one particle `size` studs across that plays the 4 x 4 sheet once.
-function WeaponFxController:_pop(folder: Folder, position: Vector3, color: Color3, size: number, image: string)
+function WeaponFxController:_pop(
+	folder: Folder,
+	position: Vector3,
+	color: Color3,
+	size: number,
+	image: string,
+	lightEmission: number?
+)
 	local holder = neonPart(folder, color, Vector3.one * 0.2, CFrame.new(position))
 	holder.Transparency = 1
 	emit(holder, {
@@ -1076,7 +1086,7 @@ function WeaponFxController:_pop(folder: Folder, position: Vector3, color: Color
 		FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
 		FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 		Color = ColorSequence.new(color),
-		LightEmission = 1,
+		LightEmission = lightEmission or 1,
 		LightInfluence = 0,
 		Size = NumberSequence.new(size / 2), -- the emitter's Size is half the drawn width
 		Lifetime = NumberRange.new(0.5),
@@ -1475,7 +1485,7 @@ function WeaponFxController:_flyMissiles(now: number)
 end
 
 -- Void Orb, for `seconds`: the whirl flipbook turning on the ground with a rune circle, sparks flying in from the edge, and
--- the model hanging over the middle, pulsing. A look only; the burst at the end is a Fired of its own.
+-- an orb of particles hanging over the middle. A look only; the burst at the end is a Fired of its own.
 function WeaponFxController:_voidOrb(folder: Folder, x: number, z: number, seconds: number, radius: number)
 	local fx = Config.Weapons.VoidOrb.Fx
 	local whirl, picture = groundPic(folder, x, 0.45, z, radius * 2, fx.Hole, fx.Color)
@@ -1497,18 +1507,58 @@ function WeaponFxController:_voidOrb(folder: Folder, x: number, z: number, secon
 		CFrame = sigil.CFrame * CFrame.Angles(0, math.pi * 0.66, 0),
 	}):Play()
 	Debris:AddItem(sigil, seconds)
-	local orb = modelPart(VOID, fx.Core * 2, fx.Color)
-	orb.CFrame = faceCamera(Vector3.new(x, Config.Enemy.Y + fx.Core / 2, z))
-	orb.Parent = folder
-	TweenService:Create(orb, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-		Size = orb.Size * 1.2,
-	}):Play()
+	-- particles only: a soft light, two spirals turning and a black heart with a spiked rim, drawn over each other
+	local orb = neonPart(folder, fx.Color, Vector3.one * fx.Core * 4, CFrame.new(x, Config.Enemy.Y + fx.Core, z))
+	orb.Transparency = 1
+	local middle = Instance.new("Attachment") -- an emitter under it spawns at one point, not all over the part
+	middle.Parent = orb
+	-- one particle held in place, a new one fading in over the old: `size` is half the drawn width
+	local function hold(image: string, color: Color3, size: number, spin: number, light: number, front: number)
+		emit(middle, {
+			Texture = image,
+			Color = ColorSequence.new(color),
+			LightEmission = light,
+			LightInfluence = 0,
+			Size = NumberSequence.new(size),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.25, 0),
+				NumberSequenceKeypoint.new(0.75, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Lifetime = NumberRange.new(0.6),
+			Speed = NumberRange.new(0),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(spin),
+			ZOffset = front,
+			LockedToPart = true,
+			Rate = 5,
+		}):Emit(1)
+	end
+	hold(fx.Glow, fx.Color, fx.Core * 2.4, 0, 0.4, 1)
+	hold(fx.Swirl, fx.Color, fx.Core * 1.8, 220, fx.LightEmission, 1.5)
+	hold(fx.Swirl, PALE_VOID, fx.Core * 1.2, 420, fx.LightEmission, 2)
+	hold(fx.Heart, fx.Color, fx.Core * 1.2, 70, 0, 2.5) -- LightEmission 0 keeps the heart black
+	emit(orb, {
+		Texture = SPARK,
+		Color = ColorSequence.new(PALE_VOID),
+		LightEmission = fx.LightEmission,
+		LightInfluence = 0,
+		Size = NumberSequence.new(0.8, 0),
+		Lifetime = NumberRange.new(0.4),
+		Speed = NumberRange.new(fx.Core * 5), -- from the part's surface to its middle in one lifetime
+		Shape = Enum.ParticleEmitterShape.Sphere,
+		ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+		ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+		ZOffset = 3,
+		Rate = 40,
+	})
 	Debris:AddItem(orb, seconds)
 	local holder = field(folder, x, z, radius)
 	local pull = emit(holder, {
 		Texture = SPARK,
 		Color = ColorSequence.new(fx.Color),
-		LightEmission = 0.6,
+		LightEmission = fx.LightEmission,
 		Size = NumberSequence.new(0.9, 0),
 		Lifetime = NumberRange.new(0.6, 0.8),
 		Speed = NumberRange.new(radius / 0.7),
@@ -1524,15 +1574,43 @@ function WeaponFxController:_voidOrb(folder: Folder, x: number, z: number, secon
 	Debris:AddItem(holder, seconds + 1)
 end
 
--- The burst that ends a Void Orb: a ring out to the edge of the pull and a star flash over the middle.
+-- The burst that ends a Void Orb: a ring out to the edge of the pull, a star flash, a spiral thrown open and sparks.
 function WeaponFxController:_voidBurst(folder: Folder, x: number, z: number, radius: number)
 	local fx = Config.Weapons.VoidOrb.Fx
 	self:_ring(folder, x, z, radius, fx.Color, fx.Ring, 0.45)
-	self:_pop(folder, Vector3.new(x, 2, z), fx.Color, radius * 1.4, fx.Pop)
+	self:_pop(folder, Vector3.new(x, 2, z), fx.Color, radius * 1.4, fx.Pop, fx.LightEmission)
+	local holder = neonPart(folder, fx.Color, Vector3.one * 0.2, CFrame.new(x, Config.Enemy.Y + fx.Core, z))
+	holder.Transparency = 1
+	emit(holder, {
+		Texture = fx.Swirl,
+		Color = ColorSequence.new(fx.Color),
+		LightEmission = fx.LightEmission,
+		LightInfluence = 0,
+		Size = NumberSequence.new(fx.Core, radius),
+		Transparency = NumberSequence.new(0, 1),
+		Lifetime = NumberRange.new(0.45),
+		Speed = NumberRange.new(0),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(360),
+		Rate = 0,
+	}):Emit(2)
+	emit(holder, {
+		Texture = SPARK,
+		Color = ColorSequence.new(PALE_VOID),
+		LightEmission = fx.LightEmission,
+		LightInfluence = 0,
+		Size = NumberSequence.new(1.4, 0),
+		Lifetime = NumberRange.new(0.4, 0.7),
+		Speed = NumberRange.new(radius * 1.5, radius * 3),
+		SpreadAngle = Vector2.new(180, 180),
+		Drag = 4,
+		Rate = 0,
+	}):Emit(50)
+	Debris:AddItem(holder, 1)
 end
 
--- Meteor Staff: a rune circle turning on the ground with a ring that closes on the spot for `seconds` while a rock, wrapped
--- in flame, falls onto it. A look only, on tweens, so a pause in the middle does not hold it (the server's blast waits for
+-- Meteor Staff: a rune circle turning on the ground with a ring that closes on the spot for `seconds` while the meteor
+-- falls onto it. A look only, on tweens, so a pause in the middle does not hold it (the server's blast waits for
 -- the pause to end).
 function WeaponFxController:_meteor(folder: Folder, x: number, z: number, seconds: number, radius: number)
 	local fx = Config.Weapons.MeteorStaff.Fx
@@ -1546,73 +1624,50 @@ function WeaponFxController:_meteor(folder: Folder, x: number, z: number, second
 	TweenService:Create(ring, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
 		Size = Vector3.new(radius * 0.5 / RING_FILL, 0.05, radius * 0.5 / RING_FILL),
 	}):Play()
-	local rock = modelPart(METEOR, fx.Size * 1.5, fx.Color)
-	rock.Position = Vector3.new(x, fx.Height, z)
-	rock.Parent = folder
-	emit(rock, {
-		Texture = fx.Fire,
-		FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
-		FlipbookMode = Enum.ParticleFlipbookMode.Loop,
-		LightEmission = 0.7,
-		LightInfluence = 0,
-		Size = NumberSequence.new(fx.Size * 1.1, fx.Size * 0.3), -- half the drawn width
-		Transparency = NumberSequence.new(0.1, 1),
-		Lifetime = NumberRange.new(0.4),
-		Speed = NumberRange.new(0),
-		Rate = 30,
-	})
-	emit(rock, {
-		Texture = SPARK,
-		Color = ColorSequence.new(Color3.fromRGB(255, 180, 80)),
-		LightEmission = 0.6,
-		Size = NumberSequence.new(0.7, 0),
-		Lifetime = NumberRange.new(0.4, 0.8),
-		Speed = NumberRange.new(2, 6),
-		SpreadAngle = Vector2.new(180, 180),
-		Rate = 40,
-	})
-	TweenService:Create(rock, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-		Position = Vector3.new(x, fx.Size / 2, z),
+	local ball = METEOR_BALL:Clone()
+	ball.Anchored = true
+	ball.CanCollide, ball.CanQuery, ball.CanTouch, ball.CastShadow = false, false, false, false
+	-- turned to face down; Acceleration is in world space, so it turns with it and the flames are swept up
+	for _, emitter in ball:GetDescendants() do
+		if emitter:IsA("ParticleEmitter") then
+			local pull = emitter.Acceleration
+			emitter.Acceleration = Vector3.new(pull.X, pull.Z, -pull.Y)
+		end
+	end
+	local down = CFrame.Angles(-math.pi / 2, 0, 0)
+	ball.CFrame = CFrame.new(x, fx.Height, z) * down
+	ball.Parent = folder
+	TweenService:Create(ball, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		CFrame = CFrame.new(x, ball.Size.Y / 2, z) * down,
 	}):Play()
 	Debris:AddItem(sigil, seconds)
 	Debris:AddItem(ring, seconds)
-	Debris:AddItem(rock, seconds)
+	Debris:AddItem(ball, seconds)
 end
 
--- Where a meteor lands: a ring out to the edge of the blast, a star flash, flame rising and embers flying out.
+-- Where a meteor lands: the fire on the ground, grown with the blast's radius.
 function WeaponFxController:_meteorBlast(folder: Folder, x: number, z: number, radius: number)
 	local fx = Config.Weapons.MeteorStaff.Fx
-	self:_ring(folder, x, z, radius, fx.Color, fx.Ring, 0.5)
-	self:_pop(folder, Vector3.new(x, radius * 0.3, z), fx.Color, radius * 1.8, fx.Pop)
-	local holder = field(folder, x, z, radius * 0.3)
-	emit(
-		holder,
-		rising({
-			Texture = fx.Fire,
-			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
-			FlipbookMode = Enum.ParticleFlipbookMode.Loop,
-			LightEmission = 0.7,
-			LightInfluence = 0,
-			Size = NumberSequence.new(radius * 0.25, 0),
-			Lifetime = NumberRange.new(0.6, 0.9),
-			Speed = NumberRange.new(8, 16),
-			Rate = 0,
-		})
-	):Emit(14)
-	emit(holder, {
-		Texture = SPARK,
-		Color = ColorSequence.new(Color3.fromRGB(255, 180, 80)),
-		LightEmission = 0.5,
-		Size = NumberSequence.new(1.2, 0),
-		Lifetime = NumberRange.new(0.4, 0.7),
-		Speed = NumberRange.new(radius / 0.5 * 0.6, radius / 0.5),
-		Shape = Enum.ParticleEmitterShape.Disc,
-		ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
-		ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
-		EmissionDirection = Enum.NormalId.Top,
-		Rate = 0,
-	}):Emit(30)
-	Debris:AddItem(holder, 1.2)
+	local crack = METEOR_CRACK:Clone()
+	local holder = Instance.new("Model") -- only a Model can ScaleTo; the owner's sizes fit the radius at level 1
+	crack.Parent = holder
+	holder:ScaleTo(radius / Config.Weapons.MeteorStaff.Radius)
+	crack.Parent = nil
+	holder:Destroy()
+	crack.Anchored = true
+	crack.CanCollide, crack.CanQuery, crack.CanTouch, crack.CastShadow = false, false, false, false
+	crack.Transparency = 1
+	local at = crack:FindFirstChildWhichIsA("Attachment") :: Attachment
+	crack.CFrame = CFrame.new(x, 0.45 - at.Position.Y, z) -- the emitters lie just over the ground
+	crack.Parent = folder
+	task.delay(fx.CrackSeconds, function()
+		for _, emitter in crack:GetDescendants() do
+			if emitter:IsA("ParticleEmitter") then
+				emitter.Enabled = false
+			end
+		end
+	end)
+	Debris:AddItem(crack, fx.CrackSeconds + 0.6) -- the last particles live 0.5 seconds
 end
 
 -- Spirit Owl: an owl model for each owl the player holds, circling them with a trail of sparkles; each dive of the server's

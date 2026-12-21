@@ -13,12 +13,10 @@ return {
 	PerLevel = { Damage = 15, Cooldown = -0.3, Radius = 1 },
 	Fx = {
 		Color = Color3.fromRGB(255, 90, 60),
-		Height = 70, -- studs the rock falls from
-		Size = 4, -- studs, the rock
+		Height = 70, -- studs the meteor falls from
+		CrackSeconds = 1, -- how long the fire burns where it lands
 		Sigil = "rbxassetid://101306042975221", -- the circle that marks the spot, ui/vfx/MageSigil_glow.png
-		Ring = "rbxassetid://104081973168644", -- closes on the spot while the rock falls
-		Fire = "rbxassetid://70805990279407", -- 4 x 4 flipbook round the falling rock, ui/vfx/MeteorFire_4x4.png
-		Pop = "rbxassetid://93573882547695",
+		Ring = "rbxassetid://104081973168644", -- closes on the spot while the meteor falls
 	},
 	Sound = {
 		Id = "rbxassetid://81275233045132", -- the fall, when the ring appears (meteor_fall)

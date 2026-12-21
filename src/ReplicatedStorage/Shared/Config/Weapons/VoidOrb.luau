@@ -13,8 +13,12 @@ return {
 	BlastMult = 3, -- the burst at the end hurts this many times Damage
 	PerLevel = { Damage = 3, Cooldown = -0.3, Radius = 1, Duration = 0.2 },
 	Fx = {
-		Color = Color3.fromRGB(110, 40, 200),
-		Core = 3, -- studs, the black sphere; the model (Assets/Weapons/VoidOrb) is drawn 2 times this wide
+		Color = Color3.fromRGB(170, 40, 255),
+		LightEmission = 0.2, -- of the sparks and the burst: more adds the ground's colour and they stop reading purple
+		Core = 3, -- studs; the orb of particles is sized from this
+		Heart = "rbxassetid://121558801750809", -- the black middle with a spiked rim, ui/vfx/VoidCore.png
+		Swirl = "rbxassetid://122972918807675", -- the spiral turning round it, ui/vfx/VoidSwirl_glow.png
+		Glow = "rbxassetid://122095575054638", -- the soft light behind, ui/vfx/GlowSoft.png
 		Hole = "rbxassetid://118200147893817", -- 4 x 4 flipbook of the whirl on the ground, ui/vfx/VoidHole_4x4.png
 		Sigil = "rbxassetid://101306042975221", -- ui/vfx/MageSigil_glow.png
 		Ring = "rbxassetid://104081973168644",

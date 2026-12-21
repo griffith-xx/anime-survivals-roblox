@@ -72,6 +72,9 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | MageRing_glow | `104081973168644` | a glow ring, `Fx.Ring` of FrostNova, VoidOrb and MeteorStaff, ui/vfx/MageRing_glow.png (roblox-vfx library `sprites/rings/ring_glow_02`); uploaded as given | 2026-12-20 |
 | MageSigil_glow | `101306042975221` | a rune circle, `Fx.Sigil` of VoidOrb and MeteorStaff, ui/vfx/MageSigil_glow.png (library `sprites/sigils/sigil_glow_00`); uploaded as given | 2026-12-20 |
 | VoidHole_4x4 | `118200147893817` | 4 x 4 flipbook of a whirl, `Config.Weapons.VoidOrb.Fx.Hole`, ui/vfx/VoidHole_4x4.png (library `flipbooks/magic/black_hole_glow_00`); uploaded as given | 2026-12-20 |
+| VoidCore | `121558801750809` | a black disc with a spiked rim, `Config.Weapons.VoidOrb.Fx.Heart`, ui/vfx/VoidCore.png (roblox-vfx library `eclipse_disc`); uploaded as given | 2026-12-21 |
+| VoidSwirl_glow | `122972918807675` | a spiral, `Config.Weapons.VoidOrb.Fx.Swirl`, ui/vfx/VoidSwirl_glow.png (library `sprites/swirls/swirl_glow_03`); uploaded as given | 2026-12-21 |
+| GlowSoft | `122095575054638` | a soft light, `Config.Weapons.VoidOrb.Fx.Glow`, ui/vfx/GlowSoft.png (library `glow_falloff`); uploaded as given | 2026-12-21 |
 | MeteorFire_4x4 | `70805990279407` | 4 x 4 flipbook of a fireball, `Config.Weapons.MeteorStaff.Fx.Fire`, ui/vfx/MeteorFire_4x4.png (library `flipbooks/fire/fireball_loop_hot_00`); uploaded as given | 2026-12-20 |
 | MageImpact_4x4 | `93573882547695` | 4 x 4 flipbook of a star burst, `Fx.Pop` of ArcaneMissiles, VoidOrb, MeteorStaff and SpiritOwl, ui/vfx/MageImpact_4x4.png (library `flipbooks/impacts/impact_glow_00`); uploaded as given | 2026-12-20 |
 | MissileStreak_beam | `82126584600283` | a comet streak for a Trail, `Config.Weapons.ArcaneMissiles.Fx.Trail`, ui/vfx/MissileStreak_beam.png (library `beams/streak_glow_00`); uploaded as given | 2026-12-20 |
