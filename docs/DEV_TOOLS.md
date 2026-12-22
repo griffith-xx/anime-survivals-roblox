@@ -35,6 +35,7 @@ Attributes on `Workspace`, read in Studio only. Remove one to play normally.
 | `/mini [Model]` | run | yes | A miniboss of that model in front of the caller, case ignored; with no name, one of each model of the map's miniboss pool in a row. |
 | `/gold <amount>` | lobby, run | yes | Adds that much Gold (a whole number, 1 to 1e9) to the saved Gold. |
 | `/resetupgrades` | lobby, run | yes | Sets every permanent upgrade back to level 0, with no Gold back. A run in progress keeps its stats; it counts from the next run. |
+| `/unlockall` | lobby, run | owner only | Saves every mission (so every weapon), every item (raising the lifetime counters to its goal), every map and 1 Basic copy of each crest not owned. Crest luck follows. No undo. |
 | `/chestdemo [1-6] [evo]` | lobby, run | no | Shows the chest screen with made-up results, to judge its look and sounds (`/chestdemo 5 evo`: five results, an evolution first). Client only. |
 | `/coindemo [1-30]` | lobby, run | no | Flies that many Gold coins to the player. Client only, no Gold. |
 | `/boxdemo [1-50] [luck 0-100]` | lobby | no | Shows the crest box result screen with a made-up roll (default 10 boxes, luck 0), to judge its look and sound. Client only: nothing is charged, rolled by the server or saved, and locked crests can come up too. |
@@ -44,4 +45,5 @@ Where the code is:
 - `/give`, `/chest`, `/pickup`, `/mini`: `Controllers/Run/DevController` reads the chat, `Services/Run/DevService` checks the gate and acts. `/mini` calls `EnemyService:SpawnMini`.
 - `/gold`: `Controllers/Common/DevGoldController`, `Services/Common/DevGoldService` (`PlayerDataService:AddGold`).
 - `/resetupgrades`: `Controllers/Common/DevUpgradeController`, `Services/Common/DevUpgradeService` (`PlayerDataService:ResetUpgrades`).
+- `/unlockall`: `Controllers/Common/DevUnlockController`, `Services/Common/DevUnlockService` (`PlayerDataService:UnlockAll`).
 - `/chestdemo`: `Controllers/Common/ChestDemoController`. `/coindemo`: `Controllers/Common/CoinDemoController`. `/boxdemo`: `Controllers/Lobby/CrestBoxController`, see [CREST_CODE.md](CREST_CODE.md).

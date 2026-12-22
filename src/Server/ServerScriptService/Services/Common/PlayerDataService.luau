@@ -316,6 +316,35 @@ function PlayerDataService:CompleteMission(plr: Player, id: string): boolean
 	return true
 end
 
+-- Saves everything as unlocked, for the dev command /unlockall: every mission, every item goal (by raising the lifetime
+-- counters to it), every map and 1 Basic copy of each crest not owned. There is no undo. False when the player's data is
+-- not loaded.
+function PlayerDataService:UnlockAll(plr: Player): boolean
+	local profile = Data.Get(plr)
+	if profile == nil then
+		return false
+	end
+	for id in Config.Missions do
+		profile:Set("Missions." .. id, true)
+	end
+	for _, row in Config.ItemUnlocks do
+		profile:Set("Stats." .. row.Stat, math.max(profile:Get("Stats." .. row.Stat) or 0, row.Value))
+	end
+	for id in Config.Maps do
+		profile:Set("Maps." .. id, true)
+	end
+	local tiers = Config.CrestTiers
+	for id in Config.Crests do
+		local owned = profile:Get("Crests") or {}
+		if not Crest.owns(owned, id, Config.Crests) then
+			profile:Set("Crests." .. id, Crest.give(owned, id, tiers.Order[1], 1, tiers))
+			stamp(profile, id, tiers.Order[1])
+		end
+	end
+	self:_publish(plr, profile)
+	return true
+end
+
 -- The bought upgrade levels of a player, empty until their data has loaded.
 function PlayerDataService:UpgradeLevels(plr: Player): { [string]: number }
 	local profile = Data.Get(plr)
