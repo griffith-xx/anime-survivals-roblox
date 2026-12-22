@@ -4,6 +4,25 @@ Roblox game. Code synced with [Rojo](https://rojo.space). Framework: [OwlKnit](h
 
 Game design (genre, run loop, look, targets): [GAME_DESIGN.md](GAME_DESIGN.md); the parts that grow often are in `docs/*_DESIGN.md` (weapons, items, enemies, maps, crests, pickups, UI).
 
+## Where to write docs
+
+Write a change in the file of its topic, never in `GAME_DESIGN.md` or `DEVELOPMENT.md` when the topic has its own file. Work on a weapon goes in `docs/WEAPON_DESIGN.md` (how it behaves) and `docs/WEAPON_CODE.md` (how the code does it), and so on:
+
+| Topic                               | How it behaves          | How the code does it  |
+| ----------------------------------- | ----------------------- | --------------------- |
+| Weapons, evolution                  | `docs/WEAPON_DESIGN.md` | `docs/WEAPON_CODE.md` |
+| Items                               | `docs/ITEM_DESIGN.md`   | `docs/WEAPON_CODE.md` |
+| Enemies, bosses                     | `docs/ENEMY_DESIGN.md`  | `docs/ENEMY_CODE.md`  |
+| Maps                                | `docs/MAP_DESIGN.md`    | `docs/MAP_CODE.md`    |
+| Crests, crest boxes                 | `docs/CREST_DESIGN.md`  | `docs/CREST_CODE.md`  |
+| Pickups                             | `docs/PICKUP_DESIGN.md` | `docs/PICKUP_CODE.md` |
+| Screens, windows                    | `docs/UI_DESIGN.md`     | `docs/UI_CODE.md`     |
+| Effects                             |                         | `docs/VFX_CODE.md`    |
+| Studio test settings, chat commands |                         | `docs/DEV_TOOLS.md`   |
+
+- Never write history in `GAME_DESIGN.md` or `DEVELOPMENT.md`: no dates, no "reworked", no "was X, now Y", no "tested by the owner". They say only what is true now, in a line or two, with a link to the topic file. The history, the owner's reasons and the test notes go in the topic file (or the spec in `docs/superpowers/specs/`).
+- A topic with no file of its own yet (run loop, co-op, Gold, missions) is written in `GAME_DESIGN.md` or `DEVELOPMENT.md` as it is now, still with no history; when it grows, give it a `docs/<TOPIC>_DESIGN.md` or `_CODE.md` and a row here.
+
 ## Setup
 
 Tool versions are pinned in `rokit.toml` (rojo, wally, lune, selene, StyLua).
@@ -65,7 +84,6 @@ tests/                     Lune specs for pure modules in Shared
 - Crests and crest boxes (config, rules, `PlayerDataService` methods, saved keys, controllers, the Studio attributes `StudioGrant` and `StudioChests` and `/boxdemo`): [docs/CREST_CODE.md](docs/CREST_CODE.md). A run starts from the equipped crest: to test a weapon or an item at the start, change a row of `Config.Crests` (test value, never commit it).
 - Missions: `Config/Missions.luau` (one row per mission: goal, value, reward weapon), rules in `Shared/Missions.luau` (spec `tests/Missions.spec`), `MissionService` (run) finishes them and saves through `PlayerDataService`. `Config.Unlocked.Weapons` is what a new player has. To test one without finishing the real mission, give its row a temporary `Test...` id and a low value: once the row is renamed back the saved test id is ignored (never commit it).
 - Gold and permanent upgrades: `Config/Upgrades.luau` (rows and prices) and `Config.Gold`, rules in `Shared/Upgrades.luau` (spec `tests/Upgrades.spec`). `RewardService` saves a run's Gold through `RunDirectorService:OnPayout`, times the map's `GoldMultiplier`; `PlayerDataService` holds the balance and sells levels in the lobby.
-- Pickups (owner, 2026-12-18): `Config/Pickups.luau` (one row per kind and the spawn numbers), pure rules in `Shared/Pickups.luau` (spec `tests/Pickups.spec`), `PickupService` (run) owns the ground, the timer and the effects, `PickupController` draws them. A new kind is a row plus, for a new `Effect`, one branch in `PickupService:_apply`. Models are `Assets/Pickups/<Model>/<Model>.rbxm`, icons are in `ui/icons/pickups/`. `/pickup <Chicken|Flame|Hourglass>` puts one in front of the caller ([DEV_TOOLS](docs/DEV_TOOLS.md)). The Flame hits go out as `Fired` with the id `Flame` (`WeaponService:Emit`), which is not in `Config.Weapons`.
 
 ### Weapons
 
@@ -82,11 +100,7 @@ Maps (how one is chosen and built, how to add one): [docs/MAP_CODE.md](docs/MAP_
 
 Record every asset uploaded to Roblox in [scripts/ASSETS.md](scripts/ASSETS.md).
 
-**Only button icons get an ink outline before upload (owner, 2026-12-14).** Item icons are uploaded as the owner gave them. For a button icon, never upload it as it was given: make the ink copy, look at it, upload that one and keep the original file unchanged. For `ui/icons/<folder>/<Name>_icon.png`, the script writes `<Name>_icon_sticker.png`; rename it to `<Name>_icon_ink.png`:
-
-```sh
-python scripts/make_stickers.py ui/icons/<folder>/<Name>_icon.png ui/icons/<folder> --size 512 --white 0 --ink 0.025 --color 1.0 --contrast 1.0
-```
+Button icons get an ink outline before upload: [docs/UI_CODE.md](docs/UI_CODE.md).
 
 ### Luau
 
@@ -97,7 +111,7 @@ python scripts/make_stickers.py ui/icons/<folder>/<Name>_icon.png ui/icons/<fold
 Test through Roblox Studio MCP or a Luau script.
 
 - Pure modules in `Shared` (rules, stats, math) have a Lune spec in `tests/<Name>.spec.luau`, written with `assert`. Run it with `lune run tests/<Name>.spec`. Add or update the spec when such a module's rules change.
-- Test with 100 enemies at most, the peak in `Config.Timeline.PeakCount` (owner, 2026-12-17; it was 150 from 2026-12-11 and 200 from 2026-12-08). Performance checks use that count.
+- Test with 100 enemies at most, the peak in `Config.Timeline.PeakCount` Performance checks use that count.
 - Reading logs through MCP (`get_console_output`) is allowed without asking.
 - Ask the user first, saying which one is needed, before adding or changing anything in Studio through MCP, and before starting a playtest with Play.
 
@@ -135,7 +149,7 @@ The server is authoritative: never trust the client. For every Client-callable m
 - Merge without switching branches: `git fetch . develop:main` (fast-forward only), then `git push origin main`.
 - `develop`: integration branch.
 - Work happens on a branch per task or plan, cut from `develop` in the same folder: `git checkout -b feature/<name> develop`. There are no worktrees and no second copy of the project, so `rojo serve` always runs from this one folder.
-- Small tasks need no branch: change them directly on `develop` (owner, 2026-12-08). Commit and push still only when the user asks.
+- Small tasks need no branch: change them directly on `develop`. Commit and push still only when the user asks.
 - Switching branches while `rojo serve` runs can leave scripts missing in Studio. Before any `git checkout` Claude asks the user to stop `rojo serve`, and after it asks them to start it again and reconnect Studio. Claude never starts it.
 - Claude merges `feature/<name>` into `develop` (`git checkout develop`, then `git merge feature/<name>`, with `rojo serve` stopped) only when the user asks for it, then deletes the branch with `git branch -d feature/<name>`.
 - Claude writes the commit messages.

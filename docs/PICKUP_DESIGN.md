@@ -1,6 +1,6 @@
 # Pickup design
 
-Things on the ground that a player walks into during a run. Part of [GAME_DESIGN.md](../GAME_DESIGN.md) (Run loop). How the code does it: Pickups in [DEVELOPMENT.md](../DEVELOPMENT.md).
+Things on the ground that a player walks into during a run. Part of [GAME_DESIGN.md](../GAME_DESIGN.md) (Run loop). How the code does it: [PICKUP_CODE.md](PICKUP_CODE.md).
 
 ## Pickups
 

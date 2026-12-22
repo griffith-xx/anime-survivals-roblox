@@ -10,3 +10,11 @@ Design every new screen, window, HUD piece or prize animation with the `roblox-u
 - The kit is client-only and only shows state. Money, prices, spins and prize rolls are decided by the server (see Security in [DEVELOPMENT.md](../DEVELOPMENT.md)); a client number is never the truth.
 - Upload PNGs with `scripts/upload_asset.py` (each at most 1024 x 1024), record the ids in `scripts/ASSETS.md`, and put the ids in the Controller.
 - Studio changes and playtests still need the user's OK first (see Testing in [DEVELOPMENT.md](../DEVELOPMENT.md)). Ignore the skills' rules about Figma files or Google Drive when they conflict with this file or DEVELOPMENT.md.
+
+## Button icons
+
+**Only button icons get an ink outline before upload (owner, 2026-12-14).** Item icons are uploaded as the owner gave them. For a button icon, never upload it as it was given: make the ink copy, look at it, upload that one and keep the original file unchanged. For `ui/icons/<folder>/<Name>_icon.png`, the script writes `<Name>_icon_sticker.png`; rename it to `<Name>_icon_ink.png`:
+
+```sh
+python scripts/make_stickers.py ui/icons/<folder>/<Name>_icon.png ui/icons/<folder> --size 512 --white 0 --ink 0.025 --color 1.0 --contrast 1.0
+```
