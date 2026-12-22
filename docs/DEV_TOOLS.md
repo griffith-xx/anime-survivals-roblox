@@ -1,21 +1,47 @@
 # Dev tools
 
-Chat commands and Studio settings that are for testing, not for players. Part of [DEVELOPMENT.md](../DEVELOPMENT.md). Weapons and items they hand out: [WEAPON_CODE.md](WEAPON_CODE.md). The crest ones (`StudioGrant`, `StudioChests`, `/boxdemo`) are in [CREST_CODE.md](CREST_CODE.md).
+Chat commands and Studio settings for testing, not for players. Part of [DEVELOPMENT.md](../DEVELOPMENT.md). Weapons and items they hand out: [WEAPON_CODE.md](WEAPON_CODE.md). How crests and crest boxes work: [CREST_CODE.md](CREST_CODE.md).
 
-## Studio mode and test defaults
+## Studio settings
 
-- The Workspace attribute `StudioMode` (`Run` or `Lobby`, read in Studio only) forces every test server, including the one a teleport opens. Set it to `Run` to start straight in a run; remove it to test teleports.
-- **Current default (owner, 2026-12-08):** `StudioMode` stays `Run`. Do not remove it, also not after a playtest, until the owner says so. While it is set, teleports from the lobby cannot be tested.
-- **Auto level-up (owner, 2026-12-12):** off by default again (`Config.PrefOffByDefault = { [Config.Pref.Auto] = true }`). It was on only to ease development; the Settings switch turns it on for testing.
-- Studio only: the Workspace attribute `StudioStartAt` (seconds, for example 1680) starts a run that far in, skipping the minibosses already passed and never saving the map unlocks it passes, and `StudioFullLoadout` (true) gives every weapon and item at its top level as far as the slots go, to test the late game and Death. Remove both to play normally.
-- Studio only: the Workspace attributes `StudioGold` (adds that much Gold on join) and `StudioUpgradeLevel` (sets every upgrade to that level, 0 to 5), to test the shop and a run with upgrades. Both write the player's data.
+Attributes on `Workspace`, read in Studio only. Remove one to play normally.
+
+| Attribute | Value | What it does |
+|---|---|---|
+| `StudioMode` | `Run` or `Lobby` | Forces every test server, also the one a teleport opens. `Run` starts straight in a run; remove it to test teleports. |
+| `StudioMap` | a map id | The map a server forced to `Run` plays (else `Config.Run.Map`). |
+| `StudioStartAt` | seconds, e.g. `1680` | Starts the run that far in, skipping the minibosses already passed. Map unlocks it passes are not saved. |
+| `StudioFullLoadout` | `true` | Gives every weapon and item at its top level, as far as the slots go: tests the late game, Death and the bonus level-up. |
+| `StudioUnlock` | a map id | Unlocks that map for the player (also counts for crest luck). Saved. |
+| `StudioGold` | a number | Adds that much Gold on join. Saved. |
+| `StudioUpgradeLevel` | `0` to `5` | Sets every permanent upgrade to that level. Saved. |
+| `StudioGrant` | a crest id | Adds Basic copies of that crest on every join, to try equipping and merging (Gun and 100 or more copies to merge). The crests window and merging work in the lobby only (`StudioMode` = `Lobby`). Saved. |
+| `StudioGrantCopies` | a number, default 1 | How many copies `StudioGrant` adds. |
+| `StudioChests` | a number | Adds that many crest chests of every kind on join. Saved. |
+
+- **Standing rule:** `StudioMode` stays `Run`. Do not remove or change it, also not after a playtest, until the owner says so. While it is set, teleports from the lobby cannot be tested.
+- "Saved" means it writes the player's data when Studio has data store API access on (Game Settings, Security, Enable Studio Access to API Services), so it adds up from Play to Play: remove it after the first Play. With API access off, data lives for one Play session.
+- **Auto level-up** is off by default (`Config.PrefOffByDefault`); turn it on with the Settings switch to test.
 
 ## Chat commands
 
-- Chat command `/coindemo [1-30]` (lobby and run): flies that many Gold coins (`Shared/CoinFx`) to the player, to judge the effect. Client only, no Gold is given.
+**Gated** commands work only for the owner (`Owner`) and the testers (`Testers`) in `src/Server/ServerStorage/Config/Dev.luau`, a server-only file; anyone else gets no reply. They also work in a live game, so those UserIds are the only gate: protect the Roblox account with 2-Step Verification. Pure rules and spec: `Shared/Dev.luau`, `tests/Dev.spec`.
 
-- Dev chat command (owner, 2026-12-10): in a run, `/give <weapon or item> [level]` (for example `/give Purple`, `/give Reach 8`; no level means the maximum; the id or the name players see without its spaces, so `/give WindRing` finds `GaleRing`, case ignored) puts it in the caller's loadout. `DevController` reads the chat command, `DevService` decides on the server: only the owner and the testers pass (owner, 2026-12-12; the Roblox login is the proof of who the player is, there is no extra password), anyone else gets no reply. The owner's UserId is `Owner` and the testers' are the list `Testers` in `src/Server/ServerStorage/Config/Dev.luau`, a server-only file so an exploiter cannot read it. Pure rules and spec: `Shared/Dev.luau`, `tests/Dev.spec`. It works in a live game too, so those UserIds are the only gate; protect the Roblox account with 2-Step Verification. `/chest` (same gate, `DevService.Client:Chest`) drops a treasure chest 14 studs in front of the caller, with no boss kill, to walk into and test the chest screen; the client sends the chat text only because the service's type check wants a string. `/pickup <Chicken|Flame|Hourglass>` (same gate, `DevService.Client:Pickup`; case does not matter) puts that pickup 10 studs in front of the caller, with no wait for the ground timer, to walk into. `/chestdemo [1-6] [evo]` (`Controllers/Common/ChestDemoController`, any player, client only, nothing reaches the server) shows the chest screen with made-up results in the lobby and in a run, to test its look and sounds; `/chestdemo 5 evo` is five results with an evolution first.
-- The mage weapons and items (owner, 2026-12-20) are all in `Config.Unlocked`, so a level-up offers them; `/give ArcaneMissiles`, `FrostNova`, `VoidOrb`, `MeteorStaff`, `SpiritOwl`, `PrismBeam` and the items `WardCharm`, `PhoenixFeather`, `FrostAmulet`, `ArcaneFocus`, `SoulVial`, `BlinkCloak` put one in the loadout at once. To see the Ward Charm pop, stand in a horde; the Phoenix Feather works once a run.
-- `/gold <amount>` (owner, 2026-12-18; lobby and run, same gate as `/give`): adds that many Gold (a whole number, 1 to 1e9) to the caller's saved Gold. `Controllers/Common/DevGoldController` parses the number, `Services/Common/DevGoldService` checks the gate and calls `PlayerDataService:AddGold`. It writes the saved data, so in a live game only the owner and the testers can use it.
-- `/resetupgrades` (owner, 2026-12-22; lobby and run, same gate as `/give`): sets every permanent upgrade of the caller back to level 0 and gives no Gold back (use `/gold` for that), to test a run with no upgrades. `Controllers/Common/DevUpgradeController` sends it, `Services/Common/DevUpgradeService` checks the gate and calls `PlayerDataService:ResetUpgrades`. It writes the saved data. A run in progress keeps the stats it read at load; the reset counts from the next run.
-- `/mini [Model]` (owner, 2026-12-20; run, same gate as `/give`): a miniboss of that model in front of the caller (case ignored), or one of each model of the map's miniboss pool (`Config.miniPool`: the chasers, then the shooter) in a row when no name is given. `DevService:Mini` calls `EnemyService:SpawnMini`: the shooter is kind 7 (it shoots), a chaser is kind 6 and the id ring is stepped so the client's `id % chaser count` draws that model.
+| Command | Where | Gated | What it does |
+|---|---|---|---|
+| `/give <weapon or item> [level]` | run | yes | Puts it in the caller's loadout; no level means the maximum. The id or the shown name without spaces, case ignored (`/give Purple`, `/give Reach 8`, `/give WindRing` finds `GaleRing`). |
+| `/chest` | run | yes | Drops a treasure chest 14 studs in front of the caller, to walk into. |
+| `/pickup <Chicken\|Flame\|Hourglass>` | run | yes | Puts that pickup 10 studs in front of the caller, case ignored. |
+| `/mini [Model]` | run | yes | A miniboss of that model in front of the caller, case ignored; with no name, one of each model of the map's miniboss pool in a row. |
+| `/gold <amount>` | lobby, run | yes | Adds that much Gold (a whole number, 1 to 1e9) to the saved Gold. |
+| `/resetupgrades` | lobby, run | yes | Sets every permanent upgrade back to level 0, with no Gold back. A run in progress keeps its stats; it counts from the next run. |
+| `/chestdemo [1-6] [evo]` | lobby, run | no | Shows the chest screen with made-up results, to judge its look and sounds (`/chestdemo 5 evo`: five results, an evolution first). Client only. |
+| `/coindemo [1-30]` | lobby, run | no | Flies that many Gold coins to the player. Client only, no Gold. |
+| `/boxdemo [1-50] [luck 0-100]` | lobby | no | Shows the crest box result screen with a made-up roll (default 10 boxes, luck 0), to judge its look and sound. Client only: nothing is charged, rolled by the server or saved, and locked crests can come up too. |
+
+Where the code is:
+
+- `/give`, `/chest`, `/pickup`, `/mini`: `Controllers/Run/DevController` reads the chat, `Services/Run/DevService` checks the gate and acts. `/mini` calls `EnemyService:SpawnMini`.
+- `/gold`: `Controllers/Common/DevGoldController`, `Services/Common/DevGoldService` (`PlayerDataService:AddGold`).
+- `/resetupgrades`: `Controllers/Common/DevUpgradeController`, `Services/Common/DevUpgradeService` (`PlayerDataService:ResetUpgrades`).
+- `/chestdemo`: `Controllers/Common/ChestDemoController`. `/coindemo`: `Controllers/Common/CoinDemoController`. `/boxdemo`: `Controllers/Lobby/CrestBoxController`, see [CREST_CODE.md](CREST_CODE.md).

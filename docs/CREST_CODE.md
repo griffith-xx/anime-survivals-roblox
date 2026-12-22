@@ -12,5 +12,4 @@ How crests, their copies and tiers, and crest boxes work in code, and how to tes
 
 ## Testing
 
-- Studio only: the Workspace attribute `StudioGrant` (a crest id) adds `StudioGrantCopies` (a whole number, default 1) Basic copies of that crest on every join, so equipping and merging can be tried (Gun and 100 or more copies to merge). The crests window and merging work in the lobby only (`StudioMode` = `Lobby`). Data lives for one Play session when Studio has data store API access off; with it on (Game Settings, Security, Enable Studio Access to API Services) a Play writes the saved data, so a grant and `StudioGold` add up from Play to Play: remove the attributes after the first Play.
-- Chat command `/boxdemo [1-50] [luck 0-100]` (lobby only): shows the crest box result screen with a made-up roll (no number means 10 boxes, no luck means 0), to judge its look and sound. Client only: nothing is charged, rolled by the server or saved, and locked crests can come up too.
+Studio attributes (`StudioGrant`, `StudioGrantCopies`, `StudioChests`, `StudioUnlock`) and the `/boxdemo` chat command: [DEV_TOOLS.md](DEV_TOOLS.md).
