@@ -119,9 +119,12 @@ function UnlockController:OwlStart()
 	local function describe(id: string): (string, string)
 		local crest = Config.Crests[id]
 		if crest then
+			local names = {}
+			for _, weapon in crest.Weapons or { crest.Weapon } do
+				table.insert(names, Config.Weapons[weapon].Title or Config.Weapons[weapon].Name)
+			end
 			local bonus = Crest.bonusLines(crest.Bonus, Config.Items)
-			return crest.Name,
-				`Starts with {table.concat(crest.Weapons or { crest.Weapon }, " and ")}.\n{table.concat(bonus, ", ")}`
+			return crest.Name, `Starts with {table.concat(names, " and ")}.\n{table.concat(bonus, ", ")}`
 		end
 		local weapon = Config.Weapons[id]
 		local def = weapon or Config.Items[id]
