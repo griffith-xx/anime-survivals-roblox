@@ -82,8 +82,8 @@ Weapons fire automatically; there are many types, in the style of Vampire Surviv
 Calls marked (proposal) are not yet confirmed by the owner and can change. Numbers are in `Config`.
 
 **Timeline**
-- A run lasts 25 minutes. Maps have no boss: a miniboss comes every 2 minutes, and Death at 25:00.
-- Difficulty rises steadily through the whole run, and each miniboss is a peak. The exact curve (spawn rate, enemy stats, enemy types over time) is tuned after playtests.
+- A run lasts 25 minutes. Maps have no boss: a miniboss comes every 2 minutes, a pack of 2 more at 5:00, 10:00, 15:00 and 20:00, and Death at 25:00.
+- Difficulty rises steadily through the whole run, and each pack of minibosses is a peak. The exact curve (spawn rate, enemy stats, enemy types over time) is tuned after playtests.
 - **Target:** a new player with the Starter crest and no permanent upgrades dies at about 10:00 on Forest; upgrades and better crests carry a player further. To get there the run starts with fewer enemies (25), touching enemies hurt more, and enemy Hp grows faster later in the run (4.25 times at 10:00, 12 times at 20:00). Every enemy but Death walks 8 studs a second at the start and a little faster over the run, 10.5 at 25:00 (the player walks 16). All proposals. The numbers per minute are in the Balance sheets of the game data spreadsheet.
 - **Miniboss:** every 2 minutes a big enemy comes in; killing it drops a treasure chest ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
 - **Death (the 25:00 boss):** a nearly unkillable enemy that appears at 25:00 and ends the run by killing the party ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
@@ -119,7 +119,7 @@ Starting box odds (placeholder): Basic 70%, Gold 25%, Rainbow 4.5%, Secret 0.5%.
 
 ## Enemies
 
-Most enemies are chasers that hurt on contact, a smaller share are shooters, and a miniboss comes every 2 minutes; enemies are data on the server (see Architecture). Kinds, behaviour, the miniboss and Death: [docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md). Which enemies each map has: [docs/MAP_DESIGN.md](docs/MAP_DESIGN.md).
+Most enemies are chasers that hurt on contact, a smaller share are shooters, and a miniboss comes every 2 minutes with a pack of 2 every 5; enemies are data on the server (see Architecture). Kinds, behaviour, the miniboss and Death: [docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md). Which enemies each map has: [docs/MAP_DESIGN.md](docs/MAP_DESIGN.md).
 
 ## Co-op: shared XP and level-ups
 

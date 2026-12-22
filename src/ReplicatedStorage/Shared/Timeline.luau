@@ -11,6 +11,8 @@ export type Config = {
 	DamagePerSecond: number,
 	SpeedPerSecond: number, -- enemies walk 1 + seconds * SpeedPerSecond times their Config.Enemy.Speeds
 	MiniEvery: number,
+	PackEvery: number,
+	PackSize: number,
 	EndAt: number,
 }
 
@@ -29,9 +31,12 @@ function Timeline.speed(cfg: Config, elapsed: number): number
 	return 1 + elapsed * cfg.SpeedPerSecond
 end
 
--- Minibosses that should have spawned by now. The end mark has none.
+-- Minibosses that should have spawned by now: one every MiniEvery, and a pack of PackSize more every PackEvery. The
+-- end mark has none.
 function Timeline.minisDue(cfg: Config, elapsed: number): number
-	return math.min(elapsed // cfg.MiniEvery, math.ceil(cfg.EndAt / cfg.MiniEvery) - 1)
+	local singles = math.min(elapsed // cfg.MiniEvery, math.ceil(cfg.EndAt / cfg.MiniEvery) - 1)
+	local packs = math.min(elapsed // cfg.PackEvery, math.ceil(cfg.EndAt / cfg.PackEvery) - 1)
+	return singles + packs * cfg.PackSize
 end
 
 -- True from the end mark on: the final boss is due, and spawns once.

@@ -8,6 +8,8 @@ local cfg = {
 	SpeedPerSecond = 1 / 4800,
 	DamagePerSecond = 1 / 900,
 	MiniEvery = 120,
+	PackEvery = 300,
+	PackSize = 2,
 	EndAt = 1800,
 }
 
@@ -27,8 +29,10 @@ assert(math.abs(hpStraight - 2) < 1e-9, "HpSquare 0 keeps the old straight line"
 assert(Timeline.speed(cfg, 0) == 1, "walking speed starts at 1")
 assert(math.abs(Timeline.speed(cfg, 1500) - 1.3125) < 1e-9, "walking speed at 25:00 is 1.3125: 8 studs/s becomes 10.5")
 
-assert(Timeline.minisDue(cfg, 119.9) == 0 and Timeline.minisDue(cfg, 120) == 1)
-assert(Timeline.minisDue(cfg, 1680) == 14)
-assert(Timeline.minisDue(cfg, 1800) == 14 and Timeline.minisDue(cfg, 9999) == 14) -- none at the end mark
+assert(Timeline.minisDue(cfg, 119.9) == 0 and Timeline.minisDue(cfg, 120) == 1, "one miniboss at 2:00")
+assert(Timeline.minisDue(cfg, 299.9) == 2 and Timeline.minisDue(cfg, 300) == 4, "a pack of 2 more at 5:00")
+assert(Timeline.minisDue(cfg, 600) == 5 + 4, "10:00: 5 singles and 2 packs")
+assert(Timeline.minisDue(cfg, 1680) == 14 + 10, "28:00: 14 singles and 5 packs")
+assert(Timeline.minisDue(cfg, 1800) == 24 and Timeline.minisDue(cfg, 9999) == 24, "none at the end mark")
 assert(not Timeline.finalDue(cfg, 1799.9) and Timeline.finalDue(cfg, 1800) and Timeline.finalDue(cfg, 9999))
 print("Timeline ok")

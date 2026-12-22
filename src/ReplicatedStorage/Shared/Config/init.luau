@@ -48,7 +48,7 @@ Config.Enemy = {
 	ContactDps = { 4, 10, 4, 200, 0, 8, 8 }, -- damage per second to a player for each enemy touching them (proposal). At 25:00 Death's is x3: a player of 100 Hp lasts a fraction of a second. Chaser and shooter 1 to 4, miniboss 4 to 8: standing still must cost Hp (owner's 10:00 target, 2026-12-22)
 }
 
--- The run clock: waves grow to PeakCount, a miniboss every MiniEvery. At EndAt the run counts as won and Death appears; the run
+-- The run clock: waves grow to PeakCount, a miniboss every MiniEvery and a pack of them every PackEvery. At EndAt the run counts as won and Death appears; the run
 -- then goes on until the party is dead.
 Config.Timeline = {
 	StartCount = 25, -- was 60: fewer enemies, so less XP, in the first minutes (owner's 10:00 target, 2026-12-22; proposal)
@@ -60,6 +60,8 @@ Config.Timeline = {
 	DamagePerSecond = 1 / 900,
 	SpeedPerSecond = 1 / 4800, -- every enemy but Death walks faster over the run: 8 studs/s becomes 9 at 10:00 and 10.5 at 25:00 (owner, 2026-12-22; proposal)
 	MiniEvery = 120, -- a miniboss every 2 minutes, none at the end mark (owner, 2026-12-12)
+	PackEvery = 300, -- in place of the old boss: PackSize more minibosses at 5:00, 10:00, 15:00 and 20:00 (owner, 2026-12-22)
+	PackSize = 2,
 	EndAt = 1500, -- owner's decision (25 minutes, 2026-12-17; it was 30)
 }
 
