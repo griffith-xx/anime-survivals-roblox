@@ -2,8 +2,8 @@ return {
 	Name = "Ninja",
 	Builder = "NinjaArena", -- the module of Shared that builds it: build(map, parent)
 	-- The enemies of this map: model names in Assets/Enemies. The three chasers are the owner's (2026-12-15); the Toad
-	-- is also the miniboss, drawn big like the Farm's Cabbage Crawler. The shooter and the boss are the forest's, a
-	-- stand-in until the owner makes them (the new models have only a Walk clip). Death is the same on every map
+	-- is also the miniboss, drawn big like the Farm's Cabbage Crawler. The shooter is the forest's, a stand-in
+	-- until the owner makes one (the new models have only a Walk clip). Death is the same on every map
 	-- (Config.Enemy.FinalLook).
 	Enemies = {
 		Chasers = { "RogueNinja", "PuppetWarrior", "ToadSummon", "Skeleton" },
@@ -13,8 +13,6 @@ return {
 		ShooterWholeBones = { bow = true, arrow = true },
 		ShotBone = "arrow",
 		ShotScale = 1,
-		Boss = "GoblinKing",
-		BossScale = 0.42,
 	},
 	-- Enemy power (see Farm.luau): later maps are harder. Proposal.
 	Power = 1.4,

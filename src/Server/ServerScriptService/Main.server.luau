@@ -85,11 +85,6 @@ for id, map in Config.Maps do
 		end
 		assert(shot, `Config.Maps.{id}: {enemies.Shooter} has no part on the bone {enemies.ShotBone}`)
 	end
-	local boss = enemyAssets.Bosses:FindFirstChild(enemies.Boss)
-	assert(
-		boss and boss:FindFirstChild(enemies.Boss) and boss:FindFirstChild(enemies.Boss .. "Clips"),
-		`Config.Maps.{id}: Assets/Enemies/Bosses/{enemies.Boss} needs its model and {enemies.Boss}Clips`
-	)
 end
 assert(type(Config.Data.StoreName) == "string" and #Config.Data.StoreName > 0, "Config.Data.StoreName is empty")
 

@@ -28,12 +28,11 @@ Hp. A map picks its models by name in its row of `Config.Maps`, so adding a mode
 | `Chasers` (a list, at least one) | a `Walk` clip | the common enemy; `Speeds`, `Hp`, damage are in `Config.Enemy`, the same for every model |
 | Miniboss | nothing to name | each one is a random model of the map's pool (the `Chasers` and the `Shooter`, if any), drawn `Config.Enemy.MiniScale` (3 times a chaser). A shooter miniboss (kind 7) shoots like the shooter, with the same `Config.Shooter` numbers |
 | `Shooter` (optional) | an `Attack` clip and a bone for what flies | a map with no `Shooter` spawns no shooters. `ShotBone`, `ShotScale`, `ShooterWholeBones`; the clip is timed to `Config.Shooter.AttackSeconds` and `ReleaseSeconds`. Optional `ShotOrb = { Color, Size }` draws the shot as a glowing round orb with a trail (particles, `BulletController`) instead of the `ShotBone`; Mage uses it |
-| `Boss` | a boss model | with `BossScale`; Death (25:00) is the same on every map |
 
-A model with only a `Walk` clip can be a chaser, not the shooter. The map row must name `Boss` and `BossScale`, and
-`ShotBone` and `ShotScale` when it has a `Shooter`; `Config` refuses to start without them, and
+A model with only a `Walk` clip can be a chaser, not the shooter. A map has no boss of its own (Death, the only model in
+`Bosses`, is the same on every map). The map row must name `ShotBone` and `ShotScale` when it has a `Shooter`; `Config` refuses to start without them, and
 `Main.server` checks that every named model exists and that the shooter has a part on its shot bone. Until a map has its
-own shooter or boss, name the forest's as a stand-in and say so in a comment.
+own shooter, name the forest's as a stand-in and say so in a comment.
 
 ### 3. The map row
 
@@ -45,8 +44,6 @@ Enemies = {
 	ShooterWholeBones = { bow = true, arrow = true },
 	ShotBone = "arrow",
 	ShotScale = 1,
-	Boss = "GoblinKing",
-	BossScale = 0.42,
 },
 ```
 
@@ -86,7 +83,7 @@ Minions and bosses are built and animated in different ways. Both are drawn on t
 | Files | `<Name>Data.luau`, `<Name>Clips.luau` | `<Name>.rbxm`, `<Name>Clips.luau` |
 | Model | built from boxes by `Shared/ModelBuild` | MeshParts held by `Motor6D` |
 | Animation | `Shared/ModelAnimator` | `Shared/BossAnimator` |
-| Which models a map uses | `Enemies.Chasers`, `Shooter` (optional; the miniboss is drawn at random from these) in `Config/Maps/<Id>.luau` | `Enemies.Boss`, `BossScale` in the same file |
+| Which models a map uses | `Enemies.Chasers`, `Shooter` (optional; the miniboss is drawn at random from these) in `Config/Maps/<Id>.luau` | none: only Death, the same on every map |
 | Shared config | `Config.Enemy.ModelScale`, `ModelBoxes` (a map's `Enemies.ModelBoxes` overrides the box limit of all its minions); shooter: `ShooterBoxes` | `Config.Enemy.FinalLook`, `FinalScale` (Death, every map) |
 
 A shooter model needs a bone for what flies (the map's `ShotBone`, drawn at `ShotScale`; `ShooterWholeBones` keeps all boxes of small bones) and an `Attack` clip timed to `Config.Shooter.AttackSeconds` and `ReleaseSeconds`. A map's `Power` (1 is normal) multiplies the damage of the enemies on it, and a smaller share of it (`Config.Enemy.HpShare`) their Hp: `Shared/Difficulty` (spec `tests/Difficulty.spec`).

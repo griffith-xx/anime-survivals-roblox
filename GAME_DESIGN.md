@@ -82,9 +82,9 @@ Weapons fire automatically; there are many types, in the style of Vampire Surviv
 Calls marked (proposal) are not yet confirmed by the owner and can change. Numbers are in `Config`.
 
 **Timeline**
-- A run lasts 25 minutes. A boss spawns every 5 minutes (5:00, 10:00, 15:00, 20:00, and Death at 25:00).
-- Difficulty rises steadily through the whole run, and each boss is a peak. The exact curve (spawn rate, enemy stats, enemy types over time) is tuned after playtests.
-- **Target:** a new player with the Starter crest and no permanent upgrades dies at about 10:00 on Forest; upgrades and better crests carry a player further. To get there the run starts with fewer enemies (25), touching enemies hurt more, and enemy Hp grows faster later in the run (4.25 times at 10:00, 12 times at 20:00; bosses keep the old straight line, 3 times at 20:00). Every enemy but Death walks 8 studs a second at the start and a little faster over the run, 10.5 at 25:00 (the player walks 16). All proposals. The numbers per minute are in the Balance sheets of the game data spreadsheet.
+- A run lasts 25 minutes. Maps have no boss: a miniboss comes every 2 minutes, and Death at 25:00.
+- Difficulty rises steadily through the whole run, and each miniboss is a peak. The exact curve (spawn rate, enemy stats, enemy types over time) is tuned after playtests.
+- **Target:** a new player with the Starter crest and no permanent upgrades dies at about 10:00 on Forest; upgrades and better crests carry a player further. To get there the run starts with fewer enemies (25), touching enemies hurt more, and enemy Hp grows faster later in the run (4.25 times at 10:00, 12 times at 20:00). Every enemy but Death walks 8 studs a second at the start and a little faster over the run, 10.5 at 25:00 (the player walks 16). All proposals. The numbers per minute are in the Balance sheets of the game data spreadsheet.
 - **Miniboss:** every 2 minutes a big enemy comes in; killing it drops a treasure chest ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
 - **Death (the 25:00 boss):** a nearly unkillable enemy that appears at 25:00 and ends the run by killing the party ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
 - Surviving until Death spawns (25:00) counts as a win and the end screen says so; the Gem reward for a win is a proposal. The run ends when every player is dead. Rewards are paid by the server.
@@ -96,7 +96,7 @@ Calls marked (proposal) are not yet confirmed by the owner and can change. Numbe
 - **Auto level-up:** a Settings switch, off by default, in the lobby and in a run (it carries from the lobby into the run and is not saved after the player leaves). With it on, the server picks one of the 3 offers at random for that player as soon as it is their turn, with no screen and no pause for anyone; the rotation, the offers and the dead-player skip are unchanged. Turning it on while their own choice is open picks for them at once. It is the same pick as when the 10 seconds run out.
 
 **Chests and evolution**
-- Killing a boss or miniboss drops a treasure chest. Any player can open it by walking into it. It randomly upgrades 1 to 6 things the opener already owns. While the chest screen is open only the opener stops (they stand still and cannot be hurt, as for a level-up choice) and the others play on, seeing only the lid open and a yellow-orange `Opening chest...` over the opener's head. With one player alive the whole run pauses as before. The party's other players do not see the chest screen then.
+- Killing a miniboss drops a treasure chest. Any player can open it by walking into it. It randomly upgrades 1 to 6 things the opener already owns. While the chest screen is open only the opener stops (they stand still and cannot be hurt, as for a level-up choice) and the others play on, seeing only the lid open and a yellow-orange `Opening chest...` over the opener's head. With one player alive the whole run pauses as before. The party's other players do not see the chest screen then.
 - The count is drawn from fixed odds: 1 thing 50%, 2 25%, 3 12%, 4 7%, 5 4%, 6 2%. Each thing gains one level and none is picked twice in one chest; with fewer upgradable things than the count, all of them gain a level.
 - The opener's luck is the chance that the count is drawn a second time and the higher one stands. Only the Clover item gives it for now (+50% at level 5).
 - Weapons evolve only when a chest is opened; when a recipe is ready for the opener, one of the chest's results is always the evolution. Recipes and rules: [Evolution in WEAPON_DESIGN.md](docs/WEAPON_DESIGN.md#evolution).
@@ -119,7 +119,7 @@ Starting box odds (placeholder): Basic 70%, Gold 25%, Rainbow 4.5%, Secret 0.5%.
 
 ## Enemies
 
-Most enemies are chasers that hurt on contact, a smaller share are shooters, a boss comes every 5 minutes and a miniboss every 2; enemies are data on the server (see Architecture). Kinds, behaviour, bosses, the miniboss and Death: [docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md). Which enemies each map has: [docs/MAP_DESIGN.md](docs/MAP_DESIGN.md).
+Most enemies are chasers that hurt on contact, a smaller share are shooters, and a miniboss comes every 2 minutes; enemies are data on the server (see Architecture). Kinds, behaviour, the miniboss and Death: [docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md). Which enemies each map has: [docs/MAP_DESIGN.md](docs/MAP_DESIGN.md).
 
 ## Co-op: shared XP and level-ups
 
@@ -198,6 +198,6 @@ The work is four independent projects. Design and build them one at a time.
 
 - Replication details: send rate, batching, interpolation, pool size.
 - Numbers: wave curve, XP curve, weapon stats, prices, drop rates.
-- Weapon and item list, evolution rules, boss design (one boss per 5 minutes).
+- Weapon and item list, evolution rules, miniboss design.
 - Enemy and crest art, models, animations, effects, sound.
 - Lobby UI.

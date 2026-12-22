@@ -12,8 +12,7 @@ local SpatialGrid = require(ReplicatedStorage.Shared.SpatialGrid)
 local Timeline = require(ReplicatedStorage.Shared.Timeline)
 
 local MAX_DT = 0.25 -- a stalled tick must not teleport enemies
-local BOSS_KIND = 2 -- a killed boss drops a chest
-local MINI_KIND = 6 -- the miniboss: a big bat every Config.Timeline.MiniEvery seconds, drops a chest like a boss
+local MINI_KIND = 6 -- the miniboss: a big bat every Config.Timeline.MiniEvery seconds, drops a chest
 local SHOOTER_MINI_KIND = 7 -- a miniboss drawn as the map's shooter: it attacks like kind 3
 local FINAL_KIND = 4 -- Death: nearly unkillable, no chest. Config.Enemy.Heavy lists the kinds that are never pushed
 local GRAVE_KIND = 5 -- a downed player's grave: weapons hit it like an enemy, and it gives no XP, no kill and no corpse buff
@@ -72,8 +71,7 @@ function EnemyService:OwlInit()
 	self._coinSpots = {} -- x, z pairs of the kills that paid a coin, not yet taken by RewardService
 	self._pickupSpots = {} -- x, z pairs of the kills that dropped a pickup, not yet taken by PickupService
 	self._frozenLeft = 0 -- seconds of run time the enemies still stand frozen
-	self._bosses = 0 -- spawned so far
-	self._minis = 0
+	self._minis = 0 -- spawned so far
 	self._finalSpawned = false
 	self._waveStarted = false
 	self._bossDeaths = {} -- x, z pairs not yet taken by ChestService
@@ -511,7 +509,7 @@ function EnemyService:_strike(
 				table.insert(self._pickupSpots, sim.xs[i])
 				table.insert(self._pickupSpots, sim.zs[i])
 			end
-			if sim.kinds[i] == BOSS_KIND or sim.kinds[i] == MINI_KIND or sim.kinds[i] == SHOOTER_MINI_KIND then
+			if sim.kinds[i] == MINI_KIND or sim.kinds[i] == SHOOTER_MINI_KIND then
 				table.insert(self._bossDeaths, sim.xs[i])
 				table.insert(self._bossDeaths, sim.zs[i])
 			end
@@ -579,15 +577,14 @@ function EnemyService:SpawnMini(name: string, x: number, z: number): boolean
 	return EnemySim.spawn(sim, kind, x, z, Config.Enemy.Hp[kind] * self._difficulty.Hp) ~= nil
 end
 
--- Fills toward the wave size around the first target and spawns any boss that is due.
+-- Fills toward the wave size around the first target and spawns any miniboss, or Death, that is due.
 function EnemyService:_spawnWave(ox: number, oz: number)
 	local cfg, elapsed = Config.Enemy, self.RunDirector:Elapsed()
 	local count, hpMul = Timeline.at(Config.Timeline, elapsed)
 	hpMul *= self._difficulty.Hp
 	if not self._waveStarted then
-		-- A run that starts late (the Studio attribute StudioStartAt) skips the bosses it has already passed.
+		-- A run that starts late (the Studio attribute StudioStartAt) skips the minibosses it has already passed.
 		self._waveStarted = true
-		self._bosses = Timeline.bossesDue(Config.Timeline, elapsed)
 		self._minis = Timeline.minisDue(Config.Timeline, elapsed)
 	end
 	-- shortcut: a living boss takes one chaser slot; count by kind if that ever matters.
@@ -596,17 +593,6 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 			and elapsed >= Config.Shooter.From
 			and self._rng:NextNumber() < Config.Shooter.Share
 		self:_spawnAt(if shooter then 3 else 1, ox, oz, cfg.SpawnMinDistance, hpMul)
-	end
-	while self._bosses < Timeline.bossesDue(Config.Timeline, elapsed) do
-		self._bosses += 1
-		self:_spawnAt(
-			2,
-			ox,
-			oz,
-			cfg.BossSpawnMinDistance,
-			Timeline.bossHp(Config.Timeline, elapsed) * self._difficulty.Hp
-		)
-		print("[EnemyService] boss", self._bosses)
 	end
 	while self._minis < Timeline.minisDue(Config.Timeline, elapsed) do
 		self._minis += 1

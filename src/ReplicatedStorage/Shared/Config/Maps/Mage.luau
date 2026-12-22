@@ -2,8 +2,8 @@ return {
 	Name = "Mage",
 	Builder = "MageArena", -- the module of Shared that builds it: build(map, parent)
 	-- The enemies of this map: model names in Assets/Enemies. The chasers, the shooter and the miniboss are the owner's
-	-- mage models (2026-12-17); the HexWarlock is the shooter and throws its orb. The boss is the forest's, a stand-in
-	-- until the owner makes a mage one (ImpCaster is a concept only). Death is the same on every map (Config.Enemy.FinalLook).
+	-- mage models (2026-12-17); the HexWarlock is the shooter and throws its orb. Death is the same on every
+	-- map (Config.Enemy.FinalLook).
 	Enemies = {
 		Chasers = { "ImpJester", "DemonBrute", "Skeleton" },
 		Sizes = { Skeleton = 1.5 }, -- drawn 1.5 times the usual chaser size; the hit area is unchanged
@@ -13,8 +13,6 @@ return {
 		ShotBone = "orb", -- kept for the checks: the shot is drawn as ShotOrb below, not as this bone
 		ShotScale = 2,
 		ShotOrb = { Color = Color3.fromRGB(150, 80, 255), Size = 1.8 }, -- a round violet orb with a glow and a trail (owner, 2026-12-17; proposal)
-		Boss = "GoblinKing",
-		BossScale = 0.42,
 	},
 	-- Enemy power (see Farm.luau): the hardest map so far. Proposal.
 	Power = 1.7,

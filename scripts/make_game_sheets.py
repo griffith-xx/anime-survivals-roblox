@@ -222,7 +222,7 @@ def crest_box():
 
 
 MINUTES = [0, 2, 5, 10, 15, 20, 25]
-KINDS = [("Chaser", 1), ("Shooter", 3), ("Miniboss", 6), ("Boss", 2)]  # name, index in Config.Enemy.Hp and ContactDps
+KINDS = [("Chaser", 1), ("Shooter", 3), ("Miniboss", 6)]  # name, index in Config.Enemy.Hp and ContactDps
 
 
 def lua_num(expr):
@@ -250,11 +250,6 @@ def hp_mult(t):
     return 1 + t * cfg_value("Timeline", "HpPerSecond") + (t * cfg_value("Timeline", "HpSquare")) ** 2
 
 
-def boss_hp_mult(t):
-    """A boss's Hp multiplier: the straight line only (Shared/Timeline.bossHp)."""
-    return 1 + t * cfg_value("Timeline", "HpPerSecond")
-
-
 def damage_mult(t):
     return 1 + t * cfg_value("Timeline", "DamagePerSecond")
 
@@ -272,9 +267,8 @@ def balance_enemies():
     for map_id, power in maps():
         bonus = 1 + (power - 1) * share
         for name, kind in KINDS:
-            grow = boss_hp_mult if kind == 2 else hp_mult
             rows.append([map_id, name]
-                        + [round(hp[kind - 1] * grow(m * 60) * bonus, 1) for m in MINUTES]
+                        + [round(hp[kind - 1] * hp_mult(m * 60) * bonus, 1) for m in MINUTES]
                         + [round(dps[kind - 1] * damage_mult(m * 60) * power, 2) for m in MINUTES])
     grave = cfg_value("Party", "GraveHp")  # PartyService: grown by run time only, not by the map's Power
     rows.append(["Any map", "Grave (revive)"] + [round(grave * hp_mult(m * 60), 1) for m in MINUTES] + [0] * len(MINUTES))

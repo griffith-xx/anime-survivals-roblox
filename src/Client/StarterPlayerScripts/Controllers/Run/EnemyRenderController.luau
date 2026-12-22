@@ -11,7 +11,7 @@ local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 local BoxPick = require(ReplicatedStorage.Shared.BoxPick)
 local BossAnimator = require(ReplicatedStorage.Shared.BossAnimator)
 
-local BOSS, SHOOTER, FINAL, GRAVE, MINI, SHOOTER_MINI = 2, 3, 4, 5, 6, 7 -- SHOOTER_MINI a miniboss drawn as the shooter; the other kind, 1, is a chaser; FINAL is Death, the boss at 25:00; GRAVE a downed player; MINI a big bat
+local SHOOTER, FINAL, GRAVE, MINI, SHOOTER_MINI = 3, 4, 5, 6, 7 -- SHOOTER_MINI a miniboss drawn as the shooter; the other kind, 1, is a chaser; FINAL is Death, the boss at 25:00; GRAVE a downed player; MINI a big bat
 local GRAVE_FRONT = Vector3.new(0, 0, -1) -- a grave keeps its model's own facing instead of turning to the players
 local REPICK_SECONDS = 0.25 -- how often the animated models are chosen again
 
@@ -131,7 +131,6 @@ function EnemyRenderController:OwlStart()
 			Config.Enemy.MiniScale
 		)
 	end
-	self._boss = buildBoss(enemies.Boss, enemies.BossScale)
 	self._final = buildBoss(Config.Enemy.FinalLook, Config.Enemy.FinalScale)
 	self._grave = buildGrave(Config.Party.GraveScale)
 
@@ -405,9 +404,7 @@ function EnemyRenderController:_show(id: number, rig): Part
 end
 
 function EnemyRenderController:_acquire(id: number, kind: number): Part
-	if kind == BOSS then
-		return self:_acquireBoss(id, self._boss)
-	elseif kind == FINAL then
+	if kind == FINAL then
 		return self:_acquireBoss(id, self._final)
 	elseif kind == GRAVE then
 		return self:_acquireGrave(id)

@@ -7,7 +7,6 @@ local cfg = {
 	HpSquare = 1 / 600,
 	SpeedPerSecond = 1 / 4800,
 	DamagePerSecond = 1 / 900,
-	BossEvery = 300,
 	MiniEvery = 120,
 	EndAt = 1800,
 }
@@ -25,15 +24,9 @@ local flat = table.clone(cfg)
 flat.HpSquare = 0
 local _, hpStraight = Timeline.at(flat, 600)
 assert(math.abs(hpStraight - 2) < 1e-9, "HpSquare 0 keeps the old straight line")
-assert(math.abs(Timeline.bossHp(cfg, 1800) - 4) < 1e-9, "boss Hp keeps the straight line: no HpSquare term")
-assert(Timeline.bossHp(cfg, 0) == 1, "boss Hp starts at 1")
 assert(Timeline.speed(cfg, 0) == 1, "walking speed starts at 1")
 assert(math.abs(Timeline.speed(cfg, 1500) - 1.3125) < 1e-9, "walking speed at 25:00 is 1.3125: 8 studs/s becomes 10.5")
 
-assert(Timeline.bossesDue(cfg, 299.9) == 0)
-assert(Timeline.bossesDue(cfg, 300) == 1)
-assert(Timeline.bossesDue(cfg, 1500) == 5)
-assert(Timeline.bossesDue(cfg, 1800) == 5 and Timeline.bossesDue(cfg, 9999) == 5) -- none at the end mark
 assert(Timeline.minisDue(cfg, 119.9) == 0 and Timeline.minisDue(cfg, 120) == 1)
 assert(Timeline.minisDue(cfg, 1680) == 14)
 assert(Timeline.minisDue(cfg, 1800) == 14 and Timeline.minisDue(cfg, 9999) == 14) -- none at the end mark

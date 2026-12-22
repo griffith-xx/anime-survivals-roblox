@@ -7,7 +7,7 @@ Chat commands and Studio settings that are for testing, not for players. Part of
 - The Workspace attribute `StudioMode` (`Run` or `Lobby`, read in Studio only) forces every test server, including the one a teleport opens. Set it to `Run` to start straight in a run; remove it to test teleports.
 - **Current default (owner, 2026-12-08):** `StudioMode` stays `Run`. Do not remove it, also not after a playtest, until the owner says so. While it is set, teleports from the lobby cannot be tested.
 - **Auto level-up (owner, 2026-12-12):** off by default again (`Config.PrefOffByDefault = { [Config.Pref.Auto] = true }`). It was on only to ease development; the Settings switch turns it on for testing.
-- Studio only: the Workspace attribute `StudioStartAt` (seconds, for example 1680) starts a run that far in, skipping the bosses already passed and never saving the map unlocks it passes, and `StudioFullLoadout` (true) gives every weapon and item at its top level as far as the slots go, to test the late game and Death. Remove both to play normally.
+- Studio only: the Workspace attribute `StudioStartAt` (seconds, for example 1680) starts a run that far in, skipping the minibosses already passed and never saving the map unlocks it passes, and `StudioFullLoadout` (true) gives every weapon and item at its top level as far as the slots go, to test the late game and Death. Remove both to play normally.
 - Studio only: the Workspace attributes `StudioGold` (adds that much Gold on join) and `StudioUpgradeLevel` (sets every upgrade to that level, 0 to 5), to test the shop and a run with upgrades. Both write the player's data.
 
 ## Chat commands

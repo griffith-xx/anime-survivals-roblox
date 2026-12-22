@@ -1,8 +1,8 @@
 return {
 	Name = "Farm",
 	Builder = "FarmArena", -- the module of Shared that builds it: build(map, parent)
-	-- The enemies of this map: model names in Assets/Enemies (chasers, the shooter and the miniboss in Minions, the
-	-- boss in Bosses). BossScale fits the boss model's own size. Death is the same on every map (Config.Enemy.FinalLook).
+	-- The enemies of this map: model names in Assets/Enemies (chasers, the shooter and the miniboss in Minions).
+	-- Death is the same on every map (Config.Enemy.FinalLook).
 	Enemies = {
 		Chasers = { "CarrotGrunt", "CabbageCrawler", "Skeleton" },
 		Sizes = { Skeleton = 1.5 }, -- drawn 1.5 times the usual chaser size; the hit area is unchanged
@@ -11,8 +11,6 @@ return {
 		ShooterWholeBones = { sling = true, stone = true, ["band.L"] = true, ["band.R"] = true },
 		ShotBone = "stone", -- the bone of the shooter's model that flies
 		ShotScale = 2.5, -- the stone is 0.4 studs in the data, 1 stud in flight (proposal)
-		Boss = "GoblinKing",
-		BossScale = 0.42, -- 28.7 studs tall in the file, about 12 in game (proposal)
 	},
 	-- Enemy power (owner, 2026-12-15): enemies do this times the damage and get a smaller Hp bonus (Shared/Difficulty,
 	-- Config.Enemy.HpShare); Death's Hp is not changed. Later maps are harder (owner). Proposal.

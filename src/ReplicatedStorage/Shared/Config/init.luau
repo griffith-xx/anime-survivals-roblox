@@ -14,7 +14,7 @@ Config.Net = {
 	StaleSeconds = 1, -- an enemy unseen this long is removed on the client
 }
 
--- Speeds, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 boss, 3 shooter, 4 the final boss (Death, 25:00), 5 a grave
+-- Speeds, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 unused (no boss spawns; the slot keeps the other indexes), 3 shooter, 4 the final boss (Death, 25:00), 5 a grave
 -- (a downed player: it stands still, hurts no one, and weapons hit it like an enemy; see Config.Party), 6 a miniboss (a big
 -- bat every MiniEvery seconds that drops a chest, owner, 2026-12-12), 7 a miniboss drawn as the map's shooter: it shoots
 -- like one (the same rows as 6).
@@ -22,7 +22,7 @@ Config.Enemy = {
 	Capacity = 1024,
 	HpShare = 0.5, -- a map's Power raises enemy damage by all of its bonus and Hp by this share of it, so Hp stays below damage (Shared/Difficulty; proposal)
 	SpawnMinDistance = 20, -- an enemy never appears closer than this to the player it is sent after (it tries another spot)
-	BossSpawnMinDistance = 70, -- the same for a boss
+	BossSpawnMinDistance = 70, -- the same for a miniboss and Death
 	SpawnDepthMin = 2, -- an enemy appears this far to this far past the edge a player can walk to (owner, 2026-12-11), in the trees
 	SpawnDepthMax = 10, -- and enemies stay inside this much past it
 	StopRadius = 2.5,
@@ -48,7 +48,7 @@ Config.Enemy = {
 	ContactDps = { 4, 10, 4, 200, 0, 8, 8 }, -- damage per second to a player for each enemy touching them (proposal). At 25:00 Death's is x3: a player of 100 Hp lasts a fraction of a second. Chaser and shooter 1 to 4, miniboss 4 to 8: standing still must cost Hp (owner's 10:00 target, 2026-12-22)
 }
 
--- The run clock: waves grow to PeakCount, a boss every BossEvery. At EndAt the run counts as won and Death appears; the run
+-- The run clock: waves grow to PeakCount, a miniboss every MiniEvery. At EndAt the run counts as won and Death appears; the run
 -- then goes on until the party is dead.
 Config.Timeline = {
 	StartCount = 25, -- was 60: fewer enemies, so less XP, in the first minutes (owner's 10:00 target, 2026-12-22; proposal)
@@ -59,7 +59,6 @@ Config.Timeline = {
 	HpSquare = 1 / 400, -- Hp also grows by (seconds * HpSquare)^2: x4.25 at 10:00, x12 at 20:00 (owner's 10:00 target, 2026-12-22: 1/600 still let a player lose only 2 Hp by 8:00; proposal)
 	DamagePerSecond = 1 / 900,
 	SpeedPerSecond = 1 / 4800, -- every enemy but Death walks faster over the run: 8 studs/s becomes 9 at 10:00 and 10.5 at 25:00 (owner, 2026-12-22; proposal)
-	BossEvery = 300, -- owner's decision
 	MiniEvery = 120, -- a miniboss every 2 minutes, none at the end mark (owner, 2026-12-12)
 	EndAt = 1500, -- owner's decision (25 minutes, 2026-12-17; it was 30)
 }
@@ -538,10 +537,6 @@ function Config.validate()
 		)
 		local enemies = map.Enemies
 		assert(enemies and #enemies.Chasers > 0, `Config.Maps.{id}: Enemies.Chasers needs a model name`)
-		assert(
-			type(enemies.Boss) == "string" and type(enemies.BossScale) == "number",
-			`Config.Maps.{id}: Enemies needs Boss and BossScale`
-		)
 		-- No Shooter: the map spawns none. The miniboss is drawn from the Chasers and the Shooter.
 		assert(
 			enemies.Shooter == nil or (type(enemies.ShotBone) == "string" and type(enemies.ShotScale) == "number"),
