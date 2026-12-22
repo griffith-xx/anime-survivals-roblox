@@ -88,6 +88,14 @@ x, z = EnemySim.densest(sim, 200, 0, 10, 5, 8, function(a)
 	return a
 end)
 assert(x == nil and z == nil, "nothing in range gives nil, nil")
+-- with the cluster's spot to avoid it takes the lone enemy; with every sample near an avoided spot, the best of them
+local first = function(a)
+	return a
+end
+x = EnemySim.densest(sim, 0, 0, 40, 5, 8, first, { 31, 0 })
+assert(x == -30, "avoiding the cluster it picks the lone enemy at -30, got " .. tostring(x))
+x = EnemySim.densest(sim, 0, 0, 40, 5, 8, first, { 31, 0, -30, 0 })
+assert(x ~= nil and x > 0, "all near an avoided spot: still the cluster, got " .. tostring(x))
 
 -- A freeze (strength 1, Frost Nova) stops the enemy for exactly its time, then it walks again.
 sim = field({ 1, 100, 0 }, { 1, 100, 0 })

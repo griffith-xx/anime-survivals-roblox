@@ -346,7 +346,9 @@ function EnemySim.farthest(sim: Sim, x: number, z: number, range: number, k: num
 end
 
 -- Takes up to `samples` random enemies within `range` of (x, z) and returns the position of the one with the most enemies
--- within `radius` of it; nil, nil when none is in range. `randomInt(low, high)` decides the sample.
+-- within `radius` of it; nil, nil when none is in range. `randomInt(low, high)` decides the sample. With `avoid` (flat
+-- x, z pairs: spots already chosen) a sample within `radius` of one of them is taken only when no other sample is, so
+-- several meteors spread over several crowds.
 function EnemySim.densest(
 	sim: Sim,
 	x: number,
@@ -354,7 +356,8 @@ function EnemySim.densest(
 	range: number,
 	radius: number,
 	samples: number,
-	randomInt: (number, number) -> number
+	randomInt: (number, number) -> number,
+	avoid: { number }?
 ): (number?, number?)
 	local pool: { number } = {}
 	local n = EnemySim.addInCircle(sim, x, z, range, pool, 0, {})
@@ -363,14 +366,19 @@ function EnemySim.densest(
 	end
 	local picked = EnemySim.pickRandom(pool, n, samples, randomInt)
 	local bestAt, bestCount = pool[1], -1
+	local awayAt, awayCount = nil, -1 -- the best sample not near an avoided spot
 	for k = 1, picked do
 		local i = pool[k]
 		local count = EnemySim.countWithin(sim, sim.xs[i], sim.zs[i], radius)
 		if count > bestCount then
 			bestAt, bestCount = i, count
 		end
+		if count > awayCount and not (avoid and EnemySim.nearAny(sim.xs[i], sim.zs[i], avoid, radius)) then
+			awayAt, awayCount = i, count
+		end
 	end
-	return sim.xs[bestAt], sim.zs[bestAt]
+	local at = awayAt or bestAt
+	return sim.xs[at], sim.zs[at]
 end
 
 -- Carries the first n enemies of idx whose kind is not in `immune` along the unit vector (ux, uz) from (x, z) to

@@ -36,7 +36,7 @@ HOW = {
     "ArcaneMissiles": "Auto. Needs an enemy in reach; fires Targets missiles at that many different enemies, nearest first. Clone Scroll adds missiles.",
     "FrostNova": "Auto. Needs an enemy in the circle; hurts everything within Radius of the player and freezes it for SlowSeconds (no walking, contact damage or shots). Then the ice shatters: everything within ShardRadius of each frozen enemy still alive takes Shatter times Damage, once. Bosses are hurt, not frozen.",
     "VoidOrb": "Auto. Needs an enemy in reach; drops an orb on the nearest one that sucks everything within Radius into its middle (Pull studs a second, swirling Spin studs a second, held to 1 - HoldSlow of their walking speed) for Duration seconds, hurting it every Tick, then bursts for BlastMult times Damage. Bosses are hurt, not pulled.",
-    "MeteorStaff": "Auto. Needs an enemy in reach; marks the thickest crowd (best of Dense random enemies) and blasts a circle there after Delay seconds.",
+    "MeteorStaff": "Auto. Needs an enemy in reach; marks the thickest crowd (best of Dense random enemies) and blasts a circle there after Delay seconds. Drops Count meteors, each on another crowd when it can, Stagger seconds apart; a second at level 5, Clone Scroll adds one a level.",
     "SpiritOwl": "Auto. Needs an enemy in reach; each owl (Owls, more at levels 3 and 5) dives at one of the farthest enemies in Range and hurts it and those within Splash. Clone Scroll adds none.",
     "PrismBeam": "Auto. Needs an enemy in reach; a beam hits the lane to the nearest enemy, then breaks there into Count rays at the enemies nearest to it, each a lane of Split studs doing SplitShare of the damage. One more ray at levels 3 and 5; Clone Scroll adds rays.",
 }
@@ -319,6 +319,8 @@ def enemies_per_use(wid, d, pl, level):
 
     if wid in ("Blue", "FrostNova", "DragonSlash", "Purple", "Seal", "BlastTag", "MeteorStaff", "VoidOrb", "EmberSteps"):
         n = circle(v("Radius"))  # a circle round the player or on a spot
+        if wid == "MeteorStaff":
+            n *= math.floor(v("Count"))  # each meteor on another crowd
     elif wid in ("Whip", "Katana"):
         n = v("Arc") / 360 * circle(v("Range"))  # a wedge in front
     elif wid in ("KunaiFan", "Cannon"):

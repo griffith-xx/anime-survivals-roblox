@@ -284,15 +284,16 @@ function EnemyService:Drag(
 end
 
 -- Where the thickest group of enemies stands: of `samples` random enemies within `range` of (x, z), the one with the most
--- enemies within `radius` of it. Nil, nil when none is in range (a Meteor Staff).
+-- enemies within `radius` of it, away from the spots in `avoid` when it can be. Nil, nil when none is in range (a Meteor Staff).
 function EnemyService:DensestSpot(
 	x: number,
 	z: number,
 	range: number,
 	radius: number,
-	samples: number
+	samples: number,
+	avoid: { number }?
 ): (number?, number?)
-	return EnemySim.densest(self._sim, x, z, range, radius, samples, randomInt)
+	return EnemySim.densest(self._sim, x, z, range, radius, samples, randomInt, avoid)
 end
 
 -- Slows, with `chance` each, the enemies whose ids are written in the first `hits` entries of `struck` (id, x, z, damage

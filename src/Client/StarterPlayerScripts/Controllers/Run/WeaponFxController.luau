@@ -954,7 +954,6 @@ local function rising(props: { [string]: any }): { [string]: any }
 end
 
 local RING_FILL = 0.73 -- share of the ring texture's width the ring itself spans (MageRing_glow.png)
-local SIGIL_FILL = 0.91 -- the same for the rune circle (MageSigil_glow.png)
 
 -- A flat picture lying on the ground: an invisible part with the image on its top face, `side` studs across (as the Whip's
 -- swing is). The canvas has a fixed size, so a big circle does not make a big texture.
@@ -1717,16 +1716,11 @@ function WeaponFxController:_voidBurst(folder: Folder, x: number, z: number, rad
 	Debris:AddItem(holder, 1)
 end
 
--- Meteor Staff: a rune circle turning on the ground with a ring that closes on the spot for `seconds` while the meteor
+-- Meteor Staff: a ring that closes on the spot for `seconds` while the meteor
 -- falls onto it. A look only, on tweens, so a pause in the middle does not hold it (the server's blast waits for
 -- the pause to end).
 function WeaponFxController:_meteor(folder: Folder, x: number, z: number, seconds: number, radius: number)
 	local fx = Config.Weapons.MeteorStaff.Fx
-	local sigil, sigilPicture = groundPic(folder, x, 0.4, z, radius * 2 / SIGIL_FILL, fx.Sigil, fx.Color)
-	sigilPicture.ImageTransparency = 0.45
-	TweenService:Create(sigil, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
-		CFrame = sigil.CFrame * CFrame.Angles(0, math.pi / 2, 0),
-	}):Play()
 	local ring, ringPicture = groundPic(folder, x, 0.5, z, radius * 2 / RING_FILL, fx.Ring, fx.Color)
 	ringPicture.ImageTransparency = 0.2
 	TweenService:Create(ring, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
@@ -1748,7 +1742,6 @@ function WeaponFxController:_meteor(folder: Folder, x: number, z: number, second
 	TweenService:Create(ball, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 		CFrame = CFrame.new(x, ball.Size.Y / 2, z) * down,
 	}):Play()
-	Debris:AddItem(sigil, seconds)
 	Debris:AddItem(ring, seconds)
 	Debris:AddItem(ball, seconds)
 end

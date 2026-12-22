@@ -73,7 +73,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | DragonVortex_4x4 | `136981102118519` | `Config.Weapons.DragonSlash.Fx.Vortex.Texture`, drawn by `scripts/make_dragon_vortex.py` into `ui/vfx/DragonVortex_4x4.png` (the body of the vortex: swirl, spiral arms, a slash once round, a shock ring; moderation was "Reviewing" at upload) | 2026-12-22 |
 | DragonVortexCore_4x4 | `110864172375734` | `Config.Weapons.DragonSlash.Fx.Core.Texture`, the same script into `ui/vfx/DragonVortexCore_4x4.png` (the vortex's thin bright core; moderation was "Reviewing" at upload) | 2026-12-22 |
 | MageRing_glow | `104081973168644` | a glow ring, `Fx.Ring` of FrostNova, VoidOrb and MeteorStaff, ui/vfx/MageRing_glow.png (roblox-vfx library `sprites/rings/ring_glow_02`); uploaded as given | 2026-12-20 |
-| MageSigil_glow | `101306042975221` | a rune circle, `Fx.Sigil` of MeteorStaff (VoidOrb no longer, 2026-12-22), ui/vfx/MageSigil_glow.png (library `sprites/sigils/sigil_glow_00`); uploaded as given | 2026-12-20 |
+| MageSigil_glow | `101306042975221` | not used (the rune circles of VoidOrb and MeteorStaff were removed, 2026-12-22); a rune circle, ui/vfx/MageSigil_glow.png (library `sprites/sigils/sigil_glow_00`); uploaded as given | 2026-12-20 |
 | VoidHole_4x4 | `118200147893817` | 4 x 4 flipbook of a whirl, `Config.Weapons.VoidOrb.Fx.Hole`, ui/vfx/VoidHole_4x4.png (library `flipbooks/magic/black_hole_glow_00`); uploaded as given | 2026-12-20 |
 | VoidCore | `121558801750809` | a black disc with a spiked rim, `Config.Weapons.VoidOrb.Fx.Heart`, ui/vfx/VoidCore.png (roblox-vfx library `eclipse_disc`); uploaded as given | 2026-12-21 |
 | VoidSwirl_glow | `122972918807675` | a spiral, `Config.Weapons.VoidOrb.Fx.Swirl`, ui/vfx/VoidSwirl_glow.png (library `sprites/swirls/swirl_glow_03`); uploaded as given | 2026-12-21 |
@@ -136,7 +136,8 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | blackhole_suck | `126285860706200` | `Config.Weapons.VoidOrb.Sound.Id` | 2026-12-22 |
 | void_implosion | `80327180150960` | not used (not heard in game, replaced by void_implosion_2, 2026-12-22) | 2026-12-22 |
 | void_implosion_2 | `103156905095207` | `Config.Weapons.VoidOrb.Sound.EndId` | 2026-12-22 |
-| meteor_fall | `81275233045132` | `Config.Weapons.MeteorStaff.Sound.Id` | 2026-12-20 |
+| meteor_fall | `81275233045132` | not used (sounded like a firework launch, replaced by flaming_boulder_fall, 2026-12-22) | 2026-12-20 |
+| flaming_boulder_fall | `93717660416009` | `Config.Weapons.MeteorStaff.Sound.Id` | 2026-12-22 |
 | meteor_impact | `88445608296039` | `Config.Weapons.MeteorStaff.Sound.EndId` | 2026-12-20 |
 | spirit_owl | `124654568766814` | `Config.Weapons.SpiritOwl.Sound.Id` | 2026-12-20 |
 | prism_beam | `136911871317250` | not used: replaced by prism_shot on 2026-12-22 (4 s long, made for the old beam aimed by walking) | 2026-12-20 |

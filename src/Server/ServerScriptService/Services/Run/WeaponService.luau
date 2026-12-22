@@ -494,16 +494,26 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 	local px, pz = cf.Position.X, cf.Position.Z
 	if def.Tag then
 		-- Put where the nearest enemy in reach stands (a Meteor Staff: where the thickest group stands); nothing in reach,
-		-- nothing is thrown.
-		local tx, tz
-		if def.Dense then
-			tx, tz = self.EnemyService:DensestSpot(px, pz, stats.Range, stats.Radius, def.Dense)
-		else
-			tx, tz = self.EnemyService:NearestSpot(px, pz, stats.Range)
+		-- nothing is thrown. A Meteor Staff drops stats.Count meteors (levels and Clone Scroll add some), each on another
+		-- crowd when it can, landing Stagger seconds apart. The swing is { delay, which meteor }.
+		local chosen = {}
+		for k = 1, if def.Dense then stats.Count or 1 else 1 do
+			local tx, tz
+			if def.Dense then
+				tx, tz = self.EnemyService:DensestSpot(px, pz, stats.Range, stats.Radius, def.Dense, chosen)
+			else
+				tx, tz = self.EnemyService:NearestSpot(px, pz, stats.Range)
+			end
+			if not tx then
+				break
+			end
+			table.insert(chosen, tx)
+			table.insert(chosen, tz)
+			local delay = def.Delay + (k - 1) * (def.Stagger or 0)
+			table.insert(self._tags, { userId = userId, id = held.id, x = tx, z = tz, left = delay, stats = stats })
+			self.Client.Fired:FireAll({ userId, tx, tz }, { delay, k }, held.id, stats.Radius)
 		end
-		if tx then
-			table.insert(self._tags, { userId = userId, id = held.id, x = tx, z = tz, left = def.Delay, stats = stats })
-			self.Client.Fired:FireAll({ userId, tx, tz }, { def.Delay }, held.id, stats.Radius)
+		if #chosen > 0 then
 			next[held.id] = now + stats.Cooldown
 		end
 		return

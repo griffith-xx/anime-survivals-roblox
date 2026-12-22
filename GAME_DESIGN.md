@@ -135,7 +135,7 @@ Numbers per weapon, item and crest (damage, cooldown, range, per level, unlock) 
   - **Arcane Missiles:** fires violet missiles at several different enemies at once (the nearest ones); Clone Scroll adds missiles.
   - **Frost Nova** (reworked, owner, 2026-12-22: the half slow was not felt and the weapon was dull): a ring of frost round the player hurts everything in it and freezes it in an ice block for 1.2 seconds: a frozen enemy does not walk, hurt on contact or shoot. When the freeze ends the ice shatters: everything within 4 studs of each frozen enemy still alive takes the same damage again, once. Bosses, minibosses and Death are hurt but never frozen. Arcane Focus lengthens the freeze. Its damage is low on purpose: it is a crowd control weapon (owner, 2026-12-22). Design: [frost nova shatter](docs/superpowers/specs/2026-12-22-frost-nova-shatter-design.md).
   - **Void Orb:** drops an orb on the nearest enemy that sucks everything within its circle into the middle for 2 seconds, faster than enemies walk and in a spiral, holding them there (they barely walk while caught), then bursts for twice the damage. Its damage is low on purpose: it is a crowd control weapon (owner, 2026-12-22). Bosses are hurt, not dragged. (Reworked, owner, 2026-12-22: the old orb tugged every half second and enemies walked out between tugs, so it did not look like it pulled.)
-  - **Meteor Staff:** marks the thickest crowd in reach; a moment later a meteor blasts a big circle there.
+  - **Meteor Staff:** marks the thickest crowd in reach; a moment later a meteor blasts a big circle there. At the top level it drops 2 meteors, and each Clone Scroll level adds one (5 with both at the top; owner, 2026-12-22); each goes to another crowd when there is one, and they land 0.2 seconds apart.
   - **Spirit Owl:** owls circle the player and dive at the farthest enemies in reach (shooters and stragglers); one more owl at levels 3 and 5. Clone Scroll adds none.
   - **Prism Beam** (reworked, owner, 2026-12-22: the beam aimed by walking was dull and weak): the prism over the player fires a white beam at the nearest enemy in reach, cutting everything in its line, and the beam breaks there like light in a prism into rainbow rays at the enemies nearest to it, each cutting everything in its own line for a smaller share of the damage. 3 rays, one more at levels 3 and 5, and Clone Scroll adds rays; rays left over when few enemies are near fan out ahead. One hit a use, every 1.8 seconds. It fires only with an enemy in reach. Design: [prism beam refraction](docs/superpowers/specs/2026-12-22-prism-beam-refraction-design.md).
 - The Reach item enlarges the area of most of them.
@@ -147,7 +147,7 @@ Numbers per weapon, item and crest (damage, cooldown, range, per level, unlock) 
 - **Fortune:** more Gold, only on the Gold earned from the moment it is held; it adds to the permanent Gold upgrade.
 - **Clover:** more chest luck (see the chest rule under Run loop).
 - **Noodle Bowl:** heals a share of max HP every second.
-- **Clone Scroll:** +1 projectile, which only matters to weapons that fire several (Kunai Fan, Red, Wind Ring).
+- **Clone Scroll:** +1 projectile, which only matters to weapons that fire several (Kunai Fan, Red, Wind Ring, Meteor Staff).
 - **Spirit Mask:** a chance of a critical hit.
 - **Vitality:** +20 max HP a level, a flat amount, not a share; a living player's HP rises by the same amount when they take it.
 - **Mage items** (owner, 2026-12-20; open to every player for now; numbers are proposals):
