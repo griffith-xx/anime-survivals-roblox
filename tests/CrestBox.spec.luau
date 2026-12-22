@@ -47,6 +47,9 @@ local crests = { A = { Weapon = "Whip" }, B = { Weapon = "Pistol" }, C = { Weapo
 local pool = CrestBox.pool(crests, { "Pistol", "Whip" })
 assert(#pool == 2 and pool[1] == "A" and pool[2] == "B", "the pool holds the crests whose weapon is unlocked, sorted")
 assert(#CrestBox.pool(crests, {}) == 0, "no weapon, no crest")
+local pair = { D = { Weapon = "Blue", Weapons = { "Blue", "Red" } } }
+assert(#CrestBox.pool(pair, { "Blue" }) == 0, "a crest with two weapons needs both")
+assert(CrestBox.pool(pair, { "Red", "Blue" })[1] == "D", "both unlocked, it is in the pool")
 
 -- rollMany: a scripted random
 local function scripted(values: { number }): () -> number

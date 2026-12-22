@@ -4,6 +4,7 @@ local UserInputService = game:GetService("UserInputService")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Crest = require(ReplicatedStorage.Shared.Crest)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
 local K = require(ReplicatedStorage.Shared.KitUI)
@@ -20,8 +21,10 @@ local EDGE = Color3.fromRGB(0, 104, 156)
 local GREY = Color3.fromRGB(150, 160, 170)
 local WHITE = Color3.new(1, 1, 1)
 
--- Row order: unlocked missions, then the items with a goal, then everything shown as ???? (a mission, then an item).
+-- Row order: unlocked missions, then the items with a goal, then the crests, then everything shown as ???? (a mission,
+-- then an item, then a crest).
 local FIRST_ITEM = 100
+local FIRST_CREST = 500
 local LAST = 1000
 
 -- A rounded square `size` of the row's height, its middle `x` of the row's width from the left.
@@ -114,6 +117,12 @@ function UnlockController:OwlStart()
 	end)
 
 	local function describe(id: string): (string, string)
+		local crest = Config.Crests[id]
+		if crest then
+			local bonus = Crest.bonusLines(crest.Bonus, Config.Items)
+			return crest.Name,
+				`Starts with {table.concat(crest.Weapons or { crest.Weapon }, " and ")}.\n{table.concat(bonus, ", ")}`
+		end
 		local weapon = Config.Weapons[id]
 		local def = weapon or Config.Items[id]
 		local text = def.Description or ""
@@ -186,6 +195,15 @@ function UnlockController:OwlStart()
 		end
 	end
 	table.sort(itemShut)
+
+	-- Crests whose weapons need unlocking (owner, 2026-12-22): unlocking them all gives 1 Basic copy (Crest.toGrant).
+	local crestRows = {}
+	for id, crest in Config.Crests do
+		if not crest.Free and not Crest.available(crest, Config.Unlocked.Weapons) then
+			table.insert(crestRows, id)
+		end
+	end
+	table.sort(crestRows)
 
 	local done: { [string]: boolean } = {}
 	local locked: { [string]: boolean } = {}
@@ -280,7 +298,55 @@ function UnlockController:OwlStart()
 		for i, id in itemShut do
 			itemRow(id, nil, LAST + #ids + i)
 		end
-		count.Text = `Unlocked: {finished} of {#ids + #itemRows + #itemShut}`
+
+		-- A crest: the weapons to unlock, ticked when they all are. ???? while one of their missions is locked.
+		local weapons = Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions)
+		for i, id in crestRows do
+			local crest = Config.Crests[id]
+			local needs = crest.Weapons or { crest.Weapon }
+			local shut = false
+			for missionId, mission in Config.Missions do
+				shut = shut or (locked[missionId] == true and table.find(needs, mission.Reward.Weapon) ~= nil)
+			end
+			local card = WindowCard(list)
+			card.Name = id
+			card.LayoutOrder = if shut then LAST + #ids + #itemShut + i else FIRST_CREST + i
+			card.Size = UDim2.fromScale(0.95, 0.115)
+			card.SizeConstraint = Enum.SizeConstraint.RelativeXX
+			local box = square(card, 0.065, 0.56)
+			if Crest.available(crest, weapons) then
+				finished += 1
+				box.BackgroundColor3 = BLUE
+				K.label(box, "✓", UDim2.fromScale(1, 1), "head", WHITE)
+			end
+			local names = {}
+			for _, weapon in needs do
+				table.insert(names, shownName(weapon))
+			end
+			local what = K.label(
+				card,
+				if shut then "????" else `Unlock {table.concat(names, " and ")}.`,
+				UDim2.fromScale(0.71, 0.4),
+				"body",
+				if shut then GREY else WHITE
+			)
+			what.Position = UDim2.fromScale(0.13, 0.3)
+			what.TextXAlignment = Enum.TextXAlignment.Left
+			if shut then
+				K.label(square(card, 0.93, 0.78), "?", UDim2.fromScale(1, 1), "head", GREY)
+			else
+				-- The frame of its first weapon, with the crest's picture.
+				local prize, icon = SlotFrame(crest.Weapon)
+				icon.Image = crest.Icon or icon.Image
+				prize.AnchorPoint = Vector2.new(0.5, 0.5)
+				prize.Position = UDim2.fromScale(0.93, 0.5)
+				prize.Size = UDim2.fromScale(0.78, 0.78)
+				prize.SizeConstraint = Enum.SizeConstraint.RelativeYY
+				prize.Parent = card
+				attach(prize, id)
+			end
+		end
+		count.Text = `Unlocked: {finished} of {#ids + #itemRows + #itemShut + #crestRows}`
 	end
 	local function set(values: { string }): { [string]: boolean }
 		local out = {}

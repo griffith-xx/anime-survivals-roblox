@@ -51,6 +51,7 @@ local PlayerDataService = Owl.CreateService({
 		LockedMissions = Owl.CreateProperty({}), -- ids of the missions this player cannot finish for now, sorted
 		Stats = Owl.CreateProperty({}), -- lifetime counters (Shared/ItemUnlocks): chests, gems, goldSpent
 		ItemUnlocked = Owl.CreateSignal(), -- (itemId: string), to the player whose stats just unlocked an item
+		CrestUnlocked = Owl.CreateSignal(), -- (crestId: string), to the player just given a crest by an unlock
 	},
 })
 
@@ -116,6 +117,19 @@ local function missionIds(plr: Player, profile): { string }
 	end
 	table.sort(ids)
 	return ids
+end
+
+-- Gives 1 copy of the first tier of every crest whose weapons the player has just finished unlocking (Crest.toGrant).
+-- Called when the data loads (a player who unlocked them before this rule) and when a mission is finished.
+function PlayerDataService:_grantCrests(plr: Player, profile)
+	local tiers = Config.CrestTiers
+	local owned = profile:Get("Crests") or {}
+	for _, id in Crest.toGrant(owned, Config.Crests, self:UnlockedWeapons(plr), Config.Unlocked.Weapons) do
+		profile:Set("Crests." .. id, Crest.give(owned, id, tiers.Order[1], 1, tiers))
+		stamp(profile, id, tiers.Order[1])
+		print(`[PlayerDataService] unlocked user={plr.UserId} crest={id}`)
+		self.Client.CrestUnlocked:Fire(plr, id)
+	end
 end
 
 -- Sends the copies and the equipped pair; returns the pair.
@@ -200,6 +214,7 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 			if type(gold) == "number" then
 				profile:Set("Gold", (profile:Get("Gold") or 0) + gold)
 			end
+			self:_grantCrests(plr, profile)
 			self:_publish(plr, profile)
 		end)
 		:catch(function(err)
@@ -294,6 +309,8 @@ function PlayerDataService:CompleteMission(plr: Player, id: string): boolean
 		return false
 	end
 	profile:Set("Missions." .. id, true)
+	self:_grantCrests(plr, profile)
+	self:_publishCrests(plr, profile)
 	self.Client.Missions:SetFor(plr, missionIds(plr, profile))
 	self.Client.Luck:SetFor(plr, self:_luck(plr, profile))
 	return true
@@ -351,32 +368,6 @@ function PlayerDataService.Client:Buy(plr: Player, upgradeId: any): boolean
 	profile:Set("Upgrades", levels)
 	self.Client.Gold:SetFor(plr, gold)
 	self.Client.Upgrades:SetFor(plr, table.clone(levels))
-	self:AddStat(plr, "goldSpent", spent)
-	return true
-end
-
--- Buys a copy of a crest with Gold (Crest.buy), as often as the player likes. Lobby only. False changes nothing.
--- Nothing yields between reading the Gold and writing both values, so two purchases cannot spend the same Gold.
-function PlayerDataService.Client:BuyCrest(plr: Player, crestId: any): boolean
-	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(crestId) ~= "string" then
-		return false
-	end
-	local profile = Data.Get(plr)
-	if profile == nil then
-		return false
-	end
-	local owned = profile:Get("Crests") or {}
-	local gold = Crest.buy(owned, crestId, profile:Get("Gold") or 0, Config.Crests, self:UnlockedWeapons(plr))
-	if gold == nil then
-		return false
-	end
-	local spent = (profile:Get("Gold") or 0) - gold
-	local tiers = Config.CrestTiers
-	profile:Set("Gold", gold)
-	profile:Set("Crests." .. crestId, Crest.give(owned, crestId, tiers.Order[1], 1, tiers))
-	stamp(profile, crestId, tiers.Order[1])
-	self.Client.Gold:SetFor(plr, gold)
-	self:_publishCrests(plr, profile)
 	self:AddStat(plr, "goldSpent", spent)
 	return true
 end

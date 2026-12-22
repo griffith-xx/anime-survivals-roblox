@@ -8,10 +8,8 @@
 export type Row = {
 	Name: string,
 	Free: boolean?,
-	Price: number?, -- in Gold; a crest that is not free and has none cannot be bought
-	Weapon: string, -- the first starting weapon; the one that gates buying, unless NoUnlock
-	Weapons: { string }?, -- every starting weapon when there are several (the first is Weapon)
-	NoUnlock: boolean?, -- for sale although its weapons are still locked
+	Weapon: string, -- the first starting weapon
+	Weapons: { string }?, -- every starting weapon when there are several (the first is Weapon); all of them gate the crest
 	Icon: string?,
 	Items: { [string]: number }?,
 	Bonus: { [string]: number }?,
@@ -147,22 +145,31 @@ function Crest.resolveEquipped(
 	return Crest.freeIds(crests)[1], first
 end
 
--- Whether the player can buy or see `row` as open: its weapon is unlocked, or the row ignores that.
+-- Whether the window shows `row` as open: every one of its starting weapons is among `weapons` (the ones the player has
+-- unlocked). CrestBox.pool uses the same rule.
 function Crest.available(row: Row, weapons: { string }): boolean
-	return row.NoUnlock == true or table.find(weapons, row.Weapon) ~= nil
+	for _, weapon in row.Weapons or { row.Weapon } do
+		if not table.find(weapons, weapon) then
+			return false
+		end
+	end
+	return true
 end
 
--- The Gold left after buying `id`, or nil when it cannot be bought: not for sale, its weapon not among `weapons`
--- (the ones the player has unlocked), or not enough Gold. A crest can be bought again: every purchase is a copy.
-function Crest.buy(_owned: Owned, id: string?, gold: number, crests: { [string]: Row }, weapons: { string }): number?
-	local row = if id then crests[id] else nil
-	if row == nil or row.Price == nil then
-		return nil
+-- Ids of the crests to give 1 copy of the first tier now (owner, 2026-12-22), sorted: not free, not owned at any tier,
+-- every starting weapon among `weapons`, and at least one of them not among `start` (the weapons every player has, so a
+-- crest that needs no unlock is never given).
+function Crest.toGrant(owned: Owned, crests: { [string]: Row }, weapons: { string }, start: { string }): { string }
+	local out = {}
+	for _, id in sortedKeys(crests) do
+		local row = crests[id]
+		if not row.Free and not Crest.owns(owned, id, crests) then
+			if Crest.available(row, weapons) and not Crest.available(row, start) then
+				table.insert(out, id)
+			end
+		end
 	end
-	if not Crest.available(row, weapons) or gold < row.Price then
-		return nil
-	end
-	return gold - row.Price
+	return out
 end
 
 -- The new copies of a crest after `n` more of one tier (a fresh table, `owned` is not changed).
@@ -254,11 +261,6 @@ function Crest.validate(crests: { [string]: Row }, rules: Rules)
 			assert(rules.weapons[weaponId], `Config.Crests.{id}: no weapon {tostring(weaponId)}`)
 		end
 		assert(row.Weapons == nil or row.Weapons[1] == row.Weapon, `Config.Crests.{id}: Weapons starts with Weapon`)
-		local price: any = row.Price
-		assert(
-			price == nil or (not row.Free and type(price) == "number" and price >= 1 and price % 1 == 0),
-			`Config.Crests.{id}: Price is a whole number above 0, and only on a crest that is not free`
-		)
 		local count = 0
 		for itemId, level in row.Items or {} do
 			count += 1

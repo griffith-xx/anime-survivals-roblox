@@ -3,7 +3,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Crest = require(ReplicatedStorage.Shared.Crest)
-local Missions = require(ReplicatedStorage.Shared.Missions)
 local Config = require(ReplicatedStorage.Shared.Config)
 local CrestEdge = require(ReplicatedStorage.Shared.CrestEdge)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
@@ -13,12 +12,12 @@ local CREST_ICON = "rbxassetid://100042301381031" -- the Crests tile (scripts/AS
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the Settings tile
 
 -- The crests window of the lobby (the look of the Backpack and Maps windows, owner, 2026-12-15): a tile under Settings opens
--- a grid with one tile for each crest and tier the player owns (and a dimmed Basic tile for a crest on sale), a glowing
--- edge in the colour of its tier and the number of copies in the corner (the grid look is the owner's reference,
--- 2026-12-18). The tile that is selected has a card at the side: the weapon the run starts with, the items held from the
--- start, the stat bonus at that tier, and the buttons to equip it, buy a copy or merge 100 copies into the next tier.
--- A crest whose weapon is not unlocked says which mission gives it. The client only shows state and sends intent: the
--- Properties of PlayerDataService decide what the grid says, and the server decides a purchase, an equip and a merge.
+-- a grid with one tile for each crest and tier the player owns, a glowing edge in the colour of its tier and the number
+-- of copies in the corner (the grid look is the owner's reference, 2026-12-18). The tile that is selected has a card at
+-- the side: the weapon the run starts with, the items held from the start, the stat bonus at that tier, and the buttons
+-- to equip it or merge 100 copies into the next tier. A crest not owned is not shown: how to get one is in the Unlocks
+-- window (owner, 2026-12-22). The client only shows state and sends intent: the Properties of PlayerDataService decide
+-- what the grid says, and the server decides an equip and a merge.
 local CrestController = Owl.CreateController({
 	Name = "CrestController",
 })
@@ -29,10 +28,7 @@ end
 
 local PANEL = Color3.fromRGB(0, 31, 51) -- the same card, pill and edge colours as the Backpack, Upgrades and Maps windows
 local EDGE = Color3.fromRGB(11, 74, 110)
-local GOLD = Color3.fromRGB(255, 200, 0)
 local DIM = Color3.fromRGB(150, 180, 200)
-local LOCKED = Color3.fromRGB(127, 147, 163)
-local BAD = Color3.fromRGB(255, 107, 126)
 local WHITE = Color3.new(1, 1, 1)
 local GREEN = Color3.fromRGB(46, 190, 80)
 local VALUE = Color3.fromRGB(94, 224, 112) -- the text after the colon on the card
@@ -87,27 +83,17 @@ local function weaponName(id: string): string
 	return Config.Weapons[id].Title or Config.Weapons[id].Name
 end
 
--- What to do to unlock a weapon: its mission's line.
-local function unlockText(weapon: string): string
-	for _, mission in Config.Missions do
-		if mission.Reward.Weapon == weapon then
-			return Missions.describe(mission)
-		end
-	end
-	return "Not available yet"
-end
-
--- The crests the window shows, the cheapest first (a free one costs nothing): the ones for sale and the ones owned.
+-- The crests the window shows: the ones owned, the free ones first.
 local function shownIds(copies: { [string]: any }): { string }
 	local ids = {}
-	for id, crest in Config.Crests do
-		if crest.Price or copies[id] ~= nil then
+	for id in Config.Crests do
+		if copies[id] ~= nil then
 			table.insert(ids, id)
 		end
 	end
 	table.sort(ids, function(a, b)
-		local x, y = Config.Crests[a].Price or 0, Config.Crests[b].Price or 0
-		return if x == y then a < b else x < y
+		local x, y = Config.Crests[a].Free == true, Config.Crests[b].Free == true
+		return if x == y then a < b else x
 	end)
 	return ids
 end
@@ -187,8 +173,6 @@ function CrestController:OwlStart()
 	local copies: { [string]: { [string]: number } } = {} -- crest id -> tier -> copies
 	local equipped = ""
 	local equippedTier = ""
-	local gold = 0
-	local done: { [string]: boolean } = {} -- finished missions
 	local selId: string? = nil
 	local lastClick, lastAt = "", 0 -- the tile clicked last and when: a second click on it soon after equips it
 	local selTier: string? = nil
@@ -205,15 +189,14 @@ function CrestController:OwlStart()
 		if equipped == "" or equippedTier == "" then
 			return -- the data has not arrived yet
 		end
-		local weapons = Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions)
 
-		-- One tile for each tier the player has copies of, and a Basic one for a crest that is on sale.
+		-- One tile for each tier the player has copies of.
 		local list = {}
 		for _, id in shownIds(copies) do
-			local mine = copies[id] or {}
-			for i, tier in tiers.Order do
+			local mine = copies[id]
+			for _, tier in tiers.Order do
 				local n = mine[tier] or 0
-				if n > 0 or (i == 1 and Config.Crests[id].Price) then
+				if n > 0 then
 					table.insert(list, { id = id, tier = tier, n = n })
 				end
 			end
@@ -239,8 +222,6 @@ function CrestController:OwlStart()
 
 		for order, t in list do
 			local crest = Config.Crests[t.id]
-			local isOwned = copies[t.id] ~= nil
-			local locked = not isOwned and not Crest.available(crest, weapons)
 			local isEquipped = t.id == equipped and t.tier == equippedTier
 			local selected = t == current
 
@@ -290,19 +271,6 @@ function CrestController:OwlStart()
 					bar.Size = UDim2.fromScale(arm[3], 0.14)
 					bar.Rotation = arm[4]
 				end
-			elseif locked then
-				local word = K.label(tile, "LOCKED", UDim2.fromScale(0.84, 0.18), "small", LOCKED)
-				word.Position = UDim2.fromScale(0.08, 0.78)
-			elseif t.n == 0 then
-				local coin = Instance.new("ImageLabel")
-				coin.BackgroundTransparency = 1
-				coin.Image = Config.CoinFx.Icon
-				coin.Position = UDim2.fromScale(0.1, 0.78)
-				coin.Size = UDim2.fromScale(0.18, 0.18)
-				coin.Parent = tile
-				local price = K.label(tile, tostring(crest.Price), UDim2.fromScale(0.58, 0.18), "small", GOLD)
-				price.Position = UDim2.fromScale(0.32, 0.78)
-				price.TextXAlignment = Enum.TextXAlignment.Left
 			end
 			tile.Activated:Connect(function()
 				-- Clicking rebuilds the tiles, so the pair of clicks is counted here and not on a tile.
@@ -319,8 +287,6 @@ function CrestController:OwlStart()
 
 		-- The card of the selected tile.
 		local crest = Config.Crests[current.id]
-		local isOwned = copies[current.id] ~= nil
-		local locked = not isOwned and not Crest.available(crest, weapons)
 		local box = round(cardBody, TILE, UDim.new(0, 3), INK, 4)
 		local boxEdge = box:FindFirstChildOfClass("UIStroke") :: UIStroke
 		CrestEdge.paint(boxEdge, current.tier)
@@ -335,16 +301,13 @@ function CrestController:OwlStart()
 		local picture = K.icon(box, crest.Icon or Config.Weapons[crest.Weapon].Icon, UDim2.fromScale(0.82, 0.82))
 		picture.AnchorPoint = Vector2.new(0.5, 0.5)
 		picture.Position = UDim2.fromScale(0.5, 0.5)
-		if locked then
-			picture.ImageTransparency = 0.6
-		end
 		if current.n > 0 then
 			-- The number of copies in the top right corner, as on the tiles.
 			local count = K.label(box, `x{current.n}`, UDim2.fromScale(0.56, 0.2), "small", WHITE)
 			count.Position = UDim2.fromScale(0.4, 0.03)
 			count.TextXAlignment = Enum.TextXAlignment.Right
 		end
-		local name = text(cardBody, crest.Name, "head", if locked then LOCKED else WHITE, 0.04, 0.31, 0.92, 0.065)
+		local name = text(cardBody, crest.Name, "head", WHITE, 0.04, 0.31, 0.92, 0.065)
 		name.TextXAlignment = Enum.TextXAlignment.Center
 		local tierWord = text(
 			cardBody,
@@ -368,9 +331,6 @@ function CrestController:OwlStart()
 			text(cardBody, line, "small", DIM, 0.06, at, 0.88, 0.036)
 			at += 0.043
 		end
-		if locked then
-			text(cardBody, `To unlock: {unlockText(crest.Weapon)}`, "small", BAD, 0.06, at, 0.88, 0.036)
-		end
 
 		-- The buttons stand at the bottom, the last one lowest.
 		local buttons = {}
@@ -387,18 +347,6 @@ function CrestController:OwlStart()
 					end,
 				})
 			end
-		end
-		if tiers.Order[1] == current.tier and crest.Price and Crest.available(crest, weapons) then
-			table.insert(buttons, {
-				name = "Buy",
-				label = `{crest.Price} Gold`,
-				kind = if gold >= crest.Price then "money" else "off",
-				click = if gold >= crest.Price
-					then function()
-						self.PlayerDataService:BuyCrest(current.id):catch(warn)
-					end
-					else nil,
-			})
 		end
 		if Crest.nextTier(current.tier, tiers) then
 			local ready = current.n >= tiers.MergeCost
@@ -434,17 +382,6 @@ function CrestController:OwlStart()
 	end)
 	self.PlayerDataService.EquippedTier:Observe(function(tier: string)
 		equippedTier = tier
-		rebuild()
-	end)
-	self.PlayerDataService.Gold:Observe(function(value: number)
-		gold = value
-		rebuild()
-	end)
-	self.PlayerDataService.Missions:Observe(function(ids: { string })
-		done = {}
-		for _, id in ids do
-			done[id] = true
-		end
 		rebuild()
 	end)
 

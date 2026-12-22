@@ -14,11 +14,16 @@ local CrestBox = {}
 -- The count names the server supplies to `luck`; a row of Config.CrestLuck uses one of them.
 CrestBox.LuckSources = { "Maps", "Items", "Weapons" }
 
--- Ids of the crests whose weapon is among `weapons` (the ones the player has unlocked), sorted.
-function CrestBox.pool(crests: { [string]: { Weapon: string } }, weapons: { string }): { string }
+-- Ids of the crests whose starting weapons are all among `weapons` (the ones the player has unlocked), sorted. The same
+-- rule as Crest.available (a pure module here does not require another, so Lune can run it).
+function CrestBox.pool(crests: { [string]: { Weapon: string, Weapons: { string }? } }, weapons: { string }): { string }
 	local out = {}
 	for id, row in crests do
-		if table.find(weapons, row.Weapon) then
+		local open = true
+		for _, weapon in row.Weapons or { row.Weapon } do
+			open = open and table.find(weapons, weapon) ~= nil
+		end
+		if open then
 			table.insert(out, id)
 		end
 	end

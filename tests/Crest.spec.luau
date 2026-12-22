@@ -216,42 +216,27 @@ assert(
 	"a multiplier of 0 is refused"
 )
 
--- buying a crest with Gold: it needs a price, its weapon unlocked and enough Gold
-local shop = {
-	Broken = crests.Broken,
-	WhipCrest = { Name = "Whip Crest", Weapon = "Whip", Price = 300 },
-	Pistol = crests.Pistol, -- no price: not for sale
-}
-local unlocked = { "Katana", "Whip" }
-assert(Crest.buy({}, "WhipCrest", 300, shop, unlocked) == 0, "the price is taken from the Gold")
-assert(Crest.buy({}, "WhipCrest", 450, shop, unlocked) == 150, "the rest is kept")
-assert(Crest.buy({}, "WhipCrest", 299, shop, unlocked) == nil, "not enough Gold")
-assert(
-	Crest.buy({ WhipCrest = { Basic = 3 } }, "WhipCrest", 999, shop, unlocked) == 699,
-	"an owned crest is sold again"
-)
-assert(Crest.buy({ WhipCrest = { Gold = 1 } }, "WhipCrest", 999, shop, unlocked) == 699, "also one owned only at Gold")
-assert(Crest.give({ WhipCrest = { Gold = 1 } }, "WhipCrest", "Basic", 1, tiers).Gold == 1, "and it keeps its Gold copy")
-assert(Crest.buy({}, "WhipCrest", 999, shop, { "Katana" }) == nil, "its weapon is not unlocked")
-shop.Both = { Name = "Both", Weapon = "Blue", Weapons = { "Blue", "Red" }, Price = 100, NoUnlock = true }
-assert(Crest.buy({}, "Both", 150, shop, unlocked) == 50, "NoUnlock: sold with its weapons locked")
-assert(Crest.buy({}, "Both", 99, shop, unlocked) == nil, "NoUnlock still needs the Gold")
-assert(Crest.buy({}, "Broken", 999, shop, unlocked) == nil, "a free crest is not sold")
-assert(Crest.buy({}, "Pistol", 999, shop, { "Pistol" }) == nil, "no price: not sold")
-assert(
-	Crest.buy({}, "Nope", 999, shop, unlocked) == nil and Crest.buy({}, nil, 999, shop, unlocked) == nil,
-	"no such crest"
-)
+-- available: every starting weapon must be unlocked
+assert(Crest.available(crests.Pistol, { "Pistol" }), "its weapon is unlocked")
+assert(not Crest.available(crests.Pistol, { "Katana" }), "its weapon is locked")
+local both = { Name = "Both", Weapon = "Blue", Weapons = { "Blue", "Red" } }
+assert(Crest.available(both, { "Red", "Blue" }), "both weapons unlocked")
+assert(not Crest.available(both, { "Blue" }), "one of two weapons is not enough")
+assert(Crest.give({ WhipCrest = { Gold = 1 } }, "WhipCrest", "Basic", 1, tiers).Gold == 1, "give keeps the other tiers")
 
-assert(
-	bad(function(r)
-		r.Price = 100
-	end),
-	"a free crest with a price is refused"
-)
-for _, price in { 0, -5, 1.5, "300" } do
-	local priced = { Broken = crests.Broken, Sold = { Name = "Sold", Weapon = "Katana", Price = price } }
-	assert(not pcall(Crest.validate, priced, rules), "a price is a whole number above 0")
+-- toGrant: a crest whose weapons need unlocking is given once they all are
+local grantable = { Broken = crests.Broken, Pistol = crests.Pistol, Both = both }
+local start = { "Katana", "Pistol" }
+local function same(a: { string }, b: { string }): boolean
+	return table.concat(a, ",") == table.concat(b, ",")
 end
+assert(same(Crest.toGrant({}, grantable, start, start), {}), "nothing unlocked beyond the start: nothing given")
+assert(same(Crest.toGrant({}, grantable, { "Katana", "Pistol", "Blue" }, start), {}), "one of two weapons: not given")
+assert(same(Crest.toGrant({}, grantable, { "Katana", "Pistol", "Blue", "Red" }, start), { "Both" }), "both: given")
+assert(
+	same(Crest.toGrant({ Both = { Basic = 0, Gold = 1 } }, grantable, { "Blue", "Red" }, start), {}),
+	"owned at any tier, even 0 Basic after a merge: not given again"
+)
+assert(same(Crest.toGrant({}, grantable, { "Pistol" }, {}), { "Pistol" }), "a weapon not at the start counts as an unlock")
 
 print("Crest ok")

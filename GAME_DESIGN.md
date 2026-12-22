@@ -6,7 +6,7 @@ A short-run, survivors-like Roblox game with an anime look. The player walks, th
 
 Solo play and co-op (up to 3 players: a host and up to 2 others, friends or strangers) use the same mode. A solo run is a party of 1.
 
-Status: in development. Built: the run loop, the lobby with party pads and the teleport to a run, co-op (shared level-ups, graves and revive), four maps, level-ups, treasure chests, weapon evolution, pickups, the weapons and items below, saving of player data, crests (a free one and one bought with Gold, with copies in four tiers that merge, equipped in the lobby), crest boxes opened with Gold with luck outside a run, Gold, permanent upgrades, and weapon and item unlocks. Not built: Gems and crest boxes bought with Robux.
+Status: in development. Built: the run loop, the lobby with party pads and the teleport to a run, co-op (shared level-ups, graves and revive), four maps, level-ups, treasure chests, weapon evolution, pickups, the weapons and items below, saving of player data, crests (a free one, the others from unlocks and crest boxes, with copies in four tiers that merge, equipped in the lobby), crest boxes opened with Gold with luck outside a run, Gold, permanent upgrades, and weapon and item unlocks. Not built: Gems and crest boxes bought with Robux.
 
 ## Intent
 
@@ -151,7 +151,7 @@ Most enemies are chasers that hurt on contact, a smaller share are shooters, and
   - **Luck in a run (built):** better chest counts (see Run loop). It comes from the Clover item. A Gold upgrade for it is a proposal and is not built.
   - **Luck outside a run (built):** raises the chance of higher tiers in crest boxes. It comes only from unlock progress made by playing, never from Gold or Robux: each map unlocked beyond the always-open ones (3 steps of +15%), each item unlocked beyond the starting ones (4 steps of +5%) and each weapon unlocked beyond the starting ones (5 steps of +7%), at most 100% (`Config/CrestLuck.luau`; the steps and amounts are proposals). It uses the rule of the chest luck in a run: with that chance the tier is drawn twice and the higher one stands, so full luck roughly doubles the chance of Rainbow and Secret.
   - The policy requires the effect of luck outside a run to be shown in numbers before a box is opened, and the displayed odds to update to match the player's luck (see docs/Clarifying Requirements for Paid Random Items.md). Because luck cannot be bought, Robux still never improves the odds.
-- **Crests and crest boxes (gacha):** the player equips one crest before a run (starting weapon, items and a stat bonus), owns copies in four tiers that merge, and gets them by buying with Gold or from crest boxes. Every rule, the crests for sale and the gacha policy notes: [docs/CREST_DESIGN.md](docs/CREST_DESIGN.md).
+- **Crests and crest boxes (gacha):** the player equips one crest before a run (starting weapon, items and a stat bonus), owns copies in four tiers that merge, and gets them from crest boxes and, for a crest whose weapons must be unlocked, 1 copy when they all are. Every rule, every crest and the gacha policy notes: [docs/CREST_DESIGN.md](docs/CREST_DESIGN.md).
 - All saves use OwlData with ProfileStore.
 
 ## Party and flow
