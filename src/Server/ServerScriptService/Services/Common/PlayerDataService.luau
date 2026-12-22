@@ -313,6 +313,18 @@ function PlayerDataService:AddGold(plr: Player, amount: number): boolean
 	return true
 end
 
+-- Sets every upgrade back to level 0, for the dev command /resetupgrades. No Gold is given back. A run in progress keeps
+-- the stats LoadoutService read at load. False when the player's data is not loaded.
+function PlayerDataService:ResetUpgrades(plr: Player): boolean
+	local profile = Data.Get(plr)
+	if profile == nil then
+		return false
+	end
+	profile:Set("Upgrades", {})
+	self.Client.Upgrades:SetFor(plr, {})
+	return true
+end
+
 -- Buys the next level of an upgrade. Lobby only. False changes nothing. Nothing yields between reading the Gold and
 -- writing both values, so two purchases cannot spend the same Gold.
 function PlayerDataService.Client:Buy(plr: Player, upgradeId: any): boolean
