@@ -1994,7 +1994,7 @@ function WeaponFxController:_tagBlast(folder: Folder, x: number, z: number, radi
 end
 
 -- Wind Ring: its model, as wide as the circle that hits, flying as the server's does (Shared/Boomerang), spinning, with
--- a swirl off each spike and a wake behind.
+-- a swirl off each spike, a wind spiral turning round it over a soft light, and a wake behind. One call per ring of the fan.
 function WeaponFxController:_throw(folder: Folder, flat: { number }, shot: { number }, radius: number)
 	local player = Players:GetPlayerByUserId(flat[1])
 	if not player then
@@ -2031,8 +2031,8 @@ function WeaponFxController:_throw(folder: Folder, flat: { number }, shot: { num
 	left.Parent, right.Parent = wake, wake
 	local ribbon = Instance.new("Trail")
 	ribbon.Attachment0, ribbon.Attachment1 = left, right
-	ribbon.Color = ColorSequence.new(fx.Color)
-	ribbon.Transparency = NumberSequence.new(0.65, 1)
+	ribbon.Color = ColorSequence.new(Color3.new(1, 1, 1), fx.Color)
+	ribbon.Transparency = NumberSequence.new(0.55, 1)
 	ribbon.LightEmission = 0.5
 	ribbon.WidthScale = NumberSequence.new(1, 0.3)
 	ribbon.Lifetime = fx.WakeSeconds
@@ -2047,11 +2047,48 @@ function WeaponFxController:_throw(folder: Folder, flat: { number }, shot: { num
 		SpreadAngle = Vector2.new(180, 180),
 		Rate = 30,
 	})
+	-- held on the wake's middle, which does not turn, so the spiral turns at its own speed
+	local middle = Instance.new("Attachment")
+	middle.Parent = wake
+	local gust = emit(middle, {
+		Texture = fx.Gust,
+		Color = ColorSequence.new(Color3.new(1, 1, 1), fx.Color),
+		LightEmission = fx.LightEmission,
+		LightInfluence = 0,
+		Size = NumberSequence.new(radius * 0.95), -- half the drawn width: a little wider than the ring
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.3, 0.3),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Lifetime = NumberRange.new(0.35),
+		Speed = NumberRange.new(0),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(720),
+		LockedToPart = true,
+		ZOffset = 0.5,
+		Rate = 12,
+	})
+	local glow = emit(middle, {
+		Texture = fx.Glow,
+		Color = ColorSequence.new(fx.Color),
+		LightEmission = fx.LightEmission,
+		LightInfluence = 0,
+		Size = NumberSequence.new(radius * 0.8),
+		Transparency = NumberSequence.new(0.55, 1),
+		Lifetime = NumberRange.new(0.3),
+		Speed = NumberRange.new(0),
+		LockedToPart = true,
+		ZOffset = -0.5,
+		Rate = 8,
+	})
 	local ring = {
 		part = part,
 		wake = wake,
 		ribbon = ribbon,
 		dust = dust,
+		gust = gust,
+		glow = glow,
 		facing = facing,
 		hub = hub,
 		player = player,
@@ -2086,7 +2123,7 @@ function WeaponFxController:_flyRings(dt: number)
 			or Boomerang.step(ring.flight, root.Position.X, root.Position.Z, def.Speed * dt)
 		then
 			ring.part:Destroy()
-			ring.dust.Enabled = false
+			ring.dust.Enabled, ring.gust.Enabled, ring.glow.Enabled = false, false, false
 			Debris:AddItem(ring.wake, 0.5) -- the end of the wake
 			table.remove(self._rings, n)
 		else

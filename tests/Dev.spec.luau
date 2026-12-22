@@ -35,5 +35,7 @@ kind, id = Dev.find("REACH", weapons, items)
 assert(kind == "item" and id == "Reach", "find: an item, any case")
 kind, id = Dev.find("Nope", weapons, items)
 assert(kind == nil and id == nil, "find: an unknown name is nothing")
+kind, id = Dev.find("windring", { GaleRing = { Title = "Wind Ring" } }, items)
+assert(kind == "weapon" and id == "GaleRing", "find: the name players see, without its space, finds the id")
 
 print("Dev ok")

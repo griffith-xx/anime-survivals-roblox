@@ -578,18 +578,25 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 		end
 		return
 	elseif def.Boomerang then
-		-- Thrown only when an enemy is in reach, at the nearest one all round.
+		-- Thrown only when an enemy is in reach: a fan of stats.Count rings (levels and Clone Scroll add some), RingFan
+		-- degrees apart, centred on the nearest one all round. Each ring is its own flight and its own Fired.
 		local dx, dz = self.EnemyService:AimAhead(px, pz, stats.Range, 1, 0, 180)
 		if dx then
-			table.insert(self._rings, {
-				userId = userId,
-				id = held.id,
-				stats = stats,
-				speed = def.Speed,
-				flight = Boomerang.new(px, pz, dx, dz, stats.Range),
-				skip = {},
-			})
-			self.Client.Fired:FireAll({ userId, px, pz }, { dx, dz, stats.Range }, held.id, stats.HitRadius)
+			local count = stats.Count or 1
+			local base = math.atan2(dz, dx)
+			for k = 1, count do
+				local angle = base + math.rad(def.RingFan or 0) * (k - (count + 1) / 2)
+				local rx, rz = math.cos(angle), math.sin(angle)
+				table.insert(self._rings, {
+					userId = userId,
+					id = held.id,
+					stats = stats,
+					speed = def.Speed,
+					flight = Boomerang.new(px, pz, rx, rz, stats.Range),
+					skip = {},
+				})
+				self.Client.Fired:FireAll({ userId, px, pz }, { rx, rz, stats.Range }, held.id, stats.HitRadius)
+			end
 			next[held.id] = now + stats.Cooldown
 		end
 		return

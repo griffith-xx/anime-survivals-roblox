@@ -60,4 +60,14 @@ do
 	end
 end
 
+-- Wind Ring throws a fan of Count rings (reworked, owner, 2026-12-22); Count is what Clone Scroll adds to, and `RingFan` is
+-- named so it does not send it down the Kunai Fan's `Fan` branch (MISTAKE_INDEX 35).
+do
+	local text = fs.readFile("src/ReplicatedStorage/Shared/Config/Weapons/GaleRing.luau")
+	assert(text:find("\n\tBoomerang = true,", 1, true), "GaleRing needs Boomerang = true")
+	assert(text:find("\n\tCount = ", 1, true), "GaleRing needs a Count of rings so Clone Scroll adds them")
+	assert(text:find("\n\tRingFan = ", 1, true), "GaleRing needs RingFan")
+	assert(not text:find("\n\tFan = ", 1, true), "GaleRing must not have Fan (the Kunai Fan branch)")
+end
+
 print("RealConfig ok")
