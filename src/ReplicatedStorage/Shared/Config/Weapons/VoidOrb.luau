@@ -8,8 +8,11 @@ return {
 	Range = 35, -- studs: how far from the player an enemy can be for the orb to land on it
 	Radius = 10, -- studs; the Reach item enlarges it
 	Duration = 2, -- seconds it pulls; Arcane Focus lengthens it
-	Tick = 0.5, -- seconds between a pull and its hit
-	Pull = 3, -- studs each pull drags an enemy toward the middle, never past it
+	Tick = 0.5, -- seconds between hits while it pulls
+	Pull = 14, -- studs a second it drags each enemy in its circle toward the middle (enemies walk 8 to 10.5), never past it
+	Spin = 6, -- studs a second it swirls them round the middle as they come in
+	HoldSlow = 0.9, -- share of walking speed lost by what it holds, so nothing walks out
+	HoldSeconds = 0.2, -- how long the hold lasts after the last tick that caught it
 	BlastMult = 3, -- the burst at the end hurts this many times Damage
 	PerLevel = { Damage = 3, Cooldown = -0.3, Radius = 1, Duration = 0.2 },
 	Fx = {

@@ -265,22 +265,22 @@ function EnemyService:HitChill(
 	return self:_strike(n, damage, struck, deadXZ)
 end
 
--- Damages everyone within `radius` of (x, z) and pulls each one that is not a boss up to `pull` studs toward it, never past
--- it (a Void Orb). The pull comes first, for the same reason as in HitChill.
-function EnemyService:HitPull(
+-- Drags everyone within `radius` of (x, z) that is not a boss `pull` studs toward it and `spin` studs round it, and slows
+-- them to (1 - slow) of their walking speed for `seconds`, so they cannot walk out (a Void Orb, once a tick). No damage.
+function EnemyService:Drag(
 	x: number,
 	z: number,
 	radius: number,
-	damage: number,
 	pull: number,
-	struck: { number },
-	deadXZ: { number }
-): (number, number)
+	spin: number,
+	slow: number,
+	seconds: number
+)
 	local sim, idx, seen = self._sim, self._hitIdx, self._seen
 	table.clear(seen)
 	local n = EnemySim.addInCircle(sim, x, z, radius, idx, 0, seen)
-	EnemySim.knockToward(sim, idx, n, x, z, pull, Config.Knockback.Seconds, Config.Enemy.Heavy)
-	return self:_strike(n, damage, struck, deadXZ)
+	EnemySim.slowAll(sim, idx, n, slow, seconds, Config.Enemy.Heavy)
+	EnemySim.drag(sim, idx, n, x, z, pull, spin, Config.Enemy.Heavy)
 end
 
 -- Where the thickest group of enemies stands: of `samples` random enemies within `range` of (x, z), the one with the most

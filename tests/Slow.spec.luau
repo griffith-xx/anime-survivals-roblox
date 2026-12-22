@@ -70,14 +70,13 @@ n = EnemySim.farthest(sim, 0, 0, 12, 5, out)
 assert(n == 2 and sim.xs[out[1]] == 10 and sim.xs[out[2]] == 5, "only those in range, farthest first")
 assert(EnemySim.farthest(sim, 0, 0, 1, 3, {}) == 0, "none in range gives 0")
 
--- knockToward never carries an enemy past the point.
-sim = field({ 1, 4, 0 }, { 1, 0, 0 }, { 2, 8, 0 })
-EnemySim.knockToward(sim, { 1, 2, 3 }, 3, 0, 0, 6, 0.25, { [2] = true })
-run(sim, 0.25, 0.05)
-assert(math.abs(sim.xs[1]) < 1e-6 or sim.xs[1] >= 0, "pulled from 4 with distance 6 it does not pass the middle")
-assert(sim.xs[1] > -1e-6, "x is not negative: it did not overshoot")
-assert(sim.xs[2] == 0, "an enemy on the point does not move")
-assert(sim.xs[3] > 0 and sim.kbs[3] == 0, "an immune kind is not pulled")
+-- drag moves an enemy inward by pull and round by spin, never past the point; an immune kind stays.
+sim = field({ 1, 10, 0 }, { 1, 2, 0 }, { 2, 8, 0 }, { 1, 0, 0 })
+EnemySim.drag(sim, { 1, 2, 3, 4 }, 4, 0, 0, 3, 1, { [2] = true })
+assert(math.abs(sim.xs[1] - 7) < 1e-9 and math.abs(sim.zs[1] + 1) < 1e-9, "from (10, 0): 3 in, 1 round, at (7, -1)")
+assert(math.abs(sim.xs[2]) < 1e-9 and math.abs(sim.zs[2] + 1) < 1e-9, "from 2 away a pull of 3 stops at the middle")
+assert(sim.xs[3] == 8 and sim.zs[3] == 0, "an immune kind is not dragged")
+assert(sim.xs[4] == 0 and sim.zs[4] == 0, "an enemy on the point stays")
 
 -- densest: a member of the thickest group; nil when nothing is in range.
 sim = field({ 1, 30, 0 }, { 1, 31, 0 }, { 1, 32, 1 }, { 1, -30, 0 })

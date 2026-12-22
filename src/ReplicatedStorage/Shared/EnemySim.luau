@@ -257,25 +257,28 @@ function EnemySim.knockAway(
 	end
 end
 
--- Pulls the first n enemies of idx whose kind is not in `immune` toward (x, z) by `distance` studs, never past the point.
--- One already on the point stays.
-function EnemySim.knockToward(
+-- Drags the first n enemies of idx whose kind is not in `immune` toward (x, z): `pull` studs inward, never past the
+-- point, and `spin` studs round it, so they spiral in (a Void Orb, once a tick).
+function EnemySim.drag(
 	sim: Sim,
 	idx: { number },
 	n: number,
 	x: number,
 	z: number,
-	distance: number,
-	seconds: number,
+	pull: number,
+	spin: number,
 	immune: { [number]: boolean }
 )
+	local xs, zs = sim.xs, sim.zs
 	for k = 1, n do
 		local i = idx[k]
 		if not immune[sim.kinds[i]] then
-			local dx, dz = x - sim.xs[i], z - sim.zs[i]
+			local dx, dz = x - xs[i], z - zs[i]
 			local len = math.sqrt(dx * dx + dz * dz)
 			if len > 1e-6 then
-				EnemySim.knock(sim, i, dx / len, dz / len, math.min(distance, len), seconds)
+				local ux, uz = dx / len, dz / len
+				local inward, round = math.min(pull, len), math.min(spin, len)
+				xs[i], zs[i] = xs[i] + ux * inward - uz * round, zs[i] + uz * inward + ux * round
 			end
 		end
 	end

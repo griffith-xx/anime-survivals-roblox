@@ -140,28 +140,28 @@ function WeaponService:_stepZones(dt: number)
 		local alive = self:_rootOf(zone.userId) ~= nil
 		zone.left -= dt
 		zone.wait -= dt
+		if alive and zone.pull then
+			-- A Void Orb sucks on every tick, faster than enemies walk, and holds what it caught until a little after it ends.
+			local def = Config.Weapons[zone.id]
+			self.EnemyService:Drag(
+				zone.x,
+				zone.z,
+				zone.stats.Radius,
+				def.Pull * dt,
+				def.Spin * dt,
+				def.HoldSlow,
+				def.HoldSeconds
+			)
+		end
 		if alive and zone.wait <= 0 then
 			zone.wait += zone.tick
-			local hits, kills
-			if zone.pull then
-				hits, kills = self.EnemyService:HitPull(
-					zone.x,
-					zone.z,
-					zone.stats.Radius,
-					zone.stats.Damage,
-					zone.pull,
-					self._struck,
-					self._deadXZ
-				)
-			else
-				hits, kills = self.EnemyService:HitSpots(
-					{ zone.x, zone.z },
-					zone.stats.Radius,
-					zone.stats.Damage,
-					self._struck,
-					self._deadXZ
-				)
-			end
+			local hits, kills = self.EnemyService:HitSpots(
+				{ zone.x, zone.z },
+				zone.stats.Radius,
+				zone.stats.Damage,
+				self._struck,
+				self._deadXZ
+			)
 			self:_report(zone.userId, zone.x, zone.z, hits, kills, zone.id, zone.stats.Radius)
 		end
 		if alive and zone.left <= 0 and zone.blast then
@@ -531,7 +531,7 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 				tick = def.Tick,
 				wait = def.Tick,
 				left = stats.Duration,
-				pull = def.Pull,
+				pull = true,
 				blast = stats.Damage * def.BlastMult,
 			})
 			self.Client.Fired:FireAll({ userId, ox, oz }, { stats.Duration }, held.id, stats.Radius)
