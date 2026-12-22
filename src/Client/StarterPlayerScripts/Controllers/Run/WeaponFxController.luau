@@ -56,6 +56,7 @@ local TAG = meshOf(weaponAsset("BlastTag")) :: MeshPart
 -- Particle textures that ship with Roblox.
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 -- The look settings of each weapon live in its Config/Weapons file, under Fx.
 local KATANA_FX = Config.Weapons.Katana.Fx
 local GUN_FX = Config.Weapons.Pistol.Fx
@@ -146,7 +147,7 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 			self:_playOwn(flat[1], "VoidOrb", true)
 		else
 			local fx = Config.Weapons.VoidOrb.Fx
-			self:_ring(folder, flat[2], flat[3], (area or 0) * 0.5, fx.Color, fx.Ring, 0.25, 0.45)
+			self:_ring(folder, flat[2], flat[3], (area or 0) * 0.5, fx.Dark, fx.Ring, 0.25, 0.3)
 		end
 	end,
 	-- Like Blast Tag: a Fired with a swing drops the meteor ({ seconds until it lands }); one without is the blast.
@@ -443,6 +444,7 @@ function WeaponFxController:OwlStart()
 			if def.Sound.EndId then
 				local ending = sound:Clone()
 				ending.SoundId = def.Sound.EndId
+				ending.Volume = def.Sound.EndVolume or sound.Volume
 				ending.Parent = SoundService
 				self._sounds[id .. "End"] = ending
 			end
@@ -1568,12 +1570,14 @@ function WeaponFxController:_flyMissiles(now: number)
 	end
 end
 
--- Void Orb, for `seconds`: the whirl flipbook turning on the ground with a rune circle, sparks flying in from the edge, and
--- an orb of particles hanging over the middle. A look only; the burst at the end is a Fired of its own.
+-- Void Orb, for `seconds`: a black whirl turning on the ground, black smoke and violet sparks sucked in from the edge,
+-- and a black hole hanging over the middle: a dark haze, a violet rim turning round it and a black heart. Everything
+-- dark has LightEmission 0, so it covers the ground instead of adding light; only the thin violet parts glow. A look
+-- only; the burst at the end is a Fired of its own.
 function WeaponFxController:_voidOrb(folder: Folder, x: number, z: number, seconds: number, radius: number)
 	local fx = Config.Weapons.VoidOrb.Fx
-	local whirl, picture = groundPic(folder, x, 0.45, z, radius * 2, fx.Hole, fx.Color)
-	picture.ImageTransparency = 0.25
+	local whirl, picture = groundPic(folder, x, 0.45, z, radius * 2, fx.Hole, fx.Dark)
+	picture.ImageTransparency = 0.15
 	picture.ImageRectSize = Vector2.new(256, 256)
 	table.insert(self._sweeps, {
 		plane = whirl,
@@ -1585,13 +1589,6 @@ function WeaponFxController:_voidOrb(folder: Folder, x: number, z: number, secon
 		loops = seconds, -- one turn of the sheet a second
 	})
 	self:_playSweeps(self._time)
-	local sigil, sigilPicture = groundPic(folder, x, 0.5, z, radius * 2 / SIGIL_FILL, fx.Sigil, fx.Color)
-	sigilPicture.ImageTransparency = 0.45
-	TweenService:Create(sigil, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
-		CFrame = sigil.CFrame * CFrame.Angles(0, math.pi * 0.66, 0),
-	}):Play()
-	Debris:AddItem(sigil, seconds)
-	-- particles only: a soft light, two spirals turning and a black heart with a spiked rim, drawn over each other
 	local orb = neonPart(folder, fx.Color, Vector3.one * fx.Core * 4, CFrame.new(x, Config.Enemy.Y + fx.Core, z))
 	orb.Transparency = 1
 	local middle = Instance.new("Attachment") -- an emitter under it spawns at one point, not all over the part
@@ -1619,77 +1616,104 @@ function WeaponFxController:_voidOrb(folder: Folder, x: number, z: number, secon
 			Rate = 5,
 		}):Emit(1)
 	end
-	hold(fx.Glow, fx.Color, fx.Core * 2.4, 0, 0.4, 1)
-	hold(fx.Swirl, fx.Color, fx.Core * 1.8, 220, fx.LightEmission, 1.5)
-	hold(fx.Swirl, PALE_VOID, fx.Core * 1.2, 420, fx.LightEmission, 2)
-	hold(fx.Heart, fx.Color, fx.Core * 1.2, 70, 0, 2.5) -- LightEmission 0 keeps the heart black
+	hold(fx.Glow, fx.Dark, fx.Core * 2.6, 0, 0, 1) -- the dark haze round the hole
+	hold(fx.Swirl, fx.Color, fx.Core * 1.7, -260, fx.LightEmission, 1.5) -- the violet rim
+	hold(fx.Swirl, fx.Dark, fx.Core * 1.3, -480, 0, 2)
+	hold(fx.Heart, Color3.new(0, 0, 0), fx.Core * 1.2, 70, 0, 2.5)
 	emit(orb, {
 		Texture = SPARK,
-		Color = ColorSequence.new(PALE_VOID),
+		Color = ColorSequence.new(PALE_VOID, fx.Color),
 		LightEmission = fx.LightEmission,
 		LightInfluence = 0,
-		Size = NumberSequence.new(0.8, 0),
+		Size = NumberSequence.new(0.6, 0),
 		Lifetime = NumberRange.new(0.4),
 		Speed = NumberRange.new(fx.Core * 5), -- from the part's surface to its middle in one lifetime
 		Shape = Enum.ParticleEmitterShape.Sphere,
 		ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
 		ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
 		ZOffset = 3,
-		Rate = 40,
+		Rate = 25,
 	})
 	Debris:AddItem(orb, seconds)
 	local holder = field(folder, x, z, radius)
-	local pull = emit(holder, {
+	local smoke = emit(holder, {
+		Texture = SMOKE,
+		Color = ColorSequence.new(fx.Dark),
+		LightEmission = 0,
+		LightInfluence = 0,
+		Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1.2),
+			NumberSequenceKeypoint.new(1, 0.2),
+		}),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.3, 0.35),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Lifetime = NumberRange.new(0.7, 0.9),
+		Speed = NumberRange.new(radius / 0.8),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-120, 120),
+		Shape = Enum.ParticleEmitterShape.Disc,
+		ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+		ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+		EmissionDirection = Enum.NormalId.Top,
+		Rate = 30,
+	})
+	local sparks = emit(holder, {
 		Texture = SPARK,
 		Color = ColorSequence.new(fx.Color),
 		LightEmission = fx.LightEmission,
-		Size = NumberSequence.new(0.9, 0),
+		LightInfluence = 0,
+		Size = NumberSequence.new(0.7, 0),
 		Lifetime = NumberRange.new(0.6, 0.8),
 		Speed = NumberRange.new(radius / 0.7),
 		Shape = Enum.ParticleEmitterShape.Disc,
 		ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
 		ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
 		EmissionDirection = Enum.NormalId.Top,
-		Rate = 40,
+		Rate = 20,
 	})
 	task.delay(seconds, function()
-		pull.Enabled = false
+		smoke.Enabled = false
+		sparks.Enabled = false
 	end)
 	Debris:AddItem(holder, seconds + 1)
 end
 
--- The burst that ends a Void Orb: a ring out to the edge of the pull, a star flash, a spiral thrown open and sparks.
+-- The burst that ends a Void Orb: a black star and a black spiral thrown open, a dark ring out to the edge of the pull
+-- and violet sparks, so the dark reads against any ground.
 function WeaponFxController:_voidBurst(folder: Folder, x: number, z: number, radius: number)
 	local fx = Config.Weapons.VoidOrb.Fx
 	self:_ring(folder, x, z, radius, fx.Color, fx.Ring, 0.45)
-	self:_pop(folder, Vector3.new(x, 2, z), fx.Color, radius * 1.4, fx.Pop, fx.LightEmission)
+	self:_pop(folder, Vector3.new(x, 2, z), fx.Dark, radius * 1.4, fx.Pop, 0)
 	local holder = neonPart(folder, fx.Color, Vector3.one * 0.2, CFrame.new(x, Config.Enemy.Y + fx.Core, z))
 	holder.Transparency = 1
 	emit(holder, {
 		Texture = fx.Swirl,
-		Color = ColorSequence.new(fx.Color),
-		LightEmission = fx.LightEmission,
+		Color = ColorSequence.new(fx.Dark),
+		LightEmission = 0,
 		LightInfluence = 0,
 		Size = NumberSequence.new(fx.Core, radius),
-		Transparency = NumberSequence.new(0, 1),
+		Transparency = NumberSequence.new(0.1, 1),
 		Lifetime = NumberRange.new(0.45),
 		Speed = NumberRange.new(0),
 		Rotation = NumberRange.new(0, 360),
-		RotSpeed = NumberRange.new(360),
+		RotSpeed = NumberRange.new(-360),
 		Rate = 0,
 	}):Emit(2)
 	emit(holder, {
 		Texture = SPARK,
-		Color = ColorSequence.new(PALE_VOID),
+		Color = ColorSequence.new(PALE_VOID, fx.Color),
 		LightEmission = fx.LightEmission,
 		LightInfluence = 0,
-		Size = NumberSequence.new(1.4, 0),
+		Size = NumberSequence.new(1.2, 0),
 		Lifetime = NumberRange.new(0.4, 0.7),
 		Speed = NumberRange.new(radius * 1.5, radius * 3),
 		SpreadAngle = Vector2.new(180, 180),
 		Drag = 4,
 		Rate = 0,
-	}):Emit(50)
+	}):Emit(40)
 	Debris:AddItem(holder, 1)
 end
 
