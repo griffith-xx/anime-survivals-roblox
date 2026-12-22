@@ -11,8 +11,12 @@ return {
 	RoundGap = 0.25,
 	PerLevel = { Damage = 2, Cooldown = -0.25, Radius = 1 },
 	-- How Blue's pulse is drawn: Count orbs (the part in BlueVFX.rbxm) turn Turns times around the player at the edge of
-	-- the radius for Seconds. Rounds of damage are set on the weapon, so Seconds should cover them.
+	-- the radius for Seconds. Rounds of damage are set on the weapon, so Seconds should cover them. Each round a ring of
+	-- light opens to the edge (owner, 2026-12-22: prettier).
 	Fx = {
+		Ring = "rbxassetid://104081973168644", -- opens each round, ui/vfx/MageRing_glow.png
+		RingColor = Color3.fromRGB(150, 210, 255),
+		RingSeconds = 0.3,
 		Seconds = 1,
 		Count = 3,
 		Turns = 1,

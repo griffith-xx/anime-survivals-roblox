@@ -15,7 +15,13 @@ return {
 	-- How Purple's wind-up and blast are drawn: a Blue orb and a Red orb hang Height studs above the player's root part,
 	-- Apart studs either side, and meet during the first MeetShare of Charge; then one Purple orb
 	-- (PurpleVFX.rbxm) grows from GrowFrom to 1 until the blast, which scales it up so that it reaches the circle.
+	-- At the blast two rings open and a big star burst goes off (owner, 2026-12-22: prettier).
 	Fx = {
+		Ring = "rbxassetid://104081973168644", -- ui/vfx/MageRing_glow.png
+		Pop = "rbxassetid://93573882547695", -- 4 x 4 star burst, ui/vfx/MageImpact_4x4.png
+		PopSize = 40, -- studs across
+		Color = Color3.fromRGB(170, 70, 255),
+		Pale = Color3.fromRGB(230, 190, 255),
 		Scale = 1, -- size of the Purple orb against the part as saved in PurpleVFX.rbxm
 		Height = 8, -- studs above the root part (it was 4; raised, owner 2026-12-10)
 		Apart = 4, -- studs from the middle at the start of the wind-up

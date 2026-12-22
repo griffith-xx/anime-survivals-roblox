@@ -167,10 +167,12 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 			self:_playOwn(flat[1], "PrismBeam")
 		end
 	end,
+	-- The server sends one Fired a round; the first starts the pulse, and every round opens a ring to the edge.
 	Blue = function(self, folder, flat, _, area, again)
 		if not again then
 			self:_pulse(folder, flat, area or 0)
 		end
+		self:_ring(folder, flat[2], flat[3], area or 0, PULSE_FX.RingColor, PULSE_FX.Ring, PULSE_FX.RingSeconds, 0.3)
 	end,
 	Lightning = function(self, folder, flat, swing, area)
 		self:_strike(folder, flat, if swing then swing[1] else 0, area or 0)
@@ -794,6 +796,9 @@ function WeaponFxController:_boom(folder: Folder, flat: { number }, radius: numb
 		held = holdOrb(newOrb(PURPLE_ORB, fx, at), folder)
 	end
 	held.part.Position = at
+	self:_ring(folder, flat[2], flat[3], radius, fx.Color, fx.Ring, 0.7)
+	self:_ring(folder, flat[2], flat[3], radius * 0.6, fx.Pale, fx.Ring, 0.45)
+	self:_pop(folder, at, fx.Pale, fx.PopSize, fx.Pop, 0.6)
 	self:_flash()
 	if flat[1] == Players.LocalPlayer.UserId then
 		self:_play("Purple")
@@ -847,7 +852,10 @@ end
 -- Red is one orb of the same kind, smaller, flying from the player along the shot ({ dx, dz, length } in the swing
 -- slot) to its end. It is a look only: the server already hit everything in the lane. The owner hears the bolt, once.
 function WeaponFxController:_bolt(folder: Folder, flat: { number }, shot: { number }, blast: number)
-	local orb = newOrb(RED_ORB, BOLT_FX, Vector3.new(flat[2], Config.Enemy.Y, flat[3]))
+	local start = math.min(BOLT_FX.Start, shot[3])
+	local orb =
+		newOrb(RED_ORB, BOLT_FX, Vector3.new(flat[2] + shot[1] * start, Config.Enemy.Y, flat[3] + shot[2] * start))
+	self:_boltLook(folder, orb)
 	orb.Parent = folder
 	table.insert(self._bolts, {
 		orb = orb,
@@ -870,7 +878,8 @@ function WeaponFxController:_fly(now: number)
 	local speed = BOLT_FX.Speed
 	for n = #self._bolts, 1, -1 do
 		local bolt = self._bolts[n]
-		local travelled = math.min((now - bolt.born) * speed, bolt.length)
+		-- Starts Fx.Start studs out, in front of the player, as a kunai does.
+		local travelled = math.min(BOLT_FX.Start + (now - bolt.born) * speed, bolt.length)
 		bolt.orb.Position = Vector3.new(bolt.x + bolt.dx * travelled, Config.Enemy.Y, bolt.z + bolt.dz * travelled)
 		if travelled >= bolt.length then
 			stopOrb(bolt.orb)
@@ -1176,6 +1185,8 @@ end
 -- The blast where a Red bolt's lane ends: a ring as wide as the circle the server hits, and sparks. A look only.
 function WeaponFxController:_redBlast(folder: Folder, x: number, z: number, radius: number)
 	self:_wave(folder, x, z, radius, BOLT_FX.Blast)
+	self:_ring(folder, x, z, radius, BOLT_FX.Blast, BOLT_FX.Ring, 0.4)
+	self:_pop(folder, Vector3.new(x, 2, z), BOLT_FX.Blast, radius * 1.6, BOLT_FX.Pop, BOLT_FX.LightEmission)
 	local holder = field(folder, x, z, radius)
 	emit(holder, {
 		Texture = SPARK,
@@ -1188,6 +1199,25 @@ function WeaponFxController:_redBlast(folder: Folder, x: number, z: number, radi
 		Rate = 0,
 	}):Emit(25)
 	Debris:AddItem(holder, 1)
+end
+
+-- Red's bolt: a red swirl spinning on the orb, and a burst where it leaves the player. A look only.
+function WeaponFxController:_boltLook(folder: Folder, orb: BasePart)
+	emit(orb, {
+		Texture = BOLT_FX.Swirl,
+		Color = ColorSequence.new(BOLT_FX.Blast),
+		LightEmission = BOLT_FX.LightEmission,
+		LightInfluence = 0,
+		Size = NumberSequence.new(BOLT_FX.SwirlSize / 2, BOLT_FX.SwirlSize / 4), -- Size is half the drawn width
+		Transparency = NumberSequence.new(0.1, 1),
+		Lifetime = NumberRange.new(0.15),
+		Speed = NumberRange.new(0),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(720),
+		LockedToPart = true, -- the orb flies fast: the swirl stays on it
+		Rate = 40,
+	})
+	self:_pop(folder, orb.Position, BOLT_FX.Blast, 6, BOLT_FX.Pop, BOLT_FX.LightEmission)
 end
 
 -- Dragon Slash: a purple wind vortex (a body flipbook and its bright core, turned the same random way) out to the edge

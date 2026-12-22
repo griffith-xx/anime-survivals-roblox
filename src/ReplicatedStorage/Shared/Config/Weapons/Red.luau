@@ -10,9 +10,16 @@ return {
 	LockAngle = 45, -- degrees either side of the way the character faces: the bolt locks on the nearest enemy in that 90 degree cone, else it goes straight ahead
 	PerLevel = { Damage = 4, Cooldown = -0.2, Range = 1.5 },
 	-- How Red's bolt is drawn: one orb (the part in RedVFX.rbxm, see WeaponFxController) flying from the player along the
-	-- shot at Speed studs a second.
+	-- shot at Speed studs a second, a red swirl spinning on it, a burst where it leaves the player; at the end of the lane
+	-- a ring, a star burst and sparks (owner, 2026-12-22: prettier).
 	Fx = {
+		Swirl = "rbxassetid://122972918807675", -- spins on the orb, ui/vfx/VoidSwirl_glow.png
+		SwirlSize = 3, -- studs across
+		Pop = "rbxassetid://93573882547695", -- 4 x 4 star burst, ui/vfx/MageImpact_4x4.png
+		Ring = "rbxassetid://104081973168644", -- ui/vfx/MageRing_glow.png
+		LightEmission = 0.3, -- of the swirl and the bursts: 1 turns red to yellow over the green ground (MISTAKE_INDEX 22)
 		Speed = 240,
+		Start = 4, -- studs ahead of the player's server position where the orb is first drawn, as the Kunai Fan's (owner, 2026-12-22)
 		Blast = Color3.fromRGB(255, 40, 30), -- the blast at the end of the lane: a ring of this colour and sparks
 		Scale = 0.5, -- size of the orb against the part as saved in RedVFX.rbxm; 2 doubles it, emitters and light too
 		Trail = {
