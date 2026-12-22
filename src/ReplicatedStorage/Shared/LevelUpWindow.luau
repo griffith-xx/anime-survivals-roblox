@@ -31,12 +31,13 @@ local TRACK = Color3.fromRGB(0, 31, 51)
 -- Used by LevelUpController; it can also be called alone to look at the screen (no run needed).
 --
 --   local window = LevelUpWindow()
---   window.Show(offers, seconds, function(index) ... end) -- offers: { { kind = "weapon" | "item", id, level } }
+--   window.Show(offers, seconds, function(index) ... end) -- offers: { { kind = "weapon" | "item" | "bonus", id, level } }
+-- A "bonus" card (nothing left to upgrade, four of them) is a row of Config.LevelUp.Bonus: a gold BONUS pill, no level.
 --   window.Hide() · window.IsOpen() · window.Destroy()
 
 -- What the card says it does: a weapon's own sentence, an item's "+15% damage dealt per level".
 local function describe(offer, def): string
-	if offer.kind == "weapon" then
+	if offer.kind ~= "item" then
 		return def.Description or ""
 	end
 	return def.PerLevelText
@@ -197,16 +198,23 @@ return function()
 		table.clear(cards)
 	end
 
-	local function makeCard(offer, index: number, onPick: (number) -> ())
-		local def = (if offer.kind == "weapon" then Config.Weapons else Config.Items)[offer.id]
-		local color = if offer.kind == "weapon" then palette.blue else palette.green
+	local function aspect(n: number): number
+		return n * CARD_RATIO + (n - 1) * GAP * n * CARD_RATIO
+	end
+
+	local function makeCard(offer, index: number, count: number, onPick: (number) -> ())
+		local bonus = offer.kind == "bonus"
+		local def = if bonus
+			then Config.LevelUp.Bonus[offer.id]
+			else (if offer.kind == "weapon" then Config.Weapons else Config.Items)[offer.id]
+		local color = if bonus then GOLD elseif offer.kind == "weapon" then palette.blue else palette.green
 
 		local card = Instance.new("TextButton")
 		card.Name = "Card" .. index
 		card.AutoButtonColor = false
 		card.Text = ""
 		card.LayoutOrder = index
-		card.Size = UDim2.fromScale(CARD_RATIO / (3 * CARD_RATIO + 2 * GAP * 3 * CARD_RATIO), 1)
+		card.Size = UDim2.fromScale(CARD_RATIO / aspect(count), 1)
 		box(card, CARD, INK, 4)
 		card.Parent = row
 
@@ -221,7 +229,7 @@ return function()
 		pillCorner.Parent = pill
 		line(
 			pill,
-			if offer.kind == "weapon" then "WEAPON" else "ITEM",
+			if bonus then "BONUS" elseif offer.kind == "weapon" then "WEAPON" else "ITEM",
 			0.5,
 			UDim2.fromScale(0.8, 0.7),
 			"body",
@@ -263,7 +271,7 @@ return function()
 			badgeCorner.CornerRadius = UDim.new(0.5, 0)
 			badgeCorner.Parent = badge
 			line(badge, "NEW!", 0.5, UDim2.fromScale(0.8, 0.72), "body", Color3.new(1, 1, 1))
-		else
+		elseif not bonus then -- a bonus has no level to show
 			local pipRow = frame(card, 0.835, UDim2.fromScale(0.84, 0.04))
 			pipRow.BackgroundTransparency = 1
 			pips(pipRow, offer.level, Config.maxLevel(offer.id))
@@ -293,8 +301,9 @@ return function()
 
 	function window.Show(offers, seconds: number, onPick: (number) -> ())
 		clear()
+		ratio.AspectRatio = aspect(#offers)
 		for index, offer in offers do
-			makeCard(offer, index, onPick)
+			makeCard(offer, index, #offers, onPick)
 		end
 		deadline = os.clock() + seconds
 		total = math.max(seconds, 0.001)

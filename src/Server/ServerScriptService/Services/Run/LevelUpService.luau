@@ -21,7 +21,7 @@ end
 -- with no pause and no screen (owner, 2026-12-11).
 local LevelUpService = Owl.CreateService({
 	Name = "LevelUpService",
-	Dependencies = { "RunDirectorService", "PartyService", "LoadoutService", "PlayerDataService" },
+	Dependencies = { "RunDirectorService", "PartyService", "LoadoutService", "PlayerDataService", "RewardService" },
 	Middleware = {
 		Inbound = {
 			RateLimiter.perPlayer(5, 1, "LevelUpService"),
@@ -30,7 +30,7 @@ local LevelUpService = Owl.CreateService({
 		},
 	},
 	Client = {
-		Offered = Owl.CreateSignal(), -- (offers: { { kind, id, level } }, seconds: number), to the chooser only
+		Offered = Owl.CreateSignal(), -- (offers: { { kind, id, level } }, seconds: number), to the chooser only; kind "bonus" is a row of Config.LevelUp.Bonus
 		Choosing = Owl.CreateProperty(0), -- UserId of the player choosing, 0 when nobody is
 	},
 })
@@ -40,10 +40,31 @@ function LevelUpService:OwlInit()
 	self.PartyService = Owl.GetService("PartyService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
+	self.RewardService = Owl.GetService("RewardService")
 	self._pending = 0 -- level-ups still to resolve, including the open one
 	self._cursor = 0 -- roster index of the last chooser
 	self._current = nil -- { plr, offers, deadline, party } while a choice is open; party: only the chooser is stopped
 	self._auto = {} -- Player -> true while their Auto level-up switch is on
+	self._always = {} -- Player -> the Always bonus id they picked: given at once when they have nothing to upgrade
+end
+
+-- A weapon or item goes into the loadout; a bonus (nothing left to upgrade) pays its Gold or heals, and an Always one is
+-- remembered for this player's later level-ups.
+function LevelUpService:_grant(plr: Player, offer)
+	if offer.kind ~= "bonus" then
+		self.LoadoutService:Grant(plr, offer.kind, offer.id)
+		return
+	end
+	local def = Config.LevelUp.Bonus[offer.id]
+	if def.Always then
+		self._always[plr] = offer.id
+	end
+	if def.Gold then
+		self.RewardService:AddBonus(plr, def.Gold)
+	end
+	if def.Heal then
+		self.PartyService:Heal(plr, def.Heal)
+	end
 end
 
 function LevelUpService:OwlStart()
@@ -134,11 +155,20 @@ function LevelUpService:_begin(exclude: Player?)
 				pick
 			)
 		end
+		if kind == nil and loadout and self._always[plr] then
+			self:_grant(plr, { kind = "bonus", id = self._always[plr] }) -- nothing to upgrade: their Always pick, no pause
+			self._pending -= 1
+			continue
+		elseif kind == nil and loadout then
+			kind = "bonus" -- nothing left to upgrade: the bonus rows instead
+			for _, id in Config.LevelUp.BonusOrder do
+				table.insert(offers, { kind = "bonus", id = id, level = 0 })
+			end
+		end
 		if kind == nil then
-			self._pending -= 1 -- nothing to offer this player: skip the level-up without a pause
+			self._pending -= 1 -- no loadout yet: skip the level-up without a pause
 		elseif self._auto[plr] then
-			local offer = offers[math.random(#offers)]
-			self.LoadoutService:Grant(plr, offer.kind, offer.id)
+			self:_grant(plr, offers[math.random(#offers)])
 			self._pending -= 1
 		else
 			local seconds = Config.LevelUp.ChooseSeconds
@@ -162,8 +192,7 @@ end
 function LevelUpService:_resolve(index: number)
 	local c = self._current
 	self._current = nil
-	local offer = c.offers[index]
-	self.LoadoutService:Grant(c.plr, offer.kind, offer.id)
+	self:_grant(c.plr, c.offers[index])
 	self._pending -= 1
 	if c.party then
 		self.PartyService:Release(c.plr)
@@ -200,6 +229,7 @@ end
 -- The chooser left: the choice moves to the next living player (proposal in GAME_DESIGN.md).
 function LevelUpService:OwlOnPlayerRemoving(plr: Player)
 	self._auto[plr] = nil
+	self._always[plr] = nil
 	local c = self._current
 	if c and c.plr == plr then
 		self._current = nil

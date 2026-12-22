@@ -258,6 +258,28 @@ Config.LevelUp = {
 	-- With 2 or more living players only the chooser stops (owner, 2026-12-20); both numbers are proposals.
 	PushRadius = 8, -- (18 was too far, owner, 2026-12-20; contact damage reaches 3) studs: when the choice ends, non-boss enemies inside it are pushed out by this many studs
 	GraceSeconds = 2, -- seconds the chooser stays unhurtable after choosing, to walk out of the pile
+	-- With nothing left to upgrade, a level-up offers these four instead (owner, 2026-12-22). An Always row also gives its
+	-- reward on every later level-up of that player with nothing to upgrade, with no screen, for the rest of the run.
+	-- Gold is base Gold: the Gold upgrade, Fortune and the map's GoldMultiplier multiply it. Amounts are proposals.
+	BonusOrder = { "Gold", "Heal", "GoldAlways", "HealAlways" },
+	Bonus = {
+		Gold = { Title = "Gold", Description = "+10 Gold.", Icon = "rbxassetid://88152766470211", Gold = 10 }, -- Config.Coin.Icon
+		Heal = { Title = "Chicken Leg", Description = "Heal 30 HP.", Icon = "rbxassetid://98440576074834", Heal = 30 }, -- the Chicken pickup's
+		GoldAlways = {
+			Title = "Gold Forever",
+			Description = "+10 Gold now and on every level-up from here on, with no screen.",
+			Icon = "rbxassetid://88152766470211",
+			Gold = 10,
+			Always = true,
+		},
+		HealAlways = {
+			Title = "Chicken Forever",
+			Description = "Heal 30 HP now and on every level-up from here on, with no screen.",
+			Icon = "rbxassetid://98440576074834",
+			Heal = 30,
+			Always = true,
+		},
+	},
 }
 
 Config.Gem = {

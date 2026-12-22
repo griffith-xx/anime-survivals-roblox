@@ -13,6 +13,7 @@ local shown: { [Player]: number } = {} -- the Gold last sent to each client
 local paid: { [number]: number } = {} -- UserId -> Gold of this run already saved
 local paidKills: { [number]: number } = {} -- UserId -> kills of this run already added to their Stats
 local earned: { [number]: { base: number, gold: number } } = {} -- UserId -> Gold of this run so far (Upgrades.accrue)
+local bonus: { [number]: number } = {} -- UserId -> base Gold from level-up bonuses (LevelUpService), multiplied like the rest
 
 -- The Gold of a run: what the party's time and kills are worth to each player, shown while the run goes on, saved
 -- every AUTOSAVE_SECONDS and when it ends for them (docs/superpowers/specs/2026-12-13-gold-upgrades-design.md). A player
@@ -45,8 +46,14 @@ function RewardService:_total(plr: Player): number
 	local base = mine.base
 	if self.LoadoutService:Get(plr) then
 		base = Upgrades.earned(self.RunDirector:PlayedSeconds(), self.EnemyService:Kills(), 0, Config.Gold)
+			+ (bonus[plr.UserId] or 0)
 	end
 	return Upgrades.accrue(mine, base, self.LoadoutService:Mods(plr).gold * Config.Maps[Config.Run.Map].GoldMultiplier)
+end
+
+-- Base Gold from a level-up bonus; the next tick multiplies it and shows it.
+function RewardService:AddBonus(plr: Player, gold: number)
+	bonus[plr.UserId] = (bonus[plr.UserId] or 0) + gold
 end
 
 function RewardService:_show(plr: Player, total: number)

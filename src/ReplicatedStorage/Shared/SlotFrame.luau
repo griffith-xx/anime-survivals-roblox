@@ -37,7 +37,7 @@ local function outline(parent: GuiObject, px: number)
 end
 
 return function(id: string, level: number?, showLevel: boolean?): (Frame, ImageLabel)
-	local def = Config.Weapons[id] or Config.Items[id]
+	local def = Config.Weapons[id] or Config.Items[id] or Config.LevelUp.Bonus[id]
 	local name = SlotTier(id, level or 1, Config.maxLevel(id), Config.Evolutions)
 	local tier = if name == "evolved" then EVOLVED else NORMAL
 
