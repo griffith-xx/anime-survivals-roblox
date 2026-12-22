@@ -1,6 +1,6 @@
 # Maps
 
-How maps work and how to add one: the row in `Config.Maps`, the builder, the pick and the unlock. Part of [DEVELOPMENT.md](../DEVELOPMENT.md); the design is in [GAME_DESIGN.md](../GAME_DESIGN.md). The enemy models a map uses: [ENEMIES.md](ENEMIES.md).
+How maps work and how to add one: the row in `Config.Maps`, the builder, the pick and the unlock. Part of [DEVELOPMENT.md](../DEVELOPMENT.md); the design of each map is in [MAP_DESIGN.md](MAP_DESIGN.md). The enemy models a map uses: [ENEMY_CODE.md](ENEMY_CODE.md).
 
 ## How a map is chosen and built
 
@@ -28,7 +28,7 @@ Ninja on 2026-12-15; use `Config/Maps/Ninja.luau` and `Shared/NinjaArena.luau` a
    empty: enemies appear there (MISTAKE_INDEX.md 25).
 3. **The row: `src/ReplicatedStorage/Shared/Config/Maps/<Id>.luau`.** Copy `Ninja.luau` or `Farm.luau`. Fields:
    `Name`, `Builder` (the module name in `Shared`), `Enemies` (model names in `Assets/Enemies`; see
-   [ENEMIES.md](ENEMIES.md)), `Power` (at least 1, 1 is normal), `GoldMultiplier` (at least `Power`), `Music`, `HalfX`, `HalfZ`,
+   [ENEMY_CODE.md](ENEMY_CODE.md)), `Power` (at least 1, 1 is normal), `GoldMultiplier` (at least `Power`), `Music`, `HalfX`, `HalfZ`,
    `Margin`, `BandDepth`, `Seed`, `Unlock = { After = "<map id>", Seconds = n }` (leave it out for an open map) and
    `Lighting`. `Config` checks `Power` and `GoldMultiplier` at start, and `MapUnlock.validate` checks the chain.
 4. **Register it** in `Config/init.luau`: `Config.Maps = { ..., <Id> = require(script.Maps.<Id>) }`.
@@ -38,7 +38,7 @@ Ninja on 2026-12-15; use `Config/Maps/Ninja.luau` and `Shared/NinjaArena.luau` a
 6. **A spec: `tests/<Name>Arena.spec.luau`.** Copy `NinjaArena.spec` or `FarmArena.spec`. Put the numbers in the spec; do
    not require the `Config/Maps` file there, it uses `Color3` and Lune cannot load it. Check there is enough, nothing in the
    arena or the spawn strip, nothing outside the ground, and the same seed gives the same map.
-7. **The docs:** one bullet under Maps in `GAME_DESIGN.md` (look, numbers that are proposals, what is a stand-in).
+7. **The docs:** one row in the map table of [MAP_DESIGN.md](MAP_DESIGN.md) (look, numbers that are proposals, what is a stand-in).
 
 ### Checks
 

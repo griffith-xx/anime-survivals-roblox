@@ -34,7 +34,7 @@ Unlocking (decided: A, owner, 2026-12-20):
 
 ## Weapons
 
-Each is a file in `Config/Weapons/<Id>.luau`, a line in `Config.Weapons` and in `Config.Unlocked.Weapons`, a `DRAW` entry in `WeaponFxController`, and a row in the docs ([WEAPONS.md](../../WEAPONS.md)).
+Each is a file in `Config/Weapons/<Id>.luau`, a line in `Config.Weapons` and in `Config.Unlocked.Weapons`, a `DRAW` entry in `WeaponFxController`, and a row in the docs ([WEAPON_CODE.md](../../WEAPON_CODE.md)).
 
 - **Arcane Missiles.** Every cooldown it picks `Targets` (3) different enemies within `Range` and hurts each one (`EnemyService:HitNearest`, the Lightning path without `Random`). Clone Scroll adds a missile. Levels add damage, a missile every second level, and a shorter cooldown. The hit is instant on the server; the client draws a violet orb curving from the player to each target (a look only, not real homing). Fires only when an enemy is in reach.
 - **Frost Nova.** Every cooldown, if an enemy is within `Radius`, it hurts everyone in the circle (`HitCircle`, the Dragon Slash branch) and slows them to `Slow` (50% less speed) for `SlowSeconds` (2). Bosses, minibosses and Death are hurt but never slowed. Levels add radius (Reach also scales it), damage and slow time. The client draws an ice ring that grows out from the player.
@@ -76,7 +76,7 @@ Batch 2:
 - Exact numbers and curves (all proposals), the VFX (made in code with the `roblox-vfx` skill, no models), and sounds.
 - Whether the level-up unhurtable window can be shared with the ward and the revive, and how `StatSheet` shows the new stats.
 - Icons: the owner makes them. Until then, check whether `Config.validate` accepts a missing `Icon`; if not, use a placeholder id and list it in `scripts/ASSETS.md`.
-- At build time update [GAME_DESIGN.md](../../../GAME_DESIGN.md) (weapons and items), [WEAPONS.md](../../WEAPONS.md), [DEV_TOOLS.md](../../DEV_TOOLS.md) and run `scripts/make_game_sheets.py` for `GameData.xlsx`.
+- At build time update [GAME_DESIGN.md](../../../GAME_DESIGN.md) (weapons and items), [WEAPON_CODE.md](../../WEAPON_CODE.md), [DEV_TOOLS.md](../../DEV_TOOLS.md) and run `scripts/make_game_sheets.py` for `GameData.xlsx`.
 
 ## Open risks
 

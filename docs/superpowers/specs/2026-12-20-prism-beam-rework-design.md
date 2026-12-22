@@ -38,7 +38,7 @@ Everything below is a proposal; numbers live in `Config/Weapons/PrismBeam.luau`.
 - **Lane:** `Range` 25 to 35 studs, `Width` 3 to 2.5, `Damage` 6 to 8, `Tick` 0.1, `Duration` 4, `Cooldown` 8 stay. `Turn` = 1.5 rad/s (a half turn in about 2 seconds). `PerLevel` stays (Damage, Cooldown, Range, Duration).
 - **Count:** `Count = 1` in the config. `Loadout.weaponStats` already adds Clone Scroll's projectiles to any weapon with `Count`, so each level of the scroll adds a beam. The beams are fanned `Spread` degrees apart (25, a proposal), centred on the steered angle.
 - **Client look:** the prism model and the two scrolling `Beam`s stay, one pair for each beam. The client cannot be told the angle every tick for free (a tick with no hit sends nothing), so it follows the same rule itself: it turns toward the replicated root's facing at `Turn`. The server's angle is the truth for damage, the client's is a look, and they differ by network delay only.
-- **Docs and data:** update GAME_DESIGN.md (Prism Beam line), docs/WEAPONS.md, the `make_game_sheets.py` HOW line, and regenerate `spreadsheets/GameData.xlsx`.
+- **Docs and data:** update GAME_DESIGN.md (Prism Beam line), docs/WEAPON_CODE.md, the `make_game_sheets.py` HOW line, and regenerate `spreadsheets/GameData.xlsx`.
 
 ## Tests
 

@@ -139,11 +139,11 @@ Expected: all true. Report the lane's look (colour, width, 80 studs long) to the
 
 **Files:**
 - Modify: `GAME_DESIGN.md` (Enemies section: "fire projectiles in random directions, in a bullet-hell style"; and the Shooter sentence there)
-- Modify: `docs/ENEMIES.md` and any other file the grep below finds
+- Modify: `docs/ENEMY_CODE.md` and any other file the grep below finds
 
 - [ ] **Step 1: Find the old rule**
 
-Run: `grep -rniE "random direction|bullet-hell|shooter" GAME_DESIGN.md DEVELOPMENT.md docs/ENEMIES.md docs/MAPS.md`
+Run: `grep -rniE "random direction|bullet-hell|shooter" GAME_DESIGN.md DEVELOPMENT.md docs/ENEMY_CODE.md docs/MAP_CODE.md`
 Expected: a list of lines; read each one.
 
 - [ ] **Step 2: Rewrite them**

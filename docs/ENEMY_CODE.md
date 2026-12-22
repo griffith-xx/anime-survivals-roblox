@@ -1,13 +1,13 @@
 # Enemies
 
-How enemy models are put on a map: the files, the roles a model can have, the map row and the box limit. Part of [DEVELOPMENT.md](../DEVELOPMENT.md); the design is in [GAME_DESIGN.md](../GAME_DESIGN.md). The map itself: [MAPS.md](MAPS.md).
+How enemy models are put on a map: the files, the roles a model can have, the map row and the box limit. Part of [DEVELOPMENT.md](../DEVELOPMENT.md); how enemies behave is in [ENEMY_DESIGN.md](ENEMY_DESIGN.md). The map itself: [MAP_CODE.md](MAP_CODE.md).
 
 ## Putting an enemy model on a map
 
 Enemy models are drawn on the client only (`EnemyRenderController`); the server only knows an enemy's kind, position and
 Hp. A map picks its models by name in its row of `Config.Maps`, so adding a model to a map is two things: the files in
 `Assets/Enemies`, then the names in `Config/Maps/<Id>.luau`. Done for Ninja on 2026-12-15 (`RogueNinja`, `PuppetWarrior`,
-`ToadSummon`). The model tables are in DEVELOPMENT.md ("Enemy models and animation"); this page is the checklist.
+`ToadSummon`). The model tables are in "Enemy models and animation" below; this section is the checklist.
 
 ### 1. The files
 
@@ -18,7 +18,7 @@ Hp. A map picks its models by name in its row of `Config.Maps`, so adding a mode
 
 - A minion's two files come from the model generator (`studlib.py`, `D:\CLAUDE\lihfolk-stud-voxel`). Rojo syncs a new
   folder by itself (`init.meta.json` keeps unknown children); there is no registration step.
-- A boss is an imported rigged model: see "New boss" in DEVELOPMENT.md (use the `_rig_srgb.glb`, not `_rig.glb`).
+- A boss is an imported rigged model: see "New boss" below (use the `_rig_srgb.glb`, not `_rig.glb`).
 - The name of the folder, of both files and the model must be the same word, and is what the map row uses.
 
 ### 2. Which role a model can have
@@ -74,4 +74,23 @@ selene src
 Specs cannot see a model. In Studio (ask the user first, see DEVELOPMENT.md Testing): set `Config.Run.Map` to the map for
 the test only (never commit it; `StudioMode` must be `Run` and is not yours to change), Play, and look at each model next to
 the others: no lost limb, the right size, walking. Read the client console, then the FPS at 100 enemies. Record uploads
-and the stand-ins in the map row's comments and in `GAME_DESIGN.md` under the map.
+and the stand-ins in the map row's comments and in the map's row of [MAP_DESIGN.md](MAP_DESIGN.md).
+
+## Enemy models and animation
+
+Minions and bosses are built and animated in different ways. Both are drawn on the client only, by `EnemyRenderController`. They play a `Walk` clip, the shooter also an `Attack` clip, and a paused run stops them.
+
+| | Minions | Bosses |
+|---|---|---|
+| Folder | `Assets/Enemies/Minions/<Name>/` | `Assets/Enemies/Bosses/<Name>/` |
+| Files | `<Name>Data.luau`, `<Name>Clips.luau` | `<Name>.rbxm`, `<Name>Clips.luau` |
+| Model | built from boxes by `Shared/ModelBuild` | MeshParts held by `Motor6D` |
+| Animation | `Shared/ModelAnimator` | `Shared/BossAnimator` |
+| Which models a map uses | `Enemies.Chasers`, `Shooter` (optional; the miniboss is drawn at random from these) in `Config/Maps/<Id>.luau` | `Enemies.Boss`, `BossScale` in the same file |
+| Shared config | `Config.Enemy.ModelScale`, `ModelBoxes` (a map's `Enemies.ModelBoxes` overrides the box limit of all its minions); shooter: `ShooterBoxes` | `Config.Enemy.FinalLook`, `FinalScale` (Death, every map) |
+
+A shooter model needs a bone for what flies (the map's `ShotBone`, drawn at `ShotScale`; `ShooterWholeBones` keeps all boxes of small bones) and an `Attack` clip timed to `Config.Shooter.AttackSeconds` and `ReleaseSeconds`. A map's `Power` (1 is normal) multiplies the damage of the enemies on it, and a smaller share of it (`Config.Enemy.HpShare`) their Hp: `Shared/Difficulty` (spec `tests/Difficulty.spec`).
+
+- **New boss:** the model generator (`D:\CLAUDE\lihfolk-stud-voxel`) writes `<Name>_rig_srgb.glb` with every build. Use that file, not `<Name>_rig.glb` (it stores linear vertex colours and Studio shows them as they are, so the model comes out dark). In Studio use Import 3D on it (unit Stud, keep the pieces separate), then Save to File as `<Name>.rbxm` into the boss folder and delete the imported copy from Workspace. A `.obj` has no rig and Rojo does not sync it.
+- **Boss animation:** a generated boss `<Name>Clips.luau` also has `Clips.Play(model, "Walk", speed)`, which returns `stop()`. It drives `Bone` objects. The Importer turns a rig with one piece per bone into `Motor6D` joints without those Bones, so the game does not call it. Use `BossAnimator.new(model, Clips.Walk, scale)` and call `:Step(dt)` each frame.
+- A piece named `<bone>_glow<n>` is made Neon and moved onto `<bone>`, because the Importer hangs it on the root.

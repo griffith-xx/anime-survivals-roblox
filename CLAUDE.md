@@ -10,7 +10,7 @@ Setup, layout, coding rules and where to add code: @DEVELOPMENT.md
 
 Game design decisions: @GAME_DESIGN.md
 
-How each weapon and item behaves in the game: [docs/WEAPON_DESIGN.md](docs/WEAPON_DESIGN.md) and [docs/ITEM_DESIGN.md](docs/ITEM_DESIGN.md) (not loaded every session: read the one you need before weapon or item work, and update it when that behaviour changes).
+The parts of the design that grow often have their own file in `docs/` (not loaded every session: read the one you need before working on that part, and update it when that design changes): [WEAPON_DESIGN.md](docs/WEAPON_DESIGN.md), [ITEM_DESIGN.md](docs/ITEM_DESIGN.md), [ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md), [MAP_DESIGN.md](docs/MAP_DESIGN.md), [CREST_DESIGN.md](docs/CREST_DESIGN.md), [PICKUP_DESIGN.md](docs/PICKUP_DESIGN.md), [UI_DESIGN.md](docs/UI_DESIGN.md).
 
 Mistakes already made and how to avoid them, grouped by topic: @MISTAKE_INDEX.md. Read it first, then read the group file in `docs/mistakes/` for the topic you are about to work on. Add an entry (group file and index line) whenever a mistake is fixed.
 

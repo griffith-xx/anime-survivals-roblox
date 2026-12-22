@@ -86,7 +86,7 @@
 ### Task 5: Docs, sheet, Studio check
 
 **Files:**
-- Modify: `GAME_DESIGN.md` (Prism Beam line), `docs/WEAPONS.md` (PrismBeam line and the look line), `scripts/make_game_sheets.py` (`PrismBeam` HOW line), `spreadsheets/GameData.xlsx` (run the script)
+- Modify: `GAME_DESIGN.md` (Prism Beam line), `docs/WEAPON_CODE.md` (PrismBeam line and the look line), `scripts/make_game_sheets.py` (`PrismBeam` HOW line), `spreadsheets/GameData.xlsx` (run the script)
 
 - [ ] **Step 1: Edit the three texts** to say: the beam points the way the player faces, turns at `Turn`, Clone Scroll adds beams fanned `Spread` degrees apart.
 - [ ] **Step 2: Run** `python scripts/make_game_sheets.py`, then `stylua src`, `selene src`, every spec. Expected: all pass.

@@ -41,37 +41,9 @@ Input goes through named actions (OwlAction), per [DEVELOPMENT.md](DEVELOPMENT.m
 
 Over every player's head is the username in small white letters (Roblox's own name is hidden), and over it a tag for the owner (red, "Owner") or a tester (purple, "Tester"), seen by everyone in the lobby and in a run. A flat deep-blue ring on the ground under the player's own character tells them which one is theirs; nobody else's character has it.
 
-## HUD (in a run)
+## Screens
 
-The run screen shows an HP bar, an XP bar and the weapons the player holds. The time until the next boss is not shown.
-
-- **HP and XP bars:** they use the lobby windows' navy frame. HP is a rounded red bar with an `HP` badge and `92 / 100` inside it. XP is one bar for the whole party, light blue, across the full width at the bottom, with the level as a gold `Lv 6` pill on its left.
-- **Run clock:** minutes and seconds counting up from 00:00, top middle. It stands still while a chest or a level-up pauses the run, which only happens when one player is alive.
-- **Slots:** held items are a small icon row above the weapons. A weapon or item sits in a thick pixel-style frame with `+level` in the corner (HUD, level-up cards, end screen; not the chest screen). Every frame is white-grey whatever the level; only an evolved weapon has a rainbow band, and it turns slowly round the frame (owner, 2026-12-18).
-- **Gold:** the Gold collected in the run is in the top right corner, the number and then the coin.
-- **Crest badge (owner, 2026-12-18; lobby and run):** a small badge at the bottom left shows the crest the player holds: its icon in an edge of its tier's colour (the Crests window's), its name and its tier. In a run it sits above the item row. Position is a proposal.
-- **Teammates:** their status is not shown on the HUD for now.
-
-**Level-up screen:** three navy cards under the slanted "LEVEL UP!" banner of the lobby windows. Each card has a pill with its kind (weapon blue, item green), its icon floating gently over slowly turning light rays, its name, what it does, and either a gold `NEW!` or a row of pips (one per level) with `Lv 2 → 3`. A bar runs down to the random pick with the seconds under it. No rarity tiers, reroll button or recipe panel.
-
-**Chest screen:** a window of slot reels, one per result, that spin and stop one after the other on the weapon or item that was upgraded, with its name, `Lv 2 → 3` and a row of pips under it. An evolution is the first reel and lights violet.
-- Title by number of results: `NICE!` for 1 to 2, `RARE!` for 3 to 4, `LEGENDARY!` for 5 to 6 (no evolution title). Violet, pink and gold in that order colour the title, the glowing edge, the light rays and the bursts.
-- The board is the lobby windows' navy with no slanted banner (that banner is only for windows opened in the lobby), and closes round the columns so 1 or 2 results do not float in a wide board.
-- When a reel stops the icon pops, a ring and sparks burst out of it and its edge lights up.
-- Space or the button skips the spinning, then continues. The screen closes by itself after 10 seconds.
-- Sounds: the lid opening, a loop while the reels turn, a stop and a chime for each reel (stronger for the evolved result), and one sound at the end for NICE, RARE or LEGENDARY. They follow the SFX switch.
-
-**End of a run:** a dark panel in the middle of the screen shows `YOU WIN!` or `RUN OVER`, the time survived, the party's kills and level, the player's Gold counting up from 0, the weapons and items held with their levels, what a mission unlocked in this run (only when something was), and the countdown back to the lobby. It shows no next goal. A player who leaves with the Exit button does not see it.
-
-**Stats panel:** a `Stats` button on the right edge of the run screen opens a panel next to it, without pausing. It shows the player's own Max HP, move speed, damage, cooldown, attack size, pickup range, damage taken, XP, Gold and Luck bonuses, with the crest's, the upgrades' and the items' added up. Each row has a name, a value and a chip: green when something has raised it, grey when nothing has. It is also up by itself while the player chooses a level-up. It is not in the lobby yet.
-
-**Backpack (lobby only, owner, 2026-12-18):** a `Backpack` tile on the left edge of the lobby (the top left of a block of six tiles, 2 across and 3 down: Backpack, Index, Upgrades, Unlocks, Crests, Settings; owner, 2026-12-18) opens a window with a grid of the crest chests the player owns: one tile for each kind they have (Common, Rare, Epic, Legendary), dark with an edge and glow in the kind's colour, the icon and `xN` in the corner. Pointing at a tile shows its name and what it does; pressing it opens a small menu beside it with `Chances` (the odds, in the Chances window), `Use 1x`, `Use 5x`, `Use 10x` (dim while fewer are owned) and `Use All xN` (open every chest of that kind the player owns). Chests are bought at the Shop (below), so a new player's grid is empty until they buy one. The Backpack is meant to hold other things later (the reference has category tabs; not built).
-
-**Shop (lobby only, owner, 2026-12-18):** the green-roofed stall on the west of the lobby is the chest shop: a Common and an Epic chest stand on its counter and the sign says SHOP. Walking up to it (within 10 studs of the spot in front of the counter) opens a window with one card for each kind of crest chest: the tile with how many the player owns, its name, the price in Gold, and `BUY x1` and `BUY x10` (dim when the Gold is short). The window closes when the player walks away and opens again on the next approach. The server sells only to a player near the stall.
-
-**Index (lobby only):** an `Index` tile on the left edge of the lobby (top right of that block) opens the window the Backpack used to be: the weapons the player has unlocked and every item, which is what a level-up can offer them. Pointing at one (a tap on a phone) shows a card with its name and what it does. It does not say how to unlock a weapon; that is the Unlocks window. Design: [backpack design](docs/superpowers/specs/2026-12-15-backpack-design.md).
-
-The lobby screens are not designed yet.
+The run screen shows an HP bar, the party's XP bar, the run clock, the held weapons and items and the Gold of the run; the lobby has a block of window tiles on its left edge. Every screen and window (HUD, level-up, chest, end of a run, stats, Backpack, Shop, Index): [docs/UI_DESIGN.md](docs/UI_DESIGN.md).
 
 ## Music
 
@@ -113,8 +85,8 @@ Calls marked (proposal) are not yet confirmed by the owner and can change. Numbe
 - A run lasts 25 minutes. A boss spawns every 5 minutes (5:00, 10:00, 15:00, 20:00, and Death at 25:00).
 - Difficulty rises steadily through the whole run, and each boss is a peak. The exact curve (spawn rate, enemy stats, enemy types over time) is tuned after playtests.
 - **Target (owner, 2026-12-22):** a new player with the Starter crest and no permanent upgrades dies at about 10:00 on Forest; upgrades and better crests carry a player further. To get there the run starts with fewer enemies (25), touching enemies hurt more, and enemy Hp grows faster later in the run (4.25 times at 10:00, 12 times at 20:00; bosses keep the old straight line, 3 times at 20:00). Every enemy but Death walks 8 studs a second at the start and a little faster over the run, 10.5 at 25:00 (the player walks 16). All proposals. The numbers per minute are in the Balance sheets of the game data spreadsheet.
-- **Miniboss:** every 2 minutes a big enemy (a random model of the map's pool, its chasers and its shooter if it has one, drawn about 3 times a chaser's size; a shooter model shoots like a shooter, same arrows and rate; owner, 2026-12-20) comes in from the edge and walks at the party like a chaser. Killing it drops a treasure chest, so an evolution can come out of it too. It is never pushed or held back, like a boss. At 10:00 and 20:00 it comes together with the boss. Numbers are proposals.
-- **Death (the 25:00 boss):** a very hard enemy meant to kill the player and force the run to end. It appears when the clock reaches 25:00 and the run does not end then; it goes on until the whole party is dead. It runs faster than a player, has an enormous Hp that does not grow with run time, and kills a player in seconds on contact. It is never pushed, drops no chest, and is the same on every map. It can only be beaten with evolved weapons, but nothing balances that fight yet.
+- **Miniboss:** every 2 minutes a big enemy comes in; killing it drops a treasure chest ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
+- **Death (the 25:00 boss):** a nearly unkillable enemy that appears at 25:00 and ends the run by killing the party ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
 - Surviving until Death spawns (25:00) counts as a win and the end screen says so; the Gem reward for a win is a proposal. The run ends when every player is dead. Rewards are paid by the server.
 
 **XP and level-up**
@@ -129,11 +101,7 @@ Calls marked (proposal) are not yet confirmed by the owner and can change. Numbe
 - The opener's luck is the chance that the count is drawn a second time and the higher one stands. Only the Clover item gives it for now (+50% at level 5).
 - Weapons evolve only when a chest is opened; when a recipe is ready for the opener, one of the chest's results is always the evolution. Recipes and rules: [Evolution in WEAPON_DESIGN.md](docs/WEAPON_DESIGN.md#evolution).
 
-**Pickups** (built, not yet judged in Studio): things on the ground that a player walks into for an effect at once; nothing is held. One lies down at a random spot of the map every 3 to 4 minutes of run time, and a killed enemy has a very small chance to drop one where it died. Three kinds, drawn by weight:
-- **Chicken:** heals the taker.
-- **Flame:** the taker breathes fire in a long, wide lane in front of them for 10 seconds, like the Nduja Fritta Tanto of Vampire Survivors.
-- **Hourglass:** every enemy, bosses and Death too, stands still and hurts no one for 10 seconds, like its Orologion; arrows already flying still land.
-- A second Flame or Hourglass while one runs sets the time back, it does not add. A level-up or chest pause holds the timers. The numbers are proposals; the models and icons are the owner's. More kinds may follow (a kill-all, a gem vacuum). Design: [pickups design](docs/superpowers/specs/2026-12-18-pickups-design.md).
+**Pickups:** things on the ground a player walks into for an effect at once (Chicken, Flame, Hourglass); one lies down every 3 to 4 minutes and a kill has a very small chance to drop one. Every kind and its rules: [docs/PICKUP_DESIGN.md](docs/PICKUP_DESIGN.md).
 
 ## Pacing targets (proposal)
 
@@ -151,13 +119,7 @@ Starting box odds (placeholder): Basic 70%, Gold 25%, Rainbow 4.5%, Secret 0.5%.
 
 ## Enemies
 
-- Each map has its own set of enemies (see Maps).
-- There are two kinds of enemy behavior. Most enemies are **chasers**: they walk toward the player and deal damage on contact. A smaller share are **shooters**: they shoot arrows from a distance.
-- A **shooter** keeps walking toward the nearest player like a chaser and stands only while it attacks. It starts an attack only when a player is within the distance its arrow flies (70 studs, a proposal), so the arrow never falls short. When it attacks it locks the direction to the player at that moment, shows a red "!" over its head (client only) while it draws, and shoots its arrow along the locked line. A player who has left that line is not hit. Design: [shooter aimed shot design](docs/superpowers/specs/2026-12-17-shooter-aimed-shot-design.md).
-- Enemies of the same kind differ only in stats (HP, speed, damage) and look.
-- Bosses are chasers that are big, have a lot of HP and hit hard. They have no special moves, no projectiles and no minions. A boss spawns every 5 minutes; defeating one drops a treasure chest. The 25:00 boss (Death) is the exception: it is nearly unkillable and force-ends the run (see Run loop).
-
-Shooter projectiles are extra data the server must update and replicate, so the number of live enemy projectiles needs a limit. The exact limit and the shooter share per map are left to the builder and to tuning.
+Most enemies are chasers that hurt on contact, a smaller share are shooters, a boss comes every 5 minutes and a miniboss every 2; enemies are data on the server (see Architecture). Kinds, behaviour, bosses, the miniboss and Death: [docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md). Which enemies each map has: [docs/MAP_DESIGN.md](docs/MAP_DESIGN.md).
 
 ## Co-op: shared XP and level-ups
 
@@ -188,26 +150,7 @@ Shooter projectiles are extra data the server must update and replicate, so the 
   - **Luck in a run (built):** better chest counts (see Run loop). It comes from the Clover item. A Gold upgrade for it is a proposal and is not built.
   - **Luck outside a run (built, owner, 2026-12-18):** raises the chance of higher tiers in crest boxes. It comes only from unlock progress made by playing, never from Gold or Robux: each map unlocked beyond the always-open ones (3 steps of +15%), each item unlocked beyond the starting ones (4 steps of +5%) and each weapon unlocked beyond the starting ones (5 steps of +7%), at most 100% (`Config/CrestLuck.luau`; the steps and amounts are proposals). It uses the rule of the chest luck in a run: with that chance the tier is drawn twice and the higher one stands, so full luck roughly doubles the chance of Rainbow and Secret.
   - The policy requires the effect of luck outside a run to be shown in numbers before a box is opened, and the displayed odds to update to match the player's luck (see docs/Clarifying Requirements for Paid Random Items.md). Because luck cannot be bought, Robux still never improves the odds.
-- **Crests:** instead of characters, the player unlocks crests and equips exactly 1 before a run, like choosing a character. A crest sets the starting weapon, the items held from the start and 1-2 clear stat bonuses that apply for that run, with no special rules. Higher tiers give bigger bonuses, for example +50% attack speed; a Basic crest may give no bonus and only carry its starting weapon. Whether a bonus can come with a drawback (for example faster but less HP) is not decided. The words players read, the code and the saved data key are all `Crest` (the old `Kits` key is no longer read).
-  - Crests come in tiers: Basic, Gold, Rainbow and Secret, and are unlocked by purchase or gacha. They are where the game earns Robux, through crest boxes (see Gacha).
-  - **Copies and merge (built, owner, 2026-12-18):** a player owns copies of a crest per tier, not one. 100 copies of a crest at one tier merge into 1 copy of the same crest at the next tier (Basic to Gold to Rainbow to Secret, Secret is the top); the merge is a button, the result is not random, and different crests do not mix. A crest is one row of `Config.Crests` (its Basic version): a higher tier multiplies its stat bonus by 2 (Gold), 3 (Rainbow) or 5 (Secret), the weapon and the items held from the start stay the same (the multipliers and the 100 are proposals, in `Config.CrestTiers`). The player equips one crest at one tier. With 100 copies needed, merging is a sink for spare copies rather than a shortcut (proposal: with the placeholder box odds, rolling boxes would give higher tiers far faster; tune `MergeCost` when boxes exist).
-  - The Crests window is a grid of tiles (icon, an edge in the colour of the tier, the number of copies in the corner), with a card at the side for the selected tile: weapon, items, bonus at that tier, and the buttons Equip, Buy and Merge. Design: [crest tiers and merge design](docs/superpowers/specs/2026-12-18-crest-tiers-merge-design.md).
-  - A crest's bonus adds to the same stats an item raises (Might, Magnet and the others start at 0), so a crest's +5% Might and the Might item add up. Item slots are limited to 6, so the player decides what to raise.
-  - The player's data is saved (copies of each crest per tier, the crest and tier equipped) and read by the lobby and by the run.
-  - Design: [crest system design](docs/superpowers/specs/2026-12-10-kit-system-design.md) (it still says kit, as history).
-- **Starter crest (free, owned by every player):** Basic. Starts the run with the Whip, no item, and gives +5% damage (Might). Every player always has at least 1 Basic copy of it, so equipping never fails. It has no price, so its copies cannot grow (and it cannot be merged) until crest boxes exist.
-- **Crests for sale (built):** a copy of a crest is bought with Gold in the lobby's Crests window, as many times as the player likes (that is how copies exist before boxes), only once its starting weapon is unlocked. The server checks the price, the Gold and the unlock; a crest that is not for sale yet says which mission unlocks its weapon. Prices and bonuses are proposals.
-  - **Gun Crest** (500 Gold a copy): starts with the Pistol and gives +10% move speed at Basic (+20% at Gold). It is the only one for sale now. 100 copies cost 50,000 Gold, a long Gold sink.
-  - Parked until the unlock redesign (rows kept in a comment in `Config/Crests.luau`): Storm Crest (Lightning, Magnet 1, +15% XP) and Gale Crest (Wind Ring, Clover 1, +20% move speed, +20% Gold; it was a Gold-tier row, the Gold look is now the Gold tier of a crest).
-  - Crest boxes are built with Gold only (see Gacha below).
-- **Gacha (crest boxes):** the player opens crest boxes to get crests. Every box can roll any tier. Robux only buys boxes faster; it never gives a better chance or a tier that free players cannot get.
-  - **Gold box (built, owner, 2026-12-18):** the first version is bought with Gold only (the price is a proposal, Common 300 Gold a chest), so it is not a paid random item and Robux does not touch it for now (Robux is for game passes). It rolls a crest from the player's pool and a tier from the odds of the chest's kind (Common: Basic 70%, Gold 25%, Rainbow 4.5%, Secret 0.5%; Rare, Epic and Legendary shift them towards higher tiers and cost more, all placeholders), improved by luck outside a run; each copy it gives merges and equips like any other. A player owns chests of four kinds (the Backpack): the Backpack's tile menu opens the owned ones (Use) and shows the luck and the odds of each tier (Chances). Chests are bought at the lobby's Shop (the green stall); a new player has none. What came up shows on a black screen as a grid of tiles with their tier edge, `xN` for a repeat, sorted by tier (highest first) and then by what was added last; every crest entry keeps the order it was added in (a number the player never sees) for that sort and for later sorting. A game pass that changed the box's odds, luck or number of rolls would make it a paid random item. Design: [crest box design](docs/superpowers/specs/2026-12-18-crest-box-design.md).
-  - The notes below are for the stage that sells boxes for Robux (not built).
-  - A crest can only be rolled once its starting weapon is unlocked, so each player's box pool is different and grows as they unlock weapons.
-  - The odds shown must match that player's own pool and add up to 100%. When a tier has no crest the player can roll yet, its share is moved to the tiers that do have one, in proportion to their shares, and the adjusted numbers are shown. The odds are recomputed whenever the player unlocks a weapon.
-  - Because boxes can be bought with Robux, the odds must be shown to the player. The policy summary is in [docs/Clarifying Requirements for Paid Random Items.md](<docs/Clarifying Requirements for Paid Random Items.md>); re-check the live policy when this stage starts.
-  - Players in regions where paid random items are restricted get crests from a free box that is earned only through play (for example when winning a run) and cannot be bought. How it is earned and whether it shares the paid box's odds are not decided.
-  - The drop rates and what a box costs in game currency are not decided. Crest boxes are different from the treasure chests that bosses drop.
+- **Crests and crest boxes (gacha):** the player equips one crest before a run (starting weapon, items and a stat bonus), owns copies in four tiers that merge, and gets them by buying with Gold or from crest boxes. Every rule, the crests for sale and the gacha policy notes: [docs/CREST_DESIGN.md](docs/CREST_DESIGN.md).
 - All saves use OwlData with ProfileStore.
 
 ## Party and flow
@@ -224,22 +167,7 @@ Shooter projectiles are extra data the server must update and replicate, so the 
 - **Exit button in a run:** a red Exit tile on the left edge, under Settings, asks "Leave run?" (Leave / Stay) and, on Leave, sends only that player back to the lobby. The rest of the party's run goes on without them, and they cannot return to it. A solo run closes with its only player.
 - **Rejoining a run (deferred, not built):** until it is built, a player who drops cannot return to that run, which goes on without them. The design for later: a party member who drops can return to the same run with the HP, weapons and items they had; one who was dead waits out the revive time that was left; nobody outside the party can join a run that has started; a solo run cannot be rejoined, because the server closes when its only player leaves. In the lobby they see a button to return (proposal).
 
-**Maps**
-- The game has multiple maps, each with its own enemies and its own difficulty; later maps are harder. The chosen map is sent to the reserved server when the party is teleported, and the server loads it. Layout, number of maps and rewards per map are not decided beyond the four below. How maps are built and added: [docs/MAPS.md](docs/MAPS.md); their enemy models: [docs/ENEMIES.md](docs/ENEMIES.md).
-- Maps unlock one at a time in order. The main condition is to survive 20 minutes on the previous map in a run begun alone (a party run unlocks nothing yet); other conditions may be added later. The unlock is saved with the player's data and the Maps window shows the lock and a locked "More maps soon" row.
-- Every map is the same size, 300 x 210 studs. Players walk freely inside it, held in by a limit near the edge; enemies appear just outside the limit and walk in, and are kept close to it. Trees and decor block no one.
-- A map has one number, its enemy power: enemies do that times the damage and get a smaller Hp bonus, half of it, so Hp is always below the power. The map picker shows only a skull and `x1.2`, no words. Death is the same on every map. Power, Gold multiplier and unlock are proposals.
-
-| Map | Power | Gold | Opens by | Look and enemies |
-|---|---|---|---|---|
-| Forest | 1.0 | 1.0 | open from the start | Closed forest arena: green floor with grass, flowers and small rocks to walk through, a loose row of round trees and two rows of tall pines behind, on a band 100 studs deep; no trees on the fighting ground. Its boss and shooter are borrowed by the other maps for now. |
-| Farm | 1.2 | 1.5 | 20:00 on Forest | A fence on the walkable edge, a wall of hay bales, cornfield rows, a barn and silo on the north side; low vegetable plots and hay stacks in a checkerboard to walk through. Chasers Carrot Grunt and Cabbage Crawler, shooter Corn Gunner (slings stones), miniboss a big Cabbage Crawler; the boss is still the forest's. |
-| Ninja | 1.4 | 2.0 | 20:00 on Farm | A walled village courtyard: sand yard with low decor, a low stone wall, a ring of ninja houses, an outer wall with a watchtower on each corner and a gate on the north, trees and mountains beyond (about 5500 props, frame rate still to be checked). Chasers Rogue Ninja, Puppet Warrior and Toad Summon (the Toad is the miniboss); shooter and boss are the forest's for now. |
-| Mage | 1.7 | 2.5 | 20:00 on Ninja | A world of magic at night in violet and blue: dark stone floor with a painted rune circle, low mushrooms, crystal shards and rune stones, mana crystals as the light, ruined pillars, arches, obelisks and wizard towers round the outside, floating islands in the sky (about 2200 props; not yet seen in Studio). Chasers Imp Jester and Demon Brute (the Demon Brute is the miniboss), shooter Hex Warlock (throws an orb); the boss is the forest's (the Imp Caster is only a concept). |
-
-The Skeleton (owner, 2026-12-20) is a chaser on every map: it is in each map's `Enemies.Chasers`, so it is also one of the models a miniboss can be.
-
-Designs: [forest map](docs/superpowers/specs/2026-12-11-forest-map-design.md), [farm map and unlock](docs/superpowers/specs/2026-12-11-farm-map-unlock-design.md). Each map has its own music. The Forest band was sized for the old camera and is still to be judged with the default one.
+**Maps:** several maps, each with its own enemies, power and Gold multiplier, unlocked one at a time by surviving 20 minutes on the one before. Every map, the unlock and the numbers: [docs/MAP_DESIGN.md](docs/MAP_DESIGN.md).
 
 ## Architecture (chosen approach)
 

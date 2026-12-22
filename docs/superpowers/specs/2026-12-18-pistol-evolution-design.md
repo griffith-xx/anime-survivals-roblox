@@ -61,4 +61,4 @@ The second evolved weapon, after Purple. A Pistol at its top level (5) while the
 
 ## Left to the builder
 
-The exact numbers above, the bullet's look (colour, size, trail), the pool size, `Gap` and `Count` handling at the arena edge, and the game data sheet (`scripts/make_game_sheets.py`) and the `docs/WEAPONS.md` and `GAME_DESIGN.md` text for the new weapon.
+The exact numbers above, the bullet's look (colour, size, trail), the pool size, `Gap` and `Count` handling at the arena edge, and the game data sheet (`scripts/make_game_sheets.py`) and the `docs/WEAPON_CODE.md` and `GAME_DESIGN.md` text for the new weapon.

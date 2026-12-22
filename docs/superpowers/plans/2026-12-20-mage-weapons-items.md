@@ -42,7 +42,7 @@
 - Modify `src/Server/.../Run/EnemyService.luau`, `WeaponService.luau`, `PartyService.luau`.
 - Modify `src/Client/.../Controllers/Run/WeaponFxController.luau` (6 `DRAW` entries) and the controller that connects `PartyService.Hurt` (a `Guarded` handler).
 - Tests: create `tests/Slow.spec.luau`, `tests/Defense.spec.luau`; modify `tests/Loadout.spec.luau`.
-- Docs: `docs/WEAPONS.md`, `docs/DEV_TOOLS.md`, `GAME_DESIGN.md`, `scripts/ASSETS.md`, `spreadsheets/GameData.xlsx` (via `scripts/make_game_sheets.py`).
+- Docs: `docs/WEAPON_CODE.md`, `docs/DEV_TOOLS.md`, `GAME_DESIGN.md`, `scripts/ASSETS.md`, `spreadsheets/GameData.xlsx` (via `scripts/make_game_sheets.py`).
 
 ---
 
@@ -246,7 +246,7 @@
 
 ### Task 16: Docs and sheets
 
-- [ ] **Step 1:** `docs/WEAPONS.md`: one paragraph for each new weapon (rules, the `Fired` swing it sends, the `DRAW` entry). `docs/DEV_TOOLS.md`: the new ids work with `/give`. `GAME_DESIGN.md`: the weapons and items sections (all open to every player for now, owner 2026-12-20). `scripts/ASSETS.md`: a line listing the 12 missing icons as owed by the owner.
+- [ ] **Step 1:** `docs/WEAPON_CODE.md`: one paragraph for each new weapon (rules, the `Fired` swing it sends, the `DRAW` entry). `docs/DEV_TOOLS.md`: the new ids work with `/give`. `GAME_DESIGN.md`: the weapons and items sections (all open to every player for now, owner 2026-12-20). `scripts/ASSETS.md`: a line listing the 12 missing icons as owed by the owner.
 - [ ] **Step 2:** `python scripts/make_game_sheets.py` and check `GameData.xlsx` has the new rows.
 - [ ] **Step 3:** If a mistake was made and fixed while building, add it to `docs/mistakes/` and `MISTAKE_INDEX.md` (next number 34).
 

@@ -1,6 +1,6 @@
 # Weapon design
 
-How each weapon behaves in the game, for the owner and anyone designing. Part of [GAME_DESIGN.md](../GAME_DESIGN.md); items are in [ITEM_DESIGN.md](ITEM_DESIGN.md), how the code does it is in [WEAPONS.md](WEAPONS.md). Numbers per weapon (damage, cooldown, range, per level, unlock) are in [spreadsheets/GameData.xlsx](../spreadsheets/GameData.xlsx); all of them are proposals.
+How each weapon behaves in the game, for the owner and anyone designing. Part of [GAME_DESIGN.md](../GAME_DESIGN.md); items are in [ITEM_DESIGN.md](ITEM_DESIGN.md), how the code does it is in [WEAPON_CODE.md](WEAPON_CODE.md). Numbers per weapon (damage, cooldown, range, per level, unlock) are in [spreadsheets/GameData.xlsx](../spreadsheets/GameData.xlsx); all of them are proposals.
 
 ## General rules
 
