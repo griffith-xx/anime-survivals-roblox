@@ -4,6 +4,7 @@ local UserInputService = game:GetService("UserInputService")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Crest = require(ReplicatedStorage.Shared.Crest)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
 local K = require(ReplicatedStorage.Shared.KitUI)
@@ -17,13 +18,12 @@ local PANEL = Color3.fromRGB(0, 31, 51) -- a section panel and the card, a littl
 local EDGE = Color3.fromRGB(0, 104, 156)
 local PILL = Color3.fromRGB(0, 58, 90)
 local PILL_EDGE = Color3.fromRGB(26, 125, 184)
-local PILL_TEXT = Color3.fromRGB(143, 208, 255)
 local EMPTY = Color3.fromRGB(0, 37, 58)
 local EMPTY_EDGE = Color3.fromRGB(11, 74, 110)
 local SOFT = Color3.fromRGB(188, 215, 234)
 local HINT = Color3.fromRGB(94, 138, 168)
 local WHITE = Color3.new(1, 1, 1)
-local SLOTS = 12 -- two rows of six in each section; a slot with nothing in it stays an empty outline
+local SLOTS = 24 -- four rows of six on each tab; a slot with nothing in it stays an empty outline
 
 local function label(
 	parent: Instance,
@@ -73,9 +73,9 @@ local function box(
 end
 
 -- The Index window of the lobby: a copy of the Backpack window (owner, 2026-12-18), which is to become the box storage.
--- It lists every weapon this player has unlocked and every item, which
--- is what a level-up can offer them. Pointing at one (a tap on a phone) shows its card, and the card stays on the last
--- one pointed at. How to unlock a weapon is in the Unlocks window, not here.
+-- Three tabs: the weapons and items this player has unlocked, which is what a level-up can offer them, and the crests
+-- whose weapons they have all unlocked, which is what a crest box can give them (owner, 2026-12-22). Pointing at one (a tap on a phone) shows its card, and the card stays on the last
+-- one pointed at. How to unlock one is in the Unlocks window, not here.
 local IndexController = Owl.CreateController({
 	Name = "IndexController",
 })
@@ -89,7 +89,7 @@ function IndexController:OwlStart()
 	local window = BannerWindow(wins, "Index", 1.04, 0.65)
 	local panel = window.Body
 
-	-- The card on the right: always there, showing the last weapon or item pointed at.
+	-- The card on the right: always there, showing the last one pointed at.
 	local card = box(panel, 0.629, 0.0335, 0.353, 0.933, PANEL, EDGE, UDim.new(0, 12), 13)
 	local kindPill = box(card, 0.323, 0.04, 0.355, 0.063, palette.blue, WHITE, UDim.new(0.5, 0), 14)
 	kindPill.UIStroke.Enabled = false
@@ -108,61 +108,101 @@ function IndexController:OwlStart()
 	divider.UIStroke.Enabled = false
 	local body = label(card, "", 0.08, 0.615, 0.84, 0.27, "body", SOFT)
 	body.TextYAlignment = Enum.TextYAlignment.Top
-	label(card, "Point at a weapon or item to see it here", 0.05, 0.9, 0.9, 0.05, "small", HINT)
+	label(card, "Point at one to see it here", 0.05, 0.9, 0.9, 0.05, "small", HINT)
+
+	-- The frame of a weapon or an item; a crest has the frame of its first weapon with its own picture.
+	local function frame(id: string): Frame
+		local crest = Config.Crests[id]
+		local slot, icon = SlotFrame(if crest then crest.Weapon else id)
+		if crest and crest.Icon then
+			icon.Image = crest.Icon
+		end
+		return slot
+	end
 
 	local function show(id: string)
-		local weapon = Config.Weapons[id]
-		local def = weapon or Config.Items[id]
-		kind.Text = if weapon then "WEAPON" else "ITEM"
-		kindPill.BackgroundColor3 = if weapon then palette.blue else palette.green
+		local crest, weapon = Config.Crests[id], Config.Weapons[id]
+		local def = crest or weapon or Config.Items[id]
+		kind.Text = if crest then "CREST" elseif weapon then "WEAPON" else "ITEM"
+		kindPill.BackgroundColor3 = if crest then palette.violet elseif weapon then palette.blue else palette.green
 		for _, child in hero:GetChildren() do
 			if child:IsA("GuiObject") then
 				child:Destroy()
 			end
 		end
-		local slot = SlotFrame(id)
+		local slot = frame(id)
 		slot.Size = UDim2.fromScale(1, 1)
 		slot.ZIndex = 15
 		slot.Parent = hero
 		name.Text = def.Title or def.Name
-		body.Text = if weapon
-			then def.Description or ""
+		body.Text = if crest
+			then Crest.describe(crest, Config.Weapons, Config.Items)
+			elseif weapon then def.Description or ""
 			else `{def.Description}\n{def.PerLevelText or `{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info} per level`}`
 	end
 
-	-- A panel with a heading, a count pill and a grid of square slots; returns the grid and the count label.
-	local function section(title: string, y: number): (Frame, TextLabel)
-		local sect = box(panel, 0.018, y, 0.592, 0.452, PANEL, EDGE, UDim.new(0, 12), 11)
-		local heading = label(sect, title, 0.042, 0.065, 0.5, 0.13, "head", WHITE)
-		heading.TextXAlignment = Enum.TextXAlignment.Left
-		local pill = box(sect, 0.8154, 0.065, 0.142, 0.13, PILL, PILL_EDGE, UDim.new(0.5, 0), 12)
-		pill.UIStroke.Thickness = 1
-		local count = label(pill, "", 0, 0.12, 1, 0.76, "body", PILL_TEXT)
+	-- The left side: a row of tabs, and under it the grid of the open tab. A tab's text holds its count.
+	local sect = box(panel, 0.018, 0.0335, 0.592, 0.933, PANEL, EDGE, UDim.new(0, 12), 11)
+	local tabs: { { button: TextButton, text: TextLabel, grid: Frame, title: string } } = {}
+
+	local function open(index: number)
+		for i, tab in tabs do
+			tab.grid.Visible = i == index
+			tab.button.BackgroundColor3 = if i == index then palette.blue else PILL
+		end
+	end
+
+	local function newTab(title: string): { button: TextButton, text: TextLabel, grid: Frame, title: string }
+		local index = #tabs + 1
+		local button = Instance.new("TextButton")
+		button.Name = title
+		button.Text = ""
+		button.AutoButtonColor = false
+		button.Position = UDim2.fromScale(0.05 + (index - 1) * 0.305, 0.03)
+		button.Size = UDim2.fromScale(0.29, 0.085)
+		button.BorderSizePixel = 0
+		button.ZIndex = 12
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = button
+		local stroke = Instance.new("UIStroke")
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Color = PILL_EDGE
+		stroke.Parent = button
+		button.Parent = sect
+		local text = label(button, title, 0.05, 0.18, 0.9, 0.64, "body", WHITE)
 
 		local grid = Instance.new("Frame")
-		grid.Position = UDim2.fromScale(0.05, 0.2685)
-		grid.Size = UDim2.fromScale(0.9, 0.685)
+		grid.Position = UDim2.fromScale(0.05, 0.15)
+		grid.Size = UDim2.fromScale(0.9, 0.82)
 		grid.BackgroundTransparency = 1
 		grid.ZIndex = 12
 		grid.Parent = sect
 		local layout = Instance.new("UIGridLayout")
-		-- Made square by the constraint below; two rows of six fit the grid.
-		layout.CellSize = UDim2.fromScale(0.1453, 0.4595)
-		layout.CellPadding = UDim2.fromScale(0.0256, 0.081)
+		-- Made square by the constraint below; four rows of six fit the grid.
+		layout.CellSize = UDim2.fromScale(0.1453, 0.181)
+		layout.CellPadding = UDim2.fromScale(0.0256, 0.032)
 		layout.SortOrder = Enum.SortOrder.LayoutOrder
 		layout.Parent = grid
 		local cell = Instance.new("UIAspectRatioConstraint")
 		cell.Parent = layout
-		return grid, count
+
+		local tab = { button = button, text = text, grid = grid, title = title }
+		tabs[index] = tab
+		button.Activated:Connect(function()
+			open(index)
+		end)
+		return tab
 	end
 
-	local function fill(grid: Frame, count: TextLabel, ids: { string }, total: number)
+	local function fill(tab: { text: TextLabel, grid: Frame, title: string }, ids: { string }, total: number)
+		local grid = tab.grid
 		for _, child in grid:GetChildren() do
 			if child:IsA("GuiObject") then
 				child:Destroy()
 			end
 		end
-		count.Text = `{#ids} / {total}`
+		tab.text.Text = `{tab.title} {#ids}/{total}`
 		for i = 1, SLOTS do
 			local id = ids[i]
 			if not id then
@@ -177,7 +217,7 @@ function IndexController:OwlStart()
 			button.BackgroundTransparency = 1
 			button.ZIndex = 12
 			button.Parent = grid
-			local slot = SlotFrame(id)
+			local slot = frame(id)
 			slot.Size = UDim2.fromScale(1, 1)
 			slot.ZIndex = 13
 			slot.Parent = button
@@ -195,8 +235,10 @@ function IndexController:OwlStart()
 		end
 	end
 
-	local weapons, weaponCount = section("WEAPONS", 0.0335)
-	local items, itemCount = section("ITEMS", 0.515)
+	local weapons = newTab("WEAPONS")
+	local items = newTab("ITEMS")
+	local crests = newTab("CRESTS")
+	open(1)
 
 	local itemTotal = 0
 	for _ in Config.Items do
@@ -205,7 +247,7 @@ function IndexController:OwlStart()
 	-- The same rule the server offers by (PlayerDataService:UnlockedItems).
 	local itemIds = table.clone(Config.Unlocked.Items)
 	table.sort(itemIds)
-	fill(items, itemCount, itemIds, itemTotal)
+	fill(items, itemIds, itemTotal)
 
 	-- What a player can unlock: every weapon but the ones an evolution makes.
 	local evolved: { [string]: boolean } = {}
@@ -226,7 +268,18 @@ function IndexController:OwlStart()
 	local function refresh()
 		local ids = Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions, locked)
 		first = ids[1] or itemIds[1]
-		fill(weapons, weaponCount, ids, weaponTotal)
+		fill(weapons, ids, weaponTotal)
+
+		-- The crests a box can give (CrestBox.pool uses the same rule).
+		local crestIds, crestTotal = {}, 0
+		for id, row in Config.Crests do
+			crestTotal += 1
+			if Crest.available(row, ids) then
+				table.insert(crestIds, id)
+			end
+		end
+		table.sort(crestIds)
+		fill(crests, crestIds, crestTotal)
 	end
 	refresh()
 	show(first)
@@ -251,7 +304,7 @@ function IndexController:OwlStart()
 			end
 		end
 		table.sort(itemIds)
-		fill(items, itemCount, itemIds, itemTotal)
+		fill(items, itemIds, itemTotal)
 	end
 	self.PlayerDataService.Missions:Observe(function(ids: { string })
 		done = {}

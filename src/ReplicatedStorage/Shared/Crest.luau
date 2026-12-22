@@ -241,6 +241,19 @@ function Crest.bonusLines(
 	return out
 end
 
+-- What a crest's card says: the weapons and items a run starts with, then its Basic bonus. `weapons` and `items` are
+-- Config.Weapons and Config.Items, for the names players see.
+function Crest.describe(row: Row, weapons: { [string]: any }, items: { [string]: any }): string
+	local names = {}
+	for _, id in row.Weapons or { row.Weapon } do
+		table.insert(names, weapons[id].Title or weapons[id].Name)
+	end
+	for _, id in sortedKeys((row.Items or {}) :: any) do
+		table.insert(names, items[id].Title or items[id].Name)
+	end
+	return `Starts with {table.concat(names, " and ")}.\n{table.concat(Crest.bonusLines(row.Bonus, items), ", ")}`
+end
+
 -- Stops the server at start on a typo in Config.Crests or Config.CrestTiers, instead of in the middle of a run.
 function Crest.validate(crests: { [string]: Row }, rules: Rules)
 	local tiers = rules.tiers

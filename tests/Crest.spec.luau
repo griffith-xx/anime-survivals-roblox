@@ -237,6 +237,24 @@ assert(
 	same(Crest.toGrant({ Both = { Basic = 0, Gold = 1 } }, grantable, { "Blue", "Red" }, start), {}),
 	"owned at any tier, even 0 Basic after a merge: not given again"
 )
-assert(same(Crest.toGrant({}, grantable, { "Pistol" }, {}), { "Pistol" }), "a weapon not at the start counts as an unlock")
+assert(
+	same(Crest.toGrant({}, grantable, { "Pistol" }, {}), { "Pistol" }),
+	"a weapon not at the start counts as an unlock"
+)
+
+assert(
+	Crest.describe(
+		{
+			Name = "A",
+			Weapon = "BlastTag",
+			Weapons = { "BlastTag", "Seal" },
+			Items = { Magnet = 1 },
+			Bonus = { damage = 0.1 },
+		},
+		{ BlastTag = { Name = "BlastTag", Title = "Blast Tag" }, Seal = { Name = "Seal" } },
+		{ Magnet = { Name = "Magnet" }, Might = { Stat = "damage", PerLevel = 0.15, Info = "damage dealt" } }
+	) == "Starts with Blast Tag and Seal and Magnet.\n+10% damage dealt",
+	"the card names what a run starts with and the bonus"
+)
 
 print("Crest ok")
