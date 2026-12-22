@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Beam = require(ReplicatedStorage.Shared.Beam)
+local Prism = require(ReplicatedStorage.Shared.Prism)
 local Boomerang = require(ReplicatedStorage.Shared.Boomerang)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
@@ -37,7 +38,7 @@ function WeaponService:OwlInit()
 	self._trails = {} -- UserId -> { x, z of the last patch, patches } of Ember Steps
 	self._rings = {} -- Wind Rings in flight
 	self._tags = {} -- Blast Tags waiting to blast
-	self._beams = {} -- Prism Beams turning
+	self._spots = {} -- Prism Beam: where the enemies near its target stand (EnemyService:NearestSpots)
 end
 
 function WeaponService:OwlStart()
@@ -70,7 +71,6 @@ function WeaponService:_tick()
 	self:_stepTrails(dt)
 	self:_stepRings(dt)
 	self:_stepTags(dt)
-	self:_stepBeams(dt)
 	for _, plr in Players:GetPlayers() do
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -188,54 +188,49 @@ function WeaponService:_stepZones(dt: number)
 	end
 end
 
--- Prism Beams (aimed by walking): each turns toward the way its player faces, at most Turn radians a second, for its Duration
--- of run time, and every Tick hits the lane of each of its Count beams (fanned Fan apart) from where the player stands now.
--- A player who stands still keeps the beam where it was. A player who is gone or down loses it, like a Seal.
-function WeaponService:_stepBeams(dt: number)
-	for n = #self._beams, 1, -1 do
-		local beam = self._beams[n]
-		local root = self:_rootOf(beam.userId)
-		if not root then
-			table.remove(self._beams, n)
-			continue
-		end
-		beam.left -= dt
-		beam.wait -= dt
-		local look = root.CFrame.LookVector
-		if look.X * look.X + look.Z * look.Z > 1e-6 then
-			beam.angle = Beam.turn(beam.angle, math.atan2(look.Z, look.X), beam.turn * dt)
-		end
-		if beam.wait <= 0 then
-			beam.wait += beam.tick
-			local px, pz = root.Position.X, root.Position.Z
-			for _, angle in Beam.angles(beam.angle, beam.count, beam.fan) do
-				local hits, kills = self.EnemyService:HitLane(
-					px,
-					pz,
-					math.cos(angle),
-					math.sin(angle),
-					beam.stats.Range,
-					beam.stats.Width / 2,
-					beam.stats.Damage,
-					0,
-					self._struck,
-					self._deadXZ
-				)
-				self:_after(beam.userId, hits, kills)
-				if hits > 0 then
-					self.Client.Fired:FireAll(
-						{ beam.userId, px, pz, table.unpack(self._struck, 1, 4 * hits) },
-						nil,
-						beam.id,
-						beam.stats.Range
-					)
-				end
-			end
-		end
-		if beam.left <= 0 then
-			table.remove(self._beams, n)
+-- Prism Beam: a lane from the player to the nearest enemy in reach, which breaks there into stats.Count rays (Shared/Prism)
+-- at the enemies nearest to it, each a lane of Split studs starting Gap past the target and doing SplitShare of the
+-- damage. The first Fired carries the shape for clients to draw, { tx, tz, gap, split, ray dx, ray dz, ... } in the swing
+-- slot; each ray's hits follow without one. Returns false when nothing is in reach.
+function WeaponService:_prism(userId: number, cf: CFrame, held, stats): boolean
+	local def = Config.Weapons[held.id]
+	local px, pz = cf.Position.X, cf.Position.Z
+	local tx, tz = self.EnemyService:NearestSpot(px, pz, stats.Range)
+	if not tx then
+		return false
+	end
+	local dx, dz = tx - px, tz - pz
+	local len = math.sqrt(dx * dx + dz * dz)
+	if len > 1e-3 then
+		dx, dz = dx / len, dz / len
+	else
+		-- the target stands on the player: the rays fan out the way the player faces
+		local lx, lz = cf.LookVector.X, cf.LookVector.Z
+		local look = math.sqrt(lx * lx + lz * lz)
+		dx, dz = if look > 1e-3 then lx / look else 1, if look > 1e-3 then lz / look else 0
+	end
+	local struck, deadXZ = self._struck, self._deadXZ
+	local half = stats.Width / 2
+	local hits, kills = self.EnemyService:HitLane(px, pz, dx, dz, len, half, stats.Damage, 0, struck, deadXZ)
+	self:_after(userId, hits, kills)
+	-- the enemies nearest the target, the target itself among them while it lives (Prism.rays skips it)
+	local spots = self._spots
+	self.EnemyService:NearestSpots(tx, tz, def.Split, stats.Count + 1, spots)
+	local rays = Prism.rays(tx, tz, dx, dz, spots, stats.Count, math.rad(def.RayFan), def.Gap)
+	local swing = { tx, tz, def.Gap, def.Split }
+	table.move(rays, 1, #rays, 5, swing)
+	self.Client.Fired:FireAll({ userId, px, pz, table.unpack(struck, 1, 4 * hits) }, swing, held.id, nil)
+	for k = 1, #rays // 2 do
+		local rx, rz = rays[2 * k - 1], rays[2 * k]
+		local ox, oz = tx + rx * def.Gap, tz + rz * def.Gap
+		local rayHits, rayKills =
+			self.EnemyService:HitLane(ox, oz, rx, rz, def.Split, half, stats.Damage * def.SplitShare, 0, struck, deadXZ)
+		self:_after(userId, rayHits, rayKills)
+		if rayHits > 0 then
+			self.Client.Fired:FireAll({ userId, ox, oz, table.unpack(struck, 1, 4 * rayHits) }, nil, held.id, nil)
 		end
 	end
+	return true
 end
 
 -- Ember Steps: a new patch once the player has walked Spacing studs from the last one.
@@ -481,31 +476,9 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 			next[held.id] = now + stats.Cooldown
 		end
 		return
-	elseif def.Beam then
-		-- A beam starts only with an enemy in reach, from the way the player faces; nothing in reach, no cooldown.
-		local ox = self.EnemyService:NearestSpot(px, pz, stats.Range)
-		local lx, lz = cf.LookVector.X, cf.LookVector.Z
-		if ox then
-			local angle = math.atan2(lz, lx)
-			local fan = math.rad(def.Spread)
-			table.insert(self._beams, {
-				userId = userId,
-				id = held.id,
-				stats = stats,
-				angle = angle,
-				turn = def.Turn,
-				count = stats.Count,
-				fan = fan,
-				left = stats.Duration,
-				wait = 0,
-				tick = def.Tick,
-			})
-			self.Client.Fired:FireAll(
-				{ userId, px, pz },
-				{ stats.Duration, def.Turn, angle, stats.Count, fan },
-				held.id,
-				stats.Range
-			)
+	elseif def.Prism then
+		-- Fires only with an enemy in reach; nothing in reach, no cooldown.
+		if self:_prism(userId, cf, held, stats) then
 			next[held.id] = now + stats.Cooldown
 		end
 		return

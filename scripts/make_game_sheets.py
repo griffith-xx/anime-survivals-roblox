@@ -38,7 +38,7 @@ HOW = {
     "VoidOrb": "Auto. Needs an enemy in reach; drops an orb on the nearest one that pulls everything within Radius toward it every Tick for Duration seconds, then bursts for BlastMult times Damage. Bosses are hurt, not pulled.",
     "MeteorStaff": "Auto. Needs an enemy in reach; marks the thickest crowd (best of Dense random enemies) and blasts a circle there after Delay seconds.",
     "SpiritOwl": "Auto. Needs an enemy in reach; each owl (Owls, more at levels 3 and 5) dives at one of the farthest enemies in Range and hurts it and those within Splash. Clone Scroll adds none.",
-    "PrismBeam": "Auto. Needs an enemy in reach; a beam points the way the player faces for Duration seconds, turning toward a new facing at Turn radians a second, hitting its lane every Tick. Clone Scroll adds beams, Spread degrees apart.",
+    "PrismBeam": "Auto. Needs an enemy in reach; a beam hits the lane to the nearest enemy, then breaks there into Count rays at the enemies nearest to it, each a lane of Split studs doing SplitShare of the damage. One more ray at levels 3 and 5; Clone Scroll adds rays.",
 }
 STAT_WORDS = {
     "damage": "damage", "cooldown": "weapon cooldown", "speed": "move speed", "xp": "XP", "gold": "Gold",
@@ -286,7 +286,7 @@ def hits_per_use(wid, d, pl, level):
         return (num(d.get(k)) or 0) + pl.get(k, 0) * (level - 1)
     if wid == "Blue":
         return v("Rounds")  # every round hits the whole circle
-    if wid in ("Seal", "PrismBeam"):
+    if wid == "Seal":
         return v("Duration") / v("Tick")  # a hit every Tick while it lasts
     if wid == "VoidOrb":
         return v("Duration") / v("Tick") + v("BlastMult")  # its pulls, then the burst of BlastMult times Damage
@@ -319,8 +319,12 @@ def enemies_per_use(wid, d, pl, level):
         n = circle(v("Radius"))  # a circle round the player or on a spot
     elif wid in ("Whip", "Katana"):
         n = v("Arc") / 360 * circle(v("Range"))  # a wedge in front
-    elif wid in ("KunaiFan", "Cannon", "PrismBeam"):
+    elif wid in ("KunaiFan", "Cannon"):
         n = lane(math.floor(v("Count")) or 1, v("Width"))  # every lane pierces
+    elif wid == "PrismBeam":
+        # the beam's lane, then its rays (each hits at SplitShare of Damage, counted here as that share of an enemy)
+        rays = math.floor(v("Count")) * min(v("Split"), CROWD_RADIUS) * v("Width") * density * v("SplitShare")
+        n = lane(1, v("Width")) + rays
     elif wid == "Red":
         n = lane(1, v("Width")) + circle(v("Splash"))  # the lane, then the blast where it ends
     elif wid == "GaleRing":

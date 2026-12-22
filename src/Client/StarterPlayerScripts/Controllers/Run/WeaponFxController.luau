@@ -5,7 +5,6 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
-local Beam = require(ReplicatedStorage.Shared.Beam)
 local Boomerang = require(ReplicatedStorage.Shared.Boomerang)
 local Config = require(ReplicatedStorage.Shared.Config)
 local SwingPose = require(ReplicatedStorage.Shared.SwingPose)
@@ -94,7 +93,6 @@ function WeaponFxController:OwlInit()
 	self._cannonFree = {} -- bullets that have landed, kept to be used again (a stream makes many a second)
 	self._missiles = {} -- Arcane Missiles in flight: { part, from, mid, to, born, seconds }
 	self._owls = {} -- Player -> their Spirit Owls: { { part, dive = { to, born }? } }
-	self._prisms = {} -- Prism Beams running: { parts, prism, player, born, last, seconds, turn, angle, count, fan }
 	self._sweeps = {} -- Whip swing planes still playing: { plane, picture, born, seconds, grid }
 	self._paused = false
 	self._time = 0 -- seconds that stand still while the run is paused, as the server's zones do
@@ -160,10 +158,11 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 			self:_playOwn(flat[1], "SpiritOwl")
 		end
 	end,
-	-- A Fired with a swing starts the beams ({ seconds, turn, angle, count, fan }); their hits come without one and draw nothing more.
-	PrismBeam = function(self, folder, flat, swing, area)
+	-- A Fired with a swing is the beam and its split ({ tx, tz, gap, split, ray dx, ray dz, ... }); the rays' hits come
+	-- without one and draw nothing more.
+	PrismBeam = function(self, folder, flat, swing)
 		if swing then
-			self:_prism(folder, flat, swing, area or 0)
+			self:_prism(folder, flat, swing)
 			self:_playOwn(flat[1], "PrismBeam")
 		end
 	end,
@@ -500,7 +499,6 @@ function WeaponFxController:OwlStart()
 		self:_flyCannon(self._time)
 		self:_flyMissiles(self._time)
 		self:_poseOwls(self._time)
-		self:_flyPrisms(self._time)
 		self:_playSweeps(self._time)
 	end, { Interval = 0 })
 end
@@ -1057,6 +1055,7 @@ local function beamLine(
 	beam.Segments = 1
 	beam.Width0, beam.Width1 = width, width
 	beam.Parent = parent
+	return beam
 end
 
 -- A glow ring that opens on the ground from a small one to `radius` (where the ring itself ends) and fades.
@@ -1785,71 +1784,54 @@ function WeaponFxController:_poseOwls(now: number)
 	end
 end
 
--- Prism Beam: `count` lasers `range` long, fanned `fan` apart, each a pair of scrolling Beams, with the prism model floating
--- over the player. They point the way the server's do: the first angle is the one the server sends and then they turn toward
--- the way the player faces, at most `turn` radians a second (Shared/Beam, the same rule). A look only, aged on self._time.
-function WeaponFxController:_prism(folder: Folder, flat: { number }, swing: { number }, range: number)
-	local player = Players:GetPlayerByUserId(flat[1])
-	if not player then
-		return
-	end
+-- Prism Beam: the prism shows over the player and a white beam runs from it down to the target, where a flash goes off and
+-- the rays leave in the colours of a rainbow ({ tx, tz, gap, split, ray dx, ray dz, ... } in the swing slot). Every beam
+-- thins out to nothing over Fx.Seconds. A look only: the server already hit.
+function WeaponFxController:_prism(folder: Folder, flat: { number }, swing: { number })
 	local fx, def = Config.Weapons.PrismBeam.Fx, Config.Weapons.PrismBeam
-	local parts = {}
-	for i = 1, swing[4] do
-		-- One invisible part turned along the beam: the first attachment is at the player, the second `range` ahead.
-		local part = neonPart(folder, fx.Color, Vector3.one * 0.2, CFrame.new())
-		part.Transparency = 1
-		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-		a1.Position = Vector3.new(0, 0, -range)
-		a0.Parent, a1.Parent = part, part
-		beamLine(part, a0, a1, fx.Plasma, fx.Color, def.Width * 1.6, -3, 0.55)
-		beamLine(part, a0, a1, fx.Laser, fx.Color, def.Width, 3, 0.05)
-		parts[i] = part
-	end
+	local player = Players:GetPlayerByUserId(flat[1])
+	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local top = if root
+		then root.Position + Vector3.new(0, fx.Hover, 0)
+		else Vector3.new(flat[2], Config.Enemy.Y + fx.Hover, flat[3])
 	local prism = modelPart(PRISM, fx.ModelSize, fx.Color)
+	prism.CFrame = faceCamera(top)
 	prism.Parent = folder
-	table.insert(self._prisms, {
-		parts = parts,
-		prism = prism,
-		player = player,
-		born = self._time,
-		last = self._time,
-		seconds = swing[1],
-		turn = swing[2],
-		angle = swing[3],
-		count = swing[4],
-		fan = swing[5],
-	})
-	self:_flyPrisms(self._time) -- poses it at once, so nothing shows at the origin for a frame
-end
-
-function WeaponFxController:_flyPrisms(now: number)
-	local fx = Config.Weapons.PrismBeam.Fx
-	for n = #self._prisms, 1, -1 do
-		local beam = self._prisms[n]
-		local body = beam.player.Parent
-			and beam.player.Character
-			and beam.player.Character:FindFirstChild("HumanoidRootPart")
-		local age = now - beam.born
-		if not body or age >= beam.seconds then
-			for _, part in beam.parts do
-				part:Destroy()
-			end
-			beam.prism:Destroy()
-			table.remove(self._prisms, n)
-		else
-			local look = body.CFrame.LookVector
-			if look.X * look.X + look.Z * look.Z > 1e-6 then
-				beam.angle = Beam.turn(beam.angle, math.atan2(look.Z, look.X), beam.turn * (now - beam.last))
-			end
-			beam.last = now
-			local from = Vector3.new(body.Position.X, fx.Height, body.Position.Z)
-			for i, angle in Beam.angles(beam.angle, beam.count, beam.fan) do
-				beam.parts[i].CFrame = CFrame.lookAlong(from, Vector3.new(math.cos(angle), 0, math.sin(angle)))
-			end
-			beam.prism.CFrame = faceCamera(body.Position + Vector3.new(0, fx.Hover + 0.3 * math.sin(age * 3), 0))
-		end
+	Debris:AddItem(prism, fx.PrismSeconds)
+	local tx, tz, gap, split = swing[1], swing[2], swing[3], swing[4]
+	local hit = Vector3.new(tx, fx.Height, tz)
+	-- one invisible part at the origin holds every attachment, so an attachment's Position is where it is in the world
+	local holder = neonPart(folder, fx.Color, Vector3.one * 0.2, CFrame.new())
+	holder.Transparency = 1
+	local beams = {}
+	local function line(from: Vector3, to: Vector3, image: string, color: Color3, width: number, transparency: number)
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position, a1.Position = from, to
+		a0.Parent, a1.Parent = holder, holder
+		table.insert(beams, beamLine(holder, a0, a1, image, color, width, 3, transparency))
 	end
+	line(top, hit, fx.Plasma, fx.Color, def.Width * 1.6, 0.55)
+	line(top, hit, fx.Laser, fx.Color, def.Width, 0.05)
+	for k = 1, (#swing - 4) // 2 do
+		local rx, rz = swing[3 + 2 * k], swing[4 + 2 * k]
+		local from = hit + Vector3.new(rx, 0, rz) * gap
+		line(
+			from,
+			from + Vector3.new(rx, 0, rz) * split,
+			fx.Laser,
+			fx.Rays[(k - 1) % #fx.Rays + 1],
+			def.Width * 0.8,
+			0.05
+		)
+	end
+	for _, beam in beams do
+		TweenService:Create(beam, TweenInfo.new(fx.Seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Width0 = 0,
+			Width1 = 0,
+		}):Play()
+	end
+	Debris:AddItem(holder, fx.Seconds)
+	self:_pop(folder, hit, fx.Color, fx.PopSize, fx.Pop)
 end
 
 -- Blast Tag: the talisman lying on the ground inside a faint circle of what will blast, until it does. The blast itself

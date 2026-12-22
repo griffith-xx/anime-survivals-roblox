@@ -136,7 +136,8 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | meteor_fall | `81275233045132` | `Config.Weapons.MeteorStaff.Sound.Id` | 2026-12-20 |
 | meteor_impact | `88445608296039` | `Config.Weapons.MeteorStaff.Sound.EndId` | 2026-12-20 |
 | spirit_owl | `124654568766814` | `Config.Weapons.SpiritOwl.Sound.Id` | 2026-12-20 |
-| prism_beam | `136911871317250` | `Config.Weapons.PrismBeam.Sound.Id` | 2026-12-20 |
+| prism_beam | `136911871317250` | not used: replaced by prism_shot on 2026-12-22 (4 s long, made for the old beam aimed by walking) | 2026-12-20 |
+| prism_shot | `83240320229701` | `Config.Weapons.PrismBeam.Sound.Id`, the reworked beam's shot (owner uploaded it) | 2026-12-22 |
 | xp_pickup | `96927706790266` | Not used (replaced by `126178956649038`) | 2026-12-08 |
 | level_up | `92293504545017` | Not used (replaced by `112449095891156`) | 2026-12-08 |
 | player_hit | `92966987619241` | Not used (replaced by `95012945153253`) | 2026-12-08 |

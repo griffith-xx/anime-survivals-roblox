@@ -137,7 +137,7 @@ Numbers per weapon, item and crest (damage, cooldown, range, per level, unlock) 
   - **Void Orb:** drops an orb on the nearest enemy that drags everything within its circle toward the middle for 2 seconds, then bursts for three times the damage. Bosses are hurt, not dragged.
   - **Meteor Staff:** marks the thickest crowd in reach; a moment later a meteor blasts a big circle there.
   - **Spirit Owl:** owls circle the player and dive at the farthest enemies in reach (shooters and stragglers); one more owl at levels 3 and 5. Clone Scroll adds none.
-  - **Prism Beam** (owner, 2026-12-20: it turned round the player like the other circle weapons, so it is aimed by walking now): a long, narrow beam points the way the character faces for 4 seconds and cuts everything in its line. It turns toward a new facing slowly (a half turn takes about 2 seconds), so the player steers it by walking, and it holds still while the player stands still. Clone Scroll adds a beam for each level, fanned 25 degrees apart. It starts only with an enemy in reach. Design: [prism beam rework](docs/superpowers/specs/2026-12-20-prism-beam-rework-design.md).
+  - **Prism Beam** (reworked, owner, 2026-12-22: the beam aimed by walking was dull and weak): the prism over the player fires a white beam at the nearest enemy in reach, cutting everything in its line, and the beam breaks there like light in a prism into rainbow rays at the enemies nearest to it, each cutting everything in its own line for a smaller share of the damage. 3 rays, one more at levels 3 and 5, and Clone Scroll adds rays; rays left over when few enemies are near fan out ahead. One hit a use, every 1.8 seconds. It fires only with an enemy in reach. Design: [prism beam refraction](docs/superpowers/specs/2026-12-22-prism-beam-refraction-design.md).
 - The Reach item enlarges the area of most of them.
 
 **Items**
@@ -154,7 +154,7 @@ Numbers per weapon, item and crest (damage, cooldown, range, per level, unlock) 
   - **Ward Charm:** a ward takes the first hit: no damage for 1.5 seconds, then it recharges (25 seconds minus 4 a level).
   - **Frost Amulet:** each hit of the player's weapons has a 10% chance a level to slow the enemy (30% for 2 seconds). Bosses are not slowed.
   - **Phoenix Feather** (level 3 at most): once a run, a deadly hit stands the player back up with 40% max HP (+10% a level), unhurtable for 3 seconds, the horde within 10 studs pushed out. No grave.
-  - **Arcane Focus:** what lasts, lasts 15% longer a level: Seal, Ember Steps, Void Orb, Prism Beam and every slow.
+  - **Arcane Focus:** what lasts, lasts 15% longer a level: Seal, Ember Steps, Void Orb and every slow (not Prism Beam since its rework, which lasts no time).
   - **Soul Vial:** each kill by the player's weapons heals 0.2% max HP a level, at most 3% max HP in any second.
   - **Blink Cloak:** a hit that reaches the player is dodged with 6% chance a level (30% at most), one roll every half second of damage.
 - **Unlocked from the start:** Guard, Haste, Might, Magnet, Swift, Noodle Bowl, Clone Scroll, Spirit Mask and Vitality, and for now the six mage items above. A level-up offers only unlocked items, and the Index shows how many are unlocked out of the total.

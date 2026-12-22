@@ -401,6 +401,19 @@ function EnemyService:NearestSpot(x: number, z: number, range: number): (number?
 	return sim.xs[i], sim.zs[i]
 end
 
+-- Where the `count` nearest enemies within `range` of (x, z) stand, nearest first, written into `out` as a flat
+-- { x1, z1, x2, z2, ... } list (cleared first). Returns how many.
+function EnemyService:NearestSpots(x: number, z: number, range: number, count: number, out: { number }): number
+	local sim = self._sim
+	local n = EnemySim.nearest(sim, x, z, range, count, self._hitIdx)
+	table.clear(out)
+	for k = 1, n do
+		local i = self._hitIdx[k]
+		out[2 * k - 1], out[2 * k] = sim.xs[i], sim.zs[i]
+	end
+	return n
+end
+
 -- Damages every enemy within `range` inside an arc of `arc` degrees aimed at the nearest one. With `knockback` each one that is not a boss is also pushed
 -- that many studs away from (x, z). Returns (hits, kills, aim angle in radians).
 function EnemyService:HitArc(
