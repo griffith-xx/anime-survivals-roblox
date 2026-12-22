@@ -26,7 +26,7 @@ Config.Enemy = {
 	SpawnDepthMin = 2, -- an enemy appears this far to this far past the edge a player can walk to (owner, 2026-12-11), in the trees
 	SpawnDepthMax = 10, -- and enemies stay inside this much past it
 	StopRadius = 2.5,
-	Speeds = { 6, 5, 4, 50, 0, 5, 5 }, -- studs per second; the player walks 16. It was { 10, 8, 6 }: they closed in too fast. Death outruns a player
+	Speeds = { 8, 8, 8, 50, 0, 8, 8 }, -- studs per second at the start of the run, grown by Config.Timeline.SpeedPerSecond (not Death's); the player walks 16. It was { 10, 8, 6 }, then { 6, 5, 4, 50, 0, 5, 5 }: owner, 2026-12-22, every enemy 8. Death outruns a player
 	Y = 1.5, -- chaser centre height, used by weapon effects
 	-- Which models walk on a map, and how tough it is, are in Config/Maps/<Id>.luau (Enemies, Power).
 	ShooterBoxes = 60, -- its ModelBoxes: more, since the bow is kept whole and at 40 the top of the head was lost
@@ -39,24 +39,26 @@ Config.Enemy = {
 	FaceColors = { EY = true, IR = true, MO = true, TH = true }, -- colour keys of eyes, irises, mouth and teeth: thin plates that ModelBoxes would cut, so always kept and not counted in it
 	AnimatedModels = 60, -- the models nearest a player move every frame
 	FarAnimationEvery = 4, -- the others move once in this many frames
-	Hp = { 20, 1500, 20, 500000, 0, 300, 300 }, -- at the start of the run (proposal). Death's is not grown by run time
+	Hp = { 30, 1500, 30, 500000, 0, 300, 300 }, -- at the start of the run (proposal). Death's is not grown by run time. Chaser and shooter 20, then 25, then 30 after a playtest: owner's 10:00 target, 2026-12-22
 	Heavy = { [2] = true, [4] = true, [5] = true, [6] = true, [7] = true }, -- not pushed or held back by the crowd
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
 	SeparationRadius = 2, -- chaser body width
 	SeparationMaxNeighbors = 6,
 	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
-	ContactDps = { 1, 10, 1, 200, 0, 4, 4 }, -- damage per second to a player for each enemy touching them (proposal). At 25:00 Death's is x3: a player of 100 Hp lasts a fraction of a second
+	ContactDps = { 4, 10, 4, 200, 0, 8, 8 }, -- damage per second to a player for each enemy touching them (proposal). At 25:00 Death's is x3: a player of 100 Hp lasts a fraction of a second. Chaser and shooter 1 to 4, miniboss 4 to 8: standing still must cost Hp (owner's 10:00 target, 2026-12-22)
 }
 
 -- The run clock: waves grow to PeakCount, a boss every BossEvery. At EndAt the run counts as won and Death appears; the run
 -- then goes on until the party is dead.
 Config.Timeline = {
-	StartCount = 60,
+	StartCount = 25, -- was 60: fewer enemies, so less XP, in the first minutes (owner's 10:00 target, 2026-12-22; proposal)
 	PeakCount = 100, -- the most enemies at once (owner, 2026-12-17; it was 150 from 2026-12-11 and 200 before)
 	PeakAt = 1200,
 	SpawnPerTick = 4, -- at most this many appear per tick (15 a second: 60 a second), so a kill is not refilled all at once (proposal)
 	HpPerSecond = 1 / 600,
+	HpSquare = 1 / 400, -- Hp also grows by (seconds * HpSquare)^2: x4.25 at 10:00, x12 at 20:00 (owner's 10:00 target, 2026-12-22: 1/600 still let a player lose only 2 Hp by 8:00; proposal)
 	DamagePerSecond = 1 / 900,
+	SpeedPerSecond = 1 / 4800, -- every enemy but Death walks faster over the run: 8 studs/s becomes 9 at 10:00 and 10.5 at 25:00 (owner, 2026-12-22; proposal)
 	BossEvery = 300, -- owner's decision
 	MiniEvery = 120, -- a miniboss every 2 minutes, none at the end mark (owner, 2026-12-12)
 	EndAt = 1500, -- owner's decision (25 minutes, 2026-12-17; it was 30)

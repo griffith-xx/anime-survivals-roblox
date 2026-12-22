@@ -4,16 +4,16 @@ return {
 	Icon = "rbxassetid://97363847620160", -- ids: scripts/ASSETS.md
 	Description = "A beam of light follows the way you walk for a few seconds and cuts everything in its line.", -- what the weapon does, in a sentence
 	Beam = true, -- a beam aimed by walking for Duration; see WeaponService:_stepBeams and Shared/Beam
-	Damage = 8, -- every Tick the beam is on an enemy
+	Damage = 5, -- every Tick the beam is on an enemy (owner, 2026-12-22: was 8, the Balance sheet showed it far above the rest)
 	Cooldown = 8,
 	Range = 35, -- studs: the length of the beam, and how near an enemy must be for it to start
 	Width = 2.5, -- studs; the Reach item enlarges it
 	Duration = 4, -- seconds it turns; Arcane Focus lengthens it
-	Tick = 0.1, -- seconds between two hits
+	Tick = 0.2, -- seconds between two hits (owner, 2026-12-22: was 0.1)
 	Turn = 1.5, -- radians a second the beam turns toward the way the player faces (a half turn in about 2 s); a player who stands still holds it
 	Count = 1, -- beams; Clone Scroll adds one for each projectile it gives
 	Spread = 25, -- degrees between two beams, centred on the aim
-	PerLevel = { Damage = 2, Cooldown = -0.4, Range = 2, Duration = 0.3 },
+	PerLevel = { Damage = 1.5, Cooldown = -0.4, Range = 2, Duration = 0.3 }, -- owner, 2026-12-22: Damage was 2
 	Fx = {
 		Color = Color3.fromRGB(255, 220, 255),
 		Height = 1.5, -- studs above the ground the beam runs at

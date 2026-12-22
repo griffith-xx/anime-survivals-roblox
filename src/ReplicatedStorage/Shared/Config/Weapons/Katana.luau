@@ -6,7 +6,7 @@ return {
 	Cooldown = 0.9,
 	Range = 10.5,
 	Arc = 120,
-	PerLevel = { Damage = 5, Cooldown = -0.05, Range = 1, Arc = 20 },
+	PerLevel = { Damage = 4, Cooldown = -0.05, Range = 1, Arc = 20 }, -- owner, 2026-12-22: Damage was 5
 	-- How a weapon with Arc is drawn: it floats by its player, glides to one end of the arc, sweeps, and floats at
 	-- the other end until the next swing (owner's decision to keep it out, 2026-12-09; numbers are proposals).
 	Fx = {

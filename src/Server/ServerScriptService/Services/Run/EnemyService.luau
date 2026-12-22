@@ -61,6 +61,7 @@ function EnemyService:OwlInit()
 		return self._rng:NextNumber()
 	end
 	self._lastTick = os.clock()
+	self._speeds = table.clone(Config.Enemy.Speeds) -- Speeds grown by run time each tick (Timeline.speed), Death's as it is
 	self._tx = {}
 	self._tz = {}
 	self._hitIdx = {} -- scratch for HitNearest
@@ -568,7 +569,13 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 	end
 	while self._bosses < Timeline.bossesDue(Config.Timeline, elapsed) do
 		self._bosses += 1
-		self:_spawnAt(2, ox, oz, cfg.BossSpawnMinDistance, hpMul)
+		self:_spawnAt(
+			2,
+			ox,
+			oz,
+			cfg.BossSpawnMinDistance,
+			Timeline.bossHp(Config.Timeline, elapsed) * self._difficulty.Hp
+		)
 		print("[EnemyService] boss", self._bosses)
 	end
 	while self._minis < Timeline.minisDue(Config.Timeline, elapsed) do
@@ -673,13 +680,17 @@ function EnemyService:_tick()
 			-- Frozen: nobody walks, is pushed or starts a shot, but the arrows already flying go on.
 			Projectiles.step(self._bullets, dt)
 		else
+			local grow = Timeline.speed(Config.Timeline, self.RunDirector:Elapsed())
+			for kind, speed in Config.Enemy.Speeds do
+				self._speeds[kind] = if kind == FINAL_KIND then speed else speed * grow
+			end
 			EnemySim.step(
 				sim,
 				dt,
 				tx,
 				tz,
 				n,
-				Config.Enemy.Speeds,
+				self._speeds,
 				Config.Enemy.StopRadius,
 				self._grid.crowd,
 				Config.Enemy.CrowdLimit

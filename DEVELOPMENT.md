@@ -45,7 +45,7 @@ src/
 Packages/                  wally install output
 ui/                        screen specs (*.json), theme.json, icons/ (icon source PNGs)
 scripts/                   upload_asset.py (Open Cloud upload), ASSETS.md (every uploaded asset id)
-spreadsheets/               GameData.xlsx: what each weapon, item and crest does (scripts/make_game_sheets.py rewrites it from Config)
+spreadsheets/               GameData.xlsx: what each weapon, item and crest does, and the Balance sheets (enemy Hp by minute, weapon damage per second, hits to kill a chaser); scripts/make_game_sheets.py rewrites it from Config
 tests/                     Lune specs for pure modules in Shared
 ```
 

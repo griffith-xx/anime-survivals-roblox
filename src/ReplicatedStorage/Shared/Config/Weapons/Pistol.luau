@@ -4,11 +4,11 @@ return {
 	ReachScale = 2, -- the Reach item acts twice as strongly on it as on the katana (owner, 2026-12-09)
 	Icon = "rbxassetid://140650649143220", -- ids: scripts/ASSETS.md
 	Description = "Shoots the nearest enemy; the shot also hurts the enemies next to it.", -- what the weapon does, in a sentence
-	Damage = 8,
+	Damage = 6, -- owner, 2026-12-22: was 8, the Balance sheet showed it far above the rest
 	Cooldown = 0.4,
 	Range = 32,
 	Targets = 1,
-	PerLevel = { Damage = 3, Cooldown = -0.03 },
+	PerLevel = { Damage = 2, Cooldown = -0.02 }, -- owner, 2026-12-22: was Damage 3, Cooldown -0.03
 	-- How the Pistol is drawn: a gun of boxes floats beside its player and each shot is a bullet that flies to the target.
 	-- Numbers are proposals.
 	Fx = {

@@ -7,6 +7,7 @@ columns ("How it hits") are written by hand in HOW below: add a line there for a
 Needs openpyxl (pip install openpyxl).
 """
 
+import math
 import re
 from pathlib import Path
 
@@ -219,6 +220,153 @@ def crest_box():
     return rows
 
 
+MINUTES = [0, 2, 5, 10, 15, 20, 25]
+KINDS = [("Chaser", 1), ("Shooter", 3), ("Miniboss", 6), ("Boss", 2)]  # name, index in Config.Enemy.Hp and ContactDps
+
+
+def lua_num(expr):
+    """A number or a `1 / 600` style value."""
+    a, _, b = expr.partition("/")
+    return float(a) / float(b) if b else float(a)
+
+
+def block(name):
+    """The body of `Config.<name> = { ... }` in Config/init.luau."""
+    text = (CFG / "init.luau").read_text(encoding="utf-8")
+    return re.search(rf"^Config\.{name} = \{{\n(.*?)^\}}", text, re.M | re.S).group(1)
+
+
+def cfg_value(name, key):
+    return lua_num(strip_comment(re.search(rf"^\t{key} = (.+)$", block(name), re.M).group(1)))
+
+
+def cfg_list(name, key):
+    return [float(x) for x in re.search(rf"^\t{key} = \{{(.*?)\}}", block(name), re.M).group(1).split(",")]
+
+
+def hp_mult(t):
+    """Enemy Hp multiplier after t seconds of run time: the same formula as Shared/Timeline.at."""
+    return 1 + t * cfg_value("Timeline", "HpPerSecond") + (t * cfg_value("Timeline", "HpSquare")) ** 2
+
+
+def boss_hp_mult(t):
+    """A boss's Hp multiplier: the straight line only (Shared/Timeline.bossHp)."""
+    return 1 + t * cfg_value("Timeline", "HpPerSecond")
+
+
+def damage_mult(t):
+    return 1 + t * cfg_value("Timeline", "DamagePerSecond")
+
+
+def maps():
+    """(id, Power) of every map, easiest first."""
+    out = [(f.stem, num(fields(f.read_text(encoding="utf-8")).get("Power"))) for f in (CFG / "Maps").glob("*.luau")]
+    return sorted(out, key=lambda m: m[1])
+
+
+def balance_enemies():
+    """Enemy Hp and contact damage per second at each minute, per map (Shared/Difficulty: Hp gets HpShare of the Power bonus)."""
+    hp, dps, share = cfg_list("Enemy", "Hp"), cfg_list("Enemy", "ContactDps"), cfg_value("Enemy", "HpShare")
+    rows = []
+    for map_id, power in maps():
+        bonus = 1 + (power - 1) * share
+        for name, kind in KINDS:
+            grow = boss_hp_mult if kind == 2 else hp_mult
+            rows.append([map_id, name]
+                        + [round(hp[kind - 1] * grow(m * 60) * bonus, 1) for m in MINUTES]
+                        + [round(dps[kind - 1] * damage_mult(m * 60) * power, 2) for m in MINUTES])
+    grave = cfg_value("Party", "GraveHp")  # PartyService: grown by run time only, not by the map's Power
+    rows.append(["Any map", "Grave (revive)"] + [round(grave * hp_mult(m * 60), 1) for m in MINUTES] + [0] * len(MINUTES))
+    return rows
+
+
+def hits_per_use(wid, d, pl, level):
+    """Hits one enemy standing in the area takes from one use, in units of Damage."""
+    def v(k):
+        return (num(d.get(k)) or 0) + pl.get(k, 0) * (level - 1)
+    if wid == "Blue":
+        return v("Rounds")  # every round hits the whole circle
+    if wid in ("Seal", "PrismBeam"):
+        return v("Duration") / v("Tick")  # a hit every Tick while it lasts
+    if wid == "VoidOrb":
+        return v("Duration") / v("Tick") + v("BlastMult")  # its pulls, then the burst of BlastMult times Damage
+    if wid == "GaleRing":
+        return 2  # out and back
+    # One strike, lane, bullet, swing or blast hits one enemy once. Kunai lanes that overlap near the player are ignored.
+    return 1
+
+
+CROWD_RADIUS = 40  # the crowd estimate: PeakCount enemies spread evenly within this many studs of the player
+GALE_WIDTH = 4  # studs: Gale/Wind Ring has no Width in Config; about the ring's size
+
+
+def enemies_per_use(wid, d, pl, level):
+    """Estimated enemies one use hits, in a crowd of PeakCount enemies spread evenly within CROWD_RADIUS studs. A rough
+    guide only: it ignores Reach, Clone Scroll and how enemies really bunch up."""
+    peak = cfg_value("Timeline", "PeakCount")
+    density = peak / (math.pi * CROWD_RADIUS ** 2)
+
+    def v(k):
+        return (num(d.get(k)) or 0) + pl.get(k, 0) * (level - 1)
+
+    def circle(r):
+        return math.pi * min(r, CROWD_RADIUS) ** 2 * density
+
+    def lane(count, width):
+        return count * min(v("Range"), CROWD_RADIUS) * width * density
+
+    if wid in ("Blue", "FrostNova", "DragonSlash", "Purple", "Seal", "BlastTag", "MeteorStaff", "VoidOrb", "EmberSteps"):
+        n = circle(v("Radius"))  # a circle round the player or on a spot
+    elif wid in ("Whip", "Katana"):
+        n = v("Arc") / 360 * circle(v("Range"))  # a wedge in front
+    elif wid in ("KunaiFan", "Cannon", "PrismBeam"):
+        n = lane(math.floor(v("Count")) or 1, v("Width"))  # every lane pierces
+    elif wid == "Red":
+        n = lane(1, v("Width")) + circle(v("Splash"))  # the lane, then the blast where it ends
+    elif wid == "GaleRing":
+        n = lane(1, GALE_WIDTH)
+    elif wid == "ArcaneMissiles":
+        n = math.floor(v("Targets"))  # one enemy each
+    elif wid in ("Lightning", "Pistol", "SpiritOwl"):
+        shots = math.floor(v("Owls") if wid == "SpiritOwl" else v("Targets"))
+        n = shots * (1 + circle(v("Splash")))  # each strike, shot or dive, and the circle round it
+    else:
+        n = 1
+    return min(max(n, 1), peak)
+
+
+def weapon_levels():
+    """(id, level, damage per hit, cooldown, hits per use) for every weapon and level, with no item, upgrade or crest."""
+    max_level = int(re.search(r"MaxLevel = (\d+)", (CFG / "init.luau").read_text(encoding="utf-8")).group(1))
+    out = []
+    for f in sorted((CFG / "Weapons").glob("*.luau")):
+        d = fields(f.read_text(encoding="utf-8"))
+        pl = per_level(d.get("PerLevel"))
+        top = int(num(d.get("MaxLevel")) or max_level)
+        for level in range(1, top + 1):
+            dmg = num(d["Damage"]) + pl.get("Damage", 0) * (level - 1)
+            cd = max(num(d["Cooldown"]) + pl.get("Cooldown", 0) * (level - 1), 0.05)
+            out.append((f.stem, level, top, dmg, round(cd, 2), hits_per_use(f.stem, d, pl, level),
+                        enemies_per_use(f.stem, d, pl, level)))
+    return out
+
+
+def balance_weapons():
+    return [[wid, level, dmg, cd, round(hits, 2), round(dmg * hits / cd, 1), round(crowd, 1),
+             round(dmg * hits / cd * crowd, 1)]
+            for wid, level, _, dmg, cd, hits, crowd in weapon_levels()]
+
+
+def balance_hits():
+    """Hits a Forest chaser takes to die, for each weapon at level 1 and at its top level."""
+    chaser = cfg_list("Enemy", "Hp")[0]
+    rows = []
+    for wid, level, top, dmg, _, _, _ in weapon_levels():
+        if level in (1, top):
+            rows.append([wid, level] + [math.ceil(chaser * hp_mult(m * 60) / dmg) for m in MINUTES])
+    return rows
+
+
 wb = Workbook()
 wb.remove(wb.active)
 sheet(wb, "Weapons",
@@ -232,6 +380,16 @@ sheet(wb, "Crests", ["Id", "Name", "Price", "Starting weapon", "Starting items",
 sheet(wb, "Crest tiers", ["Tier", "Bonus multiplier", "How to get it by merging"],
       crest_tiers(), [10, 16, 46])
 sheet(wb, "Crest box", ["Part", "Value", "Notes"], crest_box(), [18, 30, 44])
+sheet(wb, "Balance enemies",
+      ["Map", "Enemy"] + [f"Hp {m}:00" for m in MINUTES] + [f"Contact dps {m}:00" for m in MINUTES],
+      balance_enemies(), [10, 14] + [10] * (2 * len(MINUTES)))
+sheet(wb, "Balance weapons",
+      ["Weapon", "Level", "Damage per hit", "Cooldown (s)", "Hits on one enemy per use", "Damage per second on one enemy",
+       f"Enemies hit per use (estimate: {cfg_value('Timeline', 'PeakCount'):g} enemies within {CROWD_RADIUS} studs)",
+       "Damage per second on a crowd (estimate)"],
+      balance_weapons(), [16, 7, 12, 12, 14, 16, 18, 16])
+sheet(wb, "Balance hits", ["Weapon", "Level"] + [f"Hits to kill a Forest chaser at {m}:00" for m in MINUTES],
+      balance_hits(), [16, 7] + [12] * len(MINUTES))
 out = ROOT / "spreadsheets"
 out.mkdir(exist_ok=True)
 wb.save(out / "GameData.xlsx")

@@ -7,7 +7,9 @@ export type Config = {
 	PeakCount: number,
 	PeakAt: number, -- seconds until PeakCount
 	HpPerSecond: number,
+	HpSquare: number, -- Hp also grows by (seconds * HpSquare)^2, so it keeps up with weapons later in the run
 	DamagePerSecond: number,
+	SpeedPerSecond: number, -- enemies walk 1 + seconds * SpeedPerSecond times their Config.Enemy.Speeds
 	BossEvery: number,
 	MiniEvery: number,
 	EndAt: number,
@@ -19,7 +21,19 @@ local Timeline = {}
 function Timeline.at(cfg: Config, elapsed: number): (number, number, number)
 	local ramp = math.min(elapsed / cfg.PeakAt, 1)
 	local count = math.floor(cfg.StartCount + (cfg.PeakCount - cfg.StartCount) * ramp)
-	return count, 1 + elapsed * cfg.HpPerSecond, 1 + elapsed * cfg.DamagePerSecond
+	local hp = 1 + elapsed * cfg.HpPerSecond + (elapsed * cfg.HpSquare) ^ 2
+	return count, hp, 1 + elapsed * cfg.DamagePerSecond
+end
+
+-- The Hp multiplier of a boss: the straight line only, without the HpSquare term (owner, 2026-12-22: bosses stay as
+-- they were while the early game is tuned).
+function Timeline.bossHp(cfg: Config, elapsed: number): number
+	return 1 + elapsed * cfg.HpPerSecond
+end
+
+-- The walking speed multiplier of every enemy but Death, which EnemyService leaves at its own speed.
+function Timeline.speed(cfg: Config, elapsed: number): number
+	return 1 + elapsed * cfg.SpeedPerSecond
 end
 
 -- Bosses that should have spawned by now. The end mark has none.

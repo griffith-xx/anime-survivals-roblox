@@ -2,7 +2,8 @@ local EnemySim = require("../src/ReplicatedStorage/Shared/EnemySim")
 local SpatialGrid = require("../src/ReplicatedStorage/Shared/SpatialGrid")
 
 -- Same numbers as Config (EnemySim.step, then SpatialGrid separation, every 1/15 s), no Roblox.
-local STOP, SEP, MAXN, CELL, SPEED, DT, CROWD = 2.5, 2, 6, 4, 10, 1 / 15, 2
+-- SPEED is the fastest a chaser walks: 8 studs/s grown to 25:00 by Config.Timeline.SpeedPerSecond (owner, 2026-12-22).
+local STOP, SEP, MAXN, CELL, SPEED, DT, CROWD = 2.5, 2, 6, 4, 10.5, 1 / 15, 2
 
 local function run(seconds: number, boss: boolean): (number, number, number, number)
 	local sim = EnemySim.new(1024)
@@ -19,7 +20,7 @@ local function run(seconds: number, boss: boolean): (number, number, number, num
 	local msMax = 0
 	for _ = 1, math.floor(seconds / DT) do
 		local t0 = os.clock()
-		EnemySim.step(sim, DT, tx, tz, 1, { SPEED, 8 }, STOP, grid.crowd, CROWD)
+		EnemySim.step(sim, DT, tx, tz, 1, { SPEED, SPEED }, STOP, grid.crowd, CROWD)
 		SpatialGrid.rebuild(grid, sim.count, sim.xs, sim.zs)
 		SpatialGrid.separate(grid, sim.count, sim.xs, sim.zs, SEP, MAXN, sim.kinds, { [2] = true })
 		msMax = math.max(msMax, (os.clock() - t0) * 1000)
