@@ -281,10 +281,21 @@ function EnemySim.knockToward(
 	end
 end
 
+-- True while enemy i is frozen: a slow of strength 1 (Frost Nova). It does not walk, hurt on contact or shoot.
+function EnemySim.frozen(sim: Sim, i: number): boolean
+	return sim.slows[i] > 0 and sim.slow[i] >= 1
+end
+
 -- Slows enemy i to (1 - strength) of its walking speed for `seconds`. A slow already running is not weakened or
--- shortened: the larger strength and the longer time stand.
+-- shortened: the larger strength and the longer time stand. A freeze (strength 1) is exact, so it ends when the
+-- weapon that froze it expects: it replaces a weaker slow and its time, and a weaker slow on a frozen enemy is ignored.
 function EnemySim.slow(sim: Sim, i: number, strength: number, seconds: number)
-	if sim.slows[i] > 0 then
+	local frozen = EnemySim.frozen(sim, i)
+	if strength >= 1 then
+		sim.slow[i], sim.slows[i] = 1, if frozen then math.max(sim.slows[i], seconds) else seconds
+	elseif frozen then
+		return
+	elseif sim.slows[i] > 0 then
 		sim.slow[i] = math.max(sim.slow[i], strength)
 		sim.slows[i] = math.max(sim.slows[i], seconds)
 	else
@@ -475,8 +486,8 @@ function EnemySim.attack(
 	local holds, aims = sim.holds, sim.aims
 	local atRelease = seconds - release -- what is left of the attack when the arrow leaves
 	for i = 1, sim.count do
-		if sim.kinds[i] ~= kind then
-			continue
+		if sim.kinds[i] ~= kind or EnemySim.frozen(sim, i) then
+			continue -- a frozen shooter's draw stands still with it
 		end
 		local left = holds[i]
 		if left > 0 then
@@ -532,8 +543,8 @@ function EnemySim.nearAny(x: number, z: number, points: { number }, radius: numb
 	return false
 end
 
--- Sum of weights[kind] over enemies at distance <= radius from (x, z). An enemy within pointRadius of
--- one of points counts mul times.
+-- Sum of weights[kind] over enemies at distance <= radius from (x, z), leaving out frozen ones. An enemy within
+-- pointRadius of one of points counts mul times.
 function EnemySim.sumWithin(
 	sim: Sim,
 	x: number,
@@ -549,7 +560,7 @@ function EnemySim.sumWithin(
 	local sum = 0
 	for i = 1, sim.count do
 		local dx, dz = xs[i] - x, zs[i] - z
-		if dx * dx + dz * dz <= radiusSq then
+		if dx * dx + dz * dz <= radiusSq and not EnemySim.frozen(sim, i) then
 			local weight = weights[kinds[i]]
 			if points and EnemySim.nearAny(xs[i], zs[i], points, pointRadius :: number) then
 				weight *= mul :: number

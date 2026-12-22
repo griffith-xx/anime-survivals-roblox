@@ -123,8 +123,16 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 		self:_launchMissiles(folder, flat, if swing then swing[1] else 1)
 		self:_playOwn(flat[1], "ArcaneMissiles")
 	end,
-	FrostNova = function(self, folder, flat, _, area)
+	-- The nova's swing is { seconds, x1, z1, ... }: the frozen enemies. A swing with seconds 0 is the ice shattering there.
+	FrostNova = function(self, folder, flat, swing, area)
+		if swing and swing[1] == 0 then
+			self:_shatter(folder, swing)
+			return
+		end
 		self:_frost(folder, flat[2], flat[3], area or 0)
+		if swing then
+			self:_iceBlocks(folder, swing)
+		end
 		self:_playOwn(flat[1], "FrostNova")
 	end,
 	-- A Fired with a swing drops the orb ({ seconds it pulls }); one without is a hit of its pull, and one with `final` is
@@ -944,7 +952,6 @@ local function rising(props: { [string]: any }): { [string]: any }
 end
 
 local RING_FILL = 0.73 -- share of the ring texture's width the ring itself spans (MageRing_glow.png)
-local ICE_FILL = 0.9 -- the same for the sheet of ice (IceFloor.png)
 local SIGIL_FILL = 0.91 -- the same for the rune circle (MageSigil_glow.png)
 
 -- A flat picture lying on the ground: an invisible part with the image on its top face, `side` studs across (as the Whip's
@@ -1105,27 +1112,11 @@ function WeaponFxController:_pop(
 	Debris:AddItem(holder, 0.7)
 end
 
--- Frost Nova: the ground freezing over the circle that hits, a ring opening to its edge, the model lying flat under it, turning, growing and
+-- Frost Nova: a ring opening to the edge of the circle that hits, the model lying flat under it, turning, growing and
 -- fading, ice shards flying out and snow rising. A look only.
 function WeaponFxController:_frost(folder: Folder, x: number, z: number, radius: number)
 	local fx = Config.Weapons.FrostNova.Fx
 	self:_ring(folder, x, z, radius, fx.Color, fx.Ring, fx.Seconds * 0.6)
-	-- the sheet of ice snaps open, lies a moment and melts away; turned at random so no two look the same
-	local side = radius * 2 / ICE_FILL
-	local ice, sheet = groundPic(folder, x, 0.35, z, side * 0.3, fx.Floor, Color3.new(1, 1, 1))
-	ice.CFrame *= CFrame.Angles(0, math.random() * 2 * math.pi, 0)
-	TweenService:Create(ice, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(side, 0.05, side),
-	}):Play()
-	local melt = 0.7 -- seconds of the fade at the end
-	TweenService:Create(
-		sheet,
-		TweenInfo.new(melt, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, fx.FloorSeconds - melt),
-		{
-			ImageTransparency = 1,
-		}
-	):Play()
-	Debris:AddItem(ice, fx.FloorSeconds)
 	local flake = modelPart(FROST, radius * 1.6, fx.Color)
 	local at = CFrame.new(x, 0.7, z)
 	flake.CFrame = at * LAY_FLAT
@@ -1166,6 +1157,53 @@ function WeaponFxController:_frost(folder: Folder, x: number, z: number, radius:
 	):Emit(30)
 	Debris:AddItem(shards, 1.6)
 	Debris:AddItem(snow, 1.6)
+end
+
+-- An ice block over each frozen enemy at the x, z pairs of swing (after its seconds), snapping shut and lying until the
+-- freeze ends. At most Fx.MaxBlocks are drawn. A look only.
+function WeaponFxController:_iceBlocks(folder: Folder, swing: { number })
+	local fx = Config.Weapons.FrostNova.Fx
+	local seconds = swing[1]
+	local size = Vector3.one * fx.BlockSize
+	for k = 2, math.min(#swing - 1, 2 * fx.MaxBlocks), 2 do
+		local at = CFrame.new(swing[k], fx.BlockSize / 2, swing[k + 1])
+			* CFrame.Angles(0, math.random() * math.pi, (math.random() - 0.5) * 0.3)
+		local block = neonPart(folder, fx.BlockColor, size * 0.5, at)
+		block.Material = Enum.Material.Ice
+		block.Transparency = fx.BlockAlpha
+		TweenService:Create(block, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = size,
+		}):Play()
+		Debris:AddItem(block, seconds)
+	end
+end
+
+-- The ice shattering at the x, z pairs of swing (after its 0): shards fly from each, with a pale burst at the first
+-- Fx.MaxBursts. At most Fx.MaxBlocks spots are drawn. A look only.
+function WeaponFxController:_shatter(folder: Folder, swing: { number })
+	local fx = Config.Weapons.FrostNova.Fx
+	for k = 2, math.min(#swing - 1, 2 * fx.MaxBlocks), 2 do
+		local x, z = swing[k], swing[k + 1]
+		local holder = neonPart(folder, fx.Color, Vector3.one * fx.BlockSize * 0.6, CFrame.new(x, fx.BlockSize / 2, z))
+		holder.Transparency = 1
+		emit(holder, {
+			Texture = SPARK,
+			Color = ColorSequence.new(Color3.new(1, 1, 1), fx.Color),
+			LightEmission = 0.4,
+			Size = NumberSequence.new(0.9, 0),
+			Lifetime = NumberRange.new(0.35, 0.6),
+			Speed = NumberRange.new(10, 18),
+			SpreadAngle = Vector2.new(180, 180),
+			Acceleration = Vector3.new(0, -40, 0),
+			Rotation = NumberRange.new(0, 360),
+			RotSpeed = NumberRange.new(-360, 360),
+			Rate = 0,
+		}):Emit(10)
+		if k <= 2 * fx.MaxBursts then
+			self:_pop(folder, Vector3.new(x, fx.BlockSize / 2, z), fx.Color, fx.BlockSize * 2.2, fx.Pop, 0.4)
+		end
+		Debris:AddItem(holder, 0.7)
+	end
 end
 
 -- A flat circle of light that opens to `radius` and fades.

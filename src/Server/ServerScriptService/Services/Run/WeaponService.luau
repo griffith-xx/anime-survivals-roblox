@@ -38,6 +38,7 @@ function WeaponService:OwlInit()
 	self._trails = {} -- UserId -> { x, z of the last patch, patches } of Ember Steps
 	self._rings = {} -- Wind Rings in flight
 	self._tags = {} -- Blast Tags waiting to blast
+	self._shatters = {} -- Frost Novas whose ice waits to shatter
 	self._spots = {} -- Prism Beam: where the enemies near its target stand (EnemyService:NearestSpots)
 end
 
@@ -71,6 +72,7 @@ function WeaponService:_tick()
 	self:_stepTrails(dt)
 	self:_stepRings(dt)
 	self:_stepTags(dt)
+	self:_stepShatters(dt)
 	for _, plr in Players:GetPlayers() do
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -325,6 +327,40 @@ function WeaponService:_stepTags(dt: number)
 	end
 end
 
+-- Frost Nova's ice: once the freeze is over, every enemy within ShardRadius of each frozen enemy still alive takes
+-- Shatter times the damage, once. Sent as a Fired with { 0, x1, z1, ... } (the frozen spots) in the swing slot, so
+-- clients break the ice blocks. A player who is gone or down loses it, like a Blast Tag.
+function WeaponService:_stepShatters(dt: number)
+	for n = #self._shatters, 1, -1 do
+		local ice = self._shatters[n]
+		ice.left -= dt
+		if not self:_rootOf(ice.userId) then
+			table.remove(self._shatters, n)
+		elseif ice.left <= 0 then
+			table.remove(self._shatters, n)
+			local spots = self._spots
+			local count = self.EnemyService:SpotsOf(ice.ids, spots)
+			if count > 0 then
+				local def = Config.Weapons[ice.id]
+				local hits, kills = self.EnemyService:HitSpots(
+					spots,
+					def.ShardRadius,
+					ice.stats.Damage * def.Shatter,
+					self._struck,
+					self._deadXZ
+				)
+				self:_after(ice.userId, hits, kills)
+				self.Client.Fired:FireAll(
+					{ ice.userId, spots[1], spots[2], table.unpack(self._struck, 1, 4 * hits) },
+					{ 0, table.unpack(spots, 1, 2 * count) },
+					ice.id,
+					def.ShardRadius
+				)
+			end
+		end
+	end
+end
+
 -- One kunai: a lane shot like Red's, along the unit direction (dx, dz) from (px, pz). Like Red it flies whether or not
 -- anything stands in the lane.
 function WeaponService:_kunai(userId: number, px: number, pz: number, dx: number, dz: number, held, stats)
@@ -565,7 +601,7 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 		swing = { angle, stats.Range, stats.Arc }
 	elseif stats.Radius then
 		if stats.Slow then
-			-- Frost Nova: the circle also slows what it hits.
+			-- Frost Nova: the circle also slows what it hits (Slow 1 freezes it).
 			hits, kills = self.EnemyService:HitChill(
 				px,
 				pz,
@@ -576,6 +612,21 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 				struck,
 				deadXZ
 			)
+			if hits > 0 and def.Shatter then
+				-- The ice shatters when the freeze ends; clients draw a block on each frozen enemy: { seconds, x1, z1, ... }.
+				local ids = {}
+				for k = 1, hits do
+					ids[struck[4 * k - 3]] = true
+				end
+				local count = self.EnemyService:SpotsOf(ids, self._spots)
+				if count > 0 then
+					table.insert(
+						self._shatters,
+						{ userId = userId, id = held.id, ids = ids, left = stats.SlowSeconds, stats = stats }
+					)
+					swing = { stats.SlowSeconds, table.unpack(self._spots, 1, 2 * count) }
+				end
+			end
 		else
 			hits, kills =
 				self.EnemyService:HitCircle(px, pz, stats.Radius, stats.Damage, stats.Knockback or 0, struck, deadXZ)

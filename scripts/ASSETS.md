@@ -78,7 +78,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | VoidCore | `121558801750809` | a black disc with a spiked rim, `Config.Weapons.VoidOrb.Fx.Heart`, ui/vfx/VoidCore.png (roblox-vfx library `eclipse_disc`); uploaded as given | 2026-12-21 |
 | VoidSwirl_glow | `122972918807675` | a spiral, `Config.Weapons.VoidOrb.Fx.Swirl`, ui/vfx/VoidSwirl_glow.png (library `sprites/swirls/swirl_glow_03`); uploaded as given | 2026-12-21 |
 | GlowSoft | `122095575054638` | a soft light, `Config.Weapons.VoidOrb.Fx.Glow`, ui/vfx/GlowSoft.png (library `glow_falloff`); uploaded as given | 2026-12-21 |
-| IceFloor | `91300905143666` | a sheet of ice with white cracks, `Config.Weapons.FrostNova.Fx.Floor`, drawn by `scripts/make_ice_floor.py` into `ui/vfx/IceFloor.png` | 2026-12-21 |
+| IceFloor | `91300905143666` | not used (Frost Nova's floor was removed, owner, 2026-12-22); a sheet of ice with white cracks, drawn by `scripts/make_ice_floor.py` into `ui/vfx/IceFloor.png` | 2026-12-21 |
 | MeteorFire_4x4 | `70805990279407` | 4 x 4 flipbook of a fireball, `Config.Weapons.MeteorStaff.Fx.Fire`, ui/vfx/MeteorFire_4x4.png (library `flipbooks/fire/fireball_loop_hot_00`); uploaded as given | 2026-12-20 |
 | MageImpact_4x4 | `93573882547695` | 4 x 4 flipbook of a star burst, `Fx.Pop` of ArcaneMissiles, VoidOrb, MeteorStaff and SpiritOwl, ui/vfx/MageImpact_4x4.png (library `flipbooks/impacts/impact_glow_00`); uploaded as given | 2026-12-20 |
 | MissileStreak_beam | `82126584600283` | a comet streak for a Trail, `Config.Weapons.ArcaneMissiles.Fx.Trail`, ui/vfx/MissileStreak_beam.png (library `beams/streak_glow_00`); uploaded as given | 2026-12-20 |

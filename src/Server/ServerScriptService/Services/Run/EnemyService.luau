@@ -414,6 +414,22 @@ function EnemyService:NearestSpots(x: number, z: number, range: number, count: n
 	return n
 end
 
+-- Where the living enemies whose ids are keys of `ids` stand, leaving out bosses and graves, written into `out` as a
+-- flat { x1, z1, ... } list (cleared first). Returns how many (the ice blocks of a Frost Nova).
+function EnemyService:SpotsOf(ids: { [number]: boolean }, out: { number }): number
+	local sim = self._sim
+	table.clear(out)
+	local n = 0
+	for i = 1, sim.count do
+		local kind = sim.kinds[i]
+		if ids[sim.ids[i]] and kind ~= GRAVE_KIND and not Config.Enemy.Heavy[kind] then
+			n += 1
+			out[2 * n - 1], out[2 * n] = sim.xs[i], sim.zs[i]
+		end
+	end
+	return n
+end
+
 -- Damages every enemy within `range` inside an arc of `arc` degrees aimed at the nearest one. With `knockback` each one that is not a boss is also pushed
 -- that many studs away from (x, z). Returns (hits, kills, aim angle in radians).
 function EnemyService:HitArc(

@@ -34,7 +34,7 @@ HOW = {
     "GaleRing": "Auto. Throws a ring at the nearest enemy that flies out, turns and comes back, cutting both ways.",
     "EmberSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",
     "ArcaneMissiles": "Auto. Needs an enemy in reach; fires Targets missiles at that many different enemies, nearest first. Clone Scroll adds missiles.",
-    "FrostNova": "Auto. Needs an enemy in the circle; hurts everything within Radius of the player and slows it by Slow for SlowSeconds. Bosses are hurt, not slowed.",
+    "FrostNova": "Auto. Needs an enemy in the circle; hurts everything within Radius of the player and freezes it for SlowSeconds (no walking, contact damage or shots). Then the ice shatters: everything within ShardRadius of each frozen enemy still alive takes Shatter times Damage, once. Bosses are hurt, not frozen.",
     "VoidOrb": "Auto. Needs an enemy in reach; drops an orb on the nearest one that pulls everything within Radius toward it every Tick for Duration seconds, then bursts for BlastMult times Damage. Bosses are hurt, not pulled.",
     "MeteorStaff": "Auto. Needs an enemy in reach; marks the thickest crowd (best of Dense random enemies) and blasts a circle there after Delay seconds.",
     "SpiritOwl": "Auto. Needs an enemy in reach; each owl (Owls, more at levels 3 and 5) dives at one of the farthest enemies in Range and hurts it and those within Splash. Clone Scroll adds none.",
@@ -290,6 +290,8 @@ def hits_per_use(wid, d, pl, level):
         return v("Duration") / v("Tick")  # a hit every Tick while it lasts
     if wid == "VoidOrb":
         return v("Duration") / v("Tick") + v("BlastMult")  # its pulls, then the burst of BlastMult times Damage
+    if wid == "FrostNova":
+        return 1 + v("Shatter")  # the nova, then the shatter of Shatter times Damage
     if wid == "GaleRing":
         return 2  # out and back
     # One strike, lane, bullet, swing or blast hits one enemy once. Kunai lanes that overlap near the player are ignored.

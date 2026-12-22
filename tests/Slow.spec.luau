@@ -89,3 +89,41 @@ x, z = EnemySim.densest(sim, 200, 0, 10, 5, 8, function(a)
 	return a
 end)
 assert(x == nil and z == nil, "nothing in range gives nil, nil")
+
+-- A freeze (strength 1, Frost Nova) stops the enemy for exactly its time, then it walks again.
+sim = field({ 1, 100, 0 }, { 1, 100, 0 })
+EnemySim.slow(sim, 1, 1, 1)
+assert(EnemySim.frozen(sim, 1) and not EnemySim.frozen(sim, 2), "only the frozen one is frozen")
+run(sim, 1, 0.1)
+assert(sim.xs[1] == 100, "a frozen enemy does not walk")
+assert(not EnemySim.frozen(sim, 1), "the freeze ended on time")
+run(sim, 1, 0.1)
+assert(math.abs(sim.xs[1] - 96) < 1e-9, "after the freeze it walks at full speed")
+
+-- A freeze replaces a weaker, longer slow and its time; a weaker slow on a frozen enemy changes nothing.
+sim = field({ 1, 10, 0 })
+EnemySim.slow(sim, 1, 0.3, 5)
+EnemySim.slow(sim, 1, 1, 1.2)
+assert(sim.slow[1] == 1 and sim.slows[1] == 1.2, "the freeze keeps its own time, not the slow's 5 s")
+EnemySim.slow(sim, 1, 0.3, 2)
+assert(sim.slow[1] == 1 and sim.slows[1] == 1.2, "a Frost Amulet slow does not lengthen a freeze")
+EnemySim.slow(sim, 1, 1, 2)
+assert(sim.slows[1] == 2, "a second, longer freeze lengthens it")
+
+-- A frozen enemy hurts no one on contact.
+sim = field({ 1, 1, 0 }, { 1, 2, 0 })
+EnemySim.slow(sim, 1, 1, 1)
+assert(EnemySim.sumWithin(sim, 0, 0, 3, { 5 }) == 5, "only the unfrozen enemy counts for contact damage")
+
+-- A frozen shooter starts no attack, and one already drawing holds its draw until the freeze ends.
+sim = field({ 3, 10, 0 }, { 3, 20, 0 })
+local always = function()
+	return 0
+end
+EnemySim.slow(sim, 1, 1, 1)
+local began = EnemySim.attack(sim, 3, 0.1, 1, 1.6, 1.1, always, { 0 }, { 0 }, 1, 100)
+assert(#began == 2 and began[1] == sim.ids[2], "the frozen shooter starts no attack")
+EnemySim.slow(sim, 2, 1, 1)
+local holdBefore = sim.holds[2]
+local _, arrows = EnemySim.attack(sim, 3, 1, 1, 1.6, 1.1, always, { 0 }, { 0 }, 1, 100)
+assert(sim.holds[2] == holdBefore and #arrows == 0, "a frozen draw does not go on and lets no arrow go")
