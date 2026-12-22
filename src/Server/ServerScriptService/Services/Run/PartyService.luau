@@ -14,7 +14,7 @@ local PIN_RADIUS = 3 -- studs a downed player may drift from the grave before be
 -- Roster, HP and contact damage for every player in the run. A solo run is a party of 1.
 local PartyService = Owl.CreateService({
 	Name = "PartyService",
-	Dependencies = { "EnemyService", "RunDirectorService", "LoadoutService" },
+	Dependencies = { "EnemyService", "RunDirectorService", "LoadoutService", "PlayerDataService" },
 	Client = {
 		Hp = Owl.CreateProperty(0),
 		MaxHp = Owl.CreateProperty(Config.Player.MaxHp), -- with the permanent HP upgrade, for the HP bar
@@ -47,6 +47,7 @@ function PartyService:OwlInit()
 	self.EnemyService = Owl.GetService("EnemyService")
 	self.RunDirector = Owl.GetService("RunDirectorService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
+	self.PlayerDataService = Owl.GetService("PlayerDataService")
 end
 
 function PartyService:OwlStart()
@@ -232,6 +233,7 @@ function PartyService:_kill(plr: Player)
 	self._hp[plr] = 0
 	self._alive[plr] = false
 	self._shown[plr] = 0
+	self.PlayerDataService:AddStat(plr, "deaths", 1) -- counts towards unlocking Ward Charm and Phoenix Feather
 	self.Client.Hp:SetFor(plr, 0)
 	plr:SetAttribute("Down", true)
 	local humanoid = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")

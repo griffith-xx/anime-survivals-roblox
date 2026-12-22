@@ -28,6 +28,8 @@ assert(ItemUnlocks.describe({ Stat = "kills", Value = 3000 }) == "Defeat 3000 en
 
 assert(ItemUnlocks.isStat("chests") and ItemUnlocks.isStat("gems") and ItemUnlocks.isStat("goldSpent"), "known stats")
 assert(ItemUnlocks.isStat("kills"), "kills is a stat")
+assert(ItemUnlocks.isStat("deaths"), "deaths is a stat")
+assert(ItemUnlocks.describe({ Stat = "deaths", Value = 5 }) == "Fall 5 times", "deaths text")
 assert(not ItemUnlocks.isStat("steps"), "an unknown stat is refused")
 
 for id, row in real do

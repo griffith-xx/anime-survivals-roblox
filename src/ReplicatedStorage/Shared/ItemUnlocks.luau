@@ -18,6 +18,9 @@ local TEXT: { [string]: (value: number) -> string } = {
 	goldSpent = function(value)
 		return `Spend {value} Gold`
 	end,
+	deaths = function(value)
+		return `Fall {value} times`
+	end,
 }
 
 local ItemUnlocks = {}

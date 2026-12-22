@@ -206,43 +206,12 @@ Config.Loadout = {
 	MaxLevel = 5,
 }
 
--- What a new player has (owner, 2026-12-15; the unlock rules for the rest are still to be designed). The other weapons
--- are unlocked by the missions of Config/Missions.luau; a weapon or item a player has not unlocked never appears in their
--- offers. Guard stays unlocked although no crest holds it now.
+-- What a new player has (owner, 2026-12-22, unlock pacing): every other weapon and item is unlocked by a mission
+-- (Config/Missions.luau) or a lifetime goal (Config/ItemUnlocks.luau); one a player has not unlocked never appears in
+-- their offers.
 Config.Unlocked = {
-	-- KunaiFan, BlastTag and the items NoodleBowl, CloneScroll, SpiritMask and Vitality are here so they can be tried
-	-- (owner, 2026-12-16): how they are unlocked is decided later, and then they leave this list.
-	Weapons = {
-		"Whip",
-		"Katana",
-		"Lightning",
-		"Pistol",
-		"KunaiFan",
-		"BlastTag",
-		"ArcaneMissiles",
-		"FrostNova",
-		"VoidOrb",
-		"MeteorStaff",
-		"SpiritOwl",
-		"PrismBeam",
-	},
-	Items = {
-		"Guard",
-		"Haste",
-		"Might",
-		"Magnet",
-		"Swift",
-		"NoodleBowl",
-		"CloneScroll",
-		"SpiritMask",
-		"Vitality",
-		"WardCharm",
-		"PhoenixFeather",
-		"FrostAmulet",
-		"ArcaneFocus",
-		"SoulVial",
-		"BlinkCloak",
-	},
+	Weapons = { "Whip", "Pistol" },
+	Items = { "Guard", "Haste", "Might", "Magnet", "Swift" },
 }
 Config.Missions = require(script.Missions)
 Config.ItemUnlocks = require(script.ItemUnlocks)
@@ -604,10 +573,15 @@ function Config.validate()
 			`Config.ItemUnlocks.{id}: Value is a whole number above 0`
 		)
 	end
-	Missions.validate(
-		Config.Missions,
-		{ weapons = Config.Weapons, start = Config.Unlocked.Weapons, crests = Config.Crests }
-	)
+	Missions.validate(Config.Missions, {
+		weapons = Config.Weapons,
+		start = Config.Unlocked.Weapons,
+		crests = Config.Crests,
+		items = Config.Items,
+		maps = Config.Maps,
+		startItems = Config.Unlocked.Items,
+		itemUnlocks = Config.ItemUnlocks,
+	})
 	for _, recipe in Config.Evolutions do
 		assert(Config.Weapons[recipe.To], `Config.Evolutions: no weapon {recipe.To}`)
 		for _, id in recipe.Weapons or { recipe.Weapon } do

@@ -230,28 +230,40 @@ function IndexController:OwlStart()
 	end
 	refresh()
 	show(first)
+	self.PlayerDataService.LockedMissions:Observe(function(ids: { string })
+		-- The server sends mission ids; Missions.weapons wants the weapons they give.
+		locked = {}
+		for _, id in ids do
+			local mission = Config.Missions[id]
+			if mission and mission.Reward.Weapon then
+				table.insert(locked, mission.Reward.Weapon)
+			end
+		end
+		refresh()
+	end)
+	-- The same rule the server offers by (PlayerDataService:UnlockedItems): lifetime goals, then mission rewards.
+	local stats: { [string]: number } = {}
+	local function refreshItems()
+		itemIds = ItemUnlocks.items(Config.Unlocked.Items, stats, Config.ItemUnlocks)
+		for _, id in Missions.items(done, Config.Missions) do
+			if table.find(itemIds, id) == nil then
+				table.insert(itemIds, id)
+			end
+		end
+		table.sort(itemIds)
+		fill(items, itemCount, itemIds, itemTotal)
+	end
 	self.PlayerDataService.Missions:Observe(function(ids: { string })
 		done = {}
 		for _, id in ids do
 			done[id] = true
 		end
 		refresh()
+		refreshItems()
 	end)
-	self.PlayerDataService.LockedMissions:Observe(function(ids: { string })
-		-- The server sends mission ids; Missions.weapons wants the weapons they give.
-		locked = {}
-		for _, id in ids do
-			local mission = Config.Missions[id]
-			if mission then
-				table.insert(locked, mission.Reward.Weapon)
-			end
-		end
-		refresh()
-	end)
-	self.PlayerDataService.Stats:Observe(function(stats: { [string]: number })
-		itemIds = ItemUnlocks.items(Config.Unlocked.Items, stats, Config.ItemUnlocks)
-		table.sort(itemIds)
-		fill(items, itemCount, itemIds, itemTotal)
+	self.PlayerDataService.Stats:Observe(function(values: { [string]: number })
+		stats = values
+		refreshItems()
 	end)
 
 	-- The top right of the 2 x 3 block of lobby tiles (see the Backpack tile).

@@ -39,7 +39,7 @@ function RunSummaryController:OwlStart()
 	self.MissionService.Completed:Connect(function(id: string)
 		local mission = Config.Missions[id]
 		if mission then
-			table.insert(run.unlocked, mission.Reward.Weapon)
+			table.insert(run.unlocked, mission.Reward.Weapon or mission.Reward.Item)
 		end
 	end)
 

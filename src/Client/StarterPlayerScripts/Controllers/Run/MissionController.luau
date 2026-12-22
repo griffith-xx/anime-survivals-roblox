@@ -16,7 +16,8 @@ function MissionController:OwlStart()
 	Owl.GetService("MissionService").Completed:Connect(function(id: string)
 		local mission = Config.Missions[id]
 		if mission then
-			local def = Config.Weapons[mission.Reward.Weapon]
+			local reward = mission.Reward.Weapon or mission.Reward.Item
+			local def = Config.Weapons[reward] or Config.Items[reward]
 			K.toast(`Unlocked {def.Title or def.Name}!`, "good")
 		end
 	end)

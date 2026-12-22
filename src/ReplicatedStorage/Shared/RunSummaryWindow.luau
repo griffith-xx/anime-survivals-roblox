@@ -173,7 +173,7 @@ return function()
 			local title = K.label(f, "UNLOCKED!", UDim2.fromScale(0.25, 1), "title", GOLD)
 			title.LayoutOrder = 0
 			for i, id in run.unlocked do
-				local def = Config.Weapons[id]
+				local def = Config.Weapons[id] or Config.Items[id] -- a mission gives a weapon or an item
 				slot(f, id, i * 2 - 1)
 				local name = K.label(f, def.Title or def.Name, UDim2.fromScale(0.12, 0.8), "title", WHITE)
 				name.LayoutOrder = i * 2

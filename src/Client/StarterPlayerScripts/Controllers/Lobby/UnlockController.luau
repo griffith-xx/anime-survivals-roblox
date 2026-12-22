@@ -155,6 +155,12 @@ function UnlockController:OwlStart()
 		end)
 	end
 
+	-- The shown name of a weapon or a map in a mission's text.
+	local function shownName(id: string): string
+		local def = Config.Weapons[id] or Config.Maps[id]
+		return if def then def.Title or def.Name else id
+	end
+
 	local ids = {}
 	for id in Config.Missions do
 		table.insert(ids, id)
@@ -167,9 +173,15 @@ function UnlockController:OwlStart()
 		table.insert(itemRows, id)
 	end
 	table.sort(itemRows)
+	local missionItems = {}
+	for _, mission in Config.Missions do
+		if mission.Reward.Item then
+			missionItems[mission.Reward.Item] = true
+		end
+	end
 	local itemShut = {}
 	for id in Config.Items do
-		if not table.find(Config.Unlocked.Items, id) and Config.ItemUnlocks[id] == nil then
+		if not table.find(Config.Unlocked.Items, id) and Config.ItemUnlocks[id] == nil and not missionItems[id] then
 			table.insert(itemShut, id)
 		end
 	end
@@ -206,7 +218,7 @@ function UnlockController:OwlStart()
 			-- A locked mission says nothing about itself (owner, 2026-12-14).
 			local what = K.label(
 				row,
-				if locked[id] then "????" else `{Missions.describe(mission)}.`,
+				if locked[id] then "????" else `{Missions.describe(mission, shownName)}.`,
 				UDim2.fromScale(0.71, 0.4),
 				"body",
 				if locked[id] then GREY else WHITE
@@ -217,14 +229,15 @@ function UnlockController:OwlStart()
 			if locked[id] then
 				K.label(square(row, 0.93, 0.78), "?", UDim2.fromScale(1, 1), "head", GREY)
 			else
-				-- The same frame as a weapon in the Backpack and in a run.
-				local prize = SlotFrame(mission.Reward.Weapon)
+				-- The same frame as a weapon or an item in the Backpack and in a run.
+				local reward = mission.Reward.Weapon or mission.Reward.Item
+				local prize = SlotFrame(reward)
 				prize.AnchorPoint = Vector2.new(0.5, 0.5)
 				prize.Position = UDim2.fromScale(0.93, 0.5)
 				prize.Size = UDim2.fromScale(0.78, 0.78)
 				prize.SizeConstraint = Enum.SizeConstraint.RelativeYY
 				prize.Parent = row
-				attach(prize, mission.Reward.Weapon)
+				attach(prize, reward)
 			end
 		end
 

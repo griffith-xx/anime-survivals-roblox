@@ -248,14 +248,18 @@ function PlayerDataService:UnlockedWeapons(plr: Player): { string }
 	return Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions, lockedWeapons(plr))
 end
 
--- The items a player may be offered on a level-up: only the starting ones until their data has loaded.
+-- The items a player may be offered on a level-up: the starting ones, those of a lifetime goal, then those of a finished
+-- mission; only the starting ones until their data has loaded.
 function PlayerDataService:UnlockedItems(plr: Player): { string }
 	local profile = Data.Get(plr)
-	return ItemUnlocks.items(
-		Config.Unlocked.Items,
-		if profile then profile:Get("Stats") or {} else {},
-		Config.ItemUnlocks
-	)
+	local ids =
+		ItemUnlocks.items(Config.Unlocked.Items, if profile then profile:Get("Stats") or {} else {}, Config.ItemUnlocks)
+	for _, id in Missions.items(if profile then profile:Get("Missions") or {} else {}, Config.Missions) do
+		if table.find(ids, id) == nil then
+			table.insert(ids, id)
+		end
+	end
+	return ids
 end
 
 -- Adds to a lifetime counter (ItemUnlocks.isStat) and tells the player of an item it unlocks. False when the stat is
