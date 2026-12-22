@@ -75,7 +75,7 @@ Weapons fire automatically; there are many types, in the style of Vampire Surviv
 
 - How each weapon behaves, how weapons unlock and the evolution recipes: [docs/WEAPON_DESIGN.md](docs/WEAPON_DESIGN.md).
 - How each item behaves and how items unlock: [docs/ITEM_DESIGN.md](docs/ITEM_DESIGN.md).
-- Numbers per weapon, item and crest (damage, cooldown, range, per level, unlock): [spreadsheets/GameData.xlsx](spreadsheets/GameData.xlsx); all of them are proposals.
+- Numbers per weapon, item and crest (damage, cooldown, range, per level, unlock): [spreadsheets/GameData.xlsx](spreadsheets/GameData.xlsx); all of them are proposals. The sheet is updated only now and then, so it can lag behind the latest values: `Config` is the truth.
 
 ## Run loop
 

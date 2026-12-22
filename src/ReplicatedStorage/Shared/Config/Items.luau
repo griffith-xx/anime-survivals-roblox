@@ -121,7 +121,7 @@ return {
 		PerLevel = 0.15,
 		Info = "effect duration",
 		Icon = "rbxassetid://84179049813172", -- ids: scripts/ASSETS.md
-		Description = "What lasts, lasts longer: Seal, Ember Steps, Void Orb and every slow.", -- what the item does, in a sentence
+		Description = "What lasts, lasts longer: Seal, Fire Steps, Void Orb and every slow.", -- what the item does, in a sentence
 	},
 	SoulVial = {
 		Name = "SoulVial",

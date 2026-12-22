@@ -209,13 +209,13 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 			end
 		end
 	end,
-	EmberSteps = function(self, folder, flat, swing, area)
+	FireSteps = function(self, folder, flat, swing, area)
 		if swing then
 			self:_burn(folder, flat, swing[1], area or 0)
-			local gap = Config.Weapons.EmberSteps.Sound.Gap
-			if flat[1] == Players.LocalPlayer.UserId and os.clock() - self._emberSoundAt >= gap then
-				self._emberSoundAt = os.clock()
-				self:_play("EmberSteps")
+			local gap = Config.Weapons.FireSteps.Sound.Gap
+			if flat[1] == Players.LocalPlayer.UserId and os.clock() - self._fireSoundAt >= gap then
+				self._fireSoundAt = os.clock()
+				self:_play("FireSteps")
 			end
 		end
 	end,
@@ -451,7 +451,7 @@ function WeaponFxController:OwlStart()
 		end
 	end
 	self._shotSoundAt = -math.huge -- when the pistol sound last played
-	self._emberSoundAt = -math.huge -- and Ember Steps'
+	self._fireSoundAt = -math.huge -- and Fire Steps'
 	self._kunaiSoundAt = -math.huge -- and the last kunai of Kunai Fan
 	self._cannonSoundAt = -math.huge -- and the last bullet of the Cannon
 
@@ -1328,56 +1328,82 @@ function WeaponFxController:_seal(folder: Folder, flat: { number }, seconds: num
 	})
 end
 
--- A patch of Ember Steps for `seconds`: scorched ground as wide as what burns, with flames and sparks. No model.
+-- A patch of Fire Steps for `seconds`: charred ground as wide as what burns, glowing with heat, an ember edge that pops
+-- out to the size of what burns, small cel flames and embers drifting up. No model.
 function WeaponFxController:_burn(folder: Folder, flat: { number }, seconds: number, radius: number)
 	local player = Players:GetPlayerByUserId(flat[1])
 	if not player then
 		return
 	end
-	local fx = Config.Weapons.EmberSteps.Fx
-	local holder = field(folder, flat[2], flat[3], radius)
-	local at = CFrame.new(flat[2], 0.05 + RANDOM:NextNumber(0, 0.04), flat[3]) * CFrame.Angles(0, 0, math.pi / 2)
+	local fx = Config.Weapons.FireSteps.Fx
+	local x, z = flat[2], flat[3]
+	local holder = field(folder, x, z, radius)
+	local lift = RANDOM:NextNumber(0, 0.04) -- patches that overlap do not flicker
+	local at = CFrame.new(x, 0.05 + lift, z) * CFrame.Angles(0, 0, math.pi / 2)
 	local scorch = neonPart(holder, fx.Scorch, Vector3.new(0.08, radius * 2, radius * 2), at)
 	scorch.Shape = Enum.PartType.Cylinder
 	scorch.Material = Enum.Material.SmoothPlastic
 	scorch.Transparency = fx.Transparency
+	local _, heat = groundPic(holder, x, 0.1 + lift, z, radius * 2.2, fx.Glow, fx.Heat)
+	heat.ImageTransparency = 0.3
+	local side = radius * 2 / RING_FILL
+	local ring, edge = groundPic(holder, x, 0.12 + lift, z, side * 0.5, fx.Ring, fx.Edge)
+	edge.ImageTransparency = 0.15
+	TweenService:Create(ring, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Size = Vector3.new(side, 0.05, side),
+	}):Play()
 	local flames = emit(
 		holder,
 		rising({
-			Texture = FIRE,
-			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 220, 90)),
-				ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 120, 20)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 30, 10)),
+			Texture = fx.Fire,
+			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
+			FlipbookMode = Enum.ParticleFlipbookMode.Loop,
+			FlipbookFramerate = NumberRange.new(16, 24),
+			FlipbookStartRandom = true,
+			LightEmission = 0.15, -- coloured already; more turns it pale over the green ground (MISTAKE_INDEX 22)
+			-- half the drawn width: grows to about 1.5 studs and shrinks away as it rises
+			Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.25),
+				NumberSequenceKeypoint.new(0.3, 0.75),
+				NumberSequenceKeypoint.new(1, 0.15),
 			}),
-			LightEmission = 0.4, -- more turns red to cream over the green ground (MISTAKE.md 22)
-			Size = NumberSequence.new(radius * 0.6, 0),
-			Transparency = NumberSequence.new(0.1, 1),
-			Lifetime = NumberRange.new(0.45, 0.8),
-			Speed = NumberRange.new(2, 5),
-			Rotation = NumberRange.new(0, 360),
-			RotSpeed = NumberRange.new(-90, 90),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.2),
+				NumberSequenceKeypoint.new(0.7, 0.3),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Lifetime = NumberRange.new(0.5, 0.8),
+			Speed = NumberRange.new(1.5, 3.5),
+			Rotation = NumberRange.new(-15, 15),
 			Rate = fx.Flames,
 		})
 	)
-	local sparks = emit(
+	local embers = emit(
 		holder,
 		rising({
 			Texture = SPARK,
-			Color = ColorSequence.new(Color3.fromRGB(255, 170, 40)),
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 230, 120)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 130, 30)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 40, 10)),
+			}),
 			LightEmission = 1,
-			Size = NumberSequence.new(0.45, 0),
-			Lifetime = NumberRange.new(0.6, 1.1),
-			Speed = NumberRange.new(5, 9),
-			SpreadAngle = Vector2.new(15, 15),
-			Rate = fx.Sparks,
+			Size = NumberSequence.new(0.22, 0),
+			Lifetime = NumberRange.new(1, 1.6),
+			Speed = NumberRange.new(2, 4),
+			Drag = 1,
+			Acceleration = Vector3.new(0, 2, 0),
+			SpreadAngle = Vector2.new(25, 25),
+			Rate = fx.Embers,
 		})
 	)
-	flames:Emit(6)
+	flames:Emit(5)
+	embers:Emit(6)
 	table.insert(self._marks, {
 		root = holder,
 		part = scorch,
-		emitters = { flames, sparks },
+		emitters = { flames, embers },
+		pictures = { { heat, heat.ImageTransparency }, { edge, edge.ImageTransparency } },
 		player = player,
 		fade = fx.Transparency,
 		ends = self._time + seconds,
@@ -1395,12 +1421,18 @@ function WeaponFxController:_fadeMarks()
 				emitter.Enabled = false
 			end
 			mark.part.Transparency = 1
-			Debris:AddItem(mark.root, 1.2) -- the longest particle
+			for _, picture in mark.pictures or {} do
+				picture[1].ImageTransparency = 1
+			end
+			Debris:AddItem(mark.root, 1.6) -- the longest particle (Fire Steps' embers)
 			table.remove(self._marks, n)
 			continue
 		end
 		if left < 0.4 then
 			mark.part.Transparency = 1 - (1 - mark.fade) * left / 0.4
+			for _, picture in mark.pictures or {} do
+				picture[1].ImageTransparency = 1 - (1 - picture[2]) * left / 0.4
+			end
 		end
 		if mark.spin then
 			mark.part.CFrame = mark.base * CFrame.Angles(0, self._time * mark.spin, 0)

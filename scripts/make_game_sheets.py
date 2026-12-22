@@ -2,7 +2,8 @@
 
     python scripts/make_game_sheets.py
 
-Numbers are read from src/ReplicatedStorage/Shared/Config, so run it again after a balance change. The plain-words
+Numbers are read from src/ReplicatedStorage/Shared/Config. Run it only when the owner asks for an update, not after
+every balance change. The plain-words
 columns ("How it hits") are written by hand in HOW below: add a line there for a new weapon.
 Needs openpyxl (pip install openpyxl).
 """
@@ -32,7 +33,7 @@ HOW = {
     "DragonSlash": "Auto. Evolved weapon, no levels. Needs an enemy in reach; cuts the whole circle around the player with purple wind, hurts all of it and pushes non-bosses out.",
     "Seal": "Auto. Lays a talisman circle under the player that burns what stands in it for Duration seconds.",
     "GaleRing": "Auto. Needs an enemy in reach; throws one ring at the nearest enemy. It slows to a stop Range out, turns, and swings to and fro through where it was thrown, stopping Range out on either side, Turns times; then it flies off Back studs. It cuts every enemy once each pass. Levels add Range and a turn at levels 3 and 5; Clone Scroll does nothing for it.",
-    "EmberSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",
+    "FireSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",
     "ArcaneMissiles": "Auto. Needs an enemy in reach; fires Targets missiles at that many different enemies, nearest first. Clone Scroll adds missiles.",
     "FrostNova": "Auto. Needs an enemy in the circle; hurts everything within Radius of the player and freezes it for SlowSeconds (no walking, contact damage or shots). Then the ice shatters: everything within ShardRadius of each frozen enemy still alive takes Shatter times Damage, once. Bosses are hurt, not frozen.",
     "VoidOrb": "Auto. Needs an enemy in reach; drops an orb on the nearest one that sucks everything within Radius into its middle (Pull studs a second, swirling Spin studs a second, held to 1 - HoldSlow of their walking speed) for Duration seconds, hurting it every Tick, then bursts for BlastMult times Damage. Bosses are hurt, not pulled.",
@@ -317,7 +318,7 @@ def enemies_per_use(wid, d, pl, level):
     def lane(count, width):
         return count * min(v("Range"), CROWD_RADIUS) * width * density
 
-    if wid in ("Blue", "FrostNova", "DragonSlash", "Purple", "Seal", "BlastTag", "MeteorStaff", "VoidOrb", "EmberSteps"):
+    if wid in ("Blue", "FrostNova", "DragonSlash", "Purple", "Seal", "BlastTag", "MeteorStaff", "VoidOrb", "FireSteps"):
         n = circle(v("Radius"))  # a circle round the player or on a spot
         if wid == "MeteorStaff":
             n *= math.floor(v("Count"))  # each meteor on another crowd

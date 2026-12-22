@@ -35,7 +35,7 @@ function WeaponService:OwlInit()
 	self._struck = {}
 	self._deadXZ = {}
 	self._zones = {} -- Seals on the ground
-	self._trails = {} -- UserId -> { x, z of the last patch, patches } of Ember Steps
+	self._trails = {} -- UserId -> { x, z of the last patch, patches } of Fire Steps
 	self._rings = {} -- Wind Rings in flight
 	self._tags = {} -- Blast Tags waiting to blast
 	self._shatters = {} -- Frost Novas whose ice waits to shatter
@@ -235,7 +235,7 @@ function WeaponService:_prism(userId: number, cf: CFrame, held, stats): boolean
 	return true
 end
 
--- Ember Steps: a new patch once the player has walked Spacing studs from the last one.
+-- Fire Steps: a new patch once the player has walked Spacing studs from the last one.
 function WeaponService:_dropPatch(userId: number, at: Vector3, held, mods)
 	local def = Config.Weapons[held.id]
 	local trail = self._trails[userId]

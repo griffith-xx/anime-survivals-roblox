@@ -36,7 +36,7 @@ local rules = {
 		Red = {},
 		Seal = {},
 		GaleRing = {},
-		EmberSteps = {},
+		FireSteps = {},
 	},
 	start = start,
 	crests = { Broken = { Free = true, Weapon = "Katana" }, Pistol = { Weapon = "Pistol" } },

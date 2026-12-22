@@ -107,7 +107,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | DragonSlash_icon | `138959294959674` | `Config.Weapons.DragonSlash.Icon`, from `ui/icons/weapons/DragonSlash.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
 | Pistol_icon | `140650649143220` | `Config.Weapons.Pistol.Icon`, from `ui/icons/weapons/Pistol_icon.png` | 2026-12-09 |
 | SealCircle_icon | `132304314400075` | `Config.Weapons.Seal.Icon`, from `ui/icons/weapons/SealCircle_icon_ink.png` (owner gave the picture) | 2026-12-14 |
-| FireSteps_icon | `103009889865229` | `Config.Weapons.EmberSteps.Icon`, from `ui/icons/weapons/FireSteps_icon_ink.png` (owner gave the picture) | 2026-12-14 |
+| FireSteps_icon | `103009889865229` | `Config.Weapons.FireSteps.Icon`, from `ui/icons/weapons/FireSteps_icon_ink.png` (owner gave the picture) | 2026-12-14 |
 | WindChakram_icon | `82910648689737` | **Never use. Moderated:** four bent arms read as a swastika and the account got a warning. Do not upload that shape again | 2026-12-14 |
 | GaleRing_icon | `97832936884917` | `Config.Weapons.GaleRing.Icon`, from `ui/icons/weapons/GaleRing_icon_ink.png` (owner gave the picture) | 2026-12-14 |
 | Katana_icon_256 | `90483375700866` | `Config.Weapons.Katana.Icon`, from `ui/icons/weapons/Katana_icon.png` (the 256 x 256 file, renamed from `Katana_icon_256.png` by the owner, 2026-12-11; same bytes) | 2026-12-08 |
@@ -152,7 +152,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | gale_ring_throw | `101679169804774` | `Config.Weapons.GaleRing.Sound.Id` (owner gave it) | 2026-12-14 |
 | kunai_throw | `93354279014727` | `Config.Weapons.KunaiFan.Sound.Id` (owner gave it) | 2026-12-17 |
 | blast_tag | `101241440614622` | `Config.Weapons.BlastTag.Sound.Id` (owner gave it) | 2026-12-17 |
-| ember_drop | `110176357229970` | `Config.Weapons.EmberSteps.Sound.Id` (owner gave it) | 2026-12-14 |
+| ember_drop | `110176357229970` | `Config.Weapons.FireSteps.Sound.Id` (owner gave it) | 2026-12-14 |
 | chest_open | `134711562929554` | `Config.Sound.Chest.Open` (owner gave it) | 2026-12-12 |
 | reel_spin | `137044825105000` | `Config.Sound.Chest.Spin` (owner gave it) | 2026-12-12 |
 | reel_stop | `105042334136698` | `Config.Sound.Chest.Stop` (owner gave it) | 2026-12-12 |
