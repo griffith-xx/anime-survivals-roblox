@@ -276,10 +276,10 @@ function WeaponService:_stepRings(dt: number)
 			continue
 		end
 		local flight = ring.flight
-		local wasBack = flight.back
+		local leg = flight.leg
 		-- shortcut: hits are tested where the ring ends each tick (4 studs apart at 15 Hz, inside its width); test
 		-- the path between if Speed grows past twice HitRadius a tick.
-		local done = Boomerang.step(flight, root.Position.X, root.Position.Z, ring.speed * dt)
+		local done = Boomerang.step(flight, dt)
 		local hits, kills = self.EnemyService:HitSpots(
 			{ flight.x, flight.z },
 			ring.stats.HitRadius,
@@ -289,8 +289,8 @@ function WeaponService:_stepRings(dt: number)
 			ring.skip
 		)
 		self:_report(ring.userId, flight.x, flight.z, hits, kills, ring.id, ring.stats.HitRadius)
-		if flight.back and not wasBack then
-			table.clear(ring.skip) -- it cuts everyone once more on the way home
+		if flight.leg ~= leg then
+			table.clear(ring.skip) -- it cuts everyone once more after each turn
 		end
 		if done then
 			table.remove(self._rings, n)
@@ -578,25 +578,23 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 		end
 		return
 	elseif def.Boomerang then
-		-- Thrown only when an enemy is in reach: a fan of stats.Count rings (levels and Clone Scroll add some), RingFan
-		-- degrees apart, centred on the nearest one all round. Each ring is its own flight and its own Fired.
+		-- Thrown only when an enemy is in reach, at the nearest one all round: one ring (Clone Scroll adds none) that
+		-- swings to and fro stats.Turns times (levels add some) before it flies off.
 		local dx, dz = self.EnemyService:AimAhead(px, pz, stats.Range, 1, 0, 180)
 		if dx then
-			local count = stats.Count or 1
-			local base = math.atan2(dz, dx)
-			for k = 1, count do
-				local angle = base + math.rad(def.RingFan or 0) * (k - (count + 1) / 2)
-				local rx, rz = math.cos(angle), math.sin(angle)
-				table.insert(self._rings, {
-					userId = userId,
-					id = held.id,
-					stats = stats,
-					speed = def.Speed,
-					flight = Boomerang.new(px, pz, rx, rz, stats.Range),
-					skip = {},
-				})
-				self.Client.Fired:FireAll({ userId, px, pz }, { rx, rz, stats.Range }, held.id, stats.HitRadius)
-			end
+			table.insert(self._rings, {
+				userId = userId,
+				id = held.id,
+				stats = stats,
+				flight = Boomerang.new(px, pz, dx, dz, stats.Range, def.Back, def.Speed, stats.Turns),
+				skip = {},
+			})
+			self.Client.Fired:FireAll(
+				{ userId, px, pz },
+				{ dx, dz, stats.Range, stats.Turns },
+				held.id,
+				stats.HitRadius
+			)
 			next[held.id] = now + stats.Cooldown
 		end
 		return

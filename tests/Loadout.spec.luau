@@ -328,6 +328,10 @@ do
 		Loadout.mods(Loadout.new({}, { CloneScroll = 3 }), { CloneScroll = { Stat = "projectiles", PerLevel = 1 } })
 	assert(Loadout.weaponStats(owl, 5, clone).Owls == 3, "Clone Scroll does not add owls")
 	assert(Loadout.weaponStats(lasting, 1, neutral).Owls == nil, "no Owls, no Owls")
+	local ring = { Damage = 1, Cooldown = 1, Range = 1, Turns = 1, PerLevel = { Damage = 0, Cooldown = 0, Turns = 0.5 } }
+	assert(Loadout.weaponStats(ring, 5, neutral).Turns == 3, "one turn more at levels 3 and 5")
+	assert(Loadout.weaponStats(ring, 5, clone).Turns == 3, "Clone Scroll does not add turns")
+	assert(Loadout.weaponStats(ring, 5, clone).Count == nil, "a Wind Ring has no Count for Clone Scroll to add to")
 end
 do
 	-- Prism Beam: Count is the number of rays the beam breaks into, one more at levels 3 and 5, and Clone Scroll adds one

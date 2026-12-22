@@ -204,6 +204,7 @@ function Loadout.weaponStats(
 		SlowSeconds: number?, -- for how long
 		Owls: number?, -- how many owls a Spirit Owl holds
 		HitRadius: number?, -- of a thing that flies (Wind Ring)
+		Turns: number?, -- how often a Wind Ring turns before it flies off
 		ReachScale: number?,
 		PerLevel: {
 			Damage: number,
@@ -217,6 +218,7 @@ function Loadout.weaponStats(
 			Duration: number?,
 			SlowSeconds: number?,
 			Owls: number?,
+			Turns: number?,
 		},
 	},
 	level: number,
@@ -237,6 +239,7 @@ function Loadout.weaponStats(
 	Slow: number?,
 	SlowSeconds: number?,
 	Owls: number?,
+	Turns: number?,
 }
 	local up = level - 1
 	local range = def.Range + (def.PerLevel.Range or 0) * up
@@ -274,6 +277,8 @@ function Loadout.weaponStats(
 			else nil,
 		-- Clone Scroll adds no owls: they hover and hunt, they are not shots.
 		Owls = if def.Owls then math.floor(def.Owls + (def.PerLevel.Owls or 0) * up) else nil,
+		-- Clone Scroll adds no turns either: a Wind Ring is one ring.
+		Turns = if def.Turns then math.floor(def.Turns + (def.PerLevel.Turns or 0) * up) else nil,
 	}
 end
 

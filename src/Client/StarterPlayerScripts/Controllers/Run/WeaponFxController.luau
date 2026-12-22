@@ -1994,7 +1994,7 @@ function WeaponFxController:_tagBlast(folder: Folder, x: number, z: number, radi
 end
 
 -- Wind Ring: its model, as wide as the circle that hits, flying as the server's does (Shared/Boomerang), spinning, with
--- a swirl off each spike, a wind spiral turning round it over a soft light, and a wake behind. One call per ring of the fan.
+-- a swirl off each spike, a wind spiral turning round it over a soft light, and a wake behind.
 function WeaponFxController:_throw(folder: Folder, flat: { number }, shot: { number }, radius: number)
 	local player = Players:GetPlayerByUserId(flat[1])
 	if not player then
@@ -2092,7 +2092,16 @@ function WeaponFxController:_throw(folder: Folder, flat: { number }, shot: { num
 		facing = facing,
 		hub = hub,
 		player = player,
-		flight = Boomerang.new(flat[2], flat[3], shot[1], shot[2], shot[3]),
+		flight = Boomerang.new(
+			flat[2],
+			flat[3],
+			shot[1],
+			shot[2],
+			shot[3],
+			Config.Weapons.GaleRing.Back,
+			Config.Weapons.GaleRing.Speed,
+			shot[4]
+		),
 	}
 	self:_placeRing(ring)
 	part.Parent, wake.Parent = folder, folder
@@ -2113,15 +2122,10 @@ function WeaponFxController:_placeRing(ring)
 end
 
 function WeaponFxController:_flyRings(dt: number)
-	local def = Config.Weapons.GaleRing
 	for n = #self._rings, 1, -1 do
 		local ring = self._rings[n]
 		local root = ring.player.Character and ring.player.Character:FindFirstChild("HumanoidRootPart")
-		if
-			not (self._running and root)
-			or ring.player:GetAttribute("Down")
-			or Boomerang.step(ring.flight, root.Position.X, root.Position.Z, def.Speed * dt)
-		then
+		if not (self._running and root) or ring.player:GetAttribute("Down") or Boomerang.step(ring.flight, dt) then
 			ring.part:Destroy()
 			ring.dust.Enabled, ring.gust.Enabled, ring.glow.Enabled = false, false, false
 			Debris:AddItem(ring.wake, 0.5) -- the end of the wake

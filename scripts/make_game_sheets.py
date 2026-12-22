@@ -31,7 +31,7 @@ HOW = {
     "Cannon": "Auto. Evolved weapon, no levels. Needs an enemy in reach; shoots a volley of big bullets side by side at the nearest one, each hitting its whole lane. Clone Scroll adds a bullet a level (Count 1 + up to 3).",
     "DragonSlash": "Auto. Evolved weapon, no levels. Needs an enemy in reach; cuts the whole circle around the player with purple wind, hurts all of it and pushes non-bosses out.",
     "Seal": "Auto. Lays a talisman circle under the player that burns what stands in it for Duration seconds.",
-    "GaleRing": "Auto. Needs an enemy in reach; throws a fan of Count rings, RingFan degrees apart, centred on the nearest enemy. Each flies out Range, turns and comes back, cutting both ways. One more ring at levels 3 and 5; Clone Scroll adds rings.",
+    "GaleRing": "Auto. Needs an enemy in reach; throws one ring at the nearest enemy. It slows to a stop Range out, turns, and swings to and fro through where it was thrown, stopping Range out on either side, Turns times; then it flies off Back studs. It cuts every enemy once each pass. Levels add Range and a turn at levels 3 and 5; Clone Scroll does nothing for it.",
     "EmberSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",
     "ArcaneMissiles": "Auto. Needs an enemy in reach; fires Targets missiles at that many different enemies, nearest first. Clone Scroll adds missiles.",
     "FrostNova": "Auto. Needs an enemy in the circle; hurts everything within Radius of the player and freezes it for SlowSeconds (no walking, contact damage or shots). Then the ice shatters: everything within ShardRadius of each frozen enemy still alive takes Shatter times Damage, once. Bosses are hurt, not frozen.",
@@ -293,7 +293,7 @@ def hits_per_use(wid, d, pl, level):
     if wid == "FrostNova":
         return 1 + v("Shatter")  # the nova, then the shatter of Shatter times Damage
     if wid == "GaleRing":
-        return 2  # out and back
+        return math.floor(v("Turns")) + 1  # once out, once after each turn
     # One strike, lane, bullet, swing or blast hits one enemy once. Kunai lanes that overlap near the player are ignored.
     return 1
 
@@ -332,7 +332,7 @@ def enemies_per_use(wid, d, pl, level):
     elif wid == "Red":
         n = lane(1, v("Width")) + circle(v("Splash"))  # the lane, then the blast where it ends
     elif wid == "GaleRing":
-        n = lane(math.floor(v("Count")) or 1, GALE_WIDTH)  # every ring of the fan
+        n = lane(1, GALE_WIDTH)  # one ring along one line
     elif wid == "ArcaneMissiles":
         n = math.floor(v("Targets"))  # one enemy each
     elif wid in ("Lightning", "Pistol", "SpiritOwl"):
