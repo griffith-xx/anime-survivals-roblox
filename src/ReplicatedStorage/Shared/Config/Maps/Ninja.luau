@@ -7,7 +7,7 @@ return {
 	-- (Config.Enemy.FinalLook).
 	Enemies = {
 		Chasers = { "RogueNinja", "PuppetWarrior", "ToadSummon", "Skeleton" },
-		Sizes = { RogueNinja = 1.4 }, -- drawn 1.4 times the usual chaser size (it is narrow); the hit area is unchanged
+		Sizes = { RogueNinja = 1.4, Skeleton = 1.5 }, -- drawn bigger than the usual chaser (RogueNinja is narrow); the hit area is unchanged
 		ModelBoxes = 50, -- the new models have 68 to 82 boxes: look in game that no limb is lost (MISTAKE.md 32)
 		Shooter = "GoblinArcher",
 		ShooterWholeBones = { bow = true, arrow = true },

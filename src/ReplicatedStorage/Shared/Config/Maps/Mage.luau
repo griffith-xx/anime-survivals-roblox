@@ -6,6 +6,7 @@ return {
 	-- until the owner makes a mage one (ImpCaster is a concept only). Death is the same on every map (Config.Enemy.FinalLook).
 	Enemies = {
 		Chasers = { "ImpJester", "DemonBrute", "Skeleton" },
+		Sizes = { Skeleton = 1.5 }, -- drawn 1.5 times the usual chaser size; the hit area is unchanged
 		ModelBoxes = 50,
 		Shooter = "HexWarlock",
 		ShooterWholeBones = { orb = true },

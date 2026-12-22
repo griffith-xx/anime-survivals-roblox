@@ -5,6 +5,7 @@ return {
 	-- boss in Bosses). BossScale fits the boss model's own size. Death is the same on every map (Config.Enemy.FinalLook).
 	Enemies = {
 		Chasers = { "Goblin", "CaveBat", "RockBeetle", "Skeleton" },
+		Sizes = { Skeleton = 1.5 }, -- drawn 1.5 times the usual chaser size; the hit area is unchanged
 		ModelBoxes = 50, -- boxes drawn per minion, the shooter and miniboss too (owner, for now)
 		Shooter = "GoblinArcher",
 		ShooterWholeBones = { bow = true, arrow = true }, -- bones that keep all their boxes (ModelBoxes would cut them)
