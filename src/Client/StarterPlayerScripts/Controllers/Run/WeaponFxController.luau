@@ -246,7 +246,7 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 		if swing then
 			self:_tag(folder, flat, swing[1], area or 0)
 		else
-			self:_wave(folder, flat[2], flat[3], area or 0, Config.Weapons.BlastTag.Fx.Color)
+			self:_tagBlast(folder, flat[2], flat[3], area or 0)
 			if flat[1] == Players.LocalPlayer.UserId then
 				self:_play("BlastTag")
 			end
@@ -1853,6 +1853,77 @@ function WeaponFxController:_tag(folder: Folder, flat: { number }, seconds: numb
 		fade = 0,
 		ends = self._time + seconds,
 	})
+end
+
+-- Blast Tag's blast: the ring on the ground, a fireball that swells to the circle's size and fades, fire and smoke rising
+-- from it and sparks flying out. Sized by the radius the server hit. A look only.
+function WeaponFxController:_tagBlast(folder: Folder, x: number, z: number, radius: number)
+	local fx = Config.Weapons.BlastTag.Fx
+	self:_wave(folder, x, z, radius, fx.Color)
+
+	local ball = neonPart(folder, fx.Core, Vector3.one * radius * 0.4, CFrame.new(x, radius * 0.3, z))
+	ball.Shape = Enum.PartType.Ball
+	ball.Transparency = 0.25
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = fx.Color, radius * 2, 2
+	light.Parent = ball
+	local grow = TweenInfo.new(fx.BlastSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(ball, grow, { Size = Vector3.one * radius * 1.5, Transparency = 1, Color = fx.Color }):Play()
+	TweenService:Create(light, grow, { Brightness = 0 }):Play()
+	Debris:AddItem(ball, fx.BlastSeconds)
+
+	local holder = field(folder, x, z, radius * 0.6)
+	emit(holder, {
+		Texture = FIRE,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, fx.Core),
+			ColorSequenceKeypoint.new(0.4, fx.Color),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 30, 10)),
+		}),
+		LightEmission = 0.6,
+		Size = NumberSequence.new(radius * 0.25, radius * 0.45),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.1),
+			NumberSequenceKeypoint.new(0.6, 0.4),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Lifetime = NumberRange.new(0.4, 0.8),
+		Speed = NumberRange.new(radius * 0.4, radius * 1.2),
+		SpreadAngle = Vector2.new(60, 60),
+		EmissionDirection = Enum.NormalId.Top,
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-90, 90),
+		Rate = 0,
+	}):Emit(14)
+	emit(holder, {
+		Texture = SPARK,
+		Color = ColorSequence.new(fx.Core, fx.Color),
+		LightEmission = 0.5,
+		Size = NumberSequence.new(0.9, 0),
+		Lifetime = NumberRange.new(0.4, 0.8),
+		Speed = NumberRange.new(radius * 1.5, radius * 3),
+		SpreadAngle = Vector2.new(180, 180),
+		Acceleration = Vector3.new(0, -radius * 2, 0),
+		Rate = 0,
+	}):Emit(24)
+	emit(holder, {
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = ColorSequence.new(fx.Smoke),
+		LightEmission = 0,
+		LightInfluence = 0.5,
+		Size = NumberSequence.new(radius * 0.25, radius * 0.6),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.5),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Lifetime = NumberRange.new(0.8, 1.3),
+		Speed = NumberRange.new(2, radius * 0.5),
+		SpreadAngle = Vector2.new(50, 50),
+		EmissionDirection = Enum.NormalId.Top,
+		Acceleration = Vector3.new(0, 3, 0),
+		Rate = 0,
+	}):Emit(8)
+	Debris:AddItem(holder, 1.5)
 end
 
 -- Wind Ring: its model, as wide as the circle that hits, flying as the server's does (Shared/Boomerang), spinning, with

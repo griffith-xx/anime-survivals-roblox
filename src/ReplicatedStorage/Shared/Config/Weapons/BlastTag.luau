@@ -13,10 +13,15 @@ return {
 	Sound = {
 		Id = "rbxassetid://101241440614622", -- once per blast, only for the owner
 		PitchSpread = 0.1,
+		Volume = 0.1,
 	},
 	-- The model in Assets/Weapons/BlastTag lies on the ground, Length studs long, until it blasts.
 	Fx = {
 		Length = 5,
 		Color = Color3.fromRGB(255, 150, 40),
+		-- The blast (WeaponFxController:_tagBlast): a fireball, fire, sparks and smoke over the ring.
+		Core = Color3.fromRGB(255, 220, 120), -- the hot middle of the fireball and the fire
+		Smoke = Color3.fromRGB(70, 60, 55),
+		BlastSeconds = 0.45, -- how long the fireball takes to grow and fade
 	},
 }
