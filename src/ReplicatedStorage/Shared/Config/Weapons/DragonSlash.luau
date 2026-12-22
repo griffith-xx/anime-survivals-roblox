@@ -1,13 +1,26 @@
 -- An evolved weapon (Config.Evolutions: Whip at its top level plus a Vitality, from a chest; owner, 2026-12-18): never
 -- offered or rolled, so it is not in Config.Unlocked.Weapons, and it has no levels. Like the Whip it fires only when an
 -- enemy is in reach, but it cuts the whole circle round the player and blows every non-boss out of it. Numbers are proposals.
-local swing = table.clone(require(script.Parent.Whip).Fx.Swing) -- the Whip's flipbook, twice (front and back), in purple
-swing.Color = Color3.fromRGB(170, 70, 255)
-swing.Seconds = 0.45
--- The picture's arc ends at 0.45 of its cell (make_whip_swing.py OUTER); the Whip's Radius = 0.9 draws it at about half its reach.
--- Here the arc is drawn right at the edge of the circle that hits.
-swing.Radius = 0.45
-swing.Reach = 1
+-- The vortex (owner, 2026-12-22: "beautiful and grand"; made with the roblox-vfx skill): two flipbooks drawn by
+-- scripts/make_dragon_vortex.py and played together by WeaponFxController._lash, turned the same random way: the body
+-- (wide, purple) and its core (thin, pale lilac, just above it). A swirl at the centre, spiral wind arms curling out, a big
+-- slash running once round the circle, then a shock ring at the edge.
+local vortex = {
+	Texture = "rbxassetid://136981102118519", -- DragonVortex_4x4, scripts/ASSETS.md
+	Grid = 4,
+	Frames = 16,
+	Seconds = 0.55, -- the whole flipbook
+	Height = 0.6, -- studs above the ground
+	Color = Color3.fromRGB(170, 70, 255),
+	-- Radius = the picture's OUTER (make_dragon_vortex.py), so OUTER lands on the edge of the circle that hits: the slash
+	-- runs just inside it (0.95) and the shock ring opens just past it.
+	Radius = 0.46,
+	Reach = 1,
+}
+local core = table.clone(vortex)
+core.Texture = "rbxassetid://110864172375734" -- DragonVortexCore_4x4, scripts/ASSETS.md
+core.Color = Color3.fromRGB(240, 210, 255)
+core.Height = 0.65 -- over the body, so the two do not flicker
 
 return {
 	Name = "DragonSlash",
@@ -21,10 +34,10 @@ return {
 	Radius = 22, -- studs, the whole circle; the Reach item enlarges it
 	Knockback = 10, -- studs a hit enemy is blown away from the player; bosses are not pushed
 	PerLevel = { Damage = 0, Cooldown = 0, Radius = 0 },
-	-- Two Whip flipbooks turned half a circle apart make one full turn of wind; a purple ring and a burst of sparks
-	-- fly out to the edge. A look only; the server already hit.
+	-- The vortex (above), a purple ring and a burst of sparks flying out to the edge. A look only; the server already hit.
 	Fx = {
-		Swing = swing,
+		Vortex = vortex,
+		Core = core,
 		Ring = Color3.fromRGB(150, 60, 255),
 		Sparks = 40, -- particles in the burst
 		SparkSeconds = 0.35, -- they fly to the edge of the circle in this long

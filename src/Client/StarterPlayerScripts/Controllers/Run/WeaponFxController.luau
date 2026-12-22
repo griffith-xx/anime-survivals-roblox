@@ -1190,19 +1190,19 @@ function WeaponFxController:_redBlast(folder: Folder, x: number, z: number, radi
 	Debris:AddItem(holder, 1)
 end
 
--- Dragon Slash: two Whip flipbooks half a circle apart make one turn of purple wind out to the edge of the circle the
--- server hit, with a ring and a burst of sparks flying out to it. A look only.
+-- Dragon Slash: a purple wind vortex (a body flipbook and its bright core, turned the same random way) out to the edge
+-- of the circle the server hit, with a ring and a burst of sparks flying out to it. A look only.
 function WeaponFxController:_dragonSlash(folder: Folder, flat: { number }, radius: number)
 	local fx = Config.Weapons.DragonSlash.Fx
-	for _, facing in { 0, math.pi } do
-		self:_lash(folder, flat, { facing, radius }, fx.Swing)
-	end
+	local facing = math.random() * 2 * math.pi
+	self:_lash(folder, flat, { facing, radius }, fx.Vortex)
+	self:_lash(folder, flat, { facing, radius }, fx.Core)
 	self:_wave(folder, flat[2], flat[3], radius, fx.Ring)
 	local holder = field(folder, flat[2], flat[3], radius * 0.3)
 	local speed = radius / fx.SparkSeconds
 	emit(holder, {
 		Texture = SPARK,
-		Color = ColorSequence.new(fx.Swing.Color),
+		Color = ColorSequence.new(fx.Vortex.Color),
 		LightEmission = 0.3,
 		Size = NumberSequence.new(1.5, 0),
 		Lifetime = NumberRange.new(fx.SparkSeconds * 0.8, fx.SparkSeconds),
