@@ -25,7 +25,7 @@ return {
 		Name = "Infinity",
 		Weapon = "Blue",
 		Weapons = { "Blue", "Red" },
-		Icon = "rbxassetid://116640028275774", -- scripts/ASSETS.md
+		Icon = "rbxassetid://87970964420399", -- scripts/ASSETS.md
 		Bonus = { damage = 0.05 }, -- Might +5%, a proposal
 	},
 	-- One crest a weapon unlocked by a mission (owner, 2026-12-22), in the order of the unlock pacing. Named after who would
