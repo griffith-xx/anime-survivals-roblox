@@ -10,6 +10,8 @@ Setup, layout, coding rules and where to add code: @DEVELOPMENT.md
 
 Game design decisions: @GAME_DESIGN.md
 
+How each weapon and item behaves in the game: [docs/WEAPON_DESIGN.md](docs/WEAPON_DESIGN.md) and [docs/ITEM_DESIGN.md](docs/ITEM_DESIGN.md) (not loaded every session: read the one you need before weapon or item work, and update it when that behaviour changes).
+
 Mistakes already made and how to avoid them, grouped by topic: @MISTAKE_INDEX.md. Read it first, then read the group file in `docs/mistakes/` for the topic you are about to work on. Add an entry (group file and index line) whenever a mistake is fixed.
 
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.

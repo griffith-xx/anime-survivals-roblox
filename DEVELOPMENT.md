@@ -96,7 +96,7 @@ A shooter model needs a bone for what flies (the map's `ShotBone`, drawn at `Sho
 
 ### Weapons
 
-Weapons (config, hit rules, looks, sounds, evolution): [docs/WEAPONS.md](docs/WEAPONS.md). The dev `/give` and `/chest` commands: [docs/DEV_TOOLS.md](docs/DEV_TOOLS.md).
+Weapons (config, hit rules, looks, sounds, evolution): [docs/WEAPONS.md](docs/WEAPONS.md). How each weapon and item behaves in the game: [docs/WEAPON_DESIGN.md](docs/WEAPON_DESIGN.md), [docs/ITEM_DESIGN.md](docs/ITEM_DESIGN.md). The dev `/give` and `/chest` commands: [docs/DEV_TOOLS.md](docs/DEV_TOOLS.md).
 
 Hit flash (owner, 2026-12-15): `EnemyRenderController:_flash` starts at most `Config.HitFx.FlashPerFrame` new white flashes in one frame; an enemy already white only has its timer extended. A blast on a whole horde therefore flashes only some of them. Not yet measured with a big area hit: see [the code review](docs/reviews/2026-12-15-code-review.md), Client 1.
 

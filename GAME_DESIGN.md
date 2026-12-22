@@ -97,69 +97,13 @@ Cutscenes exist only for opening a chest and for the gacha roll. Space skips the
 
 The only inputs are WASD for movement and Space. Space is used only to skip a cutscene. A chest opens when a player walks into it. There is no attack, aim, dash or skill button. On mobile, a thumbstick and an on-screen button for the Space action are a proposal. The actions are named (for example Move and Confirm) so other devices can be added later.
 
-## Weapons
+## Weapons and items
 
-Numbers per weapon, item and crest (damage, cooldown, range, per level, unlock) are in [spreadsheets/GameData.xlsx](spreadsheets/GameData.xlsx); all of them are proposals. This section is how each one behaves.
+Weapons fire automatically; there are many types, in the style of Vampire Survivors. Items are passive, one stat each. A player holds up to 6 weapons and up to 6 items at once, in separate slots; a level-up offers either 3 weapons or 3 items. A weapon or item the player has not unlocked never appears in a run, including level-up offers (one already held is still upgraded). Weapons evolve when a chest is opened (see Chests and evolution under Run loop).
 
-**General rules**
-- Weapons fire automatically; there are many types, in the style of Vampire Survivors.
-- A player holds up to 6 weapons and up to 6 items at once, in separate slots. Items are passive and are offered on level-up in the 3-item rounds.
-- A weapon or item the player has not unlocked never appears in a run, including level-up offers (one already held is still upgraded).
-- A crest can only be rolled from a crest box after its starting weapon has been unlocked, so the set of crests a player can roll depends on the weapons they have unlocked.
-
-**Unlocking weapons**
-- A new player has Whip, Katana, Lightning, Pistol, Kunai Fan and Blast Tag, and for now the six mage weapons below (owner, 2026-12-20, until their unlock rules are designed), and the free Starter crest, so the first run can start at once.
-- Blue, Red, Seal, Wind Ring and Ember Steps are locked for everyone for now: the unlock rules are to be designed. Their missions show as `????` in the Unlocks window, cannot be finished, and a saved finish is ignored. The code stays for tests and the dev `/give` still works. Purple cannot be reached either, since it needs Blue and Red.
-- When a mission is finished (a goal reached in a single run) it is saved for every player in the run, alive or dead. The goals are the run's survived time, the party's level or the party's kills. Missions do not unlock anything by clearing a map yet.
-- The lobby's Unlocks window is a checklist: "Unlocked: N of M" on top, then one line per mission with a tick box, what to do and the icon of what it gives.
-- Unlocking weapons is meant to give luck outside a run (see Meta progression); that is not built.
-- Design: [weapon unlock design](docs/superpowers/specs/2026-12-14-weapon-unlock-design.md).
-
-**Weapons**
-- **Whip** (the Starter crest's weapon): swings a wind lash across a 90 degree wedge in front of the player, hurting everything in it and blowing every non-boss back. Like the Katana it swings at the nearest enemy and only when one is in reach. The look is a light wind made in code: thin streaks blowing across the wedge (owner, 2026-12-22).
-- **Katana:** swings toward the nearest enemy, hits every enemy in an arc, and swings left and right in turn. Between swings the blade stays out, floating up and down where the last swing ended and following the player; each swing is drawn as a rising diagonal, a falling one or a level one, while the area it hits stays the same. Each level makes it longer and wider. Design: [katana weapon design](docs/superpowers/specs/2026-12-08-katana-weapon-design.md).
-- **Lightning:** like the Lightning Ring of Vampire Survivors. A bolt strikes a random enemy in range and, at level 1, hurts only that enemy. Each level after widens a circle around the strike that hurts everything in it, and every second level adds a strike.
-- **Pistol:** shoots the nearest enemy; the shot also hurts the enemies around it. Its own hit sound plays at most once every 0.8 s.
-- **Kunai Fan** (reworked, owner, 2026-12-20): throws a fan of kunai at once, spread 14 degrees apart and centred on the way the character faces, each hitting the whole lane it flies along (lanes overlap near the player, so a close enemy can be hit by several). CloneScroll adds kunai. Numbers are proposals.
-- **Blast Tag:** puts a talisman on the spot where the nearest enemy stands; a moment later it blasts a circle.
-- **Blue:** like the King Bible of Vampire Survivors. Glowing blue orbs turn around the player for a second; the whole circle around the player (not the orbs) is hit and pushed back 4 times, a quarter of a second apart, so enemies are held off. A boss is hurt but not pushed. Each level makes the circle bigger, the hits stronger and the cooldown shorter. Design: [pulse weapon design](docs/superpowers/specs/2026-12-09-pulse-weapon-design.md).
-- **Red:** like the Knife of Vampire Survivors. A bolt flies out the way the character faces, whether or not an enemy is in the lane, and hits everything in the lane. A hit enemy is carried along the shot to the end of the lane; a boss is hurt but not carried. It looks like Blue's orb, smaller and red. Each level makes the lane longer, the hit stronger and the cooldown shorter.
-- **Purple** (the first evolved weapon): Blue and Red, both at top level, merge into it on opening a boss chest. No levels. At each cooldown, whether or not an enemy is near, Blue's and Red's orbs come together above the head, merge into one growing Purple orb and blast a circle as wide as the camera view for very heavy damage. The blast has its own sound (a player hears only their own) and the whole screen flashes purple for everyone. It is not the weapon meant to beat the 25:00 boss.
-- **Cannon** (the second evolved weapon, owner, 2026-12-18): a Pistol at top level, while the player holds a Clone Scroll at any level, turns into it on opening a boss chest; the Clone Scroll stays. No levels. Every 0.6 seconds (a first version fired about 7 times a second and was too strong, owner, 2026-12-18) it shoots the nearest enemy in reach with a volley of big bullets side by side; each bullet hits everything in its lane, and Clone Scroll adds a bullet a level (up to 4). Like the Pistol it fires only with an enemy in reach, and an enemy in two lanes is hit twice. Numbers are proposals. Design: [pistol evolution design](docs/superpowers/specs/2026-12-18-pistol-evolution-design.md).
-- **Dragon Slash** (the third evolved weapon, owner, 2026-12-18): a Whip at top level, while the player holds a Vitality at any level, turns into it on opening a boss chest; the Vitality stays. No levels. Like the Whip it fires only when an enemy is in reach, but it cuts the whole circle round the player with a purple wind vortex (a swirl, spiral arms, a slash once round and a shock ring at the edge; owner, 2026-12-22), hurting everything in it and blowing every non-boss out; a boss is hurt but not pushed. Numbers are proposals.
-- **Seal:** lays a talisman circle under the player that burns what stands in it for a few seconds.
-- **Wind Ring** (reworked twice, owner, 2026-12-22: one ring was dull, then the fan was too like Kunai Fan; passed by the owner in Studio): like the Cross of Vampire Survivors. Throws one wind ring at the nearest enemy; it slows to a stop a short way out and turns. At level 1 it then flies back along the same line, past the spot it was thrown from and far beyond. Levels 3 and 5 add a turn: it swings to and fro through that spot, stopping as far out on either side, before it flies off. It cuts every enemy once on each pass and never comes back to the player. Each level throws it further. It is always one ring: Clone Scroll does nothing for it. It has a wind spiral turning round it. Numbers are proposals. Design: [wind ring cross](docs/superpowers/specs/2026-12-22-wind-ring-cross-design.md).
-- **Ember Steps:** leaves patches of fire where the player walks; standing on two does not hurt more.
-- Seal, Wind Ring and Ember Steps freeze while the run is paused and have no evolutions yet.
-- **Mage weapons** (owner, 2026-12-20; open to every player for now, the unlock rules come later; numbers are proposals; design: [mage weapons and items](docs/superpowers/specs/2026-12-20-mage-weapons-items-design.md)). They are in the common pool of every map; the theme is the Mage map's.
-  - **Arcane Missiles:** fires violet missiles at several different enemies at once (the nearest ones); Clone Scroll adds missiles.
-  - **Frost Nova** (reworked, owner, 2026-12-22: the half slow was not felt and the weapon was dull): a ring of frost round the player hurts everything in it and freezes it in an ice block for 1.2 seconds: a frozen enemy does not walk, hurt on contact or shoot. When the freeze ends the ice shatters: everything within 4 studs of each frozen enemy still alive takes the same damage again, once. Bosses, minibosses and Death are hurt but never frozen. Arcane Focus lengthens the freeze. Its damage is low on purpose: it is a crowd control weapon (owner, 2026-12-22). Design: [frost nova shatter](docs/superpowers/specs/2026-12-22-frost-nova-shatter-design.md).
-  - **Void Orb:** drops an orb on the nearest enemy that sucks everything within its circle into the middle for 2 seconds, faster than enemies walk and in a spiral, holding them there (they barely walk while caught), then bursts for twice the damage. Its damage is low on purpose: it is a crowd control weapon (owner, 2026-12-22). Bosses are hurt, not dragged. (Reworked, owner, 2026-12-22: the old orb tugged every half second and enemies walked out between tugs, so it did not look like it pulled.)
-  - **Meteor Staff:** marks the thickest crowd in reach; a moment later a meteor blasts a big circle there. At the top level it drops 2 meteors, and each Clone Scroll level adds one (5 with both at the top; owner, 2026-12-22); each goes to another crowd when there is one, and they land 0.2 seconds apart.
-  - **Spirit Owl:** owls circle the player and dive at the farthest enemies in reach (shooters and stragglers); one more owl at levels 3 and 5. Clone Scroll adds none.
-  - **Prism Beam** (reworked, owner, 2026-12-22: the beam aimed by walking was dull and weak): the prism over the player fires a white beam at the nearest enemy in reach, cutting everything in its line, and the beam breaks there like light in a prism into rainbow rays at the enemies nearest to it, each cutting everything in its own line for a smaller share of the damage. 3 rays, one more at levels 3 and 5, and Clone Scroll adds rays; rays left over when few enemies are near fan out ahead. One hit a use, every 1.8 seconds. It fires only with an enemy in reach. Design: [prism beam refraction](docs/superpowers/specs/2026-12-22-prism-beam-refraction-design.md).
-- The Reach item enlarges the area of most of them.
-
-**Items**
-- 13 items, one stat each, up to level 5, except Reach (level 8, +10% a level) and Clone Scroll (level 3). With 6 item slots, a player has to choose which to leave out.
-- Might (damage dealt), Haste (weapon cooldown), Magnet (pickup range), Swift (move speed), Guard (damage taken, from contact and projectiles), Reach (attack size: a swing with an arc gets longer and wider, a shot with a splash hurts a bigger circle around its target, Blue's circle grows).
-- **Insight:** more XP, only on the gems its holder collects, since the XP bar is the party's.
-- **Fortune:** more Gold, only on the Gold earned from the moment it is held; it adds to the permanent Gold upgrade.
-- **Clover:** more chest luck (see the chest rule under Run loop).
-- **Noodle Bowl:** heals a share of max HP every second.
-- **Clone Scroll:** +1 projectile, which only matters to weapons that fire several (Kunai Fan, Red, Meteor Staff).
-- **Spirit Mask:** a chance of a critical hit.
-- **Vitality:** +20 max HP a level, a flat amount, not a share; a living player's HP rises by the same amount when they take it.
-- **Mage items** (owner, 2026-12-20; open to every player for now; numbers are proposals):
-  - **Ward Charm:** a ward takes the first hit: no damage for 1.5 seconds, then it recharges (25 seconds minus 4 a level).
-  - **Frost Amulet:** each hit of the player's weapons has a 10% chance a level to slow the enemy (30% for 2 seconds). Bosses are not slowed.
-  - **Phoenix Feather** (level 3 at most): once a run, a deadly hit stands the player back up with 40% max HP (+10% a level), unhurtable for 3 seconds, the horde within 10 studs pushed out. No grave.
-  - **Arcane Focus:** what lasts, lasts 15% longer a level: Seal, Ember Steps, Void Orb and every slow (not Prism Beam since its rework, which lasts no time).
-  - **Soul Vial:** each kill by the player's weapons heals 0.2% max HP a level, at most 3% max HP in any second.
-  - **Blink Cloak:** a hit that reaches the player is dodged with 6% chance a level (30% at most), one roll every half second of damage.
-- **Unlocked from the start:** Guard, Haste, Might, Magnet, Swift, Noodle Bowl, Clone Scroll, Spirit Mask and Vitality, and for now the six mage items above. A level-up offers only unlocked items, and the Index shows how many are unlocked out of the total.
-- **Unlocked by a goal counted across all of the player's runs** (the Unlocks window shows the progress): Clover by opening 10 chests, Insight by collecting 2000 XP gems, Fortune by spending 500 Gold, Reach by the party defeating 3000 enemies (every player in a run gets the run's kills added, alive or dead).
-- Design: [item unlock design](docs/superpowers/specs/2026-12-15-item-unlock-design.md).
+- How each weapon behaves, how weapons unlock and the evolution recipes: [docs/WEAPON_DESIGN.md](docs/WEAPON_DESIGN.md).
+- How each item behaves and how items unlock: [docs/ITEM_DESIGN.md](docs/ITEM_DESIGN.md).
+- Numbers per weapon, item and crest (damage, cooldown, range, per level, unlock): [spreadsheets/GameData.xlsx](spreadsheets/GameData.xlsx); all of them are proposals.
 
 ## Run loop
 
@@ -183,10 +127,7 @@ Calls marked (proposal) are not yet confirmed by the owner and can change. Numbe
 - Killing a boss or miniboss drops a treasure chest. Any player can open it by walking into it. It randomly upgrades 1 to 6 things the opener already owns. While the chest screen is open only the opener stops (they stand still and cannot be hurt, as for a level-up choice) and the others play on, seeing only the lid open and a yellow-orange `Opening chest...` over the opener's head (owner, 2026-12-20; built, checked with 2 test players in Studio and passed by the owner; the chest screen on a second client was not recorded). With one player alive the whole run pauses as before. The party's other players do not see the chest screen then.
 - The count is drawn from fixed odds: 1 thing 50%, 2 25%, 3 12%, 4 7%, 5 4%, 6 2%. Each thing gains one level and none is picked twice in one chest; with fewer upgradable things than the count, all of them gain a level.
 - The opener's luck is the chance that the count is drawn a second time and the higher one stands. Only the Clover item gives it for now (+50% at level 5).
-- Weapons evolve only when a chest is opened. Two kinds of recipe: two named weapons, both at their top level, merge into one new weapon (both are removed and the new one takes a slot); or one weapon at its top level plus a named item at any level turns the weapon into its evolved form (the item stays). Today three exist: Blue + Red → Purple, Pistol + Clone Scroll → Cannon, and Whip + Vitality → Dragon Slash.
-- When a recipe is ready for the opener, one of the chest's results is always the evolution, so a chest that rolled N results gives 1 evolution and N-1 upgrades. The chest panel shows it as a purple first line, for example `Blue + Red → Purple`.
-- A weapon an evolution used up is never offered again on a level-up, as if the player still held it at its top level, but its slot is free.
-- Design: [weapon evolution design](docs/superpowers/specs/2026-12-10-weapon-evolution-design.md).
+- Weapons evolve only when a chest is opened; when a recipe is ready for the opener, one of the chest's results is always the evolution. Recipes and rules: [Evolution in WEAPON_DESIGN.md](docs/WEAPON_DESIGN.md#evolution).
 
 **Pickups** (built, not yet judged in Studio): things on the ground that a player walks into for an effect at once; nothing is held. One lies down at a random spot of the map every 3 to 4 minutes of run time, and a killed enemy has a very small chance to drop one where it died. Three kinds, drawn by weight:
 - **Chicken:** heals the taker.

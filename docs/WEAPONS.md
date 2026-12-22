@@ -1,6 +1,6 @@
 # Weapons
 
-How weapons work and how to add one: config, server hit rules, client look and sound. Part of [DEVELOPMENT.md](../DEVELOPMENT.md); the design is in [GAME_DESIGN.md](../GAME_DESIGN.md).
+How weapons work and how to add one: config, server hit rules, client look and sound. Part of [DEVELOPMENT.md](../DEVELOPMENT.md); how each weapon behaves in the game is in [WEAPON_DESIGN.md](WEAPON_DESIGN.md), items in [ITEM_DESIGN.md](ITEM_DESIGN.md).
 
 - `Shared/Config` is a folder (`Config/init.luau`), still required as `ReplicatedStorage.Shared.Config`. Each weapon is its own file, `Config/Weapons/<Id>.luau`, that returns its numbers and is listed in `Config.Weapons` in `init.luau`; the items are `Config/Items.luau`. The look of a weapon is its `Fx` table and its sound its `Sound` table (`Id`, `PitchSpread`, `Volume`, `Gap`), in the same file. To add a weapon: a file in `Config/Weapons/`, a line in `Config.Weapons`, and, to offer it on level-up, its id in `Config.Unlocked.Weapons`. On the client, `WeaponFxController` draws a weapon through its entry in the `DRAW` table (a weapon with none gets placeholder neon lines) and makes its sound from `Sound`. `Config.validate()` runs when the server starts and stops it on a typo in the weapons, items, `Unlocked` or `Evolutions` tables; `Main.server` also runs `Kit.validate` on `Config.Kits`.
 - A weapon is a file in `Config/Weapons/`. With `Arc` it hits every enemy in an arc; with `Radius` (and `Range = 0`) every enemy in a circle around the player; otherwise the nearest `Targets` enemies.
