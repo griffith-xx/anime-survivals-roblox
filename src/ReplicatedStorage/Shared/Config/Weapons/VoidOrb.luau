@@ -3,7 +3,7 @@ return {
 	Title = "Void Orb", -- shown to players
 	Icon = "rbxassetid://70456153894837", -- ids: scripts/ASSETS.md
 	Description = "Drops a black orb that drags enemies in, then bursts. Bosses are not dragged.", -- what the weapon does, in a sentence
-	Damage = 6, -- every Tick while it pulls
+	Damage = 3, -- every Tick while it pulls; low, it is a crowd control weapon (owner, 2026-12-22)
 	Cooldown = 7,
 	Range = 35, -- studs: how far from the player an enemy can be for the orb to land on it
 	Radius = 10, -- studs; the Reach item enlarges it
@@ -13,8 +13,8 @@ return {
 	Spin = 6, -- studs a second it swirls them round the middle as they come in
 	HoldSlow = 0.9, -- share of walking speed lost by what it holds, so nothing walks out
 	HoldSeconds = 0.2, -- how long the hold lasts after the last tick that caught it
-	BlastMult = 3, -- the burst at the end hurts this many times Damage
-	PerLevel = { Damage = 3, Cooldown = -0.3, Radius = 1, Duration = 0.2 },
+	BlastMult = 2, -- the burst at the end hurts this many times Damage
+	PerLevel = { Damage = 1.5, Cooldown = -0.3, Radius = 1, Duration = 0.2 },
 	Fx = {
 		Color = Color3.fromRGB(170, 40, 255), -- the thin violet parts that glow: the orb's rim and the sparks
 		Dark = Color3.fromRGB(14, 0, 24), -- the black of the whirl, the haze, the smoke and the burst (LightEmission 0)

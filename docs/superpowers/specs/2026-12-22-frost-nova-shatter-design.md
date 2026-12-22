@@ -6,7 +6,7 @@ Owner, 2026-12-22. The old Frost Nova (a ring that slows by half for 2 seconds) 
 
 - Every cooldown, if an enemy is within `Radius` of the player, the ring hurts everything in it for `Damage` and freezes it for `SlowSeconds` (1.2 s).
 - A frozen enemy does not walk, deals no contact damage and starts no shot. A shooter already drawing holds its draw until the freeze ends.
-- When the freeze ends, the ice shatters: every enemy within `ShardRadius` (4 studs) of each frozen enemy still alive takes `Shatter` (3) times the damage, once. Overlapping circles do not add up.
+- When the freeze ends, the ice shatters: every enemy within `ShardRadius` (4 studs) of each frozen enemy still alive takes `Shatter` (1) times the damage, once. Overlapping circles do not add up.
 - Bosses, minibosses and Death are hurt but never frozen, and a boss never shatters.
 - Arcane Focus lengthens the freeze (`SlowSeconds`), and the shatter waits for it.
 - The freeze and the shatter run on the run clock: a level-up or chest pause holds them.
@@ -16,14 +16,14 @@ Owner, 2026-12-22. The old Frost Nova (a ring that slows by half for 2 seconds) 
 
 | | Level 1 | Per level |
 |---|---|---|
-| Damage | 6 | +3 |
+| Damage | 3 | +1.5 |
 | Cooldown | 3.5 s | -0.15 s |
 | Radius | 14 | +1.5 |
 | Freeze | 1.2 s | none |
-| Shatter | 3 times the damage | none |
+| Shatter | 1 times the damage | none |
 | ShardRadius | 4 | none |
 
-The balance sheet puts it at 6.9 to 24.8 damage per second on one enemy and 84 to 621 on a crowd at levels 1 to 5. That is second only to the Kunai Fan on a crowd, before the freeze's defence is counted. Tune it after a playtest.
+The damage was cut the same day (owner, 2026-12-22: it should be a crowd control weapon, not a damage one; it was Damage 6 +3 a level and Shatter 3; Shatter was then cut again from 2 to 1). The balance sheet now puts it at 1.7 to 6.2 damage per second on one enemy and 21 to 155 on a crowd at levels 1 to 5. Tune it after a playtest.
 
 ## How it is built
 
