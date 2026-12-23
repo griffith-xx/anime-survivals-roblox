@@ -192,7 +192,7 @@ function HudController:OwlStart()
 	local function placeParty()
 		local height = gui.AbsoluteSize.Y
 		local short = height < 700
-		partyScale.Scale = if short then 0.75 else 1
+		partyScale.Scale = if short then 0.9 else 1.25
 		party.Position = UDim2.new(1, if short then -(height * 0.11 + 28) else -16, 0, 10)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeParty)
