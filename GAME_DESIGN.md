@@ -43,7 +43,7 @@ Over every player's head is the username in small white letters (Roblox's own na
 
 ## Screens
 
-The run screen shows an HP bar, the party's XP bar, the run clock, the held weapons and items and the Gold of the run; the lobby has a block of window tiles on its left edge. Every screen and window (HUD, level-up, chest, end of a run, stats, Backpack, Shop, Index): [docs/UI_DESIGN.md](docs/UI_DESIGN.md).
+The run screen shows an HP bar, the party's XP bar, the run clock, the held weapons and items, the teammates' weapons and items (in place of Roblox's player list) and the Gold of the run; the lobby has a block of window tiles on its left edge. Every screen and window (HUD, level-up, chest, end of a run, stats, Backpack, Shop, Index): [docs/UI_DESIGN.md](docs/UI_DESIGN.md).
 
 ## Music
 

@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local StarterGui = game:GetService("StarterGui")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -173,6 +174,75 @@ function HudController:OwlStart()
 		end
 	end
 
+	-- The teammates' weapons and items take the place of Roblox's player list, top right.
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+	local party = Instance.new("Frame")
+	party.AnchorPoint = Vector2.new(1, 0)
+	party.Size = UDim2.fromOffset(188, 0) -- six slots of 28 and their gaps
+	party.AutomaticSize = Enum.AutomaticSize.Y
+	party.BackgroundTransparency = 1
+	party.Parent = gui
+	local partyLayout = Instance.new("UIListLayout")
+	partyLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	partyLayout.Padding = UDim.new(0, 4)
+	partyLayout.Parent = party
+	local partyScale = Instance.new("UIScale")
+	partyScale.Parent = party
+	-- A short screen (a phone) makes it smaller and moves it left of the Stats button (StatsController).
+	local function placeParty()
+		local height = gui.AbsoluteSize.Y
+		local short = height < 700
+		partyScale.Scale = if short then 0.75 else 1
+		party.Position = UDim2.new(1, if short then -(height * 0.11 + 28) else -16, 0, 10)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeParty)
+	placeParty()
+
+	local order = 0
+	local function partyRow(flat: { any })
+		if #flat == 0 then
+			return
+		end
+		local row = weaponRow:Clone()
+		row:ClearAllChildren()
+		local layout = rowLayout:Clone()
+		layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+		layout.Padding = UDim.new(0, 4)
+		layout.Parent = row
+		order += 1
+		row.LayoutOrder = order
+		row.AnchorPoint = Vector2.zero
+		row.Size = UDim2.fromOffset(188, 28)
+		fillRow(row, 28, flat)
+		row.Parent = party
+	end
+	self.LoadoutService.Party:Observe(function(members: { any })
+		for _, child in party:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+		order = 0
+		for _, member in members do
+			if member.player and member.player ~= plr then
+				order += 1
+				local name = Instance.new("TextLabel")
+				name.LayoutOrder = order
+				name.Size = UDim2.fromOffset(188, 16)
+				name.BackgroundTransparency = 1
+				name.Font = Enum.Font.FredokaOne
+				name.TextSize = 14
+				name.TextColor3 = Color3.new(1, 1, 1)
+				name.TextStrokeTransparency = 0
+				name.TextXAlignment = Enum.TextXAlignment.Right
+				name.Text = member.player.Name
+				name.Parent = party
+				partyRow(member.weapons)
+				partyRow(member.items)
+			end
+		end
+	end)
+
 	local overlay = Instance.new("TextLabel")
 	overlay.Size = UDim2.fromScale(1, 1)
 	overlay.BackgroundColor3 = Color3.new(0, 0, 0)
@@ -197,11 +267,11 @@ function HudController:OwlStart()
 	clock.Text = "00:00"
 	clock.Parent = gui
 
-	-- The Gold of this run, in the top right corner: the number, then the coin.
+	-- The Gold of this run, in the bottom right corner above the XP bar: the number, then the coin.
 	local gold = clock:Clone()
 	gold.Name = "RunGold"
-	gold.AnchorPoint = Vector2.new(1, 0)
-	gold.Position = UDim2.new(1, -64, 0, 10) -- leaves room for the coin
+	gold.AnchorPoint = Vector2.new(1, 1)
+	gold.Position = UDim2.new(1, -64, 1, -34) -- leaves room for the coin
 	gold.Size = UDim2.fromOffset(200, 44)
 	gold.TextXAlignment = Enum.TextXAlignment.Right
 	gold.TextSize = 38

@@ -1,3 +1,4 @@
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -15,12 +16,14 @@ local maxHp: { [Player]: number } = {} -- with the player's permanent HP upgrade
 
 -- Weapons and items each player holds. Properties carry a flat array: id, level, id, level, ...
 -- Stats is what their crest, upgrades and items add up to: Loadout.mods plus `hp`, the max HP (the Stats panel).
+-- Party is the same for everyone: { player, weapons, items } of each player with a loadout (the HUD's top right).
 local LoadoutService = Owl.CreateService({
 	Name = "LoadoutService",
 	Client = {
 		Weapons = Owl.CreateProperty({}),
 		Items = Owl.CreateProperty({}),
 		Stats = Owl.CreateProperty({}),
+		Party = Owl.CreateProperty({}),
 	},
 })
 
@@ -40,6 +43,18 @@ function LoadoutService:_send(plr: Player)
 	local stats = Loadout.mods(l, Config.Items)
 	stats.hp = self:MaxHp(plr)
 	self.Client.Stats:SetFor(plr, stats)
+	self:_sendParty()
+end
+
+function LoadoutService:_sendParty()
+	local party = {}
+	for _, plr in Players:GetPlayers() do
+		local l = loadouts[plr]
+		if l then
+			table.insert(party, { player = plr, weapons = flat(l.weapons), items = flat(l.items) })
+		end
+	end
+	self.Client.Party:Set(party)
 end
 
 -- A player has no loadout until the data has loaded (PlayerDataService), then the one the equipped crest gives. It
@@ -93,6 +108,7 @@ end
 function LoadoutService:OwlOnPlayerRemoving(plr: Player)
 	loadouts[plr] = nil
 	maxHp[plr] = nil
+	self:_sendParty()
 end
 
 -- The player's max HP in this run: the base one and the permanent HP upgrade, plus Vitality, once their data has loaded.
