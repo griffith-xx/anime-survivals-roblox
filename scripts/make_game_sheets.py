@@ -193,7 +193,9 @@ def crests():
         lines = [f"{pct(float(v))} {STAT_WORDS.get(k, k)}" for k, v in re.findall(r"(\w+) = (-?[\d.]+)", bonus.group(1))] if bonus else []
         its = re.search(r"Items = \{(.*?)\}", body)
         held = ", ".join(f"{k} Lv{v}" for k, v in re.findall(r"(\w+) = (\d+)", its.group(1))) if its else "none"
-        rows.append([cid, clean(d["Name"]), "Free, owned by every player" if "Free" in d else f"{clean(d['Price'])} Gold a copy, once its weapon is unlocked",
+        needs = re.findall(r'"(\w+)"', d.get("Weapons", d["Weapon"]))
+        get = "Free, owned by every player" if "Free" in d else f"Crest boxes, once unlocked: {', '.join(needs)} (never sold)"
+        rows.append([cid, clean(d["Name"]), get,
                      clean(d["Weapon"]), held, ", ".join(lines) or "none"])
     return rows
 
@@ -395,7 +397,7 @@ sheet(wb, "Weapons",
       weapons(), [12, 14, 42, 55, 10, 11, 10, 34, 34, 9, 11, 12, 34])
 sheet(wb, "Items", ["Id", "Name", "What it does", "Stat", "Per level", "Max level", "How to unlock"],
       items(), [12, 14, 46, 11, 38, 9, 34])
-sheet(wb, "Crests", ["Id", "Name", "Price", "Starting weapon", "Starting items", "Stat bonus (Basic tier)"],
+sheet(wb, "Crests", ["Id", "Name", "How to get", "Starting weapon", "Starting items", "Stat bonus (Basic tier)"],
       crests(), [10, 14, 40, 14, 16, 26])
 sheet(wb, "Crest tiers", ["Tier", "Bonus multiplier", "How to get it by merging"],
       crest_tiers(), [10, 16, 46])

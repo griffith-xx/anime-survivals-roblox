@@ -10,7 +10,7 @@ return {
 	MaxLevel = 1,
 	Icon = "rbxassetid://137661921188696", -- ids: scripts/ASSETS.md
 	Description = "Kunai bounce all about you, twice as often on the move. Evolved from Kunai Fan and Swift.",
-	Damage = 20, -- per kunai each time it crosses an enemy
+	Damage = 150, -- per kunai each time it crosses an enemy
 	Cooldown = 6, -- standing still; Haste shortens it (was 1.2; owner, 2026-12-23: only once in a while)
 	Range = 60, -- studs from the throw to the rim the kunai bounce off; the Reach item widens the circle
 	Width = 4, -- studs across the lane one kunai cuts; the Reach item widens it
