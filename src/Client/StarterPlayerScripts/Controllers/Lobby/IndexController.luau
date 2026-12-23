@@ -5,6 +5,7 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Crest = require(ReplicatedStorage.Shared.Crest)
+local Evolution = require(ReplicatedStorage.Shared.Evolution)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
 local K = require(ReplicatedStorage.Shared.KitUI)
@@ -75,7 +76,8 @@ end
 -- The Index window of the lobby: a copy of the Backpack window (owner, 2026-12-18), which is to become the box storage.
 -- Three tabs: the weapons and items this player has unlocked, which is what a level-up can offer them, and the crests
 -- whose weapons they have all unlocked, which is what a crest box can give them (owner, 2026-12-22). Pointing at one (a tap on a phone) shows its card, and the card stays on the last
--- one pointed at. How to unlock one is in the Unlocks window, not here.
+-- one pointed at. The card of a weapon or an item in an evolution recipe tells the recipe. How to unlock one is in the
+-- Unlocks window, not here.
 local IndexController = Owl.CreateController({
 	Name = "IndexController",
 })
@@ -108,6 +110,8 @@ function IndexController:OwlStart()
 	divider.UIStroke.Enabled = false
 	local body = label(card, "", 0.08, 0.615, 0.84, 0.27, "body", SOFT)
 	body.TextYAlignment = Enum.TextYAlignment.Top
+	-- The evolution recipe, under a shorter description; only a weapon or an item in one has it.
+	local hintLabel = label(card, "", 0.08, 0.775, 0.84, 0.115, "body", palette.yellow)
 	label(card, "Point at one to see it here", 0.05, 0.9, 0.9, 0.05, "small", HINT)
 
 	-- The frame of a weapon or an item; a crest has the frame of its first weapon with its own picture.
@@ -118,6 +122,11 @@ function IndexController:OwlStart()
 			icon.Image = crest.Icon
 		end
 		return slot
+	end
+
+	local function titleOf(id: string): string
+		local def = Config.Weapons[id] or Config.Items[id]
+		return def.Title or def.Name
 	end
 
 	local function show(id: string)
@@ -139,6 +148,9 @@ function IndexController:OwlStart()
 			then Crest.describe(crest, Config.Weapons, Config.Items)
 			elseif weapon then def.Description or ""
 			else `{def.Description}\n{def.PerLevelText or `{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info} per level`}`
+		local hint = if crest then nil else Evolution.hint(id, Config.Evolutions, titleOf)
+		hintLabel.Text = hint or ""
+		body.Size = UDim2.fromScale(0.84, if hint then 0.15 else 0.27)
 	end
 
 	-- The left side: a row of tabs, and under it the grid of the open tab. A tab's text holds its count.
