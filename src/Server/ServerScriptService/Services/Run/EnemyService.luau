@@ -226,6 +226,42 @@ function EnemyService:HitNearest(
 	return total, kills, found
 end
 
+-- Chain Storm: `count` bolts strike random enemies within `range`, and each jumps on to the nearest enemy not yet hit,
+-- within `jumpRange`, up to `jumps` times. Writes how many enemies each bolt hit into `lengths` (cleared first); struck
+-- holds them in that order. Returns (hits, kills).
+function EnemyService:HitChain(
+	x: number,
+	z: number,
+	range: number,
+	count: number,
+	jumps: number,
+	jumpRange: number,
+	damage: number,
+	struck: { number },
+	deadXZ: { number },
+	lengths: { number }
+): (number, number)
+	local sim, primary, seen, idx = self._sim, self._primary, self._seen, self._hitIdx
+	table.clear(seen)
+	local found =
+		EnemySim.pickRandom(primary, EnemySim.addInCircle(sim, x, z, range, primary, 0, seen), count, randomInt)
+	-- addInCircle marked everyone in range; only the bolts' first targets are taken before the jumps.
+	table.clear(seen)
+	for k = 1, found do
+		seen[primary[k]] = true
+	end
+	table.clear(lengths)
+	local n = 0
+	for k = 1, found do
+		local first = n + 1
+		n = first
+		idx[n] = primary[k]
+		n = EnemySim.addChain(sim, primary[k], jumps, jumpRange, idx, n, seen)
+		lengths[k] = n - first + 1
+	end
+	return self:_strike(n, damage, struck, deadXZ)
+end
+
 -- Damages everyone within `radius` of (x, z) and pushes each one that is not a boss `knockback` studs away from it.
 -- The push comes first: _strike removes the dead by swap, which would leave the indices stale.
 function EnemyService:HitCircle(

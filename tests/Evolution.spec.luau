@@ -3,7 +3,13 @@ local Loadout = require("../src/ReplicatedStorage/Shared/Loadout")
 local OfferRoll = require("../src/ReplicatedStorage/Shared/OfferRoll")
 
 local cap = function(id: string): number
-	return if id == "Purple" or id == "Cannon" or id == "DragonSlash" or id == "MoonReaper" then 1 else 5
+	return if id == "Purple"
+			or id == "Cannon"
+			or id == "DragonSlash"
+			or id == "MoonReaper"
+			or id == "ChainStorm"
+		then 1
+		else 5
 end
 local first = function(_: number): number
 	return 1
@@ -133,16 +139,28 @@ assert(
 	Evolution.ready(held({ { "Whip", 5 } }, { { "Vitality", 1 } }), { dragon }, cap) == dragon,
 	"Whip 5 with a Vitality makes DragonSlash ready"
 )
-assert(Evolution.ready(held({ { "Whip", 4 } }, { { "Vitality", 3 } }), { dragon }, cap) == nil, "Whip at 4 of 5 is not ready")
+assert(
+	Evolution.ready(held({ { "Whip", 4 } }, { { "Vitality", 3 } }), { dragon }, cap) == nil,
+	"Whip at 4 of 5 is not ready"
+)
 assert(Evolution.ready(held({ { "Whip", 5 } }), { dragon }, cap) == nil, "no Vitality is not ready")
 l = held({ { "Whip", 5 } }, { { "Vitality", 2 } })
 assert(Evolution.apply(l, dragon) == true, "the DragonSlash recipe applies")
-assert(l.weapons[1].id == "DragonSlash" and l.items[1].id == "Vitality", "DragonSlash replaces the Whip, the Vitality stays")
+assert(
+	l.weapons[1].id == "DragonSlash" and l.items[1].id == "Vitality",
+	"DragonSlash replaces the Whip, the Vitality stays"
+)
 
 -- Katana at its maximum plus a Might at any level makes MoonReaper.
 local moon = { To = "MoonReaper", Weapon = "Katana", Item = "Might" }
 l = held({ { "Katana", 5 } }, { { "Might", 1 } })
 assert(Evolution.apply(l, moon) == true, "the MoonReaper recipe applies")
 assert(l.weapons[1].id == "MoonReaper" and l.items[1].id == "Might", "MoonReaper replaces the Katana, the Might stays")
+
+-- Lightning at its maximum plus a Haste at any level makes ChainStorm.
+local storm = { To = "ChainStorm", Weapon = "Lightning", Item = "Haste" }
+l = held({ { "Lightning", 5 } }, { { "Haste", 1 } })
+assert(Evolution.apply(l, storm) == true, "the ChainStorm recipe applies")
+assert(l.weapons[1].id == "ChainStorm" and l.items[1].id == "Haste", "ChainStorm replaces Lightning, the Haste stays")
 
 print("Evolution ok")

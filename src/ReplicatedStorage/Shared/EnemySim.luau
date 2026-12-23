@@ -146,6 +146,39 @@ function EnemySim.addInCircle(
 	return n
 end
 
+-- A bolt that jumps (Chain Storm): from enemy `from` (already in out), to the nearest enemy not in `seen` within `range`
+-- of the last one, up to `jumps` times. Appends each to out after its first `n` entries, marks it, and returns the new
+-- count.
+function EnemySim.addChain(
+	sim: Sim,
+	from: number,
+	jumps: number,
+	range: number,
+	out: { number },
+	n: number,
+	seen: { [number]: boolean }
+): number
+	local xs, zs = sim.xs, sim.zs
+	for _ = 1, jumps do
+		local x, z, bestSq, best = xs[from], zs[from], range * range, nil
+		for i = 1, sim.count do
+			local dx, dz = xs[i] - x, zs[i] - z
+			local sq = dx * dx + dz * dz
+			if sq <= bestSq and not seen[i] then
+				bestSq, best = sq, i
+			end
+		end
+		if not best then
+			break
+		end
+		from = best
+		seen[best] = true
+		n += 1
+		out[n] = best
+	end
+	return n
+end
+
 -- Like addInCircle for a lane: enemies from (x, z) forward along the unit vector (dx, dz) up to `length`, and no
 -- more than `halfWidth` off its line.
 function EnemySim.addInLane(

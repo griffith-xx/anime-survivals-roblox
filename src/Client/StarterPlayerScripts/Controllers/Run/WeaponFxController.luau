@@ -130,6 +130,13 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 			self:_moonCut(folder, flat, swing)
 		end
 	end,
+	-- The swing is how many enemies each bolt hit, in the order they are in `flat`.
+	ChainStorm = function(self, folder, flat, swing)
+		if swing then
+			self:_playOwn(flat[1], "ChainStorm")
+			self:_chain(folder, flat, swing)
+		end
+	end,
 	Pistol = function(self, folder, flat, swing, area)
 		self:_shoot(folder, flat, area or 0, if swing then swing[1] else 1)
 	end,
@@ -306,6 +313,91 @@ function WeaponFxController:_lines(folder: Folder, flat: { number })
 		line.CFrame = CFrame.lookAt((from + to) / 2, to)
 		line.Parent = folder
 		Debris:AddItem(line, Config.WeaponFxSeconds)
+	end
+end
+
+-- One sky strike: a single particle playing a sheet of lightning frames, standing on the ground at (x, z).
+local function skyStrike(folder: Folder, x: number, z: number, size: number, color: Color3)
+	local fx = Config.Weapons.Lightning.Fx
+	local seconds = fx.Frames / fx.Framerate
+	-- The bolt fills its cell from top to bottom, so the middle of the particle is half its size above the ground.
+	local holder = Instance.new("Part")
+	holder.Anchored = true
+	holder.Transparency = 1
+	holder.CanCollide, holder.CanQuery, holder.CanTouch, holder.CastShadow = false, false, false, false
+	holder.Size = Vector3.one
+	holder.Position = Vector3.new(x, size / 2, z)
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = fx.Texture
+	emitter.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid8x8
+	emitter.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	emitter.FlipbookFramerate = NumberRange.new(fx.Framerate)
+	emitter.Lifetime = NumberRange.new(seconds)
+	emitter.Size = NumberSequence.new(size)
+	emitter.Color = ColorSequence.new(color)
+	emitter.LightEmission = fx.LightEmission
+	emitter.Speed = NumberRange.new(0)
+	emitter.Rate = 0
+	emitter.Parent = holder
+	holder.Parent = folder
+	emitter:Emit(1)
+	Debris:AddItem(holder, seconds + 0.1)
+end
+
+-- A jump of a Chain Storm: two Beams of one jagged bolt from a to b, gold with a pale core, fading out.
+local function jumpBolt(folder: Folder, a: Vector3, b: Vector3)
+	local fx = Config.Weapons.ChainStorm.Fx
+	local holder = Instance.new("Part")
+	holder.Anchored = true
+	holder.Transparency = 1
+	holder.CanCollide, holder.CanQuery, holder.CanTouch, holder.CastShadow = false, false, false, false
+	holder.Size = Vector3.one
+	holder.CFrame = CFrame.new(a)
+	local from, to = Instance.new("Attachment"), Instance.new("Attachment")
+	to.Position = b - a
+	from.Parent, to.Parent = holder, holder
+	for _, layer in { { fx.Gold, fx.Width }, { fx.Core, fx.Width * 0.45 } } do
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = from, to
+		beam.Texture = fx.Bolt
+		beam.TextureMode = Enum.TextureMode.Stretch
+		beam.TextureSpeed = 4
+		beam.Color = ColorSequence.new(layer[1])
+		beam.Width0, beam.Width1 = layer[2], layer[2]
+		beam.Transparency = NumberSequence.new(0)
+		beam.LightEmission = 0.5
+		beam.LightInfluence = 0
+		beam.Brightness = 2
+		beam.FaceCamera = true
+		beam.Segments = 1
+		beam.Parent = holder
+	end
+	holder.Parent = folder
+	Debris:AddItem(holder, fx.Seconds)
+end
+
+-- Chain Storm: each bolt strikes its first enemy from the sky and then jumps along the rest, a jump at a time. A look
+-- only; the server already hit them all.
+-- shortcut: new instances each cast (up to 21 enemies), pool them if a party of three stutters.
+function WeaponFxController:_chain(folder: Folder, flat: { number }, lengths: { number })
+	local fx = Config.Weapons.ChainStorm.Fx
+	local k = 4
+	for _, length in lengths do
+		local last: Vector3? = nil
+		for n = 1, length do
+			local at = Vector3.new(flat[k + 1], Config.Enemy.Y, flat[k + 2])
+			local from = last
+			task.delay((n - 1) * fx.JumpSeconds, function()
+				if from then
+					jumpBolt(folder, from, at)
+				else
+					skyStrike(folder, at.X, at.Z, fx.StrikeSize, fx.Gold)
+				end
+				self:_pop(folder, at, fx.NodeColor, fx.NodeSize, fx.Node, 0.6)
+			end)
+			last = at
+			k += 4
+		end
 	end
 end
 

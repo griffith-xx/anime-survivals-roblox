@@ -528,6 +528,28 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 			next[held.id] = now + stats.Cooldown
 		end
 		return
+	elseif def.Jumps then
+		-- A Chain Storm: nothing in reach, nothing is struck and the cooldown does not start. The swing is how many
+		-- enemies each bolt hit, in the order they are struck.
+		local lengths = {}
+		local hits, kills = self.EnemyService:HitChain(
+			px,
+			pz,
+			stats.Range,
+			stats.Targets,
+			def.Jumps,
+			stats.Splash,
+			stats.Damage,
+			struck,
+			deadXZ,
+			lengths
+		)
+		if hits > 0 then
+			self:_after(userId, hits, kills)
+			self.Client.Fired:FireAll({ userId, px, pz, table.unpack(struck, 1, 4 * hits) }, lengths, held.id)
+			next[held.id] = now + stats.Cooldown
+		end
+		return
 	elseif def.Pull then
 		-- A Void Orb lands on the nearest enemy in reach; nothing in reach, nothing is dropped and the cooldown does not start.
 		local ox, oz = self.EnemyService:NearestSpot(px, pz, stats.Range)

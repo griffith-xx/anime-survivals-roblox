@@ -227,6 +227,20 @@ assert(edge.xs[3] == 10 and edge.zs[3] == -101, "south past the limit")
 assert(edge.xs[4] == 5 and edge.zs[4] == 5, "inside stays")
 assert(edge.kvx[1] == pushSpeed and edge.kbs[1] == pushSeconds, "clamp does not touch a push")
 
+-- addChain: each jump goes to the nearest enemy not yet hit, within range of the last one.
+do
+	local s = EnemySim.new(8)
+	for _, x in { 0, 3, 5, 12, 40 } do
+		EnemySim.spawn(s, 1, x, 0, 10)
+	end
+	local out, hit = { 1 }, { [1] = true }
+	local n = EnemySim.addChain(s, 1, 6, 8, out, 1, hit)
+	assert(n == 4 and table.concat(out, " ") == "1 2 3 4", "3 then 5 then 12; 40 is too far to jump to")
+	out, hit = { 1 }, { [1] = true, [2] = true }
+	n = EnemySim.addChain(s, 1, 1, 8, out, 1, hit)
+	assert(n == 2 and out[2] == 3, "an enemy already hit is jumped over, and jumps are limited")
+end
+
 print("EnemySim ok")
 
 -- pickRandom: k distinct entries of the first n come to the front, never more than n, none from past n
