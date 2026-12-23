@@ -31,6 +31,58 @@ function Arena.edgeSpawn(limitX: number, limitZ: number, along: number, depth: n
 	return -limitX + t, -limitZ - depth
 end
 
+-- Where a ring of `count` enemies stands, `radius` studs round (cx, cz), as x, z pairs. A place past what an enemy may
+-- stand on (limitX, limitZ) is left out: pulling it in would stack them on the wall.
+function Arena.ringSpots(
+	cx: number,
+	cz: number,
+	radius: number,
+	count: number,
+	limitX: number,
+	limitZ: number
+): { number }
+	local spots: { number } = {}
+	for k = 0, count - 1 do
+		local angle = k / count * 2 * math.pi
+		local x, z = cx + math.cos(angle) * radius, cz + math.sin(angle) * radius
+		if math.abs(x) <= limitX and math.abs(z) <= limitZ then
+			table.insert(spots, x)
+			table.insert(spots, z)
+		end
+	end
+	return spots
+end
+
+-- Where a horde that runs through (cx, cz) starts: rows `across` wide and `spacing` apart, the front one `distance`
+-- studs out at `angle`, or toward the middle of the arena when that side has no room for it. Returns the places as x, z
+-- pairs and the unit direction they run.
+function Arena.rushSpots(
+	cx: number,
+	cz: number,
+	angle: number,
+	distance: number,
+	count: number,
+	across: number,
+	spacing: number,
+	limitX: number,
+	limitZ: number
+): ({ number }, number, number)
+	local ux, uz = math.cos(angle), math.sin(angle)
+	local far = distance + (math.ceil(count / across) - 1) * spacing
+	local out = math.sqrt(cx * cx + cz * cz)
+	if (math.abs(cx + ux * far) > limitX or math.abs(cz + uz * far) > limitZ) and out > 1e-6 then
+		ux, uz = -cx / out, -cz / out
+	end
+	local spots: { number } = {}
+	for k = 0, count - 1 do
+		local back = distance + (k // across) * spacing
+		local side = (k % across - (across - 1) / 2) * spacing
+		table.insert(spots, cx + ux * back - uz * side)
+		table.insert(spots, cz + uz * back + ux * side)
+	end
+	return spots, -ux, -uz
+end
+
 -- Park-Miller: a seeded generator that does not touch math.random's global state.
 local function generator(seed: number): () -> number
 	local state = math.max(1, math.floor(seed) % 2147483647)

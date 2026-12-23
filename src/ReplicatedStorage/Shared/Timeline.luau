@@ -13,6 +13,8 @@ export type Config = {
 	MiniEvery: number,
 	PackEvery: number,
 	PackSize: number,
+	EventFrom: number,
+	EventEvery: number,
 	EndAt: number,
 }
 
@@ -37,6 +39,15 @@ function Timeline.minisDue(cfg: Config, elapsed: number): number
 	local singles = math.min(elapsed // cfg.MiniEvery, math.ceil(cfg.EndAt / cfg.MiniEvery) - 1)
 	local packs = math.min(elapsed // cfg.PackEvery, math.ceil(cfg.EndAt / cfg.PackEvery) - 1)
 	return singles + packs * cfg.PackSize
+end
+
+-- Set pieces that should have happened by now: one at EventFrom, then every EventEvery, all before the end mark.
+function Timeline.eventsDue(cfg: Config, elapsed: number): number
+	if elapsed < cfg.EventFrom then
+		return 0
+	end
+	local most = math.ceil((cfg.EndAt - cfg.EventFrom) / cfg.EventEvery)
+	return math.min((elapsed - cfg.EventFrom) // cfg.EventEvery + 1, most)
 end
 
 -- True from the end mark on: the final boss is due, and spawns once.

@@ -17,6 +17,9 @@ export type Sim = {
 	kbs: { number }, -- seconds of push left, 0 for none
 	slow: { number }, -- share of walking speed lost while slows > 0 (0 to 1)
 	slows: { number }, -- seconds of slow left, 0 for none
+	rvx: { number },
+	rvz: { number },
+	rleft: { number }, -- seconds left of a run in a straight line (rush): 0 walks, under 0 is spent
 	nextId: number,
 	used: { [number]: boolean },
 }
@@ -40,6 +43,9 @@ function EnemySim.new(capacity: number): Sim
 		kbs = {},
 		slow = {},
 		slows = {},
+		rvx = {},
+		rvz = {},
+		rleft = {},
 		nextId = 1,
 		used = {},
 	}
@@ -63,6 +69,7 @@ function EnemySim.spawn(sim: Sim, kind: number, x: number, z: number, hp: number
 	sim.holds[i], sim.aims[i] = 0, 0
 	sim.kvx[i], sim.kvz[i], sim.kbs[i] = 0, 0, 0
 	sim.slow[i], sim.slows[i] = 0, 0
+	sim.rvx[i], sim.rvz[i], sim.rleft[i] = 0, 0, 0
 	return id
 end
 
@@ -80,6 +87,8 @@ function EnemySim.remove(sim: Sim, i: number)
 	sim.kvx[last], sim.kvz[last], sim.kbs[last] = nil, nil, nil
 	sim.slow[i], sim.slows[i] = sim.slow[last], sim.slows[last]
 	sim.slow[last], sim.slows[last] = nil, nil
+	sim.rvx[i], sim.rvz[i], sim.rleft[i] = sim.rvx[last], sim.rvz[last], sim.rleft[last]
+	sim.rvx[last], sim.rvz[last], sim.rleft[last] = nil, nil, nil
 	sim.count = last - 1
 end
 
@@ -445,6 +454,64 @@ function EnemySim.clamp(sim: Sim, limitX: number, limitZ: number)
 	end
 end
 
+-- Makes enemy i run at (vx, vz) studs a second for `seconds`, past its targets, and then be spent (removeSpent).
+function EnemySim.rush(sim: Sim, i: number, vx: number, vz: number, seconds: number)
+	sim.rvx[i], sim.rvz[i], sim.rleft[i] = vx, vz, seconds
+end
+
+-- Removes the runners whose run is over, or that reached the edge of what an enemy may stand on. Returns their ids.
+function EnemySim.removeSpent(sim: Sim, limitX: number, limitZ: number): { number }
+	local ids: { number } = {}
+	for i = sim.count, 1, -1 do
+		local run = sim.rleft[i]
+		if run < 0 or (run > 0 and (math.abs(sim.xs[i]) >= limitX or math.abs(sim.zs[i]) >= limitZ)) then
+			table.insert(ids, sim.ids[i])
+			EnemySim.remove(sim, i)
+		end
+	end
+	return ids
+end
+
+-- Removes the `count` enemies, of the kinds in `kinds`, that are farthest from every target: room for a set piece without
+-- going over the most enemies at once. Returns their ids.
+function EnemySim.removeFarthest(
+	sim: Sim,
+	tx: { number },
+	tz: { number },
+	targetCount: number,
+	count: number,
+	kinds: { [number]: boolean }
+): { number }
+	local found: { { i: number, away: number } } = {}
+	for i = 1, sim.count do
+		if kinds[sim.kinds[i]] then
+			local away = math.huge
+			for t = 1, targetCount do
+				local dx, dz = tx[t] - sim.xs[i], tz[t] - sim.zs[i]
+				away = math.min(away, dx * dx + dz * dz)
+			end
+			table.insert(found, { i = i, away = away })
+		end
+	end
+	table.sort(found, function(a, b)
+		return a.away > b.away
+	end)
+	local chosen: { number } = {}
+	for k = 1, math.min(count, #found) do
+		table.insert(chosen, found[k].i)
+	end
+	-- Highest index first: swap-remove moves the last enemy into the freed slot.
+	table.sort(chosen, function(a, b)
+		return a > b
+	end)
+	local ids: { number } = {}
+	for _, i in chosen do
+		table.insert(ids, sim.ids[i])
+		EnemySim.remove(sim, i)
+	end
+	return ids
+end
+
 -- Each enemy walks toward its nearest target and never ends closer than stopRadius. An attacking one stands.
 -- A pushed one slides instead of walking until the push is over.
 function EnemySim.step(
@@ -479,6 +546,17 @@ function EnemySim.step(
 			local k = (push - d) / push
 			xs[i], zs[i] = x + (vx + vx * k) / 2 * d, z + (vz + vz * k) / 2 * d
 			sim.kvx[i], sim.kvz[i], sim.kbs[i] = vx * k, vz * k, push - d
+			continue
+		end
+		local run = sim.rleft[i]
+		if run ~= 0 then
+			if run > 0 then
+				-- a slow or a freeze holds it back without using up its run
+				local pace = if slows > 0 then 1 - sim.slow[i] else 1
+				xs[i], zs[i] = x + sim.rvx[i] * dt * pace, z + sim.rvz[i] * dt * pace
+				local left = run - dt * pace
+				sim.rleft[i] = if left > 1e-9 then left else -1
+			end
 			continue
 		end
 		if sim.holds[i] > 0 then

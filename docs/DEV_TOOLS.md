@@ -10,7 +10,7 @@ Attributes on `Workspace`, read in Studio only. Remove one to play normally.
 |---|---|---|
 | `StudioMode` | `Run` or `Lobby` | Forces every test server, also the one a teleport opens. `Run` starts straight in a run; remove it to test teleports. |
 | `StudioMap` | a map id | The map a server forced to `Run` plays (else `Config.Run.Map`). |
-| `StudioStartAt` | seconds, e.g. `1680` | Starts the run that far in, skipping the minibosses already passed. Map unlocks it passes are not saved. |
+| `StudioStartAt` | seconds, e.g. `1680` | Starts the run that far in, skipping the minibosses and set pieces already passed. Map unlocks it passes are not saved. |
 | `StudioFullLoadout` | `true` | Gives every weapon and item at its top level, as far as the slots go: tests the late game, Death and the bonus level-up. |
 | `StudioUnlock` | a map id | Unlocks that map for the player (also counts for crest luck). Saved. |
 | `StudioGold` | a number | Adds that much Gold on join. Saved. |
@@ -33,6 +33,7 @@ Attributes on `Workspace`, read in Studio only. Remove one to play normally.
 | `/chest` | run | yes | Drops a treasure chest 14 studs in front of the caller, to walk into. |
 | `/pickup <Chicken\|Flame\|Hourglass>` | run | yes | Puts that pickup 10 studs in front of the caller, case ignored. |
 | `/mini [Model]` | run | yes | A miniboss of that model in front of the caller, case ignored; with no name, one of each model of the map's miniboss pool in a row. |
+| `/event <rush\|ring>` | run | yes | Starts that set piece now on the caller, case ignored. |
 | `/gold <amount>` | lobby, run | yes | Adds that much Gold (a whole number, 1 to 1e9) to the saved Gold. |
 | `/resetupgrades` | lobby, run | yes | Sets every permanent upgrade back to level 0, with no Gold back. A run in progress keeps its stats; it counts from the next run. |
 | `/unlockall` | lobby, run | owner only | Saves every mission (so every weapon), every item (raising the lifetime counters to its goal), every map and 1 Basic copy of each crest not owned. Crest luck follows. No undo. |
@@ -42,7 +43,7 @@ Attributes on `Workspace`, read in Studio only. Remove one to play normally.
 
 Where the code is:
 
-- `/give`, `/chest`, `/pickup`, `/mini`: `Controllers/Run/DevController` reads the chat, `Services/Run/DevService` checks the gate and acts. `/mini` calls `EnemyService:SpawnMini`.
+- `/give`, `/chest`, `/pickup`, `/mini`, `/event`: `Controllers/Run/DevController` reads the chat, `Services/Run/DevService` checks the gate and acts. `/mini` calls `EnemyService:SpawnMini`.
 - `/gold`: `Controllers/Common/DevGoldController`, `Services/Common/DevGoldService` (`PlayerDataService:AddGold`).
 - `/resetupgrades`: `Controllers/Common/DevUpgradeController`, `Services/Common/DevUpgradeService` (`PlayerDataService:ResetUpgrades`).
 - `/unlockall`: `Controllers/Common/DevUnlockController`, `Services/Common/DevUnlockService` (`PlayerDataService:UnlockAll`).

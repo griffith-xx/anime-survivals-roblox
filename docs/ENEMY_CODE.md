@@ -2,6 +2,10 @@
 
 How enemy models are put on a map: the files, the roles a model can have, the map row and the box limit. Part of [DEVELOPMENT.md](../DEVELOPMENT.md); how enemies behave is in [ENEMY_DESIGN.md](ENEMY_DESIGN.md). The map itself: [MAP_CODE.md](MAP_CODE.md).
 
+## Set pieces
+
+Enemy kind 8, both set pieces (`Config.Events`): the server only knows the kind, and the client draws it with a chaser's model tinted `Config.Events.Tint`. `Timeline.eventsDue` says when (`Config.Timeline.EventFrom`, `EventEvery`); `EnemyService:StartSetPiece` places them (`Arena.rushSpots`, `Arena.ringSpots`). A runner is `EnemySim.rush` (a straight line for a time, then `removeSpent`); the ring is ordinary chasers with a slow. `EnemySim.removeFarthest` makes room. An enemy taken away is sent on `Killed`, so clients drop it at once; `Warning` shows the banner (`HudController`).
+
 ## Putting an enemy model on a map
 
 Enemy models are drawn on the client only (`EnemyRenderController`); the server only knows an enemy's kind, position and

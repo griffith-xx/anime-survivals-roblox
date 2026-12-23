@@ -11,7 +11,7 @@ local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 local BoxPick = require(ReplicatedStorage.Shared.BoxPick)
 local BossAnimator = require(ReplicatedStorage.Shared.BossAnimator)
 
-local SHOOTER, FINAL, GRAVE, MINI, SHOOTER_MINI = 3, 4, 5, 6, 7 -- SHOOTER_MINI a miniboss drawn as the shooter; the other kind, 1, is a chaser; FINAL is Death, the boss at 25:00; GRAVE a downed player; MINI a big bat
+local SHOOTER, FINAL, GRAVE, MINI, SHOOTER_MINI, EVENT = 3, 4, 5, 6, 7, 8 -- SHOOTER_MINI a miniboss drawn as the shooter; the other kind, 1, is a chaser; FINAL is Death, the boss at 25:00; GRAVE a downed player; MINI a big bat; EVENT a set piece's chaser, tinted
 local GRAVE_FRONT = Vector3.new(0, 0, -1) -- a grave keeps its model's own facing instead of turning to the players
 local REPICK_SECONDS = 0.25 -- how often the animated models are chosen again
 
@@ -414,12 +414,24 @@ function EnemyRenderController:_acquire(id: number, kind: number): Part
 		return self:_acquireRig(id, self._shooterMini)
 	end
 	local look = if kind == SHOOTER then self._shooter else self._looks[id % #self._looks + 1]
-	return self:_acquireRig(id, look)
+	local root = self:_acquireRig(id, look)
+	-- A rig comes back from the pool shared with plain chasers, so its tint is set or taken off each time.
+	local skin = self._skins[root]
+	if (skin.angry == true) ~= (kind == EVENT) then
+		skin.angry = kind == EVENT
+		self:_paint(root, false)
+	end
+	return root
 end
 
 -- The colour a part has while an Hourglass holds its enemy.
 local function frostColor(color: Color3): Color3
 	return color:Lerp(Config.HitFx.FrozenColor, Config.HitFx.FrozenMix)
+end
+
+-- Its own colour, towards red for a set piece's enemy.
+local function ownColor(skin, color: Color3): Color3
+	return if skin.angry then color:Lerp(Config.Events.Tint, Config.Events.TintMix) else color
 end
 
 function EnemyRenderController:_paint(root: Part, white: boolean)
@@ -430,8 +442,8 @@ function EnemyRenderController:_paint(root: Part, white: boolean)
 	for i, part in skin.parts do
 		part.Color = if white
 			then Config.HitFx.FlashColor
-			elseif skin.frosted then frostColor(skin.colors[i])
-			else skin.colors[i]
+			elseif skin.frosted then frostColor(ownColor(skin, skin.colors[i]))
+			else ownColor(skin, skin.colors[i])
 	end
 end
 

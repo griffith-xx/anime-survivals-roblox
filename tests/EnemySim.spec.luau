@@ -241,6 +241,32 @@ do
 	assert(n == 2 and out[2] == 3, "an enemy already hit is jumped over, and jumps are limited")
 end
 
+-- A runner goes straight past its target, a freeze holds it without using up its run, and it is spent at the end.
+local run = EnemySim.new(8)
+EnemySim.spawn(run, 1, -10, 0, 5)
+EnemySim.rush(run, 1, 20, 0, 1)
+EnemySim.step(run, 0.5, { -10 }, { 5 }, 1, { 4 }, 0.5)
+assert(run.xs[1] == 0 and run.zs[1] == 0, "a runner does not turn to its target")
+EnemySim.slow(run, 1, 1, 1)
+EnemySim.step(run, 1, { -10 }, { 5 }, 1, { 4 }, 0.5)
+assert(run.xs[1] == 0 and run.rleft[1] == 0.5, "a frozen runner keeps its run")
+assert(#EnemySim.removeSpent(run, 100, 100) == 0, "still running")
+EnemySim.step(run, 0.5, { -10 }, { 5 }, 1, { 4 }, 0.5)
+assert(run.xs[1] == 10 and #EnemySim.removeSpent(run, 100, 100) == 1 and run.count == 0, "spent at the end of its run")
+EnemySim.spawn(run, 1, 100, 0, 5)
+EnemySim.rush(run, 1, 20, 0, 9)
+assert(#EnemySim.removeSpent(run, 100, 100) == 1, "a runner at the edge is spent")
+
+-- Room for a set piece: the farthest of the kinds that may go, and no other.
+local room = EnemySim.new(8)
+local near = EnemySim.spawn(room, 1, 1, 0, 5)
+EnemySim.spawn(room, 1, 50, 0, 5)
+local boss = EnemySim.spawn(room, 6, 90, 0, 5)
+EnemySim.spawn(room, 1, -80, 0, 5)
+assert(#EnemySim.removeFarthest(room, { 0 }, { 0 }, 1, 2, { [1] = true }) == 2, "two taken")
+assert(room.count == 2, "two left")
+assert(room.ids[1] == near and room.ids[2] == boss, "the near one and the miniboss stay")
+
 print("EnemySim ok")
 
 -- pickRandom: k distinct entries of the first n come to the front, never more than n, none from past n

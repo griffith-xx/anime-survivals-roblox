@@ -118,4 +118,21 @@ function DevService.Client:Mini(plr: Player, name: string): string
 	return `Miniboss: {table.concat(picked, ", ")}`
 end
 
+-- /event <rush|ring>: that set piece now, on the caller.
+function DevService.Client:Event(plr: Player, name: string): string
+	if not allowed(plr) then
+		return ""
+	end
+	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return "No character"
+	end
+	local which = string.lower(name)
+	if which ~= "rush" and which ~= "ring" then
+		return "Use /event rush or /event ring"
+	end
+	self.EnemyService:StartSetPiece(which, root.Position.X, root.Position.Z)
+	return `Set piece: {which}`
+end
+
 return DevService

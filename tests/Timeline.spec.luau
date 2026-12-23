@@ -10,6 +10,8 @@ local cfg = {
 	MiniEvery = 120,
 	PackEvery = 300,
 	PackSize = 2,
+	EventFrom = 90,
+	EventEvery = 120,
 	EndAt = 1800,
 }
 
@@ -35,4 +37,7 @@ assert(Timeline.minisDue(cfg, 600) == 5 + 4, "10:00: 5 singles and 2 packs")
 assert(Timeline.minisDue(cfg, 1680) == 14 + 10, "28:00: 14 singles and 5 packs")
 assert(Timeline.minisDue(cfg, 1800) == 24 and Timeline.minisDue(cfg, 9999) == 24, "none at the end mark")
 assert(not Timeline.finalDue(cfg, 1799.9) and Timeline.finalDue(cfg, 1800) and Timeline.finalDue(cfg, 9999))
+assert(Timeline.eventsDue(cfg, 89.9) == 0 and Timeline.eventsDue(cfg, 90) == 1, "the first set piece at 1:30")
+assert(Timeline.eventsDue(cfg, 209.9) == 1 and Timeline.eventsDue(cfg, 210) == 2, "then one every 2 minutes")
+assert(Timeline.eventsDue(cfg, 9999) == 15, "none from the end mark on")
 print("Timeline ok")

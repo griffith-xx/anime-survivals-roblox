@@ -16,6 +16,8 @@ local MINI_KIND = 6 -- the miniboss: a big bat every Config.Timeline.MiniEvery s
 local SHOOTER_MINI_KIND = 7 -- a miniboss drawn as the map's shooter: it attacks like kind 3
 local FINAL_KIND = 4 -- Death: nearly unkillable, no chest. Config.Enemy.Heavy lists the kinds that are never pushed
 local GRAVE_KIND = 5 -- a downed player's grave: weapons hit it like an enemy, and it gives no XP, no kill and no corpse buff
+local EVENT_KIND = 8 -- a set piece's enemy (Config.Events): a chaser to look at, tinted, that hurts more
+local FARTHEST_GO = { [1] = true, [3] = true } -- the kinds that may be taken away to make room for a set piece
 local RANDOM = Random.new() -- which enemies a random weapon picks; no one needs to predict it
 local function randomInt(low: number, high: number): number
 	return RANDOM:NextInteger(low, high)
@@ -27,7 +29,8 @@ local EnemyService = Owl.CreateService({
 	Dependencies = { "RunDirectorService" },
 	Client = {
 		Snapshot = Owl.CreateSignal({ unreliable = true }),
-		Killed = Owl.CreateSignal(), -- reliable: a flat array of enemy ids that just died
+		Killed = Owl.CreateSignal(), -- reliable: a flat array of enemy ids that just died (or were taken away)
+		Warning = Owl.CreateSignal(), -- a set piece begins: its name in Config.Events.Order
 		Graves = Owl.CreateSignal(), -- reliable: flat array, grave enemy id and the damage it still needs, sent when that changes
 		Shooting = Owl.CreateSignal(), -- flat array: enemy id, angle of each attack just started
 		Bullets = Owl.CreateSignal(), -- flat array: id, x, z, vx, vz of each bullet just fired
@@ -74,6 +77,8 @@ function EnemyService:OwlInit()
 	self._minis = 0 -- spawned so far
 	self._finalSpawned = false
 	self._waveStarted = false
+	self._eventCount = 0 -- set pieces so far
+	self._targetCount = 0 -- living players in self._tx and self._tz
 	self._bossDeaths = {} -- x, z pairs not yet taken by ChestService
 	self._graveDeaths = {} -- ids of graves destroyed, not yet taken by PartyService
 	self._graveShown = {} -- grave id -> the damage left that clients were last told
@@ -637,6 +642,7 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 		-- A run that starts late (the Studio attribute StudioStartAt) skips the minibosses it has already passed.
 		self._waveStarted = true
 		self._minis = Timeline.minisDue(Config.Timeline, elapsed)
+		self._eventCount = Timeline.eventsDue(Config.Timeline, elapsed)
 	end
 	-- shortcut: a living boss takes one chaser slot; count by kind if that ever matters.
 	for _ = 1, math.min(Config.Timeline.SpawnPerTick, count - self._sim.count) do
@@ -663,6 +669,68 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 		self:_spawnAt(FINAL_KIND, ox, oz, cfg.BossSpawnMinDistance, 1)
 		print("[EnemyService] final boss")
 	end
+end
+
+-- Sends the ids of enemies that left the field without dying, so clients drop them at once.
+function EnemyService:_vanish(ids: { number })
+	if #ids > 0 then
+		self.Client.Killed:FireAll(ids)
+	end
+end
+
+-- The set piece `name` ("rush" or "ring", Config.Events) round or through (x, z). Its enemies count in the most at once,
+-- so the farthest ordinary ones are taken away when there is no room.
+function EnemyService:StartSetPiece(name: string, x: number, z: number)
+	local sim, rush = self._sim, name == "rush"
+	local def = if rush then Config.Events.Rush else Config.Events.Ring
+	local spots, ux, uz = nil, 0, 0
+	if rush then
+		spots, ux, uz = Arena.rushSpots(
+			x,
+			z,
+			self._rng:NextNumber() * 2 * math.pi,
+			def.Distance,
+			def.Count,
+			def.Across,
+			def.Spacing,
+			self._reachX,
+			self._reachZ
+		)
+	else
+		spots = Arena.ringSpots(x, z, def.Radius, def.Count, self._reachX, self._reachZ)
+	end
+	local peak = Config.Timeline.PeakCount
+	local over = sim.count + #spots // 2 - peak
+	if over > 0 then
+		self:_vanish(EnemySim.removeFarthest(sim, self._tx, self._tz, self._targetCount, over, FARTHEST_GO))
+	end
+	local _, hpMul = Timeline.at(Config.Timeline, self.RunDirector:Elapsed())
+	local hp = Config.Enemy.Hp[EVENT_KIND] * hpMul * self._difficulty.Hp * def.HpMul
+	for k = 1, math.min(#spots // 2, peak - sim.count) do
+		if not EnemySim.spawn(sim, EVENT_KIND, spots[2 * k - 1], spots[2 * k], hp) then
+			break
+		end
+		if rush then
+			local depth = (math.ceil(def.Count / def.Across) - 1) * def.Spacing
+			EnemySim.rush(sim, sim.count, ux * def.Speed, uz * def.Speed, (2 * def.Distance + depth) / def.Speed)
+		else
+			EnemySim.slow(sim, sim.count, def.Slow, def.SlowSeconds)
+		end
+	end
+	self.Client.Warning:FireAll(name)
+	print("[EnemyService] set piece", name)
+end
+
+-- Starts the set piece that is due, at a living player picked at random.
+function EnemyService:_stepEvents()
+	local due = Timeline.eventsDue(Config.Timeline, self.RunDirector:Elapsed())
+	if due <= self._eventCount then
+		return
+	end
+	self._eventCount = due
+	local order = Config.Events.Order
+	local pick = randomInt(1, self._targetCount)
+	self:StartSetPiece(order[(due - 1) % #order + 1], self._tx[pick], self._tz[pick])
 end
 
 -- Bullets fly, then the shooters move their attacks on. One that attacks stands, and its arrow leaves partway
@@ -732,6 +800,8 @@ function EnemyService:_tick()
 		end
 	end
 
+	self._targetCount = n
+
 	-- Paused: nothing moves, but snapshots keep flowing so clients do not sweep every enemy as stale.
 	if not self.RunDirector:IsPaused() then
 		if self._frozenLeft > 0 then
@@ -742,6 +812,9 @@ function EnemyService:_tick()
 		end
 		if n > 0 then
 			self:_spawnWave(tx[1], tz[1])
+			if self._frozenLeft == 0 then
+				self:_stepEvents()
+			end
 		end
 		if self._frozenLeft > 0 then
 			-- Frozen: nobody walks, is pushed or starts a shot, but the arrows already flying go on.
@@ -775,6 +848,7 @@ function EnemyService:_tick()
 			)
 			-- Last, after the walk, the push and the separation, which are all that move an enemy.
 			EnemySim.clamp(sim, self._reachX, self._reachZ)
+			self:_vanish(EnemySim.removeSpent(sim, self._reachX, self._reachZ))
 			self:_stepBullets(dt, n)
 		end
 	end

@@ -12,6 +12,15 @@ How enemies behave in a run, for the owner and anyone designing. Part of [GAME_D
 
 Shooter projectiles are extra data the server must update and replicate, so the number of live enemy projectiles needs a limit. The exact limit and the shooter share per map are left to the builder and to tuning.
 
+## Set pieces
+
+Owner, 2026-12-23: enemies only ran into the player and shot, so a run played the same all the way through. From 1:30, then every 2 minutes (so never with a miniboss), one set piece is aimed at a living player picked at random, the two taking turns. A banner warns the whole party. All numbers are proposals (`Config.Events`).
+
+- **Swarm:** 30 enemies in a block run straight through where the player stands, at 30 studs a second (a player walks 16), from 60 studs out. They do not turn; they are gone once past. The player steps out of the path or shoots through it.
+- **Ring:** 48 enemies appear 28 studs round the player and close in at half speed for 8 seconds, with 3 times the Hp. The player has to open a gap. Near a wall the part of the ring past it is left out.
+- Both are the map's chasers tinted red, hurt about 3 times as much on contact and drop XP as usual. Enemies do not block a character, so the hurt is what keeps a player in.
+- They count in the most enemies at once: when the field is full, the farthest ordinary enemies are taken away to make room (no XP, no kill).
+
 ## Miniboss and Death
 
 - **Miniboss:** every 2 minutes a big enemy (a random model of the map's pool, its chasers and its shooter if it has one, drawn about 3 times a chaser's size; a shooter model shoots like a shooter, same arrows and rate; owner, 2026-12-20) comes in from the edge and walks at the party like a chaser. Killing it drops a treasure chest, so an evolution can come out of it too. It is never pushed or held back. At 5:00, 10:00, 15:00 and 20:00 a pack of 2 more comes too, in place of the old boss (owner, 2026-12-22; `Config.Timeline.PackEvery`, `PackSize`), so 20 minibosses come in a full run. Numbers are proposals.

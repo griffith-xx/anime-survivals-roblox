@@ -85,4 +85,21 @@ for x = -150, 150 do
 	assert(covered(x, -108.5), `hole in the north side at x={x}`)
 end
 
+-- A ring leaves out what falls past the wall instead of stacking it there.
+assert(#Arena.ringSpots(0, 0, 10, 8, 100, 100) == 16, "a whole ring in the open")
+local half = Arena.ringSpots(100, 0, 10, 8, 100, 100)
+assert(#half == 10, "three of eight fall past the wall")
+for k = 1, #half, 2 do
+	assert(half[k] <= 100, "none past the wall")
+end
+-- A horde starts out at the angle asked for and runs back through the player; with no room there, from the middle.
+local spots, ux, uz = Arena.rushSpots(0, 0, 0, 60, 12, 6, 3, 100, 100)
+assert(#spots == 24 and ux == -1 and math.abs(uz) < 1e-9, "runs back the way it came")
+assert(spots[1] == 60 and spots[13] == 63, "two rows, one spacing apart")
+local corner, cx, cz = Arena.rushSpots(90, 90, 0, 60, 12, 6, 3, 100, 100)
+assert(cx > 0 and cz > 0, "in a corner it comes from the middle, running into the corner")
+for k = 1, #corner, 2 do
+	assert(math.abs(corner[k]) <= 100 and math.abs(corner[k + 1]) <= 100, "it starts inside")
+end
+
 print("Arena ok")

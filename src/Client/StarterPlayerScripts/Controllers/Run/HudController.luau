@@ -5,6 +5,7 @@ local StarterGui = game:GetService("StarterGui")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
+local K = require(ReplicatedStorage.Shared.KitUI)
 local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
 
 -- The HP and XP bars were redrawn on 2026-12-15; the rest of the HUD is still a placeholder look (GAME_DESIGN.md).
@@ -321,6 +322,13 @@ function HudController:OwlStart()
 			levelSound:Play()
 		end
 		shownLevel = level
+	end)
+	Owl.GetService("EnemyService").Warning:Connect(function(name: string)
+		if name == "rush" then
+			K.banner("SWARM!", "Get out of its path", 2)
+		else
+			K.banner("SURROUNDED!", "Break out", 2)
+		end
 	end)
 	self.LoadoutService.Weapons:Observe(function(flat: { any })
 		fillRow(weaponRow, 54, flat)

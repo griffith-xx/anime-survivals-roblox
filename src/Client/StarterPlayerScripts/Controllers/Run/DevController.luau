@@ -9,6 +9,7 @@ local Dev = require(ReplicatedStorage.Shared.Dev)
 -- /chest drops a treasure chest in front of the owner, to test the chest screen without killing a boss.
 -- /pickup <Chicken|Flame|Hourglass> puts that pickup in front of the owner.
 -- /mini [Model] puts a miniboss (each model of the map's pool when none is named) in front of the owner.
+-- /event <rush|ring> starts that set piece on the owner.
 local DevController = Owl.CreateController({
 	Name = "DevController",
 })
@@ -83,6 +84,21 @@ function DevController:OwlStart()
 		end)
 	end)
 	mini.Parent = TextChatService
+
+	local event = Instance.new("TextChatCommand")
+	event.Name = "DevEvent"
+	event.PrimaryAlias = "/event"
+	event.Triggered:Connect(function(_, text: string)
+		local name = string.match(text, "^%S+%s+(%S+)") or ""
+		self.DevService:Event(name):andThen(function(reply: string)
+			local channel = TextChatService:FindFirstChild("TextChannels")
+			local general = channel and channel:FindFirstChild("RBXGeneral")
+			if reply ~= "" and general then
+				general:DisplaySystemMessage(`[dev] {reply}`)
+			end
+		end)
+	end)
+	event.Parent = TextChatService
 end
 
 return DevController
