@@ -28,6 +28,9 @@ local b = Upgrades.bonus({ Hp = 5, Might = 2, Haste = 5, Swift = 1, Greed = 3, O
 assert(b.hp == 50 and near(b.damage, 0.08) and near(b.cooldown, -0.15), "bonus per stat")
 assert(near(b.speed, 0.02) and near(b.gold, 0.3), "bonus per stat, unknown id skipped")
 
+local charges = Upgrades.bonus({ Reroll = 2, Skip = 5 }, rows, prices)
+assert(charges.reroll == 2 and charges.skip == 5 and charges.banish == nil, "one charge a level")
+
 local sum = Upgrades.add({ damage = 0.15 }, { damage = 0.08, hp = 10 })
 assert(near(sum.damage, 0.23) and sum.hp == 10, "crest and upgrade bonus add up")
 assert(next(Upgrades.add(nil, nil)) == nil, "nothing adds to nothing")

@@ -3,22 +3,24 @@ local Config = require("../src/ReplicatedStorage/Shared/Config/Pickups")
 
 local kinds = Config.Kinds
 
--- pick: a kind's chance is its Weight over the total (Chicken 3, Flame 2, Hourglass 1), in array order
+-- pick: a kind's chance is its Weight over the total (Chicken 3, Flame 2, Hourglass 1, Vortex 2, Bell 1), in array order
 assert(Pickups.pick(kinds, 0).Id == "Chicken", "roll 0 is the first kind")
-assert(Pickups.pick(kinds, 0.49).Id == "Chicken", "roll 0.49 is still Chicken (3 of 6)")
-assert(Pickups.pick(kinds, 0.5).Id == "Flame", "roll 0.5 is Flame")
-assert(Pickups.pick(kinds, 0.83).Id == "Flame", "roll 0.83 is still Flame (up to 5 of 6)")
-assert(Pickups.pick(kinds, 0.84).Id == "Hourglass", "roll 0.84 is Hourglass")
-assert(Pickups.pick(kinds, 0.999999).Id == "Hourglass", "a roll just under 1 is the last kind")
-local counts = { Chicken = 0, Flame = 0, Hourglass = 0 }
-for i = 0, 5999 do
-	local kind = Pickups.pick(kinds, (i + 0.5) / 6000)
+assert(Pickups.pick(kinds, 0.33).Id == "Chicken", "roll 0.33 is still Chicken (3 of 9)")
+assert(Pickups.pick(kinds, 0.34).Id == "Flame", "roll 0.34 is Flame")
+assert(Pickups.pick(kinds, 0.55).Id == "Flame", "roll 0.55 is still Flame (up to 5 of 9)")
+assert(Pickups.pick(kinds, 0.56).Id == "Hourglass", "roll 0.56 is Hourglass")
+assert(Pickups.pick(kinds, 0.67).Id == "Vortex", "roll 0.67 is Vortex")
+assert(Pickups.pick(kinds, 0.999999).Id == "Bell", "a roll just under 1 is the last kind")
+local counts = { Chicken = 0, Flame = 0, Hourglass = 0, Vortex = 0, Bell = 0 }
+for i = 0, 8999 do
+	local kind = Pickups.pick(kinds, (i + 0.5) / 9000)
 	counts[kind.Id] += 1
 end
 assert(
 	counts.Chicken == 3000 and counts.Flame == 2000 and counts.Hourglass == 1000,
-	"6000 even rolls give 3000, 2000 and 1000"
+	"9000 even rolls give 3000, 2000 and 1000"
 )
+assert(counts.Vortex == 2000 and counts.Bell == 1000, "and 2000 and 1000 for the new two")
 
 -- nextDelay: seconds of run time to the next ground pickup
 assert(Pickups.nextDelay({ 180, 240 }, 0) == 180, "roll 0 is the shortest wait")

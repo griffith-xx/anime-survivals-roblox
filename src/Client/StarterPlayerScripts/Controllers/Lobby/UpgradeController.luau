@@ -19,6 +19,9 @@ local COLORS = {
 	Haste = Color3.fromRGB(36, 158, 232),
 	Swift = Color3.fromRGB(150, 96, 228),
 	Greed = Color3.fromRGB(226, 164, 32),
+	Reroll = Color3.fromRGB(36, 118, 232),
+	Skip = Color3.fromRGB(232, 122, 32),
+	Banish = Color3.fromRGB(196, 52, 92),
 }
 local EDGE = Color3.fromRGB(0, 104, 156)
 local PANEL = Color3.fromRGB(0, 31, 51) -- an upgrade's card; the same panel, pill and edge colours as the Backpack window

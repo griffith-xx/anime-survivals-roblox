@@ -13,6 +13,7 @@ local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 -- respawn keeps the loadout (MISTAKE.md 4).
 local loadouts: { [Player]: any } = {}
 local maxHp: { [Player]: number } = {} -- with the player's permanent HP upgrade
+local charges: { [Player]: { [string]: number } } = {} -- reroll, skip, banish a run, from the permanent upgrades
 
 -- Weapons and items each player holds. Properties carry a flat array: id, level, id, level, ...
 -- Stats is what their crest, upgrades and items add up to: Loadout.mods plus `hp`, the max HP (the Stats panel).
@@ -80,6 +81,7 @@ function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
 		Upgrades.add(Crest.bonusAt(crest.Bonus, tier, Config.CrestTiers), bought)
 	)
 	maxHp[plr] = Config.Player.MaxHp + (bought.hp or 0)
+	charges[plr] = { reroll = bought.reroll or 0, skip = bought.skip or 0, banish = bought.banish or 0 }
 	print(`[LoadoutService] loadout user={plr.UserId} crest={id} tier={tier}`)
 	self:_send(plr)
 	if RunService:IsStudio() and workspace:GetAttribute("StudioFullLoadout") then
@@ -108,7 +110,13 @@ end
 function LoadoutService:OwlOnPlayerRemoving(plr: Player)
 	loadouts[plr] = nil
 	maxHp[plr] = nil
+	charges[plr] = nil
 	self:_sendParty()
+end
+
+-- The reroll, skip and banish charges the player bought, for a whole run (LevelUpService counts what is used).
+function LoadoutService:Charges(plr: Player): { [string]: number }
+	return charges[plr] or {}
 end
 
 -- The player's max HP in this run: the base one and the permanent HP upgrade, plus Vitality, once their data has loaded.

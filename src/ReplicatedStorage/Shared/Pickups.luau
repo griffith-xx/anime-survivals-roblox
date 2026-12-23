@@ -11,6 +11,8 @@ local NEEDS: { [string]: { string } } = {
 	heal = { "Amount" },
 	flame = { "Seconds", "Every", "Damage", "Length", "Width" },
 	freeze = { "Seconds" },
+	vacuum = {},
+	purge = {},
 }
 
 -- The kind a roll in [0, 1) draws: a kind's chance is its Weight over the total, in array order.

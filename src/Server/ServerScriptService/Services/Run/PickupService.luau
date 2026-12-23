@@ -110,18 +110,28 @@ function PickupService:_apply(plr: Player, kind, x: number, z: number)
 		self.Client.Flame:FireAll(plr.UserId, kind.Seconds)
 	elseif kind.Effect == "freeze" then
 		self.EnemyService:Freeze(kind.Seconds)
+	elseif kind.Effect == "vacuum" then
+		self.GemService:Vacuum(plr)
+	elseif kind.Effect == "purge" then
+		local deadXZ = self._deadXZ
+		local kills = self.EnemyService:Purge(self._struck, deadXZ)
+		for k = 1, kills do
+			self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
+		end
 	end
 end
 
--- Every living player who stands within TakeRadius of a pickup: the first one on the roster takes it.
+-- Every living player within reach of a pickup: the first one on the roster takes it. The reach is TakeRadius times the
+-- player's pickup range (the Magnet item and crest bonuses), like for gems.
 function PickupService:_take()
-	local roster, r2 = self.PartyService:Roster(), Config.Pickups.TakeRadius ^ 2
+	local roster = self.PartyService:Roster()
 	local changed = false
 	for n = #self._ground, 1, -1 do
 		local p = self._ground[n]
 		for _, plr in roster do
 			local root = self:_rootOf(plr)
-			if root and (root.Position.X - p.x) ^ 2 + (root.Position.Z - p.z) ^ 2 <= r2 then
+			local reach = Config.Pickups.TakeRadius * self.LoadoutService:Mods(plr).pickup
+			if root and (root.Position.X - p.x) ^ 2 + (root.Position.Z - p.z) ^ 2 <= reach ^ 2 then
 				table.remove(self._ground, n) -- gone before the effect, so nobody else can take it
 				changed = true
 				self:_apply(plr, Config.Pickups.Kinds[p.kind], p.x, p.z)

@@ -22,6 +22,15 @@ local PIP_EDGE = Color3.fromRGB(26, 125, 184)
 local LEVEL_TEXT = Color3.fromRGB(143, 208, 255)
 local SOFT = Color3.fromRGB(188, 215, 234)
 local TRACK = Color3.fromRGB(0, 31, 51)
+local BANISH_EDGE = Color3.fromRGB(232, 66, 52) -- round the cards that can be banished
+local OFF = Color3.fromRGB(0, 66, 100) -- a button that cannot be pressed
+
+-- The buttons under the cards, in order; the key is the one in `charges`.
+local CHARGES = {
+	{ key = "reroll", id = "Reroll" },
+	{ key = "skip", id = "Skip" },
+	{ key = "banish", id = "Banish" },
+}
 
 -- The level-up screen (stud-ui kit, DEVELOPMENT.md "UI"): three navy cards under the slanted "LEVEL UP!" banner
 -- (owner, 2026-12-15 draft). Each card has a pill with its kind (a weapon's blue, an item's green), the icon over turning
@@ -31,7 +40,9 @@ local TRACK = Color3.fromRGB(0, 31, 51)
 -- Used by LevelUpController; it can also be called alone to look at the screen (no run needed).
 --
 --   local window = LevelUpWindow()
---   window.Show(offers, seconds, function(index) ... end) -- offers: { { kind = "weapon" | "item" | "bonus", id, level } }
+--   window.Show(offers, seconds, function(index) ... end, charges, function(name, index) ... end)
+--     offers: { { kind = "weapon" | "item" | "bonus", id, level } }; charges: { reroll, skip, banish } left, a button
+--     under the cards for each one given. The last function gets "Reroll", "Skip" or "Banish" (with the card's index).
 -- A "bonus" card (nothing left to upgrade, four of them) is a row of Config.LevelUp.Bonus: a gold BONUS pill, no level.
 --   window.Hide() · window.IsOpen() · window.Destroy()
 
@@ -137,8 +148,8 @@ return function()
 
 	local row = Instance.new("Frame")
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
-	row.Position = UDim2.fromScale(0.5, 0.5)
-	row.Size = UDim2.fromScale(0.66, 0.66) -- leaves the right side for the Stats panel
+	row.Position = UDim2.fromScale(0.5, 0.47)
+	row.Size = UDim2.fromScale(0.66, 0.62) -- leaves the right side for the Stats panel, and room for the buttons below
 	row.BackgroundTransparency = 1
 	row.Parent = gui
 	local ratio = Instance.new("UIAspectRatioConstraint")
@@ -179,14 +190,31 @@ return function()
 	countdown.AnchorPoint = Vector2.new(0.5, 0)
 	countdown.Position = UDim2.fromScale(0.5, 0.915)
 
+	-- Reroll, Skip and Banish, under the cards.
+	local buttons = Instance.new("Frame")
+	buttons.AnchorPoint = Vector2.new(0.5, 0.5)
+	buttons.Position = UDim2.fromScale(0.5, 0.832)
+	buttons.Size = UDim2.fromScale(0.66, 0.065)
+	buttons.BackgroundTransparency = 1
+	buttons.Parent = gui
+	local buttonLayout = Instance.new("UIListLayout")
+	buttonLayout.FillDirection = Enum.FillDirection.Horizontal
+	buttonLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	buttonLayout.Padding = UDim.new(0.02, 0)
+	buttonLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	buttonLayout.Parent = buttons
+
 	local cards = {}
+	local banishable = {} -- index of a card that can be banished -> its edge
+	local banishing = false
+	local onAct: ((string, number?) -> ())? = nil
 	local deadline = 0
 	local total = 1 -- the seconds the open choice lasts
 	local open = false -- the cards are showing
 
 	local function apply()
 		gui.Enabled = open
-		for _, shown in { wash, title, row, track, countdown } do
+		for _, shown in { wash, title, row, buttons, track, countdown } do
 			shown.Visible = open
 		end
 	end
@@ -196,6 +224,56 @@ return function()
 			card:Destroy()
 		end
 		table.clear(cards)
+		table.clear(banishable)
+		banishing = false
+		for _, child in buttons:GetChildren() do
+			if child:IsA("GuiButton") then
+				child:Destroy()
+			end
+		end
+	end
+
+	-- The cards that can be banished get a red edge while Banish waits for one.
+	local function setBanishing(on: boolean)
+		banishing = on
+		for _, stroke in banishable do
+			stroke.Color = if on then BANISH_EDGE else INK
+		end
+	end
+
+	-- "Reroll 2" with its icon; grey and dead at 0.
+	local function chargeButton(order: number, id: string, left: number, on: boolean)
+		local def = Config.Upgrades.Rows[id]
+		local b = Instance.new("TextButton")
+		b.Name = id
+		b.LayoutOrder = order
+		b.Size = UDim2.fromScale(0.24, 1)
+		b.AutoButtonColor = false
+		b.Text = ""
+		box(b, if on then CARD else OFF, if on then PIP_EDGE else EDGE, 3)
+		b.Parent = buttons
+		local icon = Instance.new("ImageLabel")
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.fromScale(0.07, 0.5)
+		icon.Size = UDim2.fromScale(0.82, 0.82)
+		icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		icon.BackgroundTransparency = 1
+		icon.Image = def.Icon
+		icon.ImageTransparency = if on then 0 else 0.5
+		icon.Parent = b
+		local label = K.label(b, `{def.Name} {left}`, UDim2.fromScale(0.64, 0.66), "head", Color3.new(1, 1, 1))
+		label.Position = UDim2.fromScale(0.32, 0.17)
+		label.TextTransparency = if on then 0 else 0.5
+		if on then
+			b.Activated:Connect(function()
+				K.play("Click")
+				if id == "Banish" then
+					setBanishing(not banishing) -- pressing it again cancels
+				elseif onAct then
+					onAct(id)
+				end
+			end)
+		end
 	end
 
 	local function aspect(n: number): number
@@ -290,20 +368,44 @@ return function()
 			K.tween(grow, 0.12, { Scale = 1 })
 			edge.Color = EDGE
 		end)
+		-- Only a new weapon or item can be banished (level 1; a bonus is level 0).
+		if offer.level == 1 then
+			banishable[index] = card:FindFirstChildOfClass("UIStroke")
+		end
 		card.Activated:Connect(function()
-			K.play("Click")
-			onPick(index)
+			if not banishing then
+				K.play("Click")
+				onPick(index)
+			elseif banishable[index] and onAct then
+				K.play("Click")
+				onAct("Banish", index)
+			end
 		end)
 		table.insert(cards, card)
 	end
 
 	local window = {}
 
-	function window.Show(offers, seconds: number, onPick: (number) -> ())
+	function window.Show(
+		offers,
+		seconds: number,
+		onPick: (number) -> (),
+		charges: { [string]: number }?,
+		onAction: ((string, number?) -> ())?
+	)
 		clear()
+		onAct = onAction
 		ratio.AspectRatio = aspect(#offers)
 		for index, offer in offers do
 			makeCard(offer, index, #offers, onPick)
+		end
+		for order, charge in CHARGES do
+			local left = charges and charges[charge.key]
+			if left then
+				-- Banish also needs a card it can take.
+				local on = left > 0 and (charge.key ~= "banish" or next(banishable) ~= nil)
+				chargeButton(order, charge.id, left, on)
+			end
 		end
 		deadline = os.clock() + seconds
 		total = math.max(seconds, 0.001)

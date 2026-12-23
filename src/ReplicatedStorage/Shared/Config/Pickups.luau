@@ -40,5 +40,21 @@ return {
 			Weight = 1,
 			Seconds = 10, -- every enemy stands still and hurts no one; a second one sets this back to 10
 		},
+		{
+			Id = "Vortex",
+			Icon = "rbxassetid://86178997105655",
+			Sound = "rbxassetid://102186885117303", -- vortex, from the owner
+			Title = "Vortex",
+			Effect = "vacuum", -- every XP gem on the ground flies to the taker
+			Weight = 2,
+		},
+		{
+			Id = "Bell",
+			Icon = "rbxassetid://100925608729212",
+			Sound = "rbxassetid://111040136074734", -- purge_bell, from the owner; everyone hears it
+			Title = "Purge Bell",
+			Effect = "purge", -- every normal enemy dies; minibosses, Death and graves do not
+			Weight = 1,
+		},
 	},
 }

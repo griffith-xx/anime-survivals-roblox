@@ -41,4 +41,20 @@ local perId = function(id: string): number
 end
 local only = OfferRoll.candidates("item", deep.items, {}, 6, perId)
 assert(#only == 1 and only[1].id == "Reach" and only[1].level == 7, "only Reach is below its own max of 8")
+-- Banish and Reroll
+local mine = { { id = "Whip", level = 1 } }
+local banned = OfferRoll.candidates("weapon", mine, { "A", "Whip" }, 6, 5, { A = true, Whip = true })
+assert(#banned == 1 and banned[1].id == "Whip", "a banished id is not offered as new, a held one still levels")
+local fresh = OfferRoll.roll("weapon", {}, { "A", "B", "C", "D" }, 6, 5, 3, first, nil, { A = true, B = true })
+assert(#fresh == 3 and fresh[1].id ~= "A" and fresh[1].id ~= "B", "the ones just shown come last")
+assert(fresh[2].id ~= fresh[1].id and (fresh[3].id == "A" or fresh[3].id == "B"), "and only fill what is left")
+
+local shown = { { kind = "weapon", id = "A", level = 1 }, { kind = "weapon", id = "B", level = 1 } }
+local all = OfferRoll.candidates("weapon", {}, { "A", "B", "C" }, 6, 5)
+local swapped = OfferRoll.replace(shown, 1, all, first)
+assert(#swapped == 2 and swapped[1].id == "C" and swapped[2].id == "B", "another candidate takes its card")
+local dropped = OfferRoll.replace(shown, 1, OfferRoll.candidates("weapon", {}, { "A", "B" }, 6, 5), first)
+assert(#dropped == 1 and dropped[1].id == "B", "with none left the card goes")
+assert(#shown == 2 and shown[1].id == "A", "the offers passed in are not changed")
+
 print("OfferRoll ok")

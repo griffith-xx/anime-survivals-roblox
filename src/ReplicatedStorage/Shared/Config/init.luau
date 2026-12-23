@@ -476,6 +476,8 @@ Config.Defense = {
 
 -- Catches a typo in the weapon, item and evolution tables when the server starts, instead of in the middle of a run.
 -- The stat keys are the ones of Loadout.neutral(); add a key there first when an item gets a new Stat.
+-- Stats only a permanent upgrade has: the level-up charges (LevelUpService reads them).
+local CHARGE_STATS = { reroll = true, skip = true, banish = true }
 local ITEM_STATS = {
 	damage = true,
 	cooldown = true,
@@ -554,7 +556,8 @@ function Config.validate()
 		lastPrice = price
 	end
 	for id, row in Config.Upgrades.Rows do
-		assert(ITEM_STATS[row.Stat] or row.Stat == "hp", `Config.Upgrades.{id}: unknown Stat {tostring(row.Stat)}`)
+		local known = ITEM_STATS[row.Stat] or row.Stat == "hp" or CHARGE_STATS[row.Stat]
+		assert(known, `Config.Upgrades.{id}: unknown Stat {tostring(row.Stat)}`)
 	end
 	MapUnlock.validate(Config.Maps)
 	assert(Config.Maps[Config.Run.Map], `Config.Run.Map: no map {tostring(Config.Run.Map)}`)

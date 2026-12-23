@@ -30,7 +30,7 @@ local LevelUpService = Owl.CreateService({
 		},
 	},
 	Client = {
-		Offered = Owl.CreateSignal(), -- (offers: { { kind, id, level } }, seconds: number), to the chooser only; kind "bonus" is a row of Config.LevelUp.Bonus
+		Offered = Owl.CreateSignal(), -- (offers: { { kind, id, level } }, seconds: number, charges), to the chooser only; kind "bonus" is a row of Config.LevelUp.Bonus, charges the reroll, skip and banish left (only those bought)
 		Choosing = Owl.CreateProperty(0), -- UserId of the player choosing, 0 when nobody is
 	},
 })
@@ -46,6 +46,8 @@ function LevelUpService:OwlInit()
 	self._current = nil -- { plr, offers, deadline, party } while a choice is open; party: only the chooser is stopped
 	self._auto = {} -- Player -> true while their Auto level-up switch is on
 	self._always = {} -- Player -> the Always bonus id they picked: given at once when they have nothing to upgrade
+	self._used = {} -- Player -> { reroll, skip, banish } charges spent in this run
+	self._banned = {} -- Player -> set of the ids they banished
 end
 
 -- A weapon or item goes into the loadout; a bonus (nothing left to upgrade) pays its Gold or heals, and an Always one is
@@ -103,6 +105,74 @@ function LevelUpService:_runOver(): boolean
 	return true
 end
 
+-- The weapons and items a level-up may offer this player as new ones.
+function LevelUpService:_pools(plr: Player, loadout): ({ string }, { string })
+	-- Weapons an evolution used up are not offered again, also when the player started with the evolved one.
+	local gone = {}
+	for _, id in Evolution.usedUp(loadout, Config.Evolutions) do
+		gone[id] = true
+	end
+	local weaponPool = {}
+	for _, id in self.PlayerDataService:UnlockedWeapons(plr) do
+		if not gone[id] then
+			table.insert(weaponPool, id)
+		end
+	end
+	local itemPool = self.PlayerDataService:UnlockedItems(plr)
+	table.sort(itemPool)
+	return weaponPool, itemPool
+end
+
+-- One round of offers: weapons or items, else the bonus rows when there is nothing left to upgrade. `avoid`: ids to
+-- leave out while there are others (Reroll).
+function LevelUpService:_offers(plr: Player, loadout, avoid): (string, { any })
+	local weaponPool, itemPool = self:_pools(plr, loadout)
+	local kind, offers = OfferRoll.round(
+		loadout,
+		weaponPool,
+		itemPool,
+		Config.Loadout.WeaponSlots,
+		Config.maxLevel,
+		Config.LevelUp.Offers,
+		pick,
+		self._banned[plr],
+		avoid
+	)
+	if kind == nil then
+		local bonus = {}
+		for _, id in Config.LevelUp.BonusOrder do
+			table.insert(bonus, { kind = "bonus", id = id, level = 0 })
+		end
+		return "bonus", bonus
+	end
+	return kind, offers
+end
+
+-- The charges `plr` has left, one entry for each charge they ever bought.
+function LevelUpService:_charges(plr: Player): { [string]: number }
+	local used, left = self._used[plr] or {}, {}
+	for name, bought in self.LoadoutService:Charges(plr) do
+		if bought > 0 then
+			left[name] = bought - (used[name] or 0)
+		end
+	end
+	return left
+end
+
+function LevelUpService:_spend(plr: Player, name: string)
+	local used = self._used[plr] or {}
+	used[name] = (used[name] or 0) + 1
+	self._used[plr] = used
+end
+
+-- Shows the open choice to its chooser and gives them the full time again. Bonus cards take no charges.
+function LevelUpService:_show()
+	local c = self._current
+	local seconds = Config.LevelUp.ChooseSeconds
+	c.deadline = os.clock() + seconds
+	self.Client.Offered:Fire(c.plr, c.offers, seconds, if c.kind == "bonus" then {} else self:_charges(c.plr))
+end
+
 -- Opens the next level-up, or nothing when none is pending. `exclude` is a player who is leaving.
 function LevelUpService:_begin(exclude: Player?)
 	-- A chest screen of another player is open: no two screens at once, the level-ups wait (the scheduler tries again).
@@ -132,38 +202,12 @@ function LevelUpService:_begin(exclude: Player?)
 		local loadout = self.LoadoutService:Get(plr)
 		local kind, offers = nil, {}
 		if loadout then
-			-- Weapons an evolution used up are not offered again, also when the player started with the evolved one.
-			local gone = {}
-			for _, id in Evolution.usedUp(loadout, Config.Evolutions) do
-				gone[id] = true
-			end
-			local weaponPool = {}
-			for _, id in self.PlayerDataService:UnlockedWeapons(plr) do
-				if not gone[id] then
-					table.insert(weaponPool, id)
-				end
-			end
-			local itemPool = self.PlayerDataService:UnlockedItems(plr)
-			table.sort(itemPool)
-			kind, offers = OfferRoll.round(
-				loadout,
-				weaponPool,
-				itemPool,
-				Config.Loadout.WeaponSlots,
-				Config.maxLevel,
-				Config.LevelUp.Offers,
-				pick
-			)
+			kind, offers = self:_offers(plr, loadout, nil)
 		end
-		if kind == nil and loadout and self._always[plr] then
+		if kind == "bonus" and self._always[plr] then
 			self:_grant(plr, { kind = "bonus", id = self._always[plr] }) -- nothing to upgrade: their Always pick, no pause
 			self._pending -= 1
 			continue
-		elseif kind == nil and loadout then
-			kind = "bonus" -- nothing left to upgrade: the bonus rows instead
-			for _, id in Config.LevelUp.BonusOrder do
-				table.insert(offers, { kind = "bonus", id = id, level = 0 })
-			end
 		end
 		if kind == nil then
 			self._pending -= 1 -- no loadout yet: skip the level-up without a pause
@@ -171,16 +215,15 @@ function LevelUpService:_begin(exclude: Player?)
 			self:_grant(plr, offers[math.random(#offers)])
 			self._pending -= 1
 		else
-			local seconds = Config.LevelUp.ChooseSeconds
 			local party = living > 1
-			self._current = { plr = plr, offers = offers, deadline = os.clock() + seconds, party = party }
+			self._current = { plr = plr, kind = kind, offers = offers, party = party }
 			if party then
 				self.PartyService:Hold(plr, "Choosing...")
 			else
 				self.RunDirector:Pause()
 			end
 			self.Client.Choosing:Set(plr.UserId)
-			self.Client.Offered:Fire(plr, offers, seconds)
+			self:_show()
 			return
 		end
 	end
@@ -189,10 +232,13 @@ function LevelUpService:_begin(exclude: Player?)
 	self.RunDirector:Resume()
 end
 
-function LevelUpService:_resolve(index: number)
+-- Closes the open choice: offers[index] is granted, nothing when index is nil (Skip).
+function LevelUpService:_resolve(index: number?)
 	local c = self._current
 	self._current = nil
-	self:_grant(c.plr, c.offers[index])
+	if index then
+		self:_grant(c.plr, c.offers[index])
+	end
 	self._pending -= 1
 	if c.party then
 		self.PartyService:Release(c.plr)
@@ -213,6 +259,69 @@ function LevelUpService.Client:Choose(plr: Player, index: number?): boolean
 	return true
 end
 
+-- The open choice when `plr` is its chooser and has a `name` charge left, else nil. Bonus cards take no charges.
+function LevelUpService:_chargeable(plr: Player, name: string)
+	local c = self._current
+	if c == nil or c.plr ~= plr or c.kind == "bonus" or self:_runOver() then
+		return nil
+	end
+	return if (self:_charges(plr)[name] or 0) > 0 then c else nil
+end
+
+-- Intent only: new offers for the open choice.
+function LevelUpService.Client:Reroll(plr: Player): boolean
+	local c = self:_chargeable(plr, "reroll")
+	if c == nil then
+		return false
+	end
+	local shown = {}
+	for _, offer in c.offers do
+		shown[offer.id] = true
+	end
+	self:_spend(plr, "reroll")
+	c.kind, c.offers = self:_offers(plr, self.LoadoutService:Get(plr), shown)
+	self:_show()
+	return true
+end
+
+-- Intent only: pass this level-up and take nothing.
+function LevelUpService.Client:Skip(plr: Player): boolean
+	if self:_chargeable(plr, "skip") == nil then
+		return false
+	end
+	self:_spend(plr, "skip")
+	self:_resolve(nil)
+	return true
+end
+
+-- Intent only: the index of a new offer (level 1) to remove for the rest of the run.
+function LevelUpService.Client:Banish(plr: Player, index: number?): boolean
+	local c = self:_chargeable(plr, "banish")
+	if c == nil or index == nil or index ~= index or index % 1 ~= 0 then
+		return false
+	end
+	local offer = c.offers[index]
+	if offer == nil or offer.level ~= 1 then
+		return false
+	end
+	self:_spend(plr, "banish")
+	local banned = self._banned[plr] or {}
+	banned[offer.id] = true
+	self._banned[plr] = banned
+	local loadout = self.LoadoutService:Get(plr)
+	local weaponPool, itemPool = self:_pools(plr, loadout)
+	local held = if c.kind == "weapon" then loadout.weapons else loadout.items
+	local pool = if c.kind == "weapon" then weaponPool else itemPool
+	local slots = if c.kind == "weapon" then Config.Loadout.WeaponSlots else Config.Loadout.ItemSlots
+	local candidates = OfferRoll.candidates(c.kind, held, pool, slots, Config.maxLevel, banned)
+	c.offers = OfferRoll.replace(c.offers, index, candidates, pick)
+	if #c.offers == 0 then
+		c.kind, c.offers = self:_offers(plr, loadout, nil) -- the other kind, or the bonus cards
+	end
+	self:_show()
+	return true
+end
+
 -- Intent only: whether the caller wants level-ups picked for them. A number, not a boolean, because the TypeChecker of
 -- this service takes "number?" for every remote (MISTAKE.md 9): 1 is on. Turning it on while their own choice is open
 -- picks for them now.
@@ -230,6 +339,8 @@ end
 function LevelUpService:OwlOnPlayerRemoving(plr: Player)
 	self._auto[plr] = nil
 	self._always[plr] = nil
+	self._used[plr] = nil
+	self._banned[plr] = nil
 	local c = self._current
 	if c and c.plr == plr then
 		self._current = nil

@@ -16,6 +16,11 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Drumstick_icon | `98440576074834` | `Config.Pickups.Kinds` Chicken `Icon`, the sign over the pickup on the ground (`PickupController`), from `ui/icons/pickups/Drumstick_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
 | Flame_icon | `80266023582505` | `Config.Pickups.Kinds` Flame `Icon`, from `ui/icons/pickups/Flame_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
 | Hourglass_icon | `133817641060657` | `Config.Pickups.Kinds` Hourglass `Icon`, from `ui/icons/pickups/Hourglass_icon.png` (owner gave it, uploaded as given); moderation state was Reviewing at upload | 2026-12-18 |
+| Vortex_icon | `86178997105655` | `Config.Pickups.Kinds` Vortex `Icon`, from `ui/icons/pickups/Vortex_icon.png` (owner gave it, uploaded as given) | 2026-12-23 |
+| PurgeBell_icon | `100925608729212` | `Config.Pickups.Kinds` Bell `Icon`, from `ui/icons/pickups/PurgeBell_icon.png` (owner gave it, uploaded as given) | 2026-12-23 |
+| Reroll_icon | `113116672290511` | `Config.Upgrades.Rows.Reroll.Icon` and the level-up button, from `ui/icons/Reroll_icon_512.png` | 2026-12-23 |
+| Skip_icon | `124736833665655` | `Config.Upgrades.Rows.Skip.Icon` and the level-up button, from `ui/icons/Skip_icon_512.png` | 2026-12-23 |
+| Banish_icon | `118473540626832` | `Config.Upgrades.Rows.Banish.Icon` and the level-up button, from `ui/icons/Banish_icon_512.png` | 2026-12-23 |
 | Coin_icon | `88152766470211` | `Config.CoinFx.Icon` (Gold counter, shop balance) and `Config.Upgrades.Rows.Greed.Icon`, from `ui/icons/Coin_icon.png` (owner gave it) | 2026-12-13 |
 | Unlock_icon_ink | `76645124774370` | the Unlocks tile in `UnlockController`, from `ui/icons/buttons/Unlock_icon_ink.png` (the owner's `Unlock_icon.png` with an ink outline, `make_stickers.py --white 0 --ink 0.025 --color 1.0 --contrast 1.0`, size 512) | 2026-12-14 |
 | Unlock_icon | `132114516840843` | not used (replaced by the ink one, 2026-12-14) | 2026-12-14 |
@@ -179,6 +184,8 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | purple_blast | `106216387480279` | `Config.Weapons.Purple.Sound.Id` (owner gave it) | 2026-12-10 |
 | evolution | `108391672892514` | `Config.Sound.Chest.Evolution` (owner gave it) | 2026-12-12 |
 | coin_pickup | `123388033790221` | `Config.Sound.Coin` (owner gave it) | 2026-12-13 |
+| vortex | `102186885117303` | `Config.Pickups.Kinds` Vortex `Sound` (owner gave it) | 2026-12-23 |
+| purge_bell | `111040136074734` | `Config.Pickups.Kinds` Bell `Sound` (owner gave it) | 2026-12-23 |
 | crest_drop | `86687645200204` | `Config.Sound.CrestDrop` (owner gave it) | 2026-12-18 |
 | katana_hit | `134645482510411` | `Config.Weapons.Katana.Sound.Id` | 2026-12-09 |
 | katana_swing | `136124541023423` | Not used (replaced by `93887081644125`) | 2026-12-09 |

@@ -33,6 +33,7 @@ function PickupController:OwlInit()
 	self.PickupService = Owl.GetService("PickupService")
 	self.EnemyService = Owl.GetService("EnemyService")
 	self._ground = {} -- pickup id -> { model, glow, base } (base: the spot it floats over)
+	self._flying = {} -- taken pickups on their way to the taker: { model, from, userId, t (0 to 1) }
 	self._flames = {} -- UserId -> { part, emitter }
 	self._rings = {} -- Player -> the freeze ring round them
 	self._frozen = false
@@ -140,6 +141,20 @@ function PickupController:_draw(folder: Folder, templates, flat: { number })
 	end
 end
 
+-- The pickup taken at (x, z) flies into its taker, like a gem: with Magnet it can be far away. The server sends Taken
+-- before the ground without it, so it is still in _ground here.
+function PickupController:_pull(userId: number, x: number, z: number)
+	for id, entry in self._ground do
+		if entry.x == x and entry.z == z then
+			entry.glow:Destroy()
+			self._ground[id] = nil
+			local from = entry.model:GetPivot().Position
+			table.insert(self._flying, { model = entry.model, from = from, userId = userId, t = 0 })
+			return
+		end
+	end
+end
+
 -- A burst of sparks where a pickup was taken.
 function PickupController:_burst(folder: Folder, kindId: string, x: number, z: number)
 	local spot = Instance.new("Part")
@@ -220,6 +235,18 @@ function PickupController:_step(folder: Folder, dt: number)
 		local y = HOVER + math.sin(self._time * 2 + entry.phase) * BOB
 		entry.model:PivotTo(CFrame.new(entry.x, y, entry.z) * CFrame.Angles(0, self._time * SPIN + entry.phase, 0))
 	end
+	for i = #self._flying, 1, -1 do
+		local flying = self._flying[i]
+		local plr = Players:GetPlayerByUserId(flying.userId)
+		local root = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		if flying.t >= 1 or not root then -- the frame at 1 has been drawn (MISTAKE.md 14)
+			flying.model:Destroy()
+			table.remove(self._flying, i)
+		else
+			flying.t = math.min(flying.t + dt / Config.Gem.FlySeconds, 1)
+			flying.model:PivotTo(CFrame.new(flying.from:Lerp(root.Position, flying.t)))
+		end
+	end
 	for userId, flame in self._flames do
 		local plr = Players:GetPlayerByUserId(userId)
 		local root = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
@@ -284,11 +311,12 @@ function PickupController:OwlStart()
 			sound.SoundId = kind.Sound
 			sound.Volume = Config.Sound.Volume
 			sound.Parent = SoundService
-			sounds[kind.Id] = { sound = sound, everyone = kind.Effect == "freeze" }
+			sounds[kind.Id] = { sound = sound, everyone = kind.Effect == "freeze" or kind.Effect == "purge" }
 		end
 	end
 	local me = Players.LocalPlayer.UserId
 	self.PickupService.Taken:Connect(function(userId: number, kindId: string, x: number, z: number)
+		self:_pull(userId, x, z)
 		self:_burst(folder, kindId, x, z)
 		-- The taker alone hears their Chicken and Flame; the Hourglass stops everyone's enemies, so everyone hears it.
 		local entry = sounds[kindId]

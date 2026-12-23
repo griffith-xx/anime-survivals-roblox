@@ -24,7 +24,7 @@ return {
 		PerLevel = 0.4,
 		Info = "pickup range",
 		Icon = "rbxassetid://99618384045037",
-		Description = "Pulls in XP orbs from farther away.", -- what the item does, in a sentence
+		Description = "Pulls in XP orbs and pickups from farther away.", -- what the item does, in a sentence
 	},
 	Swift = {
 		Name = "Swift",

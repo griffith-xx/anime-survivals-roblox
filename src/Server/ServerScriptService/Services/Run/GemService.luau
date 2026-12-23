@@ -85,29 +85,42 @@ function GemService:Drop(x: number, z: number)
 	added[#added + 1], added[#added + 2], added[#added + 3], added[#added + 4] = id, x, z, total
 end
 
+-- The player takes every gem within `radius` of (x, z); returns the XP it is worth to them. The XP bar is the party's,
+-- but Insight raises only what its holder collects.
+function GemService:_collect(plr: Player, x: number, z: number, radius: number): number
+	local collected = self._collected
+	local function onCollect(id: number)
+		if id == self._red then
+			self._red = nil
+		end
+		collected[#collected + 1], collected[#collected + 2] = id, plr.UserId
+		self._picked[plr] = (self._picked[plr] or 0) + 1
+	end
+	return GemField.collect(self._field, x, z, radius, onCollect) * self.LoadoutService:Mods(plr).xp
+end
+
+-- Every gem on the ground flies to this player (the Vortex pickup). The next tick tells the clients.
+function GemService:Vacuum(plr: Player)
+	local xp = self:_collect(plr, 0, 0, math.huge)
+	if xp > 0 then
+		self.XpService:Add(xp)
+	end
+end
+
 function GemService:_tick()
 	if not self.RunDirector:IsActive() then
 		return
 	end
-	local collected = self._collected
 	local xp = 0
 	for _, plr in Players:GetPlayers() do
-		local function onCollect(id: number)
-			if id == self._red then
-				self._red = nil
-			end
-			collected[#collected + 1], collected[#collected + 2] = id, plr.UserId
-			self._picked[plr] = (self._picked[plr] or 0) + 1
-		end
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if root and self.PartyService:IsAlive(plr) then
-			local mods = self.LoadoutService:Mods(plr)
-			local radius = Config.Gem.PickupRadius * mods.pickup
-			-- The XP bar is the party's, but Insight raises only what its holder collects.
-			xp += GemField.collect(self._field, root.Position.X, root.Position.Z, radius, onCollect) * mods.xp
+			local radius = Config.Gem.PickupRadius * self.LoadoutService:Mods(plr).pickup
+			xp += self:_collect(plr, root.Position.X, root.Position.Z, radius)
 		end
 	end
+	local collected = self._collected
 	if xp > 0 then
 		self.XpService:Add(xp)
 	end

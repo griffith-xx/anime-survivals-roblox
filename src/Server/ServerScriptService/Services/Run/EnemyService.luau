@@ -521,6 +521,21 @@ function EnemyService:_strike(
 	return hits, drops
 end
 
+-- Kills every normal enemy (the Purge Bell): not minibosses, Death or graves. Returns the kills, their positions in
+-- deadXZ. No damage numbers, since struck is not sent to anyone.
+function EnemyService:Purge(struck: { number }, deadXZ: { number }): number
+	local sim, idx = self._sim, self._hitIdx
+	local n = 0
+	for i = 1, sim.count do
+		if not Config.Enemy.Heavy[sim.kinds[i]] then
+			n += 1
+			idx[n] = i
+		end
+	end
+	local _, kills = self:_strike(n, 1e9, struck, deadXZ)
+	return kills
+end
+
 -- The party's kills in this run. A destroyed grave is not one.
 function EnemyService:Kills(): number
 	return self._kills
