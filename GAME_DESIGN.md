@@ -1,4 +1,4 @@
-# Game Design: AnimeSurvivals
+# Game Design: Stud Survivors
 
 ## Overview
 

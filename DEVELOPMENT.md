@@ -1,4 +1,4 @@
-# Developing AnimeSurvivals
+# Developing Stud Survivors
 
 Roblox game. Code synced with [Rojo](https://rojo.space). Framework: [OwlKnit](https://github.com/avadakedavra6/owlknit) 1.1.2 (Knit-style): Services on the server, Controllers on the client.
 

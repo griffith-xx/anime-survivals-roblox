@@ -1,5 +1,5 @@
 ---
-title: "Paid Random Items: summary for AnimeSurvivals"
+title: "Paid Random Items: summary for Stud Survivors"
 sources:
   - "https://devforum.roblox.com/t/clarifying-requirements-for-paid-random-items/4654622"
   - "https://create.roblox.com/docs/th-th/production/monetization/paid-random-items"
@@ -11,7 +11,7 @@ tags:
   - "policy"
 ---
 
-# Paid Random Items: summary for AnimeSurvivals
+# Paid Random Items: summary for Stud Survivors
 
 Our own summary of Roblox's Paid Random Items policy. It replaces the saved copies of the DevForum announcement (2026-05-26) and the Creator Hub page, which were removed from this folder.
 
