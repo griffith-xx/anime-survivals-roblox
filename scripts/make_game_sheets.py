@@ -215,7 +215,7 @@ def crest_box():
     """Config/CrestBox.luau and Config/CrestLuck.luau: each chest's odds (and at full luck) and price, and the luck sources."""
     box = (CFG / "CrestBox.luau").read_text(encoding="utf-8")
     luck = (CFG / "CrestLuck.luau").read_text(encoding="utf-8")
-    order = re.findall(r'"(\w+)"', re.search(r"Order = \{(.*?)\}", (CFG / "init.luau").read_text(encoding="utf-8")).group(1))
+    order = re.findall(r'"(\w+)"', re.search(r"Order = \{(.*?)\}", block("CrestTiers")).group(1))
     counts = [int(c) for c in re.findall(r"\d+", re.search(r"Counts = \{(.*?)\}", box).group(1))]
     rows = []
     for name, body in re.findall(r"^\t\t(\w+) = \{\n(.*?)^\t\t\},", box, re.M | re.S):
