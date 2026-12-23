@@ -10,6 +10,7 @@ local cap = function(id: string): number
 			or id == "ChainStorm"
 			or id == "ShadowDance"
 			or id == "Sanctuary"
+			or id == "ChainTalisman"
 		then 1
 		else 5
 end
@@ -176,5 +177,11 @@ local holy = { To = "Sanctuary", Weapon = "Seal", Item = "Guard" }
 l = held({ { "Seal", 5 } }, { { "Guard", 1 } })
 assert(Evolution.apply(l, holy) == true, "the Sanctuary recipe applies")
 assert(l.weapons[1].id == "Sanctuary" and l.items[1].id == "Guard", "Sanctuary replaces the Seal, the Guard stays")
+
+-- Blast Tag at its maximum plus a Magnet at any level makes ChainTalisman.
+local tags = { To = "ChainTalisman", Weapon = "BlastTag", Item = "Magnet" }
+l = held({ { "BlastTag", 5 } }, { { "Magnet", 1 } })
+assert(Evolution.apply(l, tags) == true, "the ChainTalisman recipe applies")
+assert(l.weapons[1].id == "ChainTalisman" and l.items[1].id == "Magnet", "ChainTalisman replaces Blast Tag, the Magnet stays")
 
 print("Evolution ok")

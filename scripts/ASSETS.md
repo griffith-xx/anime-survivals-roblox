@@ -77,7 +77,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | ChainStorm_icon | `127593515925528` | `Config.Weapons.ChainStorm.Icon`, from `ui/icons/weapons/ChainStorm_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
 | ShadowDance_icon | `137661921188696` | `Config.Weapons.ShadowDance.Icon`, from `ui/icons/weapons/ShadowDance_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
 | Sanctuary_icon | `105208745074602` | `Config.Weapons.Sanctuary.Icon`, from `ui/icons/weapons/Sanctuary_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
-| ChainTalisman_icon | `76370379603204` | for the Chain Talisman evolution (not used yet), from `ui/icons/weapons/ChainTalisman_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
+| ChainTalisman_icon | `76370379603204` | `Config.Weapons.ChainTalisman.Icon`, from `ui/icons/weapons/ChainTalisman_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
 | Blue_icon | `134144631887709` | `Config.Weapons.Blue.Icon`, from `ui/icons/weapons/Blue_icon.png` | 2026-12-09 |
 | Red_icon | `125193042584683` | `Config.Weapons.Red.Icon`, from `ui/icons/weapons/Red_icon.png` | 2026-12-10 |
 | Purple_icon | `76477323225896` | `Config.Weapons.Purple.Icon`, from `ui/icons/weapons/Purple_icon.png` | 2026-12-10 |
@@ -90,9 +90,10 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | WhipSwing180_4x4 | `109359882685254` | not used: replaced by WhipSwing180b_4x4 on 2026-12-16 (the same swing with a thicker crescent) | 2026-12-16 |
 | WhipSwing180b_4x4 | `70827306314268` | not used: the Whip's until 2026-12-22, then Dragon Slash's for a day, drawn by `scripts/make_whip_swing.py` into `ui/vfx/WhipSwing180_4x4.png` (the half circle in front, a head sweeping across and fading; thinner crescent) | 2026-12-16 |
 | WhipWind90_4x4 | `82570502229802` | `Config.Weapons.Whip.Fx.Swing.Texture`, drawn by `scripts/make_whip_wind.py` into `ui/vfx/WhipWind90_4x4.png` (a light wind: thin wavy streaks across the wedge in front; moderation was "Reviewing" at upload) | 2026-12-22 |
+| ChainLink_beam | `130766487935049` | `Config.Weapons.ChainTalisman.Fx.Chain`, the roblox-vfx library's `chain_band_cel_04` copied to `ui/vfx/ChainLink_beam.png` | 2026-12-23 |
 | SanctuaryRing | `115881315333977` | `Config.Weapons.Sanctuary.Fx.Ring`, drawn by `scripts/make_sanctuary.py` into `ui/vfx/SanctuaryRing.png` (moderation was "Reviewing" at upload) | 2026-12-23 |
 | SanctuaryLotus | `136056915314014` | `Config.Weapons.Sanctuary.Fx.Lotus`, drawn by `scripts/make_sanctuary.py` into `ui/vfx/SanctuaryLotus.png` (moderation was "Reviewing" at upload) | 2026-12-23 |
-| SanctuaryTalisman | `96692214128907` | `Config.Weapons.Sanctuary.Fx.Talisman`, drawn by `scripts/make_sanctuary.py` into `ui/vfx/SanctuaryTalisman.png` (moderation was "Reviewing" at upload) | 2026-12-23 |
+| SanctuaryTalisman | `96692214128907` | `Config.Weapons.Sanctuary.Fx.Talisman` and `ChainTalisman.Fx.Talisman`, drawn by `scripts/make_sanctuary.py` into `ui/vfx/SanctuaryTalisman.png` (moderation was "Reviewing" at upload) | 2026-12-23 |
 | ChainBolt_beam | `78609003751620` | `Config.Weapons.ChainStorm.Fx.Bolt`, the roblox-vfx library's `lightning_glow_06` copied to `ui/vfx/ChainBolt_beam.png` (a jump of the Chain Storm) | 2026-12-23 |
 | MoonCrescent | `88028727680476` | not used (it was the Moon Reaper's wave, dropped the same day): the roblox-vfx library's `slash_glow_04` | 2026-12-23 |
 | MoonMoon | `81095495198177` | `Config.Weapons.MoonReaper.MoonFx.Texture`, drawn by `scripts/make_moon_reaper.py` into `ui/vfx/MoonMoon.png` (moderation was "Reviewing" at upload) | 2026-12-23 |

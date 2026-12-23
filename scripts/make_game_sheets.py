@@ -35,6 +35,7 @@ HOW = {
     "ChainStorm": "Auto. Evolved weapon, no levels. Needs an enemy in reach; strikes Targets random enemies, and each bolt jumps on to the nearest enemy not yet hit (within Splash studs) up to Jumps times. Clone Scroll adds bolts.",
     "ShadowDance": "Auto. Evolved weapon, no levels. Throws Count kunai at random that bounce Bounces times in a circle of Range, cutting what they cross; every Cooldown, and WalkCooldown of it while walking. Clone Scroll adds kunai.",
     "Sanctuary": "Auto. Evolved weapon, no levels. A circle round the player all the time: hits everything in it every Cooldown and pushes non-bosses back; the holder takes less damage (Armor).",
+    "ChainTalisman": "Auto. Evolved weapon, no levels. Needs an enemy in reach; a talisman on the thickest crowd blasts after Delay seconds, and every enemy a blast kills explodes too (ChainScale of Radius), up to ChainCap a throw.",
     "Seal": "Auto. Lays a talisman circle under the player that burns what stands in it for Duration seconds.",
     "GaleRing": "Auto. Needs an enemy in reach; throws one ring at the nearest enemy. It slows to a stop Range out, turns, and swings to and fro through where it was thrown, stopping Range out on either side, Turns times; then it flies off Back studs. It cuts every enemy once each pass. Levels add Range and a turn at levels 3 and 5; Clone Scroll does nothing for it.",
     "FireSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",
@@ -135,6 +136,8 @@ def weapons():
             unlock = "Evolution: Kunai Fan at top level + Swift, from a boss chest"
         elif wid == "Sanctuary":
             unlock = "Evolution: Seal at top level + Guard, from a boss chest"
+        elif wid == "ChainTalisman":
+            unlock = "Evolution: Blast Tag at top level + Magnet, from a boss chest"
         elif wid == "DragonSlash":
             unlock = "Evolution: Whip at top level + Vitality, from a boss chest"
         elif wid == "Cannon":
@@ -324,7 +327,7 @@ def enemies_per_use(wid, d, pl, level):
     def lane(count, width):
         return count * min(v("Range"), CROWD_RADIUS) * width * density
 
-    if wid in ("Blue", "FrostNova", "DragonSlash", "Purple", "Seal", "BlastTag", "MeteorStaff", "VoidOrb", "FireSteps", "Sanctuary"):
+    if wid in ("Blue", "FrostNova", "DragonSlash", "Purple", "Seal", "BlastTag", "MeteorStaff", "VoidOrb", "FireSteps", "Sanctuary", "ChainTalisman"):
         n = circle(v("Radius"))  # a circle round the player or on a spot
         if wid == "MeteorStaff":
             n *= math.floor(v("Count"))  # each meteor on another crowd

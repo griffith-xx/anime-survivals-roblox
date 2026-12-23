@@ -286,6 +286,21 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 		end
 	end,
 	-- A Fired with a swing puts the tag down ({ seconds until the blast }); one without is the blast itself.
+	-- A Fired with a swing puts a talisman down ({ delay, which } for the throw, { delay, x, z } when a blast at x, z set
+	-- it off); one without is its blast.
+	ChainTalisman = function(self, folder, flat, swing, area)
+		if swing then
+			local from = if #swing == 3 then Vector3.new(swing[2], Config.Enemy.Y, swing[3]) else nil
+			self:_hang(folder, flat[2], flat[3], swing[1], from)
+			return
+		end
+		self:_talismanBurst(folder, flat[2], flat[3], area or 0)
+		local gap = Config.Weapons.ChainTalisman.Fx.SoundGap
+		if flat[1] == Players.LocalPlayer.UserId and os.clock() - self._chainSoundAt >= gap then
+			self._chainSoundAt = os.clock()
+			self:_play("ChainTalisman")
+		end
+	end,
 	BlastTag = function(self, folder, flat, swing, area)
 		if swing then
 			self:_tag(folder, flat, swing[1], area or 0)
@@ -575,6 +590,7 @@ function WeaponFxController:OwlStart()
 	self._fireSoundAt = -math.huge -- and Fire Steps'
 	self._kunaiSoundAt = -math.huge -- and the last kunai of Kunai Fan
 	self._cannonSoundAt = -math.huge -- and the last bullet of the Cannon
+	self._chainSoundAt = -math.huge -- and the last blast of a Chain Talisman
 
 	self.WeaponService.Charge:Connect(function(userId: number, seconds: number)
 		self:_charge(folder, userId, seconds)
@@ -1634,6 +1650,88 @@ function WeaponFxController:_holyPulse(folder: Folder, x: number, z: number, rad
 	TweenService:Create(plane, info, { Size = Vector3.new(side, 0.05, side) }):Play()
 	TweenService:Create(picture, info, { ImageTransparency = 1 }):Play()
 	Debris:AddItem(plane, 0.4)
+end
+
+-- Chain Talisman: the paper that hangs where a blast will be, for `seconds`, and the chain from the blast that set it off.
+function WeaponFxController:_hang(folder: Folder, x: number, z: number, seconds: number, from: Vector3?)
+	local fx = Config.Weapons.ChainTalisman.Fx
+	local size = Vector3.new(fx.TalismanSize.X, fx.TalismanSize.Y, 0.05)
+	local paper = ghost(folder, size * 0.3)
+	bothFaces(paper, Vector2.new(128, 256), function()
+		local picture = Instance.new("ImageLabel")
+		picture.BackgroundTransparency = 1
+		picture.Size = UDim2.fromScale(1, 1)
+		picture.Image = fx.Talisman
+		return picture
+	end)
+	local at = CFrame.new(x, 2.6, z) * CFrame.Angles(0, RANDOM:NextNumber(0, math.pi * 2), 0)
+	paper.CFrame = at
+	local pop = TweenInfo.new(seconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	TweenService:Create(paper, pop, { Size = size, CFrame = at * CFrame.Angles(0, math.rad(160), 0) }):Play()
+	Debris:AddItem(paper, seconds)
+	if from then
+		local holder = ghost(folder, Vector3.one)
+		holder.CFrame = CFrame.new(from)
+		local first, last = Instance.new("Attachment"), Instance.new("Attachment")
+		last.Position = Vector3.new(x, Config.Enemy.Y, z) - from
+		first.Parent, last.Parent = holder, holder
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = first, last
+		beam.Texture = fx.Chain
+		beam.TextureMode = Enum.TextureMode.Wrap
+		beam.TextureLength = 4
+		beam.TextureSpeed = 3
+		beam.Color = ColorSequence.new(fx.ChainColor)
+		beam.Width0, beam.Width1 = 1.4, 1.4
+		beam.Transparency = NumberSequence.new(0)
+		beam.LightEmission = 0.4
+		beam.LightInfluence = 0
+		beam.Brightness = 2
+		beam.FaceCamera = true
+		beam.Parent = holder
+		Debris:AddItem(holder, seconds + 0.12)
+	end
+end
+
+-- A Chain Talisman's blast: a star burst, a ring run out to the edge of what it hit and scraps of paper flying. Lighter
+-- than Blast Tag's (no light, few particles), since thirty can follow one another.
+function WeaponFxController:_talismanBurst(folder: Folder, x: number, z: number, radius: number)
+	local fx = Config.Weapons.ChainTalisman.Fx
+	self:_pop(folder, Vector3.new(x, 2, z), fx.Color, radius * 2, fx.Burst, 0.6)
+	local side = radius * 2 / 0.73 -- the ring is 0.73 of its picture's width
+	local plane, picture = groundPic(folder, x, 0.2 + RANDOM:NextNumber(0, 0.05), z, side * 0.3, fx.Ring, fx.Core)
+	local info = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(plane, info, { Size = Vector3.new(side, 0.05, side) }):Play()
+	TweenService:Create(picture, info, { ImageTransparency = 1 }):Play()
+	Debris:AddItem(plane, 0.35)
+	local holder = ghost(folder, Vector3.one)
+	holder.Position = Vector3.new(x, 2, z)
+	emit(holder, {
+		Texture = fx.Talisman,
+		LightEmission = 0.3,
+		LightInfluence = 0,
+		Size = NumberSequence.new(0.9, 0.3),
+		Squash = NumberSequence.new(0.5), -- taller than wide, as the paper is
+		Lifetime = NumberRange.new(0.35, 0.6),
+		Speed = NumberRange.new(radius * 1.5, radius * 3),
+		SpreadAngle = Vector2.new(180, 180),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-400, 400),
+		Drag = 4,
+		Rate = 0,
+	}):Emit(6)
+	emit(holder, {
+		Texture = FIRE,
+		Color = ColorSequence.new(fx.Core, fx.Color),
+		LightEmission = 0.6,
+		Size = NumberSequence.new(radius * 0.2, radius * 0.35),
+		Transparency = NumberSequence.new(0.1, 1),
+		Lifetime = NumberRange.new(0.25, 0.45),
+		Speed = NumberRange.new(radius, radius * 2),
+		SpreadAngle = Vector2.new(180, 180),
+		Rate = 0,
+	}):Emit(8)
+	Debris:AddItem(holder, 0.7)
 end
 
 -- A Seal for `seconds`: its model turning, as wide as the circle that hits, with motes rising off it.
