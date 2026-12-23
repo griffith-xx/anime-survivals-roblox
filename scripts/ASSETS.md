@@ -75,7 +75,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Fortune_icon (inked) | `130613065848918` | Not used (item icons are not inked) | 2026-12-14 |
 | MoonReaper_icon | `92442373474181` | `Config.Weapons.MoonReaper.Icon`, from `ui/icons/weapons/MoonReaper_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
 | ChainStorm_icon | `127593515925528` | `Config.Weapons.ChainStorm.Icon`, from `ui/icons/weapons/ChainStorm_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
-| ShadowDance_icon | `137661921188696` | for the Shadow Dance evolution (not used yet), from `ui/icons/weapons/ShadowDance_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
+| ShadowDance_icon | `137661921188696` | `Config.Weapons.ShadowDance.Icon`, from `ui/icons/weapons/ShadowDance_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
 | Sanctuary_icon | `105208745074602` | for the Sanctuary evolution (not used yet), from `ui/icons/weapons/Sanctuary_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
 | ChainTalisman_icon | `76370379603204` | for the Chain Talisman evolution (not used yet), from `ui/icons/weapons/ChainTalisman_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
 | Blue_icon | `134144631887709` | `Config.Weapons.Blue.Icon`, from `ui/icons/weapons/Blue_icon.png` | 2026-12-09 |

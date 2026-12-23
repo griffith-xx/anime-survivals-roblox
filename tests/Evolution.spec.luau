@@ -8,6 +8,7 @@ local cap = function(id: string): number
 			or id == "DragonSlash"
 			or id == "MoonReaper"
 			or id == "ChainStorm"
+			or id == "ShadowDance"
 		then 1
 		else 5
 end
@@ -162,5 +163,11 @@ local storm = { To = "ChainStorm", Weapon = "Lightning", Item = "Haste" }
 l = held({ { "Lightning", 5 } }, { { "Haste", 1 } })
 assert(Evolution.apply(l, storm) == true, "the ChainStorm recipe applies")
 assert(l.weapons[1].id == "ChainStorm" and l.items[1].id == "Haste", "ChainStorm replaces Lightning, the Haste stays")
+
+-- Kunai Fan at its maximum plus a Swift at any level makes ShadowDance.
+local dance = { To = "ShadowDance", Weapon = "KunaiFan", Item = "Swift" }
+l = held({ { "KunaiFan", 5 } }, { { "Swift", 1 } })
+assert(Evolution.apply(l, dance) == true, "the ShadowDance recipe applies")
+assert(l.weapons[1].id == "ShadowDance" and l.items[1].id == "Swift", "ShadowDance replaces Kunai Fan, the Swift stays")
 
 print("Evolution ok")

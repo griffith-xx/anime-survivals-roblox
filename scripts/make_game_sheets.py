@@ -33,6 +33,7 @@ HOW = {
     "DragonSlash": "Auto. Evolved weapon, no levels. Needs an enemy in reach; cuts the whole circle around the player with purple wind, hurts all of it and pushes non-bosses out.",
     "MoonReaper": "Auto. Evolved weapon, no levels. A scythe that cuts a far wider and longer arc than the Katana on every cooldown, with or without an enemy in reach.",
     "ChainStorm": "Auto. Evolved weapon, no levels. Needs an enemy in reach; strikes Targets random enemies, and each bolt jumps on to the nearest enemy not yet hit (within Splash studs) up to Jumps times. Clone Scroll adds bolts.",
+    "ShadowDance": "Auto. Evolved weapon, no levels. Throws Count kunai at random that bounce Bounces times in a circle of Range, cutting what they cross; every Cooldown, and WalkCooldown of it while walking. Clone Scroll adds kunai.",
     "Seal": "Auto. Lays a talisman circle under the player that burns what stands in it for Duration seconds.",
     "GaleRing": "Auto. Needs an enemy in reach; throws one ring at the nearest enemy. It slows to a stop Range out, turns, and swings to and fro through where it was thrown, stopping Range out on either side, Turns times; then it flies off Back studs. It cuts every enemy once each pass. Levels add Range and a turn at levels 3 and 5; Clone Scroll does nothing for it.",
     "FireSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",
@@ -129,6 +130,8 @@ def weapons():
             unlock = "Evolution: Katana at top level + Might, from a boss chest"
         elif wid == "ChainStorm":
             unlock = "Evolution: Lightning at top level + Haste, from a boss chest"
+        elif wid == "ShadowDance":
+            unlock = "Evolution: Kunai Fan at top level + Swift, from a boss chest"
         elif wid == "DragonSlash":
             unlock = "Evolution: Whip at top level + Vitality, from a boss chest"
         elif wid == "Cannon":
@@ -324,7 +327,7 @@ def enemies_per_use(wid, d, pl, level):
             n *= math.floor(v("Count"))  # each meteor on another crowd
     elif wid in ("Whip", "Katana", "MoonReaper"):
         n = v("Arc") / 360 * circle(v("Range"))  # a wedge in front
-    elif wid in ("KunaiFan", "Cannon"):
+    elif wid in ("KunaiFan", "Cannon", "ShadowDance"):
         n = lane(math.floor(v("Count")) or 1, v("Width"))  # every lane pierces
     elif wid == "PrismBeam":
         # the beam's lane, then its rays (each hits at SplitShare of Damage, counted here as that share of an enemy)

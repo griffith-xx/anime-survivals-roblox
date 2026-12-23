@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Beam = require(ReplicatedStorage.Shared.Beam)
 local Prism = require(ReplicatedStorage.Shared.Prism)
+local Bounce = require(ReplicatedStorage.Shared.Bounce)
 local Boomerang = require(ReplicatedStorage.Shared.Boomerang)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
@@ -40,6 +41,8 @@ function WeaponService:OwlInit()
 	self._tags = {} -- Blast Tags waiting to blast
 	self._shatters = {} -- Frost Novas whose ice waits to shatter
 	self._spots = {} -- Prism Beam: where the enemies near its target stand (EnemyService:NearestSpots)
+	self._whirls = {} -- UserId -> { x, z, full } of the last Shadow Dance throw
+	self._bouncers = {} -- Shadow Dance's kunai in flight
 end
 
 function WeaponService:OwlStart()
@@ -57,6 +60,7 @@ end
 function WeaponService:OwlOnPlayerRemoving(plr: Player)
 	self._next[plr] = nil
 	self._trails[plr.UserId] = nil
+	self._whirls[plr.UserId] = nil
 end
 
 function WeaponService:_tick()
@@ -73,6 +77,7 @@ function WeaponService:_tick()
 	self:_stepRings(dt)
 	self:_stepTags(dt)
 	self:_stepShatters(dt)
+	self:_stepBouncers(dt)
 	for _, plr in Players:GetPlayers() do
 		local char = plr.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -411,6 +416,65 @@ function WeaponService:_cannon(userId: number, px: number, pz: number, dx: numbe
 	end
 end
 
+-- Shadow Dance: stats.Count kunai thrown from (px, pz) at random, each to bounce about the circle of stats.Range (see
+-- Shared/Bounce); _stepBouncers cuts along the way. A player who has not walked `def.WalkStuds` from where they last threw
+-- waits the whole cooldown; one who has waits only `def.WalkCooldown` of it. Where they stood is the server's own view,
+-- never the client's word. The swing is how many numbers each kunai's path takes, then the paths without their start.
+function WeaponService:_whirl(userId: number, px: number, pz: number, held, stats, next, now: number)
+	local def = Config.Weapons[held.id]
+	local last = self._whirls[userId]
+	if last and now < last.full and (px - last.x) ^ 2 + (pz - last.z) ^ 2 < def.WalkStuds ^ 2 then
+		return
+	end
+	self._whirls[userId] = { x = px, z = pz, full = now + stats.Cooldown }
+	next[held.id] = now + stats.Cooldown * def.WalkCooldown
+	local swing = { 2 * (def.Bounces + 1) }
+	for _ = 1, stats.Count do
+		local path = Bounce.path(px, pz, stats.Range, def.Bounces, math.random)
+		table.insert(self._bouncers, { userId = userId, id = held.id, stats = stats, path = path, travelled = 0 })
+		table.move(path, 3, #path, #swing + 1, swing)
+	end
+	self.Client.Fired:FireAll({ userId, px, pz }, swing, held.id)
+end
+
+-- Moves Shadow Dance's kunai on and hits along what each one crossed this tick; one Fired a player with all the hits.
+function WeaponService:_stepBouncers(dt: number)
+	if dt <= 0 then
+		return
+	end
+	local struck, deadXZ = self._struck, self._deadXZ
+	local sent = {} -- UserId -> { id, flat }
+	for n = #self._bouncers, 1, -1 do
+		local kunai = self._bouncers[n]
+		local userId, stats = kunai.userId, kunai.stats
+		if not self:_rootOf(userId) then
+			table.remove(self._bouncers, n)
+			continue
+		end
+		local from = kunai.travelled
+		kunai.travelled += Config.Weapons[kunai.id].Speed * dt
+		local flying = Bounce.walk(kunai.path, from, kunai.travelled, function(x, z, dx, dz, length)
+			local hits, kills =
+				self.EnemyService:HitLane(x, z, dx, dz, length, stats.Width / 2, stats.Damage, 0, struck, deadXZ)
+			self:_after(userId, hits, kills)
+			if hits > 0 then
+				local out = sent[userId]
+				if not out then
+					out = { id = kunai.id, flat = { userId, x, z } }
+					sent[userId] = out
+				end
+				table.move(struck, 1, 4 * hits, #out.flat + 1, out.flat)
+			end
+		end)
+		if not flying then
+			table.remove(self._bouncers, n)
+		end
+	end
+	for _, out in sent do
+		self.Client.Fired:FireAll(out.flat, nil, out.id)
+	end
+end
+
 -- A later round of a circle weapon, from where its player stands now. The client draws nothing new for it (the
 -- last argument), but still shows the hit numbers and flashes.
 function WeaponService:_again(userId: number, stats, id: string)
@@ -527,6 +591,9 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 		if self:_prism(userId, cf, held, stats) then
 			next[held.id] = now + stats.Cooldown
 		end
+		return
+	elseif def.Whirl then
+		self:_whirl(userId, px, pz, held, stats, next, now)
 		return
 	elseif def.Jumps then
 		-- A Chain Storm: nothing in reach, nothing is struck and the cooldown does not start. The swing is how many

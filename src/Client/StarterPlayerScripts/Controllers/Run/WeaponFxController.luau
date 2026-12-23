@@ -5,6 +5,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Bounce = require(ReplicatedStorage.Shared.Bounce)
 local Boomerang = require(ReplicatedStorage.Shared.Boomerang)
 local Config = require(ReplicatedStorage.Shared.Config)
 local SwingPose = require(ReplicatedStorage.Shared.SwingPose)
@@ -92,6 +93,7 @@ function WeaponFxController:OwlInit()
 	self._marks = {} -- Seals and fire patches on the ground
 	self._rings = {} -- Wind Rings in the air
 	self._kunai = {} -- Kunai in flight: { part, x, z, dx, dz, length, born }
+	self._bouncers = {} -- Shadow Dance's kunai in flight: { part, path, born }
 	self._cannon = {} -- Cannon bullets in flight, the same fields as a kunai
 	self._cannonFree = {} -- bullets that have landed, kept to be used again (a stream makes many a second)
 	self._missiles = {} -- Arcane Missiles in flight: { part, from, mid, to, born, seconds }
@@ -128,6 +130,13 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 				katana.swing.quiet = #flat == 3 -- a cut through the air has no hit sound
 			end
 			self:_moonCut(folder, flat, swing)
+		end
+	end,
+	-- A Fired with a swing is a throw ({ numbers a path, then the paths }); one without is only hits along the way.
+	ShadowDance = function(self, folder, flat, swing)
+		if swing then
+			self:_playOwn(flat[1], "ShadowDance")
+			self:_bounceKunai(folder, flat, swing)
 		end
 	end,
 	-- The swing is how many enemies each bolt hit, in the order they are in `flat`.
@@ -613,6 +622,7 @@ function WeaponFxController:OwlStart()
 		self:_wind(folder, self._time)
 		self:_grow(self._time)
 		self:_flyKunai(self._time)
+		self:_flyBouncers(self._time)
 		self:_flyCannon(self._time)
 		self:_flyMissiles(self._time)
 		self:_poseOwls(self._time)
@@ -1631,22 +1641,30 @@ function WeaponFxController:_fadeMarks()
 end
 
 -- A kunai: its model flying along its lane at Fx.Speed, tip first, with a short trail. It is a look only.
-function WeaponFxController:_throwKunai(folder: Folder, flat: { number }, shot: { number })
-	local fx = Config.Weapons.KunaiFan.Fx
+-- One kunai, KunaiFan's model with a streak as `fx` says, not yet parented.
+local function newKunai(fx): BasePart
 	local part = KUNAI:Clone()
 	part.Anchored = true
 	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
 	part.Size = KUNAI.Size * (fx.Length / KUNAI.Size.Y)
+	local half = (fx.TrailWidth or 1) / 2
 	local left, right = Instance.new("Attachment"), Instance.new("Attachment")
-	left.Position, right.Position = Vector3.new(-0.5, 0, 0), Vector3.new(0.5, 0, 0)
+	left.Position, right.Position = Vector3.new(-half, 0, 0), Vector3.new(half, 0, 0)
 	left.Parent, right.Parent = part, part
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = left, right
-	trail.Color = ColorSequence.new(fx.TrailColor)
-	trail.Transparency = NumberSequence.new(0.3, 1)
-	trail.LightEmission = 0.4
+	trail.Color = ColorSequence.new(fx.TrailColor, fx.TrailColorEnd or fx.TrailColor)
+	trail.Transparency = NumberSequence.new(fx.TrailFrom or 0.3, 1)
+	trail.LightEmission = fx.TrailEmission or 0.4
+	trail.LightInfluence = 0
 	trail.Lifetime = fx.TrailSeconds
 	trail.Parent = part
+	return part
+end
+
+function WeaponFxController:_throwKunai(folder: Folder, flat: { number }, shot: { number })
+	local fx = Config.Weapons.KunaiFan.Fx
+	local part = newKunai(fx)
 	local shotFx = {
 		part = part,
 		x = flat[2],
@@ -1677,6 +1695,41 @@ function WeaponFxController:_flyKunai(now: number)
 			kunai.part.Transparency = 1
 			Debris:AddItem(kunai.part, Config.Weapons.KunaiFan.Fx.TrailSeconds) -- the end of the trail
 			table.remove(self._kunai, n)
+		end
+	end
+end
+
+-- Shadow Dance: every kunai of a throw, flying its own bouncing path. A look only; the server cuts along the same paths.
+function WeaponFxController:_bounceKunai(folder: Folder, flat: { number }, shot: { number })
+	local fx = Config.Weapons.ShadowDance.Fx
+	local per = shot[1]
+	for first = 2, #shot, per do
+		local part = newKunai(fx)
+		local bouncer = {
+			part = part,
+			path = { flat[2], flat[3], table.unpack(shot, first, first + per - 1) },
+			born = self._time,
+		}
+		table.insert(self._bouncers, bouncer)
+		part.Parent = folder
+	end
+	self:_flyBouncers(self._time)
+end
+
+function WeaponFxController:_flyBouncers(now: number)
+	local def = Config.Weapons.ShadowDance
+	for n = #self._bouncers, 1, -1 do
+		local kunai = self._bouncers[n]
+		local travelled = def.Fx.Start + (now - kunai.born) * def.Speed
+		-- The piece of the path just before where it is now gives the spot and the way it points.
+		local flying = Bounce.walk(kunai.path, travelled - 0.1, travelled, function(x, z, dx, dz, length)
+			local at = Vector3.new(x + dx * length, Config.Enemy.Y, z + dz * length)
+			kunai.part.CFrame = CFrame.lookAlong(at, Vector3.new(dx, 0, dz)) * LAY_FLAT
+		end)
+		if not flying then
+			kunai.part.Transparency = 1
+			Debris:AddItem(kunai.part, def.Fx.TrailSeconds) -- the end of the trail
+			table.remove(self._bouncers, n)
 		end
 	end
 end
