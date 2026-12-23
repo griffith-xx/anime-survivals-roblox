@@ -53,9 +53,8 @@ local PRISM = meshOf(weaponAsset("PrismBeam"))
 --- its front, and the fire where it lands.
 local METEOR_BALL = weaponAsset("MeteorStaff", "MeteorBall") :: BasePart
 local METEOR_CRACK = weaponAsset("MeteorStaff", "MeteorCrack") :: BasePart
--- Each is one MeshPart standing on its grip, the tip on +Y, like the Katana. The tag stands on its short side, face to +Z.
+-- Each is one MeshPart standing on its grip, the tip on +Y, like the Katana.
 local KUNAI = meshOf(weaponAsset("KunaiFan")) :: MeshPart
-local TAG = meshOf(weaponAsset("BlastTag")) :: MeshPart
 -- Particle textures that ship with Roblox.
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -102,6 +101,16 @@ function WeaponFxController:OwlInit()
 	self._sweeps = {} -- Whip swing planes still playing: { plane, picture, born, seconds, grid }
 	self._paused = false
 	self._time = 0 -- seconds that stand still while the run is paused, as the server's zones do
+end
+
+-- The five corners of a Chain Talisman's star, turned by where it lands, so its blast finds the same ones.
+local function starPoints(x: number, z: number, radius: number): { Vector3 }
+	local points = {}
+	for k = 0, 4 do
+		local angle = x + z + k * math.pi * 2 / 5
+		points[k + 1] = Vector3.new(x + math.cos(angle) * radius, 2.6, z + math.sin(angle) * radius)
+	end
+	return points
 end
 
 -- How each weapon is drawn when the server says it fired, by weapon id: (self, folder, flat, swing, area, again).
@@ -285,27 +294,27 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 			end
 		end
 	end,
-	-- A Fired with a swing puts the tag down ({ seconds until the blast }); one without is the blast itself.
-	-- A Fired with a swing puts a talisman down ({ delay, which } for the throw, { delay, x, z } when a blast at x, z set
-	-- it off); one without is its blast.
+	-- A Fired with a swing puts the star down ({ delay, which }); one without is its blast, at the middle and every corner.
 	ChainTalisman = function(self, folder, flat, swing, area)
 		if swing then
-			local from = if #swing == 3 then Vector3.new(swing[2], Config.Enemy.Y, swing[3]) else nil
-			self:_hang(folder, flat[2], flat[3], swing[1], from)
+			self:_formation(folder, flat[2], flat[3], swing[1], area or 0)
 			return
 		end
-		self:_talismanBurst(folder, flat[2], flat[3], area or 0)
-		local gap = Config.Weapons.ChainTalisman.Fx.SoundGap
-		if flat[1] == Players.LocalPlayer.UserId and os.clock() - self._chainSoundAt >= gap then
-			self._chainSoundAt = os.clock()
+		local radius = area or 0
+		self:_talismanBurst(folder, flat[2], flat[3], radius)
+		for _, point in starPoints(flat[2], flat[3], radius) do
+			self:_talismanBurst(folder, point.X, point.Z, radius * 0.4)
+		end
+		if flat[1] == Players.LocalPlayer.UserId then
 			self:_play("ChainTalisman")
 		end
 	end,
+	-- A Fired with a swing puts the talisman down ({ seconds until the blast }); one without is the blast itself.
 	BlastTag = function(self, folder, flat, swing, area)
 		if swing then
-			self:_tag(folder, flat, swing[1], area or 0)
+			self:_hang(folder, flat[2], flat[3], swing[1])
 		else
-			self:_tagBlast(folder, flat[2], flat[3], area or 0)
+			self:_talismanBurst(folder, flat[2], flat[3], area or 0)
 			if flat[1] == Players.LocalPlayer.UserId then
 				self:_play("BlastTag")
 			end
@@ -590,7 +599,6 @@ function WeaponFxController:OwlStart()
 	self._fireSoundAt = -math.huge -- and Fire Steps'
 	self._kunaiSoundAt = -math.huge -- and the last kunai of Kunai Fan
 	self._cannonSoundAt = -math.huge -- and the last bullet of the Cannon
-	self._chainSoundAt = -math.huge -- and the last blast of a Chain Talisman
 
 	self.WeaponService.Charge:Connect(function(userId: number, seconds: number)
 		self:_charge(folder, userId, seconds)
@@ -1533,6 +1541,22 @@ local function bothFaces(part: Part, canvas: Vector2, build: () -> GuiObject)
 	end
 end
 
+-- An upright paper talisman, seen from both sides (Blast Tag, Chain Talisman). It starts small; the caller places it and
+-- tweens it to the size returned.
+local function newPaper(folder: Folder): (Part, Vector3)
+	local fx = Config.Weapons.BlastTag.Fx
+	local size = Vector3.new(fx.TalismanSize.X, fx.TalismanSize.Y, 0.05)
+	local paper = ghost(folder, size * 0.1)
+	bothFaces(paper, Vector2.new(128, 256), function()
+		local picture = Instance.new("ImageLabel")
+		picture.BackgroundTransparency = 1
+		picture.Size = UDim2.fromScale(1, 1)
+		picture.Image = fx.Talisman
+		return picture
+	end)
+	return paper, size
+end
+
 -- Everything of one Sanctuary of `radius` studs, built at the origin of `folder`; _poseSanctuaries moves it every frame.
 local function newSanctuary(folder: Folder, radius: number)
 	local fx = Config.Weapons.Sanctuary.Fx
@@ -1652,28 +1676,34 @@ function WeaponFxController:_holyPulse(folder: Folder, x: number, z: number, rad
 	Debris:AddItem(plane, 0.4)
 end
 
--- Chain Talisman: the paper that hangs where a blast will be, for `seconds`, and the chain from the blast that set it off.
-function WeaponFxController:_hang(folder: Folder, x: number, z: number, seconds: number, from: Vector3?)
-	local fx = Config.Weapons.ChainTalisman.Fx
-	local size = Vector3.new(fx.TalismanSize.X, fx.TalismanSize.Y, 0.05)
-	local paper = ghost(folder, size * 0.3)
-	bothFaces(paper, Vector2.new(128, 256), function()
-		local picture = Instance.new("ImageLabel")
-		picture.BackgroundTransparency = 1
-		picture.Size = UDim2.fromScale(1, 1)
-		picture.Image = fx.Talisman
-		return picture
-	end)
+-- Blast Tag: the paper that hangs where the blast will be, for `seconds`.
+function WeaponFxController:_hang(folder: Folder, x: number, z: number, seconds: number)
+	local paper, size = newPaper(folder)
 	local at = CFrame.new(x, 2.6, z) * CFrame.Angles(0, RANDOM:NextNumber(0, math.pi * 2), 0)
 	paper.CFrame = at
 	local pop = TweenInfo.new(seconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	TweenService:Create(paper, pop, { Size = size, CFrame = at * CFrame.Angles(0, math.rad(160), 0) }):Play()
 	Debris:AddItem(paper, seconds)
-	if from then
-		local holder = ghost(folder, Vector3.one)
-		holder.CFrame = CFrame.new(from)
+end
+
+-- Chain Talisman's star, for `seconds`: a talisman drops on each corner, a chain shoots from each to the second one on,
+-- and a ring on the ground shows what is held.
+function WeaponFxController:_formation(folder: Folder, x: number, z: number, seconds: number, radius: number)
+	local fx = Config.Weapons.ChainTalisman.Fx
+	local center = Vector3.new(x, 2.6, z)
+	local points = starPoints(x, z, radius)
+	local holder = ghost(folder, Vector3.one)
+	holder.Position = center
+	for k, point in points do
+		local paper, size = newPaper(folder)
+		local landed = CFrame.lookAt(point, center)
+		paper.CFrame = landed + Vector3.new(0, 10, 0)
+		local drop = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, (k - 1) * fx.Drop)
+		TweenService:Create(paper, drop, { Size = size, CFrame = landed }):Play()
+		Debris:AddItem(paper, seconds)
+
 		local first, last = Instance.new("Attachment"), Instance.new("Attachment")
-		last.Position = Vector3.new(x, Config.Enemy.Y, z) - from
+		first.Position, last.Position = point - center, point - center
 		first.Parent, last.Parent = holder, holder
 		local beam = Instance.new("Beam")
 		beam.Attachment0, beam.Attachment1 = first, last
@@ -1689,14 +1719,21 @@ function WeaponFxController:_hang(folder: Folder, x: number, z: number, seconds:
 		beam.Brightness = 2
 		beam.FaceCamera = true
 		beam.Parent = holder
-		Debris:AddItem(holder, seconds + 0.12)
+		local shoot = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, fx.ShootAfter)
+		TweenService:Create(last, shoot, { Position = points[(k + 1) % 5 + 1] - center }):Play()
 	end
+	Debris:AddItem(holder, seconds)
+	local side = radius * 2 / RING_FILL
+	local plane, picture = groundPic(folder, x, 0.18, z, side, Config.Weapons.BlastTag.Fx.Ring, fx.ChainColor)
+	picture.ImageTransparency = 1
+	TweenService:Create(picture, TweenInfo.new(seconds / 2), { ImageTransparency = 0 }):Play()
+	Debris:AddItem(plane, seconds)
 end
 
--- A Chain Talisman's blast: a star burst, a ring run out to the edge of what it hit and scraps of paper flying. Lighter
--- than Blast Tag's (no light, few particles), since thirty can follow one another.
+-- Their blast: a star burst, a ring run out to the edge of what it hit and scraps of paper flying. No light and few
+-- particles, since thirty chained ones can follow one another.
 function WeaponFxController:_talismanBurst(folder: Folder, x: number, z: number, radius: number)
-	local fx = Config.Weapons.ChainTalisman.Fx
+	local fx = Config.Weapons.BlastTag.Fx
 	self:_pop(folder, Vector3.new(x, 2, z), fx.Color, radius * 2, fx.Burst, 0.6)
 	local side = radius * 2 / 0.73 -- the ring is 0.73 of its picture's width
 	local plane, picture = groundPic(folder, x, 0.2 + RANDOM:NextNumber(0, 0.05), z, side * 0.3, fx.Ring, fx.Core)
@@ -2409,110 +2446,6 @@ function WeaponFxController:_prism(folder: Folder, flat: { number }, swing: { nu
 	end
 	Debris:AddItem(holder, fx.Seconds)
 	self:_pop(folder, hit, fx.Color, fx.PopSize, fx.Pop)
-end
-
--- Blast Tag: the talisman lying on the ground inside a faint circle of what will blast, until it does. The blast itself
--- is a Fired without a swing, drawn as a wave.
-function WeaponFxController:_tag(folder: Folder, flat: { number }, seconds: number, radius: number)
-	local player = Players:GetPlayerByUserId(flat[1])
-	if not player then
-		return
-	end
-	local fx = Config.Weapons.BlastTag.Fx
-	local holder = field(folder, flat[2], flat[3], 1)
-	local area = neonPart(
-		holder,
-		fx.Color,
-		Vector3.new(0.05, radius * 2, radius * 2),
-		CFrame.new(flat[2], 0.3, flat[3]) * CFrame.Angles(0, 0, math.pi / 2)
-	)
-	area.Shape = Enum.PartType.Cylinder
-	area.Transparency = 0.85
-	local tag = TAG:Clone()
-	tag.Anchored = true
-	tag.CanCollide, tag.CanQuery, tag.CanTouch, tag.CastShadow = false, false, false, false
-	tag.Size = TAG.Size * (fx.Length / TAG.Size.Y)
-	tag.CFrame = CFrame.new(flat[2], 0.4, flat[3]) * CFrame.Angles(0, RANDOM:NextNumber(0, math.pi * 2), 0) * LAY_FLAT
-	tag.Parent = holder
-	table.insert(self._marks, {
-		root = holder,
-		part = tag,
-		emitters = {},
-		player = player,
-		fade = 0,
-		ends = self._time + seconds,
-	})
-end
-
--- Blast Tag's blast: the ring on the ground, a fireball that swells to the circle's size and fades, fire and smoke rising
--- from it and sparks flying out. Sized by the radius the server hit. A look only.
-function WeaponFxController:_tagBlast(folder: Folder, x: number, z: number, radius: number)
-	local fx = Config.Weapons.BlastTag.Fx
-	self:_wave(folder, x, z, radius, fx.Color)
-
-	local ball = neonPart(folder, fx.Core, Vector3.one * radius * 0.4, CFrame.new(x, radius * 0.3, z))
-	ball.Shape = Enum.PartType.Ball
-	ball.Transparency = 0.25
-	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = fx.Color, radius * 2, 2
-	light.Parent = ball
-	local grow = TweenInfo.new(fx.BlastSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(ball, grow, { Size = Vector3.one * radius * 1.5, Transparency = 1, Color = fx.Color }):Play()
-	TweenService:Create(light, grow, { Brightness = 0 }):Play()
-	Debris:AddItem(ball, fx.BlastSeconds)
-
-	local holder = field(folder, x, z, radius * 0.6)
-	emit(holder, {
-		Texture = FIRE,
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, fx.Core),
-			ColorSequenceKeypoint.new(0.4, fx.Color),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 30, 10)),
-		}),
-		LightEmission = 0.6,
-		Size = NumberSequence.new(radius * 0.25, radius * 0.45),
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.1),
-			NumberSequenceKeypoint.new(0.6, 0.4),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-		Lifetime = NumberRange.new(0.4, 0.8),
-		Speed = NumberRange.new(radius * 0.4, radius * 1.2),
-		SpreadAngle = Vector2.new(60, 60),
-		EmissionDirection = Enum.NormalId.Top,
-		Rotation = NumberRange.new(0, 360),
-		RotSpeed = NumberRange.new(-90, 90),
-		Rate = 0,
-	}):Emit(14)
-	emit(holder, {
-		Texture = SPARK,
-		Color = ColorSequence.new(fx.Core, fx.Color),
-		LightEmission = 0.5,
-		Size = NumberSequence.new(0.9, 0),
-		Lifetime = NumberRange.new(0.4, 0.8),
-		Speed = NumberRange.new(radius * 1.5, radius * 3),
-		SpreadAngle = Vector2.new(180, 180),
-		Acceleration = Vector3.new(0, -radius * 2, 0),
-		Rate = 0,
-	}):Emit(24)
-	emit(holder, {
-		Texture = "rbxasset://textures/particles/smoke_main.dds",
-		Color = ColorSequence.new(fx.Smoke),
-		LightEmission = 0,
-		LightInfluence = 0.5,
-		Size = NumberSequence.new(radius * 0.25, radius * 0.6),
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.5),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-		Lifetime = NumberRange.new(0.8, 1.3),
-		Speed = NumberRange.new(2, radius * 0.5),
-		SpreadAngle = Vector2.new(50, 50),
-		EmissionDirection = Enum.NormalId.Top,
-		Acceleration = Vector3.new(0, 3, 0),
-		Rate = 0,
-	}):Emit(8)
-	Debris:AddItem(holder, 1.5)
 end
 
 -- Wind Ring: its model, as wide as the circle that hits, flying as the server's does (Shared/Boomerang), spinning, with

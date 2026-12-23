@@ -317,45 +317,22 @@ function WeaponService:_stepTags(dt: number)
 			table.remove(self._tags, n)
 		elseif tag.left <= 0 then
 			table.remove(self._tags, n)
-			local radius = tag.radius or tag.stats.Radius
-			local hits, kills =
-				self.EnemyService:HitSpots({ tag.x, tag.z }, radius, tag.stats.Damage, self._struck, self._deadXZ)
+			local hits, kills = self.EnemyService:HitSpots(
+				{ tag.x, tag.z },
+				tag.stats.Radius,
+				tag.stats.Damage,
+				self._struck,
+				self._deadXZ
+			)
 			-- Sent even when it hit nothing, so clients draw the blast.
 			self:_after(tag.userId, hits, kills)
 			self.Client.Fired:FireAll(
 				{ tag.userId, tag.x, tag.z, table.unpack(self._struck, 1, 4 * hits) },
 				nil,
 				tag.id,
-				radius
+				tag.stats.Radius
 			)
-			if Config.Weapons[tag.id].ChainDelay then
-				self:_chainOn(tag, kills)
-			end
 		end
-	end
-end
-
--- Chain Talisman: every enemy the blast of `tag` killed (self._deadXZ) blows up in turn, until the throw's allowance of
--- ChainCap chained blasts is used. A talisman's Fired carries { delay, x, z of the blast that set it off } as the swing.
-function WeaponService:_chainOn(tag, kills: number)
-	local def = Config.Weapons[tag.id]
-	local chain = tag.chain or { left = def.ChainCap }
-	local radius = tag.stats.Radius * def.ChainScale
-	local deadXZ = self._deadXZ
-	for k = 1, math.min(kills, chain.left) do
-		local x, z = deadXZ[2 * k - 1], deadXZ[2 * k]
-		chain.left -= 1
-		table.insert(self._tags, {
-			userId = tag.userId,
-			id = tag.id,
-			x = x,
-			z = z,
-			left = def.ChainDelay,
-			stats = tag.stats,
-			radius = radius,
-			chain = chain,
-		})
-		self.Client.Fired:FireAll({ tag.userId, x, z }, { def.ChainDelay, tag.x, tag.z }, tag.id, radius)
 	end
 end
 
@@ -602,6 +579,10 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 			table.insert(chosen, tz)
 			local delay = def.Delay + (k - 1) * (def.Stagger or 0)
 			table.insert(self._tags, { userId = userId, id = held.id, x = tx, z = tz, left = delay, stats = stats })
+			if def.Bind then
+				-- No pull and no spin, only the hold: a slow of 1 freezes until the blast (Chain Talisman).
+				self.EnemyService:Drag(tx, tz, stats.Radius, 0, 0, 1, delay)
+			end
 			self.Client.Fired:FireAll({ userId, tx, tz }, { delay, k }, held.id, stats.Radius)
 		end
 		if #chosen > 0 then

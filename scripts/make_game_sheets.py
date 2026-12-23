@@ -35,7 +35,7 @@ HOW = {
     "ChainStorm": "Auto. Evolved weapon, no levels. Needs an enemy in reach; strikes Targets random enemies, and each bolt jumps on to the nearest enemy not yet hit (within Splash studs) up to Jumps times. Clone Scroll adds bolts.",
     "ShadowDance": "Auto. Evolved weapon, no levels. Throws Count kunai at random that bounce Bounces times in a circle of Range, cutting what they cross; every Cooldown, and WalkCooldown of it while walking. Clone Scroll adds kunai.",
     "Sanctuary": "Auto. Evolved weapon, no levels. A circle round the player all the time: hits everything in it every Cooldown and pushes non-bosses back; the holder takes less damage (Armor).",
-    "ChainTalisman": "Auto. Evolved weapon, no levels. Needs an enemy in reach; a talisman on the thickest crowd blasts after Delay seconds, and every enemy a blast kills explodes too (ChainScale of Radius), up to ChainCap a throw.",
+    "ChainTalisman": "Auto. Evolved weapon, no levels. Needs an enemy in reach; a star of five talismans on the thickest crowd freezes it (not bosses) and blasts the circle once after Delay seconds.",
     "Seal": "Auto. Lays a talisman circle under the player that burns what stands in it for Duration seconds.",
     "GaleRing": "Auto. Needs an enemy in reach; throws one ring at the nearest enemy. It slows to a stop Range out, turns, and swings to and fro through where it was thrown, stopping Range out on either side, Turns times; then it flies off Back studs. It cuts every enemy once each pass. Levels add Range and a turn at levels 3 and 5; Clone Scroll does nothing for it.",
     "FireSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",

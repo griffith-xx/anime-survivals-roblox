@@ -15,13 +15,14 @@ return {
 		PitchSpread = 0.1,
 		Volume = 0.1,
 	},
-	-- The model in Assets/Weapons/BlastTag lies on the ground, Length studs long, until it blasts.
+	-- A look only, drawn in code and shared with Chain Talisman: an upright paper talisman where the blast will be, then a
+	-- burst with a ring and paper scraps (WeaponFxController:_hang and _talismanBurst).
 	Fx = {
-		Length = 5,
-		Color = Color3.fromRGB(255, 150, 40),
-		-- The blast (WeaponFxController:_tagBlast): a fireball, fire, sparks and smoke over the ring.
-		Core = Color3.fromRGB(255, 220, 120), -- the hot middle of the fireball and the fire
-		Smoke = Color3.fromRGB(70, 60, 55),
-		BlastSeconds = 0.45, -- how long the fireball takes to grow and fade
+		Talisman = "rbxassetid://96692214128907", -- SanctuaryTalisman
+		TalismanSize = Vector2.new(2.2, 4.4), -- studs
+		Ring = "rbxassetid://104081973168644", -- MageRing_glow
+		Burst = "rbxassetid://93573882547695", -- the 4 x 4 star burst (ui/vfx/MageImpact_4x4.png)
+		Color = Color3.fromRGB(255, 160, 40),
+		Core = Color3.fromRGB(255, 230, 140),
 	},
 }

@@ -93,7 +93,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | ChainLink_beam | `130766487935049` | `Config.Weapons.ChainTalisman.Fx.Chain`, the roblox-vfx library's `chain_band_cel_04` copied to `ui/vfx/ChainLink_beam.png` | 2026-12-23 |
 | SanctuaryRing | `115881315333977` | `Config.Weapons.Sanctuary.Fx.Ring`, drawn by `scripts/make_sanctuary.py` into `ui/vfx/SanctuaryRing.png` (moderation was "Reviewing" at upload) | 2026-12-23 |
 | SanctuaryLotus | `136056915314014` | `Config.Weapons.Sanctuary.Fx.Lotus`, drawn by `scripts/make_sanctuary.py` into `ui/vfx/SanctuaryLotus.png` (moderation was "Reviewing" at upload) | 2026-12-23 |
-| SanctuaryTalisman | `96692214128907` | `Config.Weapons.Sanctuary.Fx.Talisman` and `ChainTalisman.Fx.Talisman`, drawn by `scripts/make_sanctuary.py` into `ui/vfx/SanctuaryTalisman.png` (moderation was "Reviewing" at upload) | 2026-12-23 |
+| SanctuaryTalisman | `96692214128907` | `Config.Weapons.Sanctuary.Fx.Talisman` and `BlastTag.Fx.Talisman`, drawn by `scripts/make_sanctuary.py` into `ui/vfx/SanctuaryTalisman.png` (moderation was "Reviewing" at upload) | 2026-12-23 |
 | ChainBolt_beam | `78609003751620` | `Config.Weapons.ChainStorm.Fx.Bolt`, the roblox-vfx library's `lightning_glow_06` copied to `ui/vfx/ChainBolt_beam.png` (a jump of the Chain Storm) | 2026-12-23 |
 | MoonCrescent | `88028727680476` | not used (it was the Moon Reaper's wave, dropped the same day): the roblox-vfx library's `slash_glow_04` | 2026-12-23 |
 | MoonMoon | `81095495198177` | `Config.Weapons.MoonReaper.MoonFx.Texture`, drawn by `scripts/make_moon_reaper.py` into `ui/vfx/MoonMoon.png` (moderation was "Reviewing" at upload) | 2026-12-23 |
