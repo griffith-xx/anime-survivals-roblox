@@ -11,7 +11,7 @@ local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 local BoxPick = require(ReplicatedStorage.Shared.BoxPick)
 local BossAnimator = require(ReplicatedStorage.Shared.BossAnimator)
 
-local SHOOTER, FINAL, GRAVE, MINI, SHOOTER_MINI, EVENT = 3, 4, 5, 6, 7, 8 -- SHOOTER_MINI a miniboss drawn as the shooter; the other kind, 1, is a chaser; FINAL is Death, the boss at 25:00; GRAVE a downed player; MINI a big bat; EVENT a set piece's chaser, tinted
+local SHOOTER, FINAL, GRAVE, MINI, SHOOTER_MINI, RING, RUSH = 3, 4, 5, 6, 7, 8, 9 -- SHOOTER_MINI a miniboss drawn as the shooter; the other kind, 1, is a chaser; FINAL is Death, the boss at 25:00; GRAVE a downed player; MINI a big bat; RING and RUSH a set piece's chasers, tinted
 local GRAVE_FRONT = Vector3.new(0, 0, -1) -- a grave keeps its model's own facing instead of turning to the players
 local REPICK_SECONDS = 0.25 -- how often the animated models are chosen again
 
@@ -417,10 +417,13 @@ function EnemyRenderController:_acquire(id: number, kind: number): Part
 	local root = self:_acquireRig(id, look)
 	-- A rig comes back from the pool shared with plain chasers, so its tint is set or taken off each time.
 	local skin = self._skins[root]
-	if (skin.angry == true) ~= (kind == EVENT) then
-		skin.angry = kind == EVENT
+	local angry = kind == RING or kind == RUSH
+	if (skin.angry == true) ~= angry then
+		skin.angry = angry
 		self:_paint(root, false)
 	end
+	local rig = self._rigs[root]
+	rig.runner, rig.from, rig.heading = kind == RUSH, nil, nil
 	return root
 end
 
@@ -540,7 +543,14 @@ function EnemyRenderController:_render()
 			end
 		end
 		rig.distance = best
-		local toward = rig.aim or (if best > 0.1 then facing else nil)
+		-- A runner looks the way it first moved, not at the players; a knock back later does not turn it.
+		if rig.runner and rig.heading == nil then
+			rig.from = rig.from or at
+			if (at - rig.from).Magnitude > 1 then
+				rig.heading = (at - rig.from).Unit
+			end
+		end
+		local toward = rig.aim or rig.heading or (if best > 0.1 then facing else nil)
 		cframes[k] = if toward then CFrame.lookAt(at, at + toward) else CFrame.new(at)
 	end
 	for k = self._listLen, n + 1, -1 do

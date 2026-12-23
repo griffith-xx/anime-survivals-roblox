@@ -15,7 +15,7 @@ The owner wants the Vampire Survivors feeling: easy to pick up (walk, collect, c
 ## Goals
 
 - One-thumb control. Movement is the only input during a run.
-- Up to 100 enemies on screen without lag, server-authoritative.
+- Up to 200 enemies on screen without lag, server-authoritative.
 - Each level-up is a real choice that changes how the run plays.
 - Solo or co-op with the same rules.
 - Meta progression that makes the next run feel stronger and gives each crest a different play style.
@@ -84,7 +84,7 @@ Calls marked (proposal) are not yet confirmed by the owner and can change. Numbe
 **Timeline**
 - A run lasts 25 minutes. Maps have no boss: a miniboss comes every 2 minutes, a pack of 2 more at 5:00, 10:00, 15:00 and 20:00, and Death at 25:00.
 - Difficulty rises steadily through the whole run, and each pack of minibosses is a peak. The exact curve (spawn rate, enemy stats, enemy types over time) is tuned after playtests.
-- **Target:** a new player with the Starter crest and no permanent upgrades dies at about 10:00 on Forest; upgrades and better crests carry a player further. To get there the run starts with fewer enemies (25), touching enemies hurt more, and enemy Hp grows faster later in the run (4.25 times at 10:00, 12 times at 20:00). Every enemy but Death walks 8 studs a second at the start and a little faster over the run, 10.5 at 25:00 (the player walks 16). All proposals. The numbers per minute are in the Balance sheets of the game data spreadsheet.
+- **Target:** a new player with the Starter crest and no permanent upgrades dies at about 10:00 on Forest; upgrades and better crests carry a player further. To get there the run starts with fewer enemies (25), touching enemies hurt more, and enemy Hp grows faster later in the run (4.25 times at 10:00, 12 times at 20:00). Every enemy but Death walks 8 studs a second at the start and a little faster over the run, 10.5 at 25:00 (the player walks 16); a ring's enemies walk half that. All proposals. The numbers per minute are in the Balance sheets of the game data spreadsheet.
 - **Set pieces:** between the minibosses, every 2 minutes from 1:30, a horde runs through a player or a ring closes round one ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
 - **Miniboss:** every 2 minutes a big enemy comes in; killing it drops a treasure chest ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
 - **Death (the 25:00 boss):** a nearly unkillable enemy that appears at 25:00 and ends the run by killing the party ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
@@ -192,7 +192,7 @@ Lobby plus a reserved server per run. Enemies are data on the server, not Models
 
 The work is four independent projects. Design and build them one at a time.
 
-1. **Run loop**, starting with a small prototype that proves a full horde (100 enemies) runs smoothly through the replication layer, before other systems are built on it.
+1. **Run loop**, starting with a small prototype that proves a full horde (`Config.Timeline.PeakCount` enemies) runs smoothly through the replication layer, before other systems are built on it.
 2. **Lobby and party:** party pads and teleport to the reserved server (built). Rejoining a run is deferred; to build it, the run server must keep each player's loadout, HP and revive time by `UserId`, send the XP gems already on the ground to the returning player, and freeze a character that arrives during a pause.
 3. **Meta progression:** data, currencies, permanent upgrades, crests.
 4. **Gacha and monetization:** last, because it needs crests and an economy that already work.

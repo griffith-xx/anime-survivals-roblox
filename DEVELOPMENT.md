@@ -112,7 +112,7 @@ Button icons get an ink outline before upload: [docs/UI_CODE.md](docs/UI_CODE.md
 Test through Roblox Studio MCP or a Luau script.
 
 - Pure modules in `Shared` (rules, stats, math) have a Lune spec in `tests/<Name>.spec.luau`, written with `assert`. Run it with `lune run tests/<Name>.spec`. Add or update the spec when such a module's rules change.
-- Test with 100 enemies at most, the peak in `Config.Timeline.PeakCount` Performance checks use that count.
+- Test with 200 enemies at most, the peak in `Config.Timeline.PeakCount` Performance checks use that count.
 - Reading logs through MCP (`get_console_output`) is allowed without asking.
 - Ask the user first, saying which one is needed, before adding or changing anything in Studio through MCP, and before starting a playtest with Play.
 

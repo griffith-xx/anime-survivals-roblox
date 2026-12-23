@@ -26,7 +26,7 @@ Config.Enemy = {
 	SpawnDepthMin = 2, -- an enemy appears this far to this far past the edge a player can walk to (owner, 2026-12-11), in the trees
 	SpawnDepthMax = 10, -- and enemies stay inside this much past it
 	StopRadius = 2.5,
-	Speeds = { 8, 8, 8, 50, 0, 8, 8, 8 }, -- studs per second at the start of the run, grown by Config.Timeline.SpeedPerSecond (not Death's); the player walks 16. It was { 10, 8, 6 }, then { 6, 5, 4, 50, 0, 5, 5 }: owner, 2026-12-22, every enemy 8. Death outruns a player
+	Speeds = { 8, 8, 8, 50, 0, 8, 8, 4, 8 }, -- studs per second at the start of the run, grown by Config.Timeline.SpeedPerSecond (not Death's); the player walks 16. It was { 10, 8, 6 }, then { 6, 5, 4, 50, 0, 5, 5 }: owner, 2026-12-22, every enemy 8. Death outruns a player
 	Y = 1.5, -- chaser centre height, used by weapon effects
 	-- Which models walk on a map, and how tough it is, are in Config/Maps/<Id>.luau (Enemies, Power).
 	ShooterBoxes = 60, -- its ModelBoxes: more, since the bow is kept whole and at 40 the top of the head was lost
@@ -39,20 +39,20 @@ Config.Enemy = {
 	FaceColors = { EY = true, IR = true, MO = true, TH = true }, -- colour keys of eyes, irises, mouth and teeth: thin plates that ModelBoxes would cut, so always kept and not counted in it
 	AnimatedModels = 60, -- the models nearest a player move every frame
 	FarAnimationEvery = 4, -- the others move once in this many frames
-	Hp = { 30, 1500, 30, 500000, 0, 300, 300, 30 }, -- at the start of the run (proposal). Death's is not grown by run time. Chaser and shooter 20, then 25, then 30 after a playtest: owner's 10:00 target, 2026-12-22
+	Hp = { 30, 1500, 30, 500000, 0, 300, 300, 30, 30 }, -- at the start of the run (proposal). Death's is not grown by run time. Chaser and shooter 20, then 25, then 30 after a playtest: owner's 10:00 target, 2026-12-22
 	Heavy = { [2] = true, [4] = true, [5] = true, [6] = true, [7] = true }, -- not pushed or held back by the crowd
 	GridCell = 4, -- SpatialGrid cell size, must be at least SeparationRadius
 	SeparationRadius = 2, -- chaser body width
 	SeparationMaxNeighbors = 6,
 	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
-	ContactDps = { 7, 10, 7, 200, 0, 14, 14, 20 }, -- damage per second to a player for each enemy touching them (proposal). At 25:00 Death's is x3: a player of 100 Hp lasts a fraction of a second. Chaser and shooter 1 to 4, miniboss 4 to 8: standing still must cost Hp (owner's 10:00 target, 2026-12-22). Then 7 and 14 (owner, 2026-12-23: more, twice)
+	ContactDps = { 7, 10, 7, 200, 0, 14, 14, 20, 40 }, -- damage per second to a player for each enemy touching them (proposal). At 25:00 Death's is x3: a player of 100 Hp lasts a fraction of a second. Chaser and shooter 1 to 4, miniboss 4 to 8: standing still must cost Hp (owner's 10:00 target, 2026-12-22). Then 7 and 14 (owner, 2026-12-23: more, twice)
 }
 
 -- The run clock: waves grow to PeakCount, a miniboss every MiniEvery and a pack of them every PackEvery. At EndAt the run counts as won and Death appears; the run
 -- then goes on until the party is dead.
 Config.Timeline = {
 	StartCount = 25, -- was 60: fewer enemies, so less XP, in the first minutes (owner's 10:00 target, 2026-12-22; proposal)
-	PeakCount = 100, -- the most enemies at once (owner, 2026-12-17; it was 150 from 2026-12-11 and 200 before)
+	PeakCount = 200, -- the most enemies at once (owner, 2026-12-23; it was 100 from 2026-12-17, 150 and 200 before)
 	PeakAt = 1200,
 	SpawnPerTick = 4, -- at most this many appear per tick (15 a second: 60 a second), so a kill is not refilled all at once (proposal)
 	HpPerSecond = 1 / 600,
@@ -75,8 +75,9 @@ Config.Events = {
 	Order = { "rush", "ring" },
 	-- Count enemies in rows Across wide and Spacing apart, from Distance studs out, at Speed studs a second.
 	Rush = { Count = 30, Across = 6, Spacing = 3.5, Distance = 60, Speed = 30, HpMul = 1 },
-	-- Count enemies Radius studs out, walking Slow slower for SlowSeconds, with HpMul times the Hp.
-	Ring = { Count = 48, Radius = 28, Slow = 0.5, SlowSeconds = 8, HpMul = 3 },
+	-- Count enemies Radius studs out, with HpMul times the Hp, gone after Life seconds of the run clock. Their walking
+	-- speed is Config.Enemy.Speeds[8].
+	Ring = { Count = 64, Radius = 42, HpMul = 4, Life = 20 },
 	Tint = Color3.fromRGB(255, 40, 40), -- and TintMix of the way from their own colours to it
 	TintMix = 0.5,
 }

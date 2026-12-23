@@ -4,7 +4,7 @@ How enemy models are put on a map: the files, the roles a model can have, the ma
 
 ## Set pieces
 
-Enemy kind 8, both set pieces (`Config.Events`): the server only knows the kind, and the client draws it with a chaser's model tinted `Config.Events.Tint`. `Timeline.eventsDue` says when (`Config.Timeline.EventFrom`, `EventEvery`); `EnemyService:StartSetPiece` places them (`Arena.rushSpots`, `Arena.ringSpots`). A runner is `EnemySim.rush` (a straight line for a time, then `removeSpent`); the ring is ordinary chasers with a slow. `EnemySim.removeFarthest` makes room. An enemy taken away is sent on `Killed`, so clients drop it at once; `Warning` shows the banner (`HudController`).
+Enemy kinds 8 (ring) and 9 (swarm runner) (`Config.Events`, speed, Hp and contact damage per kind in `Config.Enemy`): the server only knows the kind, and the client draws both with a chaser's model tinted `Config.Events.Tint`. The client turns a runner to the way it first moves, not to the players. `Timeline.eventsDue` says when (`Config.Timeline.EventFrom`, `EventEvery`); `EnemyService:StartSetPiece` places them (`Arena.rushSpots`, `Arena.ringSpots`). A runner is `EnemySim.rush` (a straight line for a time, then `removeSpent`); the ring is ordinary chasing with kind 8's slower speed, taken away `Config.Events.Ring.Life` seconds later; `_spawnWave` does not count kind 8 toward the wave. `EnemySim.removeFarthest` makes room. An enemy taken away is sent on `Killed`, so clients drop it at once; `Warning` shows the banner (`HudController`).
 
 ## Putting an enemy model on a map
 
@@ -54,12 +54,12 @@ Enemies = {
 ### 4. Boxes and speed
 
 A minion is built from boxes (`Shared/ModelBuild`) and the biggest ones are kept: `Config.Enemy.ModelBoxes` (20), or the
-map's `Enemies.ModelBoxes` for all its minions. At 100 enemies every box is a part (MISTAKE_INDEX.md 15), but too few boxes lose
+map's `Enemies.ModelBoxes` for all its minions. At 200 enemies every box is a part (MISTAKE_INDEX.md 15), but too few boxes lose
 limbs (MISTAKE_INDEX.md 32).
 
 - Count a model's boxes: `grep -cE '^\s*\{ "[A-Za-z.]+", "[A-Za-z0-9]+", Vector3' <Name>Data.luau` (Ninja's three: 76 to
   89; the eyes, iris, mouth and teeth plates are always kept and not counted in the limit).
-- Forest and Farm use 50. Raising it costs frames: measure with 100 enemies (`Config.Timeline.PeakCount`) before and after.
+- Forest and Farm use 50. Raising it costs frames: measure with 200 enemies (`Config.Timeline.PeakCount`) before and after.
 - A map can draw one chaser bigger or smaller with `Enemies.Sizes = { <Name> = 1.4 }` (a multiplier of
   `ModelScale`, default 1). It changes the picture only: the hit area and Hp are the same.
 - Size: models are about 7 studs tall in the data and drawn at `Config.Enemy.ModelScale` (0.5); check a new one against a
@@ -74,7 +74,7 @@ selene src
 
 Specs cannot see a model. In Studio (ask the user first, see DEVELOPMENT.md Testing): set `Config.Run.Map` to the map for
 the test only (never commit it; `StudioMode` must be `Run` and is not yours to change), Play, and look at each model next to
-the others: no lost limb, the right size, walking. Read the client console, then the FPS at 100 enemies. Record uploads
+the others: no lost limb, the right size, walking. Read the client console, then the FPS at 200 enemies. Record uploads
 and the stand-ins in the map row's comments and in the map's row of [MAP_DESIGN.md](MAP_DESIGN.md).
 
 ## Enemy models and animation

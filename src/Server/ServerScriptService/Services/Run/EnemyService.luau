@@ -16,7 +16,9 @@ local MINI_KIND = 6 -- the miniboss: a big bat every Config.Timeline.MiniEvery s
 local SHOOTER_MINI_KIND = 7 -- a miniboss drawn as the map's shooter: it attacks like kind 3
 local FINAL_KIND = 4 -- Death: nearly unkillable, no chest. Config.Enemy.Heavy lists the kinds that are never pushed
 local GRAVE_KIND = 5 -- a downed player's grave: weapons hit it like an enemy, and it gives no XP, no kill and no corpse buff
-local EVENT_KIND = 8 -- a set piece's enemy (Config.Events): a chaser to look at, tinted, that hurts more
+-- a set piece's enemies (Config.Events): chasers to look at, tinted, that hurt more
+local RING_KIND, RUSH_KIND = 8, 9
+local RING_ONLY = { [RING_KIND] = true }
 local FARTHEST_GO = { [1] = true, [3] = true } -- the kinds that may be taken away to make room for a set piece
 local RANDOM = Random.new() -- which enemies a random weapon picks; no one needs to predict it
 local function randomInt(low: number, high: number): number
@@ -78,6 +80,7 @@ function EnemyService:OwlInit()
 	self._finalSpawned = false
 	self._waveStarted = false
 	self._eventCount = 0 -- set pieces so far
+	self._ringEnds = 0 -- run seconds at which the ring's enemies leave; 0 with no ring
 	self._targetCount = 0 -- living players in self._tx and self._tz
 	self._bossDeaths = {} -- x, z pairs not yet taken by ChestService
 	self._graveDeaths = {} -- ids of graves destroyed, not yet taken by PartyService
@@ -644,8 +647,16 @@ function EnemyService:_spawnWave(ox: number, oz: number)
 		self._minis = Timeline.minisDue(Config.Timeline, elapsed)
 		self._eventCount = Timeline.eventsDue(Config.Timeline, elapsed)
 	end
+	-- A ring's enemies are extra: the others keep coming while it stands, up to the most enemies at once.
+	local sim, rings = self._sim, 0
+	for i = 1, sim.count do
+		if sim.kinds[i] == RING_KIND then
+			rings += 1
+		end
+	end
 	-- shortcut: a living boss takes one chaser slot; count by kind if that ever matters.
-	for _ = 1, math.min(Config.Timeline.SpawnPerTick, count - self._sim.count) do
+	local room = math.min(count - (sim.count - rings), Config.Timeline.PeakCount - sim.count)
+	for _ = 1, math.min(Config.Timeline.SpawnPerTick, room) do
 		local shooter = self._hasShooter
 			and elapsed >= Config.Shooter.From
 			and self._rng:NextNumber() < Config.Shooter.Share
@@ -705,17 +716,19 @@ function EnemyService:StartSetPiece(name: string, x: number, z: number)
 		self:_vanish(EnemySim.removeFarthest(sim, self._tx, self._tz, self._targetCount, over, FARTHEST_GO))
 	end
 	local _, hpMul = Timeline.at(Config.Timeline, self.RunDirector:Elapsed())
-	local hp = Config.Enemy.Hp[EVENT_KIND] * hpMul * self._difficulty.Hp * def.HpMul
+	local kind = if rush then RUSH_KIND else RING_KIND
+	local hp = Config.Enemy.Hp[kind] * hpMul * self._difficulty.Hp * def.HpMul
 	for k = 1, math.min(#spots // 2, peak - sim.count) do
-		if not EnemySim.spawn(sim, EVENT_KIND, spots[2 * k - 1], spots[2 * k], hp) then
+		if not EnemySim.spawn(sim, kind, spots[2 * k - 1], spots[2 * k], hp) then
 			break
 		end
 		if rush then
 			local depth = (math.ceil(def.Count / def.Across) - 1) * def.Spacing
 			EnemySim.rush(sim, sim.count, ux * def.Speed, uz * def.Speed, (2 * def.Distance + depth) / def.Speed)
-		else
-			EnemySim.slow(sim, sim.count, def.Slow, def.SlowSeconds)
 		end
+	end
+	if not rush then
+		self._ringEnds = self.RunDirector:Elapsed() + def.Life
 	end
 	self.Client.Warning:FireAll(name)
 	print("[EnemyService] set piece", name)
@@ -809,6 +822,10 @@ function EnemyService:_tick()
 			if self._frozenLeft == 0 then
 				self.Client.Frozen:Set(false)
 			end
+		end
+		if self._ringEnds > 0 and self.RunDirector:Elapsed() >= self._ringEnds then
+			self._ringEnds = 0 -- no XP and no kill for what is left of it
+			self:_vanish(EnemySim.removeFarthest(sim, tx, tz, n, sim.count, RING_ONLY))
 		end
 		if n > 0 then
 			self:_spawnWave(tx[1], tz[1])

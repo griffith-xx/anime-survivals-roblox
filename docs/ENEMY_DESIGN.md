@@ -16,10 +16,10 @@ Shooter projectiles are extra data the server must update and replicate, so the 
 
 Owner, 2026-12-23: enemies only ran into the player and shot, so a run played the same all the way through. From 1:30, then every 2 minutes (so never with a miniboss), one set piece is aimed at a living player picked at random, the two taking turns. A banner warns the whole party. All numbers are proposals (`Config.Events`).
 
-- **Swarm:** 30 enemies in a block run straight through where the player stands, at 30 studs a second (a player walks 16), from 60 studs out. They do not turn; they are gone once past. The player steps out of the path or shoots through it.
-- **Ring:** 48 enemies appear 28 studs round the player and close in at half speed for 8 seconds, with 3 times the Hp. The player has to open a gap. Near a wall the part of the ring past it is left out.
-- Both are the map's chasers tinted red, hurt about 3 times as much on contact and drop XP as usual. Enemies do not block a character, so the hurt is what keeps a player in.
-- They count in the most enemies at once: when the field is full, the farthest ordinary enemies are taken away to make room (no XP, no kill).
+- **Swarm:** 30 enemies in a block run straight through where the player stands, at 30 studs a second (a player walks 16), from 60 studs out. They do not turn and face the way they run, not the players; they are gone once past. The player steps out of the path or shoots through it.
+- **Ring:** 64 enemies appear 42 studs round the player and close in slowly (4 studs a second at the start, half a chaser's speed), with 4 times the Hp. The player has to open a gap. What is left of it is gone after 20 seconds (no XP, no kill), so it cannot trail behind the party for the rest of the run. Near a wall the part of the ring past it is left out.
+- Both are the map's chasers tinted red and drop XP as usual. On contact a ring enemy hurts about 3 times as much as a chaser, a swarm runner about 6 times (owner, 2026-12-23: twice what it did). Enemies do not block a character, so the hurt is what keeps a player in.
+- A ring's enemies come on top of the wave: the normal ones keep coming while it stands. Both set pieces stay under the most enemies at once (200): when the field is full, the farthest ordinary enemies are taken away to make room (no XP, no kill).
 
 ## Miniboss and Death
 

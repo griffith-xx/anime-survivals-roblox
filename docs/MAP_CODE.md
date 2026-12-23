@@ -55,7 +55,7 @@ Then in Studio (ask the user first, see DEVELOPMENT.md Testing):
   teleport, but teleports are not testable while `StudioMode` is set.
 - To see it in the lobby picker as open, set the Workspace attribute `StudioUnlock` to its id.
 - Read the console after Play: `[MapService] map <Name> built props=... parts=...`.
-- Measure the FPS with 100 enemies (`Config.Timeline.PeakCount`). The prop count matters: Forest has about 240, Farm 2300,
+- Measure the FPS with 200 enemies (`Config.Timeline.PeakCount`). The prop count matters: Forest has about 240, Farm 2300,
   Ninja 5500 (MISTAKE_INDEX.md 15). If it is slow, cut props before anything else.
 
 ### Things that bit before
