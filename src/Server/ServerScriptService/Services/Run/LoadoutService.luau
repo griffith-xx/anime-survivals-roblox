@@ -41,7 +41,7 @@ function LoadoutService:_send(plr: Player)
 	local l = loadouts[plr]
 	self.Client.Weapons:SetFor(plr, flat(l.weapons))
 	self.Client.Items:SetFor(plr, flat(l.items))
-	local stats = Loadout.mods(l, Config.Items)
+	local stats = Loadout.mods(l, Config.Items, Config.Weapons)
 	stats.hp = self:MaxHp(plr)
 	self.Client.Stats:SetFor(plr, stats)
 	self:_sendParty()
@@ -155,7 +155,7 @@ function LoadoutService:Mods(plr: Player)
 	if l == nil then
 		return Loadout.neutral()
 	end
-	return Loadout.mods(l, Config.Items)
+	return Loadout.mods(l, Config.Items, Config.Weapons)
 end
 
 return LoadoutService

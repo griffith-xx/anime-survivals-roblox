@@ -355,3 +355,12 @@ do
 	assert(Loadout.weaponStats(prism, 1, scrolled).Count == 5, "Clone Scroll level 2 gives 2 more rays")
 end
 print("Loadout mage stats ok")
+
+-- A weapon with Armor (Sanctuary) lowers the damage its holder takes, only for a caller that passes the weapons.
+do
+	local l = Loadout.new({ "Sanctuary" })
+	local weapons = { Sanctuary = { Armor = -0.25 } }
+	assert(Loadout.mods(l, {}, weapons).armor == 0.75, "the held weapon's Armor is added")
+	assert(Loadout.mods(l, {}).armor == 1, "no weapons table, no weapon Armor")
+	assert(Loadout.mods(Loadout.new({ "Seal" }), {}, weapons).armor == 1, "another weapon adds nothing")
+end

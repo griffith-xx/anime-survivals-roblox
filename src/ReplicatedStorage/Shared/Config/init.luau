@@ -130,6 +130,7 @@ Config.Weapons = {
 	MoonReaper = require(script.Weapons.MoonReaper),
 	ChainStorm = require(script.Weapons.ChainStorm),
 	ShadowDance = require(script.Weapons.ShadowDance),
+	Sanctuary = require(script.Weapons.Sanctuary),
 	ArcaneMissiles = require(script.Weapons.ArcaneMissiles),
 	FrostNova = require(script.Weapons.FrostNova),
 	VoidOrb = require(script.Weapons.VoidOrb),
@@ -149,6 +150,7 @@ Config.Evolutions = {
 	{ To = "MoonReaper", Weapon = "Katana", Item = "Might" }, -- owner, 2026-12-23
 	{ To = "ChainStorm", Weapon = "Lightning", Item = "Haste" }, -- owner, 2026-12-23
 	{ To = "ShadowDance", Weapon = "KunaiFan", Item = "Swift" }, -- owner, 2026-12-23
+	{ To = "Sanctuary", Weapon = "Seal", Item = "Guard" }, -- owner, 2026-12-23
 }
 
 -- Shown on a hit (proposals). Numbers are only for the player who dealt them (owner, 2026-12-08).

@@ -168,7 +168,11 @@ function Loadout.neutral(): Mods
 	}
 end
 
-function Loadout.mods(l: Loadout, items: { [string]: { Stat: string, PerLevel: number } }): Mods
+function Loadout.mods(
+	l: Loadout,
+	items: { [string]: { Stat: string, PerLevel: number } },
+	weapons: { [string]: any }? -- a held weapon with Armor adds it (Sanctuary)
+): Mods
 	local mods: Mods = Loadout.neutral()
 	for stat, value in l.bonus do
 		if (mods :: any)[stat] ~= nil then
@@ -179,6 +183,14 @@ function Loadout.mods(l: Loadout, items: { [string]: { Stat: string, PerLevel: n
 		local def = items[e.id]
 		if def then
 			(mods :: any)[def.Stat] += def.PerLevel * e.level
+		end
+	end
+	if weapons then
+		for _, e in l.weapons do
+			local def = weapons[e.id]
+			if def then
+				mods.armor += def.Armor or 0
+			end
 		end
 	end
 	return mods

@@ -91,6 +91,7 @@ function WeaponFxController:OwlInit()
 	self._blasts = {} -- Purple blasts still growing: { held, born, from, to }
 	self._running = false
 	self._marks = {} -- Seals and fire patches on the ground
+	self._sanctuaries = {} -- Player -> the parts of their Sanctuary (newSanctuary)
 	self._rings = {} -- Wind Rings in the air
 	self._kunai = {} -- Kunai in flight: { part, x, z, dx, dz, length, born }
 	self._bouncers = {} -- Shadow Dance's kunai in flight: { part, path, born }
@@ -237,6 +238,10 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 				self:_play("Seal")
 			end
 		end
+	end,
+	-- The circle itself is drawn all the time (_poseSanctuaries); a hit is one pulse of light out to its edge.
+	Sanctuary = function(self, folder, flat, _, area)
+		self:_holyPulse(folder, flat[2], flat[3], area or 0)
 	end,
 	FireSteps = function(self, folder, flat, swing, area)
 		if swing then
@@ -621,6 +626,7 @@ function WeaponFxController:OwlStart()
 		self:_fly(self._time)
 		self:_wind(folder, self._time)
 		self:_grow(self._time)
+		self:_poseSanctuaries(folder, self._time)
 		self:_flyKunai(self._time)
 		self:_flyBouncers(self._time)
 		self:_flyCannon(self._time)
@@ -1485,6 +1491,149 @@ function WeaponFxController:_dragonSlash(folder: Folder, flat: { number }, radiu
 	if flat[1] == Players.LocalPlayer.UserId then
 		self:_play("DragonSlash")
 	end
+end
+
+-- A part that only carries pictures and particles: invisible, and nothing collides with it.
+local function ghost(folder: Instance, size: Vector3): Part
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.Transparency = 1
+	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
+	part.Size = size
+	part.Parent = folder
+	return part
+end
+
+-- Puts `build`'s result on the front and the back of an upright part, unlit, so it is seen from both sides.
+local function bothFaces(part: Part, canvas: Vector2, build: () -> GuiObject)
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local screen = Instance.new("SurfaceGui")
+		screen.Face = face
+		screen.LightInfluence = 0
+		screen.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		screen.CanvasSize = canvas
+		build().Parent = screen
+		screen.Parent = part
+	end
+end
+
+-- Everything of one Sanctuary of `radius` studs, built at the origin of `folder`; _poseSanctuaries moves it every frame.
+local function newSanctuary(folder: Folder, radius: number)
+	local fx = Config.Weapons.Sanctuary.Fx
+	local holder = Instance.new("Folder")
+	holder.Parent = folder
+	local ring = groundPic(holder, 0, 0.12, 0, radius / fx.RingFill, fx.Ring, Color3.new(1, 1, 1))
+	local lotus = groundPic(holder, 0, 0.16, 0, radius * fx.LotusScale, fx.Lotus, Color3.new(1, 1, 1))
+	-- The curtain: flat strips round the edge, each fading to nothing upward.
+	local wall = {}
+	local chord = 2 * radius * math.sin(math.pi / fx.WallParts)
+	for i = 1, fx.WallParts do
+		local strip = ghost(holder, Vector3.new(chord, fx.Wall, 0.05))
+		bothFaces(strip, Vector2.new(16, 64), function()
+			local light = Instance.new("Frame")
+			light.Size = UDim2.fromScale(1, 1)
+			light.BorderSizePixel = 0
+			light.BackgroundColor3 = fx.Color
+			local fade = Instance.new("UIGradient")
+			fade.Rotation = 90 -- top to bottom
+			fade.Transparency = NumberSequence.new(1, 0.45)
+			fade.Parent = light
+			return light
+		end)
+		local angle = i / fx.WallParts * 2 * math.pi
+		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local foot = out * radius + Vector3.new(0, fx.Wall / 2, 0)
+		wall[i] = { part = strip, at = CFrame.lookAt(foot, foot + out) }
+	end
+	local talismans = {}
+	for i = 1, fx.Talismans do
+		local paper = ghost(holder, Vector3.new(fx.TalismanSize.X, fx.TalismanSize.Y, 0.05))
+		bothFaces(paper, Vector2.new(128, 256), function()
+			local picture = Instance.new("ImageLabel")
+			picture.BackgroundTransparency = 1
+			picture.Size = UDim2.fromScale(1, 1)
+			picture.Image = fx.Talisman
+			return picture
+		end)
+		talismans[i] = paper
+	end
+	local motes = ghost(holder, Vector3.new(radius * 2, 0.1, radius * 2))
+	emit(
+		motes,
+		rising({
+			Texture = SPARK,
+			Color = ColorSequence.new(fx.Accent, fx.Color),
+			LightEmission = 0.8,
+			Size = NumberSequence.new(0.8, 0),
+			Lifetime = NumberRange.new(0.6, 1.2),
+			Speed = NumberRange.new(2, 6),
+			Rate = fx.Motes,
+		})
+	)
+	return {
+		holder = holder,
+		radius = radius,
+		ring = ring,
+		lotus = lotus,
+		wall = wall,
+		talismans = talismans,
+		motes = motes,
+	}
+end
+
+-- The holy circle lies under every player who has the attribute Sanctuary (its radius, set by the server) while the run
+-- goes and they are standing. A look only; the server does the burning, the pushing and the guarding.
+function WeaponFxController:_poseSanctuaries(folder: Folder, now: number)
+	local fx = Config.Weapons.Sanctuary.Fx
+	for player, aura in self._sanctuaries do
+		if not player.Parent then
+			aura.holder:Destroy()
+			self._sanctuaries[player] = nil
+		end
+	end
+	for _, player in Players:GetPlayers() do
+		local radius = player:GetAttribute("Sanctuary")
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local aura = self._sanctuaries[player]
+		if aura and not (radius == aura.radius and root and self._running and not player:GetAttribute("Down")) then
+			aura.holder:Destroy() -- put away, or the Reach item grew it
+			self._sanctuaries[player] = nil
+			aura = nil
+		end
+		if not (radius and root and self._running) or player:GetAttribute("Down") then
+			continue
+		end
+		if not aura then
+			aura = newSanctuary(folder, radius)
+			self._sanctuaries[player] = aura
+		end
+		local centre = CFrame.new(root.Position.X, 0, root.Position.Z) -- the top of the floor is at y = 0
+		local turned = centre * CFrame.Angles(0, now * fx.Spin, 0)
+		aura.ring.CFrame = turned + Vector3.new(0, 0.12, 0)
+		aura.lotus.CFrame = centre * CFrame.Angles(0, -2 * now * fx.Spin, 0) + Vector3.new(0, 0.16, 0)
+		aura.motes.CFrame = centre + Vector3.new(0, 0.3, 0)
+		for _, strip in aura.wall do
+			strip.part.CFrame = turned * strip.at
+		end
+		for i, paper in aura.talismans do
+			local angle = now * fx.Orbit + i / fx.Talismans * 2 * math.pi
+			local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
+			local bob = fx.Wall + 0.4 * math.sin(now * 2.5 + i * 1.7)
+			local at = centre.Position + out * radius + Vector3.new(0, bob, 0)
+			paper.CFrame = CFrame.lookAt(at, at + out)
+		end
+	end
+end
+
+-- A ring of light running from the middle of a Sanctuary out to its edge, as it hits.
+function WeaponFxController:_holyPulse(folder: Folder, x: number, z: number, radius: number)
+	local fx = Config.Weapons.Sanctuary.Fx
+	local side = radius * 2 / fx.PulseFill
+	local plane, picture = groundPic(folder, x, 0.2, z, side * 0.35, fx.Pulse, fx.Accent)
+	local info = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(plane, info, { Size = Vector3.new(side, 0.05, side) }):Play()
+	TweenService:Create(picture, info, { ImageTransparency = 1 }):Play()
+	Debris:AddItem(plane, 0.4)
 end
 
 -- A Seal for `seconds`: its model turning, as wide as the circle that hits, with motes rising off it.

@@ -9,6 +9,7 @@ local cap = function(id: string): number
 			or id == "MoonReaper"
 			or id == "ChainStorm"
 			or id == "ShadowDance"
+			or id == "Sanctuary"
 		then 1
 		else 5
 end
@@ -169,5 +170,11 @@ local dance = { To = "ShadowDance", Weapon = "KunaiFan", Item = "Swift" }
 l = held({ { "KunaiFan", 5 } }, { { "Swift", 1 } })
 assert(Evolution.apply(l, dance) == true, "the ShadowDance recipe applies")
 assert(l.weapons[1].id == "ShadowDance" and l.items[1].id == "Swift", "ShadowDance replaces Kunai Fan, the Swift stays")
+
+-- Seal at its maximum plus a Guard at any level makes Sanctuary.
+local holy = { To = "Sanctuary", Weapon = "Seal", Item = "Guard" }
+l = held({ { "Seal", 5 } }, { { "Guard", 1 } })
+assert(Evolution.apply(l, holy) == true, "the Sanctuary recipe applies")
+assert(l.weapons[1].id == "Sanctuary" and l.items[1].id == "Guard", "Sanctuary replaces the Seal, the Guard stays")
 
 print("Evolution ok")

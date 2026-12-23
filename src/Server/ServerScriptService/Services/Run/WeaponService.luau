@@ -94,6 +94,10 @@ function WeaponService:_tick()
 				if Config.Weapons[held.id].Steps then
 					self:_dropPatch(plr.UserId, root.Position, held, mods)
 				end
+				if Config.Weapons[held.id].Aura then
+					-- Clients draw the circle round whoever has this attribute, as wide as what it hits.
+					plr:SetAttribute(held.id, Loadout.weaponStats(Config.Weapons[held.id], held.level, mods).Radius)
+				end
 				if now >= (next[held.id] or 0) then
 					self:_fire(plr.UserId, root.CFrame, held, mods, next, now)
 				end
