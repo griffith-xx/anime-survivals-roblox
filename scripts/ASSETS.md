@@ -73,6 +73,11 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Vitality_icon | `119633156511747` | `Config.Items.Vitality.Icon`, from `ui/icons/items/PowerVitality_icon.png` (owner gave it, as given) | 2026-12-16 |
 | Insight_icon (inked) | `121474348394311` | Not used (item icons are not inked) | 2026-12-14 |
 | Fortune_icon (inked) | `130613065848918` | Not used (item icons are not inked) | 2026-12-14 |
+| MoonReaper_icon | `92442373474181` | `Config.Weapons.MoonReaper.Icon`, from `ui/icons/weapons/MoonReaper_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
+| ChainStorm_icon | `127593515925528` | for the Chain Storm evolution (not used yet), from `ui/icons/weapons/ChainStorm_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
+| ShadowDance_icon | `137661921188696` | for the Shadow Dance evolution (not used yet), from `ui/icons/weapons/ShadowDance_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
+| Sanctuary_icon | `105208745074602` | for the Sanctuary evolution (not used yet), from `ui/icons/weapons/Sanctuary_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
+| ChainTalisman_icon | `76370379603204` | for the Chain Talisman evolution (not used yet), from `ui/icons/weapons/ChainTalisman_icon.png` (owner gave it, as given; moderation was "Reviewing" at upload) | 2026-12-23 |
 | Blue_icon | `134144631887709` | `Config.Weapons.Blue.Icon`, from `ui/icons/weapons/Blue_icon.png` | 2026-12-09 |
 | Red_icon | `125193042584683` | `Config.Weapons.Red.Icon`, from `ui/icons/weapons/Red_icon.png` | 2026-12-10 |
 | Purple_icon | `76477323225896` | `Config.Weapons.Purple.Icon`, from `ui/icons/weapons/Purple_icon.png` | 2026-12-10 |
@@ -85,6 +90,9 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | WhipSwing180_4x4 | `109359882685254` | not used: replaced by WhipSwing180b_4x4 on 2026-12-16 (the same swing with a thicker crescent) | 2026-12-16 |
 | WhipSwing180b_4x4 | `70827306314268` | not used: the Whip's until 2026-12-22, then Dragon Slash's for a day, drawn by `scripts/make_whip_swing.py` into `ui/vfx/WhipSwing180_4x4.png` (the half circle in front, a head sweeping across and fading; thinner crescent) | 2026-12-16 |
 | WhipWind90_4x4 | `82570502229802` | `Config.Weapons.Whip.Fx.Swing.Texture`, drawn by `scripts/make_whip_wind.py` into `ui/vfx/WhipWind90_4x4.png` (a light wind: thin wavy streaks across the wedge in front; moderation was "Reviewing" at upload) | 2026-12-22 |
+| MoonCrescent | `88028727680476` | not used (it was the Moon Reaper's wave, dropped the same day): the roblox-vfx library's `slash_glow_04` | 2026-12-23 |
+| MoonMoon | `81095495198177` | `Config.Weapons.MoonReaper.MoonFx.Texture`, drawn by `scripts/make_moon_reaper.py` into `ui/vfx/MoonMoon.png` (moderation was "Reviewing" at upload) | 2026-12-23 |
+| MoonSweep240_4x4 | `124061601593484` | `Config.Weapons.MoonReaper.SweepFx.Texture`, the same script into `ui/vfx/MoonSweep240_4x4.png` (moderation was "Reviewing" at upload) | 2026-12-23 |
 | DragonVortex_4x4 | `136981102118519` | `Config.Weapons.DragonSlash.Fx.Vortex.Texture`, drawn by `scripts/make_dragon_vortex.py` into `ui/vfx/DragonVortex_4x4.png` (the body of the vortex: swirl, spiral arms, a slash once round, a shock ring; moderation was "Reviewing" at upload) | 2026-12-22 |
 | DragonVortexCore_4x4 | `110864172375734` | `Config.Weapons.DragonSlash.Fx.Core.Texture`, the same script into `ui/vfx/DragonVortexCore_4x4.png` (the vortex's thin bright core; moderation was "Reviewing" at upload) | 2026-12-22 |
 | MageRing_glow | `104081973168644` | a glow ring, `Fx.Ring` of FrostNova, VoidOrb and MeteorStaff, ui/vfx/MageRing_glow.png (roblox-vfx library `sprites/rings/ring_glow_02`); uploaded as given | 2026-12-20 |

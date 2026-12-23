@@ -45,7 +45,7 @@ Config.Enemy = {
 	SeparationRadius = 2, -- chaser body width
 	SeparationMaxNeighbors = 6,
 	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
-	ContactDps = { 4, 10, 4, 200, 0, 8, 8 }, -- damage per second to a player for each enemy touching them (proposal). At 25:00 Death's is x3: a player of 100 Hp lasts a fraction of a second. Chaser and shooter 1 to 4, miniboss 4 to 8: standing still must cost Hp (owner's 10:00 target, 2026-12-22)
+	ContactDps = { 7, 10, 7, 200, 0, 14, 14 }, -- damage per second to a player for each enemy touching them (proposal). At 25:00 Death's is x3: a player of 100 Hp lasts a fraction of a second. Chaser and shooter 1 to 4, miniboss 4 to 8: standing still must cost Hp (owner's 10:00 target, 2026-12-22). Then 7 and 14 (owner, 2026-12-23: more, twice)
 }
 
 -- The run clock: waves grow to PeakCount, a miniboss every MiniEvery and a pack of them every PackEvery. At EndAt the run counts as won and Death appears; the run
@@ -79,7 +79,7 @@ Config.Shooter = {
 	ReleaseSeconds = 1.1, -- when in the attack the arrow leaves, as in that clip
 	Speed = 20,
 	Life = 0, -- set below: the arrow flies as far as the shooter stands from its target
-	Damage = 5, -- per bullet, grown by run time
+	Damage = 8, -- per bullet, grown by run time (was 5; owner, 2026-12-23: more, twice)
 	HitRadius = 1.5,
 	Capacity = 120, -- live bullets
 	Y = 1.5,
@@ -127,6 +127,7 @@ Config.Weapons = {
 	Purple = require(script.Weapons.Purple),
 	Cannon = require(script.Weapons.Cannon),
 	DragonSlash = require(script.Weapons.DragonSlash),
+	MoonReaper = require(script.Weapons.MoonReaper),
 	ArcaneMissiles = require(script.Weapons.ArcaneMissiles),
 	FrostNova = require(script.Weapons.FrostNova),
 	VoidOrb = require(script.Weapons.VoidOrb),
@@ -143,6 +144,7 @@ Config.Evolutions = {
 	{ To = "Purple", Weapons = { "Blue", "Red" } },
 	{ To = "Cannon", Weapon = "Pistol", Item = "CloneScroll" }, -- owner, 2026-12-18
 	{ To = "DragonSlash", Weapon = "Whip", Item = "Vitality" }, -- owner, 2026-12-18
+	{ To = "MoonReaper", Weapon = "Katana", Item = "Might" }, -- owner, 2026-12-23
 }
 
 -- Shown on a hit (proposals). Numbers are only for the player who dealt them (owner, 2026-12-08).

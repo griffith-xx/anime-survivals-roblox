@@ -31,6 +31,8 @@ local GUN_FIX = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, -1, 0), Vector3.n
 -- comes out upside down in game, the grip is on -X and it needs its own fix.
 local CANNON = meshOf(weaponAsset("Cannon", "Cannon"))
 local KATANA = meshOf(weaponAsset("Katana", "Katana"))
+-- The weapons that swing, by id. The scythe is built like the Katana: tip on +Y, the cutting side on +X.
+local BLADES: { [string]: MeshPart } = { Katana = KATANA, MoonReaper = meshOf(weaponAsset("MoonReaper", "MoonReaper")) }
 -- BlueVFX.rbxm and RedVFX.rbxm each hold one invisible part with attachments, particle emitters and a PointLight: the whole
 -- look of one orb, made in Studio.
 local BLUE_ORB = weaponAsset("Blue", "BlueVFX") :: BasePart
@@ -114,7 +116,18 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 	end,
 	Katana = function(self, _, flat, swing)
 		if swing then
-			self:_swing(flat[1], swing[1], swing[2], swing[3])
+			self:_swing(flat[1], swing[1], swing[2], swing[3], "Katana")
+		end
+	end,
+	MoonReaper = function(self, folder, flat, swing)
+		if swing then
+			self:_swing(flat[1], swing[1], swing[2], swing[3], "MoonReaper")
+			local player = Players:GetPlayerByUserId(flat[1])
+			local katana = player and self._katanas[player]
+			if katana then
+				katana.swing.quiet = #flat == 3 -- a cut through the air has no hit sound
+			end
+			self:_moonCut(folder, flat, swing)
 		end
 	end,
 	Pistol = function(self, folder, flat, swing, area)
@@ -355,8 +368,10 @@ function WeaponFxController:_playSweeps(now: number)
 		else
 			-- A sweep with `loops` plays its flipbook that many times in its life (the Void Orb's whirl).
 			local frame = math.floor(t * sweep.frames * (sweep.loops or 1)) % sweep.frames
-			local size = sweep.picture.ImageRectSize.X
-			sweep.picture.ImageRectOffset = Vector2.new(frame % sweep.grid * size, frame // sweep.grid * size)
+			local size = sweep.picture.ImageRectSize.Y
+			-- A mirrored picture (a negative width) starts at the right edge of its cell.
+			local column = frame % sweep.grid + if sweep.picture.ImageRectSize.X < 0 then 1 else 0
+			sweep.picture.ImageRectOffset = Vector2.new(column * size, frame // sweep.grid * size)
 			-- Stays centred on the player as they walk, or the arc is left behind and sinks into the body.
 			local root = sweep.player
 				and sweep.player.Character
@@ -513,8 +528,8 @@ function WeaponFxController:OwlStart()
 	end, { Interval = 0 })
 end
 
-local function newKatana()
-	local blade = KATANA:Clone()
+local function newKatana(id: string)
+	local blade = BLADES[id]:Clone()
 	blade.Anchored = true
 	blade.CanCollide, blade.CanQuery, blade.CanTouch, blade.CastShadow = false, false, false, false
 	local inner, tip = Instance.new("Attachment"), Instance.new("Attachment")
@@ -527,21 +542,98 @@ local function newKatana()
 	trail.LightEmission = KATANA_FX.TrailEmission
 	trail.Enabled = false
 	trail.Parent = blade
-	return { blade = blade, inner = inner, tip = tip, trail = trail }
+	return { id = id, blade = blade, inner = inner, tip = tip, trail = trail }
 end
 
--- The blade keeps its size (KATANA_FX.BladeLength), but the slash it leaves goes out to the hit range, so the
+-- The blade keeps its size (its Fx.BladeLength), but the slash it leaves goes out to the hit range, so the
 -- sweep still covers what the server damaged. A level-up or Reach changes the range, not the blade.
 local function fit(katana, range: number)
-	local length = KATANA_FX.BladeLength
+	local length = Config.Weapons[katana.id].Fx.BladeLength
 	katana.reach = HILT_GAP + length / 2 -- from the player to the middle of the blade
-	katana.blade.Size = KATANA.Size * (length / KATANA.Size.Y)
+	katana.blade.Size = BLADES[katana.id].Size * (length / BLADES[katana.id].Size.Y)
 	katana.inner.Position = Vector3.new(0, range * 0.4 - katana.reach, 0)
 	katana.tip.Position = Vector3.new(0, range - katana.reach, 0)
 end
 
--- shortcut: the katana is the only weapon with an arc, send the weapon id once there is a second one.
-function WeaponFxController:_swing(userId: number, aim: number, range: number, arc: number)
+-- Moon Reaper: the purple stroke on the ground and the moons hung along the cut ({ angle, range, arc } in `swing`), timed to
+-- the blade and turning the way it goes. Both follow the player. A look only; the server already hit.
+function WeaponFxController:_moonCut(folder: Folder, flat: { number }, swing: { number })
+	local player = Players:GetPlayerByUserId(flat[1])
+	local katana = player and self._katanas[player]
+	if not katana then
+		return
+	end
+	local def = Config.Weapons.MoonReaper
+	local aim, range, half = swing[1], swing[2], math.rad(swing[3]) / 2
+	local side = katana.swing.side -- 1 cuts toward greater angles (left to right), -1 the other way
+	task.delay(def.Fx.WindUp, function()
+		self:_lash(folder, flat, { aim, range }, def.SweepFx)
+		local sweep = self._sweeps[#self._sweeps]
+		if side > 0 then
+			sweep.picture.ImageRectSize = Vector2.new(-256, 256) -- the picture sweeps right to left: mirrored
+			self:_playSweeps(self._time)
+		end
+		-- shortcut: new instances each cut (one player: ~50 every 0.7 s), pool them if a party of three stutters.
+		local fx = def.MoonFx
+		local plane = sweep.plane
+		for n = 1, fx.Count do
+			local along = (n - 1) / (fx.Count - 1)
+			local angle = aim + side * half * (2 * along - 1) + RANDOM:NextNumber(-0.08, 0.08)
+			local out = range * RANDOM:NextNumber(0.55, 0.95)
+			local at = Instance.new("Attachment")
+			at.Position = plane.CFrame:PointToObjectSpace(
+				Vector3.new(
+					plane.Position.X + math.cos(angle) * out,
+					RANDOM:NextNumber(1.5, 4.5),
+					plane.Position.Z + math.sin(angle) * out
+				)
+			)
+			at.Parent = plane
+			local width = RANDOM:NextNumber(fx.Size.Min, fx.Size.Max)
+			local moon = Instance.new("ParticleEmitter")
+			moon.Texture = fx.Texture
+			moon.Enabled = false
+			moon.LockedToPart = true
+			moon.Speed = NumberRange.new(0)
+			moon.Lifetime = NumberRange.new(fx.Lifetime)
+			moon.Rotation = NumberRange.new(0, 360)
+			moon.RotSpeed = NumberRange.new(side * 60, side * 140)
+			-- A ParticleEmitter's Size is half the drawn width.
+			moon.Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, width * 0.2),
+				NumberSequenceKeypoint.new(0.2, width * 0.55),
+				NumberSequenceKeypoint.new(1, width * 0.4),
+			})
+			moon.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.55, 0.1),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			moon.LightEmission = 0.4
+			moon.LightInfluence = 0
+			moon.Brightness = 2
+			moon.Parent = at
+			local spark = Instance.new("ParticleEmitter")
+			spark.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			spark.Enabled = false
+			spark.Color = ColorSequence.new(fx.Spark)
+			spark.Speed = NumberRange.new(3, 9)
+			spark.SpreadAngle = Vector2.new(180, 180)
+			spark.Lifetime = NumberRange.new(0.2, 0.45)
+			spark.Size = NumberSequence.new(0.5, 0)
+			spark.LightEmission = 0.8
+			spark.LightInfluence = 0
+			spark.Parent = at
+			task.delay(along * def.Fx.Seconds, function()
+				moon:Emit(1)
+				spark:Emit(3)
+			end)
+		end
+	end)
+end
+
+-- `id` is the Katana or the Moon Reaper: it picks the blade and the colour of the slash.
+function WeaponFxController:_swing(userId: number, aim: number, range: number, arc: number, id: string)
 	local player = Players:GetPlayerByUserId(userId)
 	local body = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not body then
@@ -550,13 +642,19 @@ function WeaponFxController:_swing(userId: number, aim: number, range: number, a
 	local half = math.rad(arc) / 2
 	local katana = self._katanas[player]
 	local side = if katana then -katana.swing.side else 1
+	if katana and katana.id ~= id then
+		katana.blade:Destroy() -- evolved: the scythe takes the Katana's place
+		katana = nil
+	end
 	if not katana then
-		katana = newKatana()
+		katana = newKatana(id)
 		katana.angle, katana.roll = aim - side * half, SwingPose.rollFor(side)
 		katana.lift, katana.bank, katana.lean = 0, 0, 0
 		self._katanas[player] = katana
 	end
 	fit(katana, range)
+	local colors = Config.Weapons[id].Fx
+	katana.trail.Color = ColorSequence.new(colors.TrailColorStart, colors.TrailColorEnd)
 	-- Never the same kind of cut twice in a row: lean - 1 is -1 falling, 0 level or 1 rising.
 	katana.lean = (katana.lean + RANDOM:NextInteger(1, 2)) % 3
 	local cfg = KATANA_FX
@@ -592,8 +690,8 @@ function WeaponFxController:_pose(folder: Folder, player: Player, katana, now: n
 		-- however late that frame is.
 		katana.swing.born = now - KATANA_FX.WindUp
 		angle, roll, lift, bank = SwingPose.at(KATANA_FX, katana.swing, now)
-		-- The server only sends a swing that hit something, so every cut has the hit sound.
-		if player == Players.LocalPlayer then
+		-- The sound is a hit's: a cut through nothing (`quiet`, the Moon Reaper) is silent.
+		if player == Players.LocalPlayer and not katana.swing.quiet then
 			self:_play("Katana")
 		end
 	end

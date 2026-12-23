@@ -3,7 +3,7 @@ local Loadout = require("../src/ReplicatedStorage/Shared/Loadout")
 local OfferRoll = require("../src/ReplicatedStorage/Shared/OfferRoll")
 
 local cap = function(id: string): number
-	return if id == "Purple" or id == "Cannon" or id == "DragonSlash" then 1 else 5
+	return if id == "Purple" or id == "Cannon" or id == "DragonSlash" or id == "MoonReaper" then 1 else 5
 end
 local first = function(_: number): number
 	return 1
@@ -138,5 +138,11 @@ assert(Evolution.ready(held({ { "Whip", 5 } }), { dragon }, cap) == nil, "no Vit
 l = held({ { "Whip", 5 } }, { { "Vitality", 2 } })
 assert(Evolution.apply(l, dragon) == true, "the DragonSlash recipe applies")
 assert(l.weapons[1].id == "DragonSlash" and l.items[1].id == "Vitality", "DragonSlash replaces the Whip, the Vitality stays")
+
+-- Katana at its maximum plus a Might at any level makes MoonReaper.
+local moon = { To = "MoonReaper", Weapon = "Katana", Item = "Might" }
+l = held({ { "Katana", 5 } }, { { "Might", 1 } })
+assert(Evolution.apply(l, moon) == true, "the MoonReaper recipe applies")
+assert(l.weapons[1].id == "MoonReaper" and l.items[1].id == "Might", "MoonReaper replaces the Katana, the Might stays")
 
 print("Evolution ok")

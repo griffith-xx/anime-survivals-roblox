@@ -613,6 +613,9 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 		-- An arc weapon with a Knockback (the Whip) blows what it hits away.
 		hits, kills, angle =
 			self.EnemyService:HitArc(px, pz, stats.Range, stats.Arc, stats.Damage, struck, deadXZ, stats.Knockback)
+		if def.Always and hits == 0 then
+			angle = math.atan2(cf.LookVector.Z, cf.LookVector.X)
+		end
 		swing = { angle, stats.Range, stats.Arc }
 	elseif stats.Radius then
 		if stats.Slow then
@@ -709,7 +712,7 @@ function WeaponService:_fire(userId: number, cf: CFrame, held, mods, next, now: 
 	end
 	self:_after(userId, hits, kills)
 	-- A lane weapon (Red) fires whether or not anything stands in it, like the Knife of Vampire Survivors.
-	if hits > 0 or (stats.Width and swing) then
+	if hits > 0 or (stats.Width and swing) or def.Always then
 		self.Client.Fired:FireAll(
 			{ userId, px, pz, table.unpack(struck, 1, 4 * hits) },
 			swing,

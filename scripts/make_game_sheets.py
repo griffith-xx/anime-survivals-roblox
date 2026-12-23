@@ -31,6 +31,7 @@ HOW = {
     "Purple": "Auto. Evolved weapon, no levels. Charges 1.5 s, then blasts a huge circle around the player for heavy damage.",
     "Cannon": "Auto. Evolved weapon, no levels. Needs an enemy in reach; shoots a volley of big bullets side by side at the nearest one, each hitting its whole lane. Clone Scroll adds a bullet a level (Count 1 + up to 3).",
     "DragonSlash": "Auto. Evolved weapon, no levels. Needs an enemy in reach; cuts the whole circle around the player with purple wind, hurts all of it and pushes non-bosses out.",
+    "MoonReaper": "Auto. Evolved weapon, no levels. A scythe that cuts a far wider and longer arc than the Katana on every cooldown, with or without an enemy in reach.",
     "Seal": "Auto. Lays a talisman circle under the player that burns what stands in it for Duration seconds.",
     "GaleRing": "Auto. Needs an enemy in reach; throws one ring at the nearest enemy. It slows to a stop Range out, turns, and swings to and fro through where it was thrown, stopping Range out on either side, Turns times; then it flies off Back studs. It cuts every enemy once each pass. Levels add Range and a turn at levels 3 and 5; Clone Scroll does nothing for it.",
     "FireSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",
@@ -123,6 +124,8 @@ def weapons():
             unlock = "Unlocked from the start"
         elif wid == "Purple":
             unlock = "Evolution: Blue + Red, both at top level, from a boss chest"
+        elif wid == "MoonReaper":
+            unlock = "Evolution: Katana at top level + Might, from a boss chest"
         elif wid == "DragonSlash":
             unlock = "Evolution: Whip at top level + Vitality, from a boss chest"
         elif wid == "Cannon":
@@ -316,7 +319,7 @@ def enemies_per_use(wid, d, pl, level):
         n = circle(v("Radius"))  # a circle round the player or on a spot
         if wid == "MeteorStaff":
             n *= math.floor(v("Count"))  # each meteor on another crowd
-    elif wid in ("Whip", "Katana"):
+    elif wid in ("Whip", "Katana", "MoonReaper"):
         n = v("Arc") / 360 * circle(v("Range"))  # a wedge in front
     elif wid in ("KunaiFan", "Cannon"):
         n = lane(math.floor(v("Count")) or 1, v("Width"))  # every lane pierces
