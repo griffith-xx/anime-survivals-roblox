@@ -8,6 +8,7 @@ local CrestEdge = require(ReplicatedStorage.Shared.CrestEdge)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 local NearStall = require(ReplicatedStorage.Shared.NearStall)
+local WindowKit = require(ReplicatedStorage.Shared.WindowKit)
 
 local CREST_ICON = "rbxassetid://100042301381031" -- the Crests tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the Settings tile
@@ -27,60 +28,14 @@ function CrestController:OwlInit()
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
 end
 
-local PANEL = Color3.fromRGB(0, 31, 51) -- the same card, pill and edge colours as the Backpack, Upgrades and Maps windows
-local EDGE = Color3.fromRGB(11, 74, 110)
-local DIM = Color3.fromRGB(150, 180, 200)
 local WHITE = Color3.new(1, 1, 1)
-local GREEN = Color3.fromRGB(46, 190, 80)
+local GREEN = Color3.fromRGB(34, 190, 60) -- the disc on the equipped crest
 local VALUE = Color3.fromRGB(94, 224, 112) -- the value of a fact on the card
-local BACKING = Color3.fromRGB(20, 120, 130) -- behind the card's picture
+local INK = WindowKit.INK
 local BASIC_BADGE = Color3.fromRGB(120, 130, 150) -- the white tier word needs a darker badge than Basic's white
-local INK = Color3.fromRGB(26, 16, 32)
-local TILE = Color3.fromRGB(0, 20, 34)
-local TILE_SELECTED = Color3.fromRGB(14, 56, 84)
 
 local COLUMNS = 4
 local DOUBLE_CLICK = 0.4 -- seconds between two clicks on a tile that equip it
-
--- A frame with rounded corners and, with `px`, an edge.
-local function round(parent: Instance, color: Color3, radius: UDim, edge: Color3?, px: number?): Frame
-	local f = Instance.new("Frame")
-	f.BackgroundColor3 = color
-	f.BorderSizePixel = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = radius
-	corner.Parent = f
-	if edge then
-		local stroke = Instance.new("UIStroke")
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Color = edge
-		stroke.Thickness = px or 2
-		stroke.Parent = f
-	end
-	f.Parent = parent
-	return f
-end
-
-local function place(f: GuiObject, x: number, y: number, w: number, h: number)
-	f.Position = UDim2.fromScale(x, y)
-	f.Size = UDim2.fromScale(w, h)
-end
-
-local function text(
-	parent: Instance,
-	value: string,
-	role: string,
-	color: Color3,
-	x: number,
-	y: number,
-	w: number,
-	h: number
-)
-	local label = K.label(parent, value, UDim2.fromScale(w, h), role, color)
-	label.Position = UDim2.fromScale(x, y)
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	return label
-end
 
 local function weaponName(id: string): string
 	return Config.Weapons[id].Title or Config.Weapons[id].Name
@@ -132,42 +87,18 @@ function CrestController:OwlStart()
 	local window = BannerWindow(wins, "Crests", 1.28, 0.77, CREST_ICON, palette.green)
 	local tiers = Config.CrestTiers
 
-	-- Left: the grid of tiles, square cells in COLUMNS columns.
-	local grid = Instance.new("ScrollingFrame")
+	local theme = WindowKit.navy(palette.green)
+	window.Paint(theme.back, theme.rim)
+
+	-- Left: the grid of tiles in COLUMNS columns.
+	local grid = WindowKit.grid(window.Body, 0.015, 0.01, 0.685, 0.98, COLUMNS, 1.02, 0.02, theme.line)
 	grid.Name = "Grid"
-	grid.BackgroundTransparency = 1
-	grid.BorderSizePixel = 0
-	grid.ScrollBarThickness = 6
-	grid.ScrollBarImageColor3 = EDGE
-	place(grid, 0.015, 0.02, 0.685, 0.96)
-	grid.Parent = window.Body
-	local layout = Instance.new("UIGridLayout")
-	local gap = 0.034
-	local cell = (1 - gap * (COLUMNS - 1)) / COLUMNS
-	layout.CellSize = UDim2.fromScale(cell, 1) -- the constraint below makes it a square as wide as the cell
-	layout.CellPadding = UDim2.new(gap, 0, 0, 34)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = grid
-	local square = Instance.new("UIAspectRatioConstraint")
-	square.Parent = layout
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 18)
-	padding.PaddingBottom = UDim.new(0, 18)
-	padding.PaddingLeft = UDim.new(0, 18)
-	padding.PaddingRight = UDim.new(0, 24)
-	padding.Parent = grid
-	-- The tiles are a part of the width, and the window grows while it opens, so the automatic canvas stays too short:
-	-- the canvas follows the content instead (as in the Upgrades window).
-	local function fit()
-		grid.CanvasSize =
-			UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + padding.PaddingTop.Offset + padding.PaddingBottom.Offset)
-	end
-	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
-	fit()
+	local padding = grid:FindFirstChildOfClass("UIPadding") :: UIPadding
+	padding.PaddingTop, padding.PaddingLeft = UDim.new(0, 14), UDim.new(0, 14) -- room for the glow and the gold ring
+	padding.PaddingBottom, padding.PaddingRight = UDim.new(0, 14), UDim.new(0, 18)
 
 	-- Right: the card of the selected tile.
-	local card = round(window.Body, PANEL, UDim.new(0, 10), EDGE, 2)
-	place(card, 0.715, 0.02, 0.27, 0.96)
+	local card = WindowKit.box(window.Body, 0.715, 0.02, 0.27, 0.96, theme.card, 12, INK, 3)
 	local cardBody = Instance.new("Frame")
 	cardBody.BackgroundTransparency = 1
 	cardBody.Size = UDim2.fromScale(1, 1)
@@ -233,45 +164,31 @@ function CrestController:OwlStart()
 			tile.LayoutOrder = order
 			tile.Text = ""
 			tile.AutoButtonColor = false
-			tile.BackgroundColor3 = if selected then TILE_SELECTED else TILE
-			tile.BorderSizePixel = 0
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0, 3)
-			corner.Parent = tile
-			local edge = Instance.new("UIStroke")
-			edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			edge.Thickness = if selected then 5 else 3
-			edge.Transparency = if t.n == 0 then 0.5 else 0
+			local edge = WindowKit.dress(tile, theme.card, 12, WHITE, 4)
 			CrestEdge.paint(edge, t.tier)
-			edge.Parent = tile
-			if t.n > 0 then
-				CrestEdge.glow(tile, t.tier, edge.Thickness, 3)
+			CrestEdge.glow(tile, t.tier, 4, 12)
+			if selected then
+				-- A gold ring round the tile: the edge itself keeps the tier's colour.
+				local ring = WindowKit.box(tile, 0, 0, 1, 1, theme.card, 16, WindowKit.GOLD, 4)
+				ring.BackgroundTransparency = 1
+				ring.Position = UDim2.fromOffset(-8, -8)
+				ring.Size = UDim2.new(1, 16, 1, 16)
 			end
 
-			local icon = K.icon(tile, crest.Icon or Config.Weapons[crest.Weapon].Icon, UDim2.fromScale(0.72, 0.72))
-			icon.AnchorPoint = Vector2.new(0.5, 0.5)
-			icon.Position = UDim2.fromScale(0.5, 0.45)
-			if t.n == 0 then
-				icon.ImageTransparency = 0.6
-			end
-			if t.n > 0 then
-				local count = K.label(tile, `x{t.n}`, UDim2.fromScale(0.56, 0.2), "small", WHITE)
-				count.Position = UDim2.fromScale(0.4, 0.03)
-				count.TextXAlignment = Enum.TextXAlignment.Right
-			end
+			WindowKit.image(tile, crest.Icon or Config.Weapons[crest.Weapon].Icon, 0.5, 0.38, 0.6)
+			WindowKit.label(tile, crest.Name, 0.04, 0.66, 0.92, 0.18, "head", WHITE)
+			WindowKit.label(tile, string.upper(t.tier), 0.04, 0.83, 0.92, 0.13, "small", CrestEdge.TierColor[t.tier])
+			WindowKit.label(tile, `x{t.n}`, 0.44, 0.03, 0.51, 0.17, "head", WHITE).TextXAlignment =
+				Enum.TextXAlignment.Right
 			if isEquipped then
-				-- A green disc with a tick in the bottom right corner: the crest the player holds.
-				local disc = round(tile, GREEN, UDim.new(0.5, 0), INK, 2)
-				disc.AnchorPoint = Vector2.new(1, 1)
-				disc.Position = UDim2.fromScale(0.94, 0.94)
-				disc.Size = UDim2.fromScale(0.28, 0.28)
+				-- A green disc with a tick in the top left corner: the crest the player holds.
+				local disc = WindowKit.box(tile, 0.05, 0.05, 0.2, 0.2, GREEN, 100, INK, 2)
 				disc.SizeConstraint = Enum.SizeConstraint.RelativeXX
+				disc.ZIndex = 3
 				-- The tick is two bars, each { middle x, middle y, length, angle }, the first three as parts of the disc.
 				for _, arm in { { 0.335, 0.6, 0.25, 43 }, { 0.585, 0.505, 0.5, -47 } } do
-					local bar = round(disc, WHITE, UDim.new(0.5, 0))
+					local bar = WindowKit.box(disc, arm[1], arm[2], arm[3], 0.14, WHITE, 100, INK, 0)
 					bar.AnchorPoint = Vector2.new(0.5, 0.5)
-					bar.Position = UDim2.fromScale(arm[1], arm[2])
-					bar.Size = UDim2.fromScale(arm[3], 0.14)
 					bar.Rotation = arm[4]
 				end
 			end
@@ -290,88 +207,52 @@ function CrestController:OwlStart()
 
 		-- The card of the selected tile.
 		local crest = Config.Crests[current.id]
-		local box = round(cardBody, BACKING, UDim.new(0, 10), INK, 5)
-		local boxEdge = box:FindFirstChildOfClass("UIStroke") :: UIStroke
-		CrestEdge.paint(boxEdge, current.tier)
-		boxEdge.Transparency = if current.n == 0 then 0.5 else 0
-		if current.n > 0 then
-			CrestEdge.glow(box, current.tier, 5, 10)
-		end
-		box.AnchorPoint = Vector2.new(0.5, 0)
-		box.Position = UDim2.fromScale(0.5, 0.02)
-		box.Size = UDim2.fromScale(0.56, 0.56)
-		box.SizeConstraint = Enum.SizeConstraint.RelativeXX
-		local rays = K.icon(box, BURST, UDim2.fromScale(0.96, 0.96))
-		rays.AnchorPoint = Vector2.new(0.5, 0.5)
-		rays.Position = UDim2.fromScale(0.5, 0.5)
-		rays.ImageTransparency = 0.4
-		local picture = K.icon(box, crest.Icon or Config.Weapons[crest.Weapon].Icon, UDim2.fromScale(0.86, 0.86))
-		picture.AnchorPoint = Vector2.new(0.5, 0.5)
-		picture.Position = UDim2.fromScale(0.5, 0.5)
-		picture.ZIndex = 2
-		if current.n > 0 then
-			-- The number of copies in the top right corner, as on the tiles.
-			local count = K.label(box, `x{current.n}`, UDim2.fromScale(0.56, 0.18), "small", WHITE)
-			count.Position = UDim2.fromScale(0.4, 0.03)
-			count.TextXAlignment = Enum.TextXAlignment.Right
-			count.ZIndex = 3
-		end
-		local name = text(cardBody, crest.Name, "head", WHITE, 0.04, 0.315, 0.92, 0.07)
-		name.TextXAlignment = Enum.TextXAlignment.Center
+		WindowKit.image(cardBody, crest.Icon or Config.Weapons[crest.Weapon].Icon, 0.5, 0.15, 0.27)
+		WindowKit.label(cardBody, crest.Name, 0.04, 0.295, 0.92, 0.08, "head", WHITE)
 
 		local tierColor = if current.tier == "Basic" then BASIC_BADGE else CrestEdge.TierColor[current.tier]
-		local badge = round(cardBody, tierColor, UDim.new(0, 8), INK, 3)
-		place(badge, 0.3, 0.392, 0.4, 0.045)
+		local badge = WindowKit.box(cardBody, 0.3, 0.385, 0.4, 0.05, tierColor, 8, INK, 3)
 		K.studs(badge, 0.55)
-		local tierWord = text(badge, string.upper(current.tier), "head", WHITE, 0.05, 0.08, 0.9, 0.84)
-		tierWord.TextXAlignment = Enum.TextXAlignment.Center
-		tierWord.ZIndex = 2
+		WindowKit.label(badge, string.upper(current.tier), 0.05, 0.08, 0.9, 0.84, "head", WHITE)
 
 		-- One box for each fact: what it is over its value.
 		for i, line in details(crest, current.tier) do
 			local head, value = string.match(line, "^(.-): (.*)$")
-			local fact = round(cardBody, TILE, UDim.new(0, 8), EDGE, 2)
-			place(fact, 0.04, 0.45 + (i - 1) * 0.11, 0.92, 0.1)
-			text(fact, head, "small", DIM, 0.05, 0.08, 0.9, 0.34)
-			text(fact, value, "body", VALUE, 0.05, 0.45, 0.9, 0.45)
+			local y = 0.455 + (i - 1) * 0.11
+			local fact = WindowKit.box(cardBody, 0.04, y, 0.92, 0.1, theme.dark, 8, theme.line, 2)
+			WindowKit.label(fact, head, 0.05, 0.08, 0.9, 0.34, "small", theme.soft).TextXAlignment =
+				Enum.TextXAlignment.Left
+			WindowKit.label(fact, value, 0.05, 0.44, 0.9, 0.48, "body", VALUE).TextXAlignment = Enum.TextXAlignment.Left
 		end
 
-		-- The buttons stand at the bottom, the last one lowest.
-		local buttons = {}
-		if current.n > 0 then
-			if current.id == equipped and current.tier == equippedTier then
-				table.insert(buttons, { name = "Equipped", label = "EQUIPPED", kind = "off" })
+		-- Equip, and under it the copies on the way to the next tier: a bar, then the Merge button when they are enough.
+		local equippedNow = current.id == equipped and current.tier == equippedTier
+		local nextTier = Crest.nextTier(current.tier, tiers)
+		local equip = WindowKit.button(
+			cardBody,
+			if equippedNow then "EQUIPPED" else "EQUIP",
+			0.05,
+			if nextTier then 0.775 else 0.885,
+			0.9,
+			0.09,
+			if equippedNow then "off" else "money"
+		)
+		if not equippedNow then
+			equip.Activated:Connect(function()
+				self.PlayerDataService:Equip(current.id, current.tier):catch(warn)
+			end)
+		end
+		if nextTier then
+			WindowKit.label(cardBody, `Merge into {nextTier}`, 0.05, 0.875, 0.9, 0.04, "small", theme.soft)
+			if current.n >= tiers.MergeCost then
+				local merge = WindowKit.button(cardBody, "MERGE", 0.05, 0.92, 0.9, 0.07, "money")
+				merge.Activated:Connect(function()
+					self.PlayerDataService:MergeCrest(current.id, current.tier):catch(warn)
+				end)
 			else
-				table.insert(buttons, {
-					name = "Equip",
-					label = "EQUIP",
-					kind = "money",
-					click = function()
-						self.PlayerDataService:Equip(current.id, current.tier):catch(warn)
-					end,
-				})
-			end
-		end
-		if Crest.nextTier(current.tier, tiers) then
-			local ready = current.n >= tiers.MergeCost
-			table.insert(buttons, {
-				name = "Merge",
-				label = `MERGE {current.n} / {tiers.MergeCost}`,
-				kind = if ready then "money" else "off",
-				click = if ready
-					then function()
-						self.PlayerDataService:MergeCrest(current.id, current.tier):catch(warn)
-					end
-					else nil,
-			})
-		end
-		for i, spec in buttons do
-			local b = K.button(cardBody, spec.name, spec.label, UDim2.fromScale(0.88, 0.075), spec.kind)
-			b.AnchorPoint = Vector2.new(0.5, 1)
-			b.Position = UDim2.fromScale(0.5, 0.975 - (#buttons - i) * 0.09)
-			K.studs(b.Face, 0.55)
-			if spec.click then
-				b.Activated:Connect(spec.click)
+				WindowKit.bar(cardBody, 0.05, 0.925, 0.9, 0.06, theme.dark, current.n / tiers.MergeCost)
+				WindowKit.label(cardBody, `{current.n} / {tiers.MergeCost}`, 0.05, 0.93, 0.9, 0.05, "head", WHITE).ZIndex =
+					3
 			end
 		end
 	end

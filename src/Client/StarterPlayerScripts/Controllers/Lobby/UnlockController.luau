@@ -10,45 +10,21 @@ local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
 local K = require(ReplicatedStorage.Shared.KitUI)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
-local WindowCard = require(ReplicatedStorage.Shared.WindowCard)
+local WindowKit = require(ReplicatedStorage.Shared.WindowKit)
 
 local TILE_ICON = "rbxassetid://76645124774370" -- the Unlocks tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the other tiles
 
-local BLUE = Color3.fromRGB(20, 168, 244)
-local WELL = Color3.fromRGB(0, 20, 36)
-local EDGE = Color3.fromRGB(0, 104, 156)
-local GREY = Color3.fromRGB(150, 160, 170)
 local WHITE = Color3.new(1, 1, 1)
 
--- Row order: unlocked missions, then the items with a goal, then the crests, then everything shown as ???? (a mission,
--- then an item, then a crest).
-local FIRST_ITEM = 100
-local FIRST_CREST = 500
-local LAST = 1000
+-- One thing to unlock. `key` is its prize (nil while nothing says what it is: "????"), `need` the goal and `have` how far
+-- the player is towards it, both only for a goal that is counted.
+type Entry = { key: string?, what: string, done: boolean, have: number?, need: number? }
 
--- A rounded square `size` of the row's height, its middle `x` of the row's width from the left.
-local function square(row: Instance, x: number, size: number): Frame
-	local f = Instance.new("Frame")
-	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.Position = UDim2.fromScale(x, 0.5)
-	f.Size = UDim2.fromScale(size, size)
-	f.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	f.BackgroundColor3 = WELL
-	f.BorderSizePixel = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
-	corner.Parent = f
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = EDGE
-	stroke.Thickness = 3
-	stroke.Parent = f
-	f.Parent = row
-	return f
-end
-
--- The Unlocks window of the lobby, a checklist: how many are done, then per mission a box, what to do and the icon of
--- what it gives (owner, 2026-12-14). The client only shows what the server says is finished (PlayerDataService.Missions).
+-- The Unlocks window of the lobby (layout picked by the owner from a mock, 2026-12-24): a tab for the weapons, the items
+-- and the crests, each with how many are unlocked, over rows two across: the prize, its name, what to do and, for a
+-- counted goal, a bar. What is left comes first, the nearest to done at the top, then the done ones, then the "????".
+-- The client only shows what the server says is finished (PlayerDataService.Missions).
 local UnlockController = Owl.CreateController({
 	Name = "UnlockController",
 })
@@ -59,27 +35,10 @@ function UnlockController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("UnlockHud", 5)
 	local wins = K.screen("UnlockWindows", 20)
-	local window = BannerWindow(wins, "Unlocks", 0.74, 0.7, TILE_ICON, palette.blue)
+	local window = BannerWindow(wins, "Unlocks", 1.09, 0.77, TILE_ICON, palette.blue)
+	local theme = WindowKit.theme(palette.blue)
+	window.Paint(theme.back, theme.rim)
 	local panel = window.Body
-
-	local count = K.label(panel, "", UDim2.fromScale(0.9, 0.07), "head", BLUE)
-	count.Position = UDim2.fromScale(0.05, 0)
-	local list = K.list(panel, 0, 10)
-	list.Position = UDim2.fromScale(0.02, 0.1)
-	list.Size = UDim2.fromScale(0.96, 0.89)
-	list.ScrollBarImageColor3 = EDGE
-
-	-- The rows are sized by the window's width, so the automatic canvas stays too short and the last rows cannot be
-	-- reached: the canvas follows the content instead (as in the Crests and Upgrades windows).
-	local layout = list:FindFirstChildOfClass("UIListLayout") :: UIListLayout
-	local padding = list:FindFirstChildOfClass("UIPadding") :: UIPadding
-	list.AutomaticCanvasSize = Enum.AutomaticSize.None
-	local function fit()
-		list.CanvasSize =
-			UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + padding.PaddingTop.Offset + padding.PaddingBottom.Offset)
-	end
-	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
-	fit()
 
 	-- What a prize does (owner, 2026-12-15): pointing at it (a tap on a phone) shows a card beside it with its name and a
 	-- sentence, the same words as the Backpack. A prize that is still ???? shows nothing.
@@ -87,7 +46,7 @@ function UnlockController:OwlStart()
 	local tip = Instance.new("Frame")
 	tip.Name = "PrizeTip"
 	tip.Size = UDim2.fromOffset(TIP_W, TIP_H)
-	tip.BackgroundColor3 = Color3.fromRGB(0, 31, 51)
+	tip.BackgroundColor3 = theme.dark
 	tip.BorderSizePixel = 0
 	tip.Visible = false
 	tip.ZIndex = 100
@@ -95,14 +54,14 @@ function UnlockController:OwlStart()
 	tipCorner.CornerRadius = UDim.new(0, 10)
 	tipCorner.Parent = tip
 	local tipStroke = Instance.new("UIStroke")
-	tipStroke.Color = EDGE
+	tipStroke.Color = theme.rim
 	tipStroke.Thickness = 2
 	tipStroke.Parent = tip
 	local tipName = K.label(tip, "", UDim2.fromScale(0.9, 0.26), "head", WHITE)
 	tipName.Position = UDim2.fromScale(0.05, 0.08)
 	tipName.TextXAlignment = Enum.TextXAlignment.Left
 	tipName.ZIndex = 101
-	local tipBody = K.label(tip, "", UDim2.fromScale(0.9, 0.56), "body", Color3.fromRGB(188, 215, 234))
+	local tipBody = K.label(tip, "", UDim2.fromScale(0.9, 0.56), "body", theme.soft)
 	tipBody.Position = UDim2.fromScale(0.05, 0.36)
 	tipBody.TextXAlignment = Enum.TextXAlignment.Left
 	tipBody.TextYAlignment = Enum.TextYAlignment.Top
@@ -130,11 +89,11 @@ function UnlockController:OwlStart()
 		return def.Title or def.Name, text
 	end
 
-	-- Shows the card to the left of the prize (it sits on the window's right edge), kept inside the screen.
+	-- Shows the card to the right of the prize, kept inside the screen.
 	local function point(prize: GuiObject, id: string)
 		tipName.Text, tipBody.Text = describe(id)
 		local view = wins.AbsoluteSize
-		local x = math.clamp(prize.AbsolutePosition.X - TIP_W - 10, 8, view.X - TIP_W - 8)
+		local x = math.clamp(prize.AbsolutePosition.X + prize.AbsoluteSize.X + 10, 8, view.X - TIP_W - 8)
 		local y = math.clamp(prize.AbsolutePosition.Y + prize.AbsoluteSize.Y / 2 - TIP_H / 2, 8, view.Y - TIP_H - 8)
 		tip.Position = UDim2.fromOffset(x, y)
 		tip.Visible = true
@@ -207,144 +166,161 @@ function UnlockController:OwlStart()
 	local locked: { [string]: boolean } = {}
 	local stats: { [string]: number } = {}
 
-	local function rebuild()
-		tip.Visible = false -- the prize under the pointer is about to be replaced
-		for _, child in list:GetChildren() do
+	local grids: { ScrollingFrame } = {}
+	local titles = { "WEAPONS", "ITEMS", "CRESTS" }
+	local open, count = WindowKit.tabs(panel, titles, 0.017, 0, 0.966, 0.105, theme, palette.blue, function(index)
+		tip.Visible = false
+		for i, grid in grids do
+			grid.Visible = i == index
+		end
+	end)
+	for i, title in titles do
+		grids[i] = WindowKit.grid(panel, 0.017, 0.125, 0.966, 0.865, 2, 4.3, 0.012, theme.line)
+		grids[i].Name = title
+	end
+
+	-- The frame of a prize; a crest has the frame of its first weapon with its own picture.
+	local function frame(key: string): Frame
+		local crest = Config.Crests[key]
+		local slot, icon = SlotFrame(if crest then crest.Weapon else key)
+		if crest and crest.Icon then
+			icon.Image = crest.Icon
+		end
+		return slot
+	end
+
+	local function row(grid: ScrollingFrame, order: number, entry: Entry)
+		local f = Instance.new("Frame")
+		f.LayoutOrder = order
+		WindowKit.dress(
+			f,
+			if entry.key then theme.card else theme.dark,
+			12,
+			if entry.done then WindowKit.GREEN else WindowKit.INK,
+			if entry.done then 3 else 2
+		)
+		f.Parent = grid
+
+		local well = WindowKit.box(f, 0.02, 0.09, 0.82, 0.82, theme.dark, 10, theme.line, 2)
+		well.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		if entry.key then
+			local slot = frame(entry.key)
+			slot.AnchorPoint = Vector2.new(0.5, 0.5)
+			slot.Position = UDim2.fromScale(0.5, 0.5)
+			slot.Size = UDim2.fromScale(0.86, 0.86)
+			slot.Parent = well
+			attach(well, entry.key)
+		else
+			WindowKit.label(well, "?", 0.1, 0.1, 0.8, 0.8, "title", theme.faded)
+		end
+
+		local name = if entry.key then (describe(entry.key)) else "????"
+		local function line(value: string, y: number, h: number, role: string, color: Color3, w: number)
+			local out = WindowKit.label(f, value, 0.235, y, w, h, role, color)
+			out.TextXAlignment = Enum.TextXAlignment.Left
+		end
+		line(name, 0.07, 0.3, "head", WHITE, 0.74)
+		line(entry.what, 0.4, 0.23, "body", theme.soft, if entry.done then 0.5 else 0.74)
+
+		if entry.done then
+			WindowKit.button(f, "DONE", 0.74, 0.56, 0.23, 0.34, "money")
+		elseif entry.need and entry.have then
+			WindowKit.bar(f, 0.235, 0.71, 0.47, 0.17, theme.dark, entry.have / entry.need)
+			local n =
+				WindowKit.label(f, `{K.fmt(entry.have)} / {K.fmt(entry.need)}`, 0.72, 0.66, 0.26, 0.27, "head", WHITE)
+			n.TextXAlignment = Enum.TextXAlignment.Right
+		end
+	end
+
+	local function fill(index: number, entries: { Entry })
+		local grid = grids[index]
+		for _, child in grid:GetChildren() do
 			if child:IsA("GuiObject") then
 				child:Destroy()
 			end
 		end
+		-- What is left (nearest to done first), then the done, then the unknown; otherwise the order they came in.
+		local ranked = {}
 		local finished = 0
-		for i, id in ids do
+		for i, entry in entries do
+			local rank = if entry.done then 2 elseif entry.key == nil then 3 else 1
+			local part = if entry.need and entry.have then entry.have / entry.need else 0
+			table.insert(ranked, { entry = entry, rank = rank, part = part, at = i })
+			finished += if entry.done then 1 else 0
+		end
+		table.sort(ranked, function(a, b)
+			if a.rank ~= b.rank then
+				return a.rank < b.rank
+			elseif a.part ~= b.part then
+				return a.part > b.part
+			end
+			return a.at < b.at
+		end)
+		for order, r in ranked do
+			row(grid, order, r.entry)
+		end
+		count(index, finished, #entries)
+	end
+
+	local function rebuild()
+		tip.Visible = false -- the prize under the pointer is about to be replaced
+		local weaponEntries: { Entry } = {}
+		local itemEntries: { Entry } = {}
+		local crestEntries: { Entry } = {}
+
+		for _, id in ids do
 			local mission = Config.Missions[id]
-
-			local row = WindowCard(list)
-			row.Name = id
-			row.LayoutOrder = if locked[id] then LAST + i else i -- the ???? rows go to the bottom
-			row.Size = UDim2.fromScale(0.95, 0.115)
-			row.SizeConstraint = Enum.SizeConstraint.RelativeXX
-
-			local box = square(row, 0.065, 0.56)
-			if done[id] then
-				finished += 1
-				box.BackgroundColor3 = BLUE
-				K.label(box, "✓", UDim2.fromScale(1, 1), "head", WHITE)
-			end
-
-			-- A locked mission says nothing about itself (owner, 2026-12-14).
-			local what = K.label(
-				row,
-				if locked[id] then "????" else `{Missions.describe(mission, shownName)}.`,
-				UDim2.fromScale(0.71, 0.4),
-				"body",
-				if locked[id] then GREY else WHITE
-			)
-			what.Position = UDim2.fromScale(0.13, 0.3)
-			what.TextXAlignment = Enum.TextXAlignment.Left
-
-			if locked[id] then
-				K.label(square(row, 0.93, 0.78), "?", UDim2.fromScale(1, 1), "head", GREY)
-			else
-				-- The same frame as a weapon or an item in the Backpack and in a run.
-				local reward = mission.Reward.Weapon or mission.Reward.Item
-				local prize = SlotFrame(reward)
-				prize.AnchorPoint = Vector2.new(0.5, 0.5)
-				prize.Position = UDim2.fromScale(0.93, 0.5)
-				prize.Size = UDim2.fromScale(0.78, 0.78)
-				prize.SizeConstraint = Enum.SizeConstraint.RelativeYY
-				prize.Parent = row
-				attach(prize, reward)
-			end
+			local reward = mission.Reward.Weapon or mission.Reward.Item
+			local entry: Entry = if locked[id] -- a locked mission says nothing about itself (owner, 2026-12-14)
+				then { what = "Not known yet.", done = false }
+				else { key = reward, what = `{Missions.describe(mission, shownName)}.`, done = done[id] == true }
+			table.insert(if mission.Reward.Weapon then weaponEntries else itemEntries, entry)
 		end
 
-		-- An item: what to do, how far the player is, and the item with the same frame as in the Backpack.
-		local function itemRow(id: string, row: ItemUnlocks.Row?, order: number)
-			local card = WindowCard(list)
-			card.Name = id
-			card.LayoutOrder = order
-			card.Size = UDim2.fromScale(0.95, 0.115)
-			card.SizeConstraint = Enum.SizeConstraint.RelativeXX
-			local box = square(card, 0.065, 0.56)
-			local reached = row ~= nil and ItemUnlocks.progress(stats, row) >= row.Value
-			if reached then
-				finished += 1
-				box.BackgroundColor3 = BLUE
-				K.label(box, "✓", UDim2.fromScale(1, 1), "head", WHITE)
-			end
-			local text = if row == nil then "????" else `{ItemUnlocks.describe(row)}.`
-			if row ~= nil and not reached then
-				text ..= `  {ItemUnlocks.progress(stats, row)} / {row.Value}`
-			end
-			local what = K.label(card, text, UDim2.fromScale(0.71, 0.4), "body", if row == nil then GREY else WHITE)
-			what.Position = UDim2.fromScale(0.13, 0.3)
-			what.TextXAlignment = Enum.TextXAlignment.Left
-			if row == nil then
-				K.label(square(card, 0.93, 0.78), "?", UDim2.fromScale(1, 1), "head", GREY)
-			else
-				local prize = SlotFrame(id)
-				prize.AnchorPoint = Vector2.new(0.5, 0.5)
-				prize.Position = UDim2.fromScale(0.93, 0.5)
-				prize.Size = UDim2.fromScale(0.78, 0.78)
-				prize.SizeConstraint = Enum.SizeConstraint.RelativeYY
-				prize.Parent = card
-				attach(prize, id)
-			end
+		for _, id in itemRows do
+			local goal = Config.ItemUnlocks[id]
+			local have = ItemUnlocks.progress(stats, goal)
+			table.insert(itemEntries, {
+				key = id,
+				what = `{ItemUnlocks.describe(goal)}.`,
+				done = have >= goal.Value,
+				have = have,
+				need = goal.Value,
+			})
 		end
-		for i, id in itemRows do
-			itemRow(id, Config.ItemUnlocks[id], FIRST_ITEM + i)
-		end
-		for i, id in itemShut do
-			itemRow(id, nil, LAST + #ids + i)
+		for _ in itemShut do
+			table.insert(itemEntries, { what = "Not known yet.", done = false })
 		end
 
-		-- A crest: the weapons to unlock, ticked when they all are. ???? while one of their missions is locked.
+		-- A crest: the weapons to unlock. Unknown while one of their missions is locked.
 		local weapons = Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions)
-		for i, id in crestRows do
+		for _, id in crestRows do
 			local crest = Config.Crests[id]
 			local needs = crest.Weapons or { crest.Weapon }
 			local shut = false
 			for missionId, mission in Config.Missions do
 				shut = shut or (locked[missionId] == true and table.find(needs, mission.Reward.Weapon) ~= nil)
 			end
-			local card = WindowCard(list)
-			card.Name = id
-			card.LayoutOrder = if shut then LAST + #ids + #itemShut + i else FIRST_CREST + i
-			card.Size = UDim2.fromScale(0.95, 0.115)
-			card.SizeConstraint = Enum.SizeConstraint.RelativeXX
-			local box = square(card, 0.065, 0.56)
-			if Crest.available(crest, weapons) then
-				finished += 1
-				box.BackgroundColor3 = BLUE
-				K.label(box, "✓", UDim2.fromScale(1, 1), "head", WHITE)
-			end
-			local names = {}
+			local names, have = {}, 0
 			for _, weapon in needs do
 				table.insert(names, shownName(weapon))
+				have += if table.find(weapons, weapon) then 1 else 0
 			end
-			local what = K.label(
-				card,
-				if shut then "????" else `Unlock {table.concat(names, " and ")}.`,
-				UDim2.fromScale(0.71, 0.4),
-				"body",
-				if shut then GREY else WHITE
-			)
-			what.Position = UDim2.fromScale(0.13, 0.3)
-			what.TextXAlignment = Enum.TextXAlignment.Left
-			if shut then
-				K.label(square(card, 0.93, 0.78), "?", UDim2.fromScale(1, 1), "head", GREY)
-			else
-				-- The frame of its first weapon, with the crest's picture.
-				local prize, icon = SlotFrame(crest.Weapon)
-				icon.Image = crest.Icon or icon.Image
-				prize.AnchorPoint = Vector2.new(0.5, 0.5)
-				prize.Position = UDim2.fromScale(0.93, 0.5)
-				prize.Size = UDim2.fromScale(0.78, 0.78)
-				prize.SizeConstraint = Enum.SizeConstraint.RelativeYY
-				prize.Parent = card
-				attach(prize, id)
-			end
+			local entry: Entry = if shut
+				then { what = "Not known yet.", done = false }
+				else {
+					key = id,
+					what = `Unlock {table.concat(names, " and ")}.`,
+					done = Crest.available(crest, weapons),
+					have = have,
+					need = #needs,
+				}
+			table.insert(crestEntries, entry)
 		end
-		count.Text = `Unlocked: {finished} of {#ids + #itemRows + #itemShut + #crestRows}`
+
+		fill(1, weaponEntries)
+		fill(2, itemEntries)
+		fill(3, crestEntries)
 	end
 	local function set(values: { string }): { [string]: boolean }
 		local out = {}
@@ -354,6 +330,7 @@ function UnlockController:OwlStart()
 		return out
 	end
 	rebuild()
+	open(1)
 	self.PlayerDataService.Missions:Observe(function(values: { string })
 		done = set(values)
 		rebuild()

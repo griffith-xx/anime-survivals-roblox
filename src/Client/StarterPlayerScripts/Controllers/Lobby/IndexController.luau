@@ -11,6 +11,7 @@ local K = require(ReplicatedStorage.Shared.KitUI)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local NearStall = require(ReplicatedStorage.Shared.NearStall)
 local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
+local WindowKit = require(ReplicatedStorage.Shared.WindowKit)
 
 local TILE_ICON = "rbxassetid://111199832032941" -- the Index tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the other tiles
@@ -22,64 +23,13 @@ local CARD = Color3.fromRGB(58, 44, 52)
 local CARD_LOCKED = Color3.fromRGB(44, 34, 40)
 local DARK = Color3.fromRGB(30, 22, 28)
 local LINE = Color3.fromRGB(96, 70, 82)
-local INK = Color3.fromRGB(8, 6, 14)
+local INK = WindowKit.INK
 local SOFT = Color3.fromRGB(214, 196, 204)
 local FADED = Color3.fromRGB(150, 125, 138)
-local BAR = Color3.fromRGB(50, 225, 20)
 local WHITE = Color3.new(1, 1, 1)
 local COLUMNS = 4
 
-local function label(
-	parent: Instance,
-	value: string,
-	x: number,
-	y: number,
-	w: number,
-	h: number,
-	role: string,
-	color: Color3
-)
-	local out = K.label(parent, value, UDim2.fromScale(w, h), role, color)
-	out.Position = UDim2.fromScale(x, y)
-	out.TextWrapped = true
-	out.ZIndex = 2
-	return out
-end
-
--- Rounded corners, a colour and an edge `px` thick.
-local function dress(f: GuiObject, color: Color3, radius: number, edge: Color3, px: number): UIStroke
-	f.BackgroundColor3 = color
-	f.BorderSizePixel = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, radius)
-	corner.Parent = f
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = edge
-	stroke.Thickness = px
-	stroke.Parent = f
-	return stroke
-end
-
--- A dressed Frame; sizes are parts of its parent.
-local function box(
-	parent: Instance,
-	x: number,
-	y: number,
-	w: number,
-	h: number,
-	color: Color3,
-	radius: number,
-	edge: Color3,
-	px: number
-): Frame
-	local f = Instance.new("Frame")
-	f.Position = UDim2.fromScale(x, y)
-	f.Size = UDim2.fromScale(w, h)
-	dress(f, color, radius, edge, px)
-	f.Parent = parent
-	return f
-end
+local label, dress, box = WindowKit.label, WindowKit.dress, WindowKit.box
 
 -- What stands where the picture of a locked entry would be, filling its parent.
 local function mystery(parent: Instance)
@@ -223,82 +173,26 @@ function IndexController:OwlStart()
 	end
 
 	-- The left side: a row of tabs, and under it the grid of the open tab.
-	type Tab = {
-		title: string,
-		button: TextButton,
-		studs: ImageLabel?,
-		text: TextLabel,
-		bar: Frame,
-		grid: ScrollingFrame,
-		first: string?,
-	}
+	type Tab = { index: number, grid: ScrollingFrame, first: string? }
 	local tabs: { Tab } = {}
-
-	local function open(index: number)
+	local theme = { card = CARD, dark = DARK }
+	local titles = { "WEAPONS", "ITEMS", "CRESTS" }
+	local open, count = WindowKit.tabs(panel, titles, 0.018, 0, 0.647, 0.105, theme, palette.red, function(index)
 		for i, tab in tabs do
 			tab.grid.Visible = i == index
-			tab.button.BackgroundColor3 = if i == index then palette.red else CARD
-			if tab.studs then
-				tab.studs.Visible = i == index
-			end
 		end
 		local first = tabs[index].first
 		if first then
 			show(first)
 		end
-	end
+	end)
 
-	local function newTab(title: string): Tab
+	local function newTab(): Tab
 		local index = #tabs + 1
-		local button = Instance.new("TextButton")
-		button.Name = title
-		button.Text = ""
-		button.AutoButtonColor = false
-		button.Position = UDim2.fromScale(0.018 + (index - 1) * 0.219, 0)
-		button.Size = UDim2.fromScale(0.209, 0.105)
-		dress(button, CARD, 10, INK, 3)
-		button.Parent = panel
-		local studs = K.studs(button, 0.55)
-		local text = label(button, title, 0.05, 0.1, 0.9, 0.48, "head", WHITE)
-		local track = box(button, 0.07, 0.67, 0.86, 0.18, DARK, 6, INK, 2)
-		track.ZIndex = 2
-		local bar = box(track, 0, 0, 0, 1, BAR, 6, INK, 0)
-
-		local grid = Instance.new("ScrollingFrame")
-		grid.Name = title
-		grid.Position = UDim2.fromScale(0.018, 0.127)
-		grid.Size = UDim2.fromScale(0.647, 0.848)
-		grid.BackgroundTransparency = 1
-		grid.BorderSizePixel = 0
-		grid.ScrollBarThickness = 6
-		grid.ScrollBarImageColor3 = LINE
-		grid.Parent = panel
-		local layout = Instance.new("UIGridLayout")
-		local gap = 0.014
-		-- The constraint below makes each card as wide as the cell.
-		layout.CellSize = UDim2.fromScale((1 - gap * (COLUMNS - 1)) / COLUMNS, 1)
-		layout.CellPadding = UDim2.new(gap, 0, 0, 10)
-		layout.SortOrder = Enum.SortOrder.LayoutOrder
-		layout.Parent = grid
-		local shape = Instance.new("UIAspectRatioConstraint")
-		shape.AspectRatio = 1.1
-		shape.Parent = layout
-		local padding = Instance.new("UIPadding")
-		padding.PaddingTop = UDim.new(0, 5) -- room for the edge of the marked card
-		padding.PaddingBottom = UDim.new(0, 5)
-		padding.PaddingLeft = UDim.new(0, 5)
-		padding.PaddingRight = UDim.new(0, 10)
-		padding.Parent = grid
-		local function fit()
-			grid.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 10)
-		end
-		layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
-
-		local tab: Tab = { title = title, button = button, studs = studs, text = text, bar = bar, grid = grid }
+		local grid = WindowKit.grid(panel, 0.018, 0.127, 0.647, 0.848, COLUMNS, 1.1, 0.014, LINE)
+		grid.Name = titles[index]
+		local tab: Tab = { index = index, grid = grid }
 		tabs[index] = tab
-		button.Activated:Connect(function()
-			open(index)
-		end)
 		return tab
 	end
 
@@ -359,8 +253,7 @@ function IndexController:OwlStart()
 		end
 		table.sort(rest)
 		table.move(rest, 1, #rest, #order + 1, order)
-		tab.text.Text = `{tab.title} {#ids}/{#order}`
-		tab.bar.Size = UDim2.fromScale(#ids / #order, 1)
+		count(tab.index, #ids, #order)
 		tab.first = order[1]
 		for i, id in order do
 			card(tab, id, i)
@@ -370,9 +263,9 @@ function IndexController:OwlStart()
 		end
 	end
 
-	local weapons = newTab("WEAPONS")
-	local items = newTab("ITEMS")
-	local crests = newTab("CRESTS")
+	local weapons = newTab()
+	local items = newTab()
+	local crests = newTab()
 
 	local allItems: { string } = {}
 	for id in Config.Items do

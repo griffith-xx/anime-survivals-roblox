@@ -7,70 +7,18 @@ local NearStall = require(ReplicatedStorage.Shared.NearStall)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
+local WindowKit = require(ReplicatedStorage.Shared.WindowKit)
 
 local TILE_ICON = "rbxassetid://104092606612092" -- the Upgrades tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the Settings tile
 
-local EMPTY = Color3.fromRGB(34, 46, 58) -- a level not bought yet
-local GREY = Color3.fromRGB(196, 200, 204)
--- The bar of each upgrade's card.
-local COLORS = {
-	Hp = Color3.fromRGB(74, 170, 74),
-	Might = Color3.fromRGB(232, 66, 52),
-	Haste = Color3.fromRGB(36, 158, 232),
-	Swift = Color3.fromRGB(150, 96, 228),
-	Greed = Color3.fromRGB(226, 164, 32),
-	Reroll = Color3.fromRGB(36, 118, 232),
-	Skip = Color3.fromRGB(232, 122, 32),
-	Banish = Color3.fromRGB(196, 52, 92),
-}
-local EDGE = Color3.fromRGB(0, 104, 156)
-local PANEL = Color3.fromRGB(0, 31, 51) -- an upgrade's card; the same panel, pill and edge colours as the Backpack window
-local PILL = Color3.fromRGB(0, 58, 90)
-local PILL_EDGE = Color3.fromRGB(26, 125, 184)
-local PILL_TEXT = Color3.fromRGB(143, 208, 255)
-local GLOW = Color3.fromRGB(110, 196, 255)
-local BLUE = Color3.fromRGB(20, 168, 244)
-local OFF = Color3.fromRGB(0, 66, 100) -- a pill that cannot be pressed
-local DIM = Color3.fromRGB(120, 160, 184)
 local WHITE = Color3.new(1, 1, 1)
-local INK = Color3.fromRGB(8, 8, 18)
+local BONUS = Color3.fromRGB(94, 224, 112) -- what the player has now
+local COLUMNS = 4
 
--- A frame or button with rounded corners and, with `px`, an edge.
-local function round(parent: Instance, class: string, color: Color3, radius: UDim, edge: Color3?, px: number?): any
-	local f = Instance.new(class) :: any
-	f.BackgroundColor3 = color
-	f.BorderSizePixel = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = radius
-	corner.Parent = f
-	if edge then
-		local stroke = Instance.new("UIStroke")
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Color = edge
-		stroke.Thickness = px or 3
-		stroke.Parent = f
-	end
-	f.Parent = parent
-	return f
-end
-
-local function button(parent: Instance, color: Color3, edge: Color3?): TextButton
-	local b = round(parent, "TextButton", color, UDim.new(0.5, 0), edge, 2)
-	b.Text = ""
-	b.AutoButtonColor = false
-	return b
-end
-
-local function text(parent: Instance, value: string, role: string, color: Color3, x, y, w, h): TextLabel
-	local label = K.label(parent, value, UDim2.fromScale(w, h), role, color)
-	label.Position = UDim2.fromScale(x, y)
-	return label
-end
-
--- The upgrade shop of the lobby: a tile at the middle of the right edge opens a dark glowing window with one card per
--- permanent upgrade (the look is the owner's reference picture, 2026-12-15). The button with the coin and the price
--- buys the next level. The client only shows state and sends the id to buy: the server decides.
+-- The upgrade shop of the lobby: every permanent upgrade on one screen, 4 across (layout picked by the owner from a mock,
+-- 2026-12-24). A card says what the player has now, what the next level gives and has its own buy button with the price:
+-- green when the Gold is enough, grey when not. The client only shows state and sends the id to buy: the server decides.
 local UpgradeController = Owl.CreateController({
 	Name = "UpgradeController",
 })
@@ -84,40 +32,31 @@ function UpgradeController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("UpgradeHud", 5)
 	local wins = K.screen("UpgradeWindows", 20)
-	local window = BannerWindow(wins, "Upgrades", 0.8, 0.72, TILE_ICON, palette.violet)
+	local window = BannerWindow(wins, "Upgrades", 1.09, 0.77, TILE_ICON, palette.violet)
+	local theme = WindowKit.theme(palette.violet)
+	window.Paint(theme.back, theme.rim)
 
-	-- A heading and the Gold in a pill straight on the window (no panel around the list: the window is the box).
-	text(window.Body, "PERMANENT UPGRADES", "head", WHITE, 0.04, 0.005, 0.55, 0.075).TextXAlignment =
+	WindowKit.label(
+		window.Body,
+		"Upgrades last forever. They count in every run.",
+		0.022,
+		0.012,
+		0.66,
+		0.05,
+		"body",
+		theme.soft
+	).TextXAlignment =
 		Enum.TextXAlignment.Left
+	local pill = WindowKit.box(window.Body, 0.763, 0, 0.22, 0.075, theme.dark, 28, WindowKit.INK, 2)
+	WindowKit.image(pill, Config.CoinFx.Icon, 0.13, 0.5, 0.8)
+	local balance = WindowKit.label(pill, "", 0.25, 0.1, 0.68, 0.8, "head", WindowKit.GOLD)
+	balance.TextXAlignment = Enum.TextXAlignment.Right
 
-	local pill = round(window.Body, "Frame", PILL, UDim.new(0.5, 0), PILL_EDGE, 1)
-	pill.Position = UDim2.fromScale(0.74, 0.005)
-	pill.Size = UDim2.fromScale(0.23, 0.075)
-	local goldIcon = Instance.new("ImageLabel")
-	goldIcon.AnchorPoint = Vector2.new(0, 0.5)
-	goldIcon.Position = UDim2.fromScale(0.08, 0.5)
-	goldIcon.Size = UDim2.fromScale(0.85, 0.85)
-	goldIcon.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	goldIcon.BackgroundTransparency = 1
-	goldIcon.Image = Config.CoinFx.Icon
-	goldIcon.Parent = pill
-	local balance = text(pill, "", "head", PILL_TEXT, 0.3, 0.1, 0.62, 0.8)
-
-	local list = K.list(window.Body, 0, 14)
-	list.Position = UDim2.fromScale(0.02, 0.1)
-	list.Size = UDim2.fromScale(0.96, 0.89)
-	list.ScrollBarImageColor3 = EDGE
-	-- The cards are as tall as a part of their width, and the window grows while it opens, so the automatic canvas
-	-- stays too short (the last card was cut off): the canvas follows the content instead.
-	local layout = list:FindFirstChildOfClass("UIListLayout") :: UIListLayout
-	local padding = list:FindFirstChildOfClass("UIPadding") :: UIPadding
-	list.AutomaticCanvasSize = Enum.AutomaticSize.None
-	local function fit()
-		list.CanvasSize =
-			UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + padding.PaddingTop.Offset + padding.PaddingBottom.Offset)
-	end
-	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
-	fit()
+	local cards = Instance.new("Frame")
+	cards.Position = UDim2.fromScale(0, 0.094)
+	cards.Size = UDim2.fromScale(1, 0.896)
+	cards.BackgroundTransparency = 1
+	cards.Parent = window.Body
 
 	local cfg = Config.Upgrades
 	local ids = {}
@@ -131,89 +70,76 @@ function UpgradeController:OwlStart()
 	local gold = 0
 	local levels: { [string]: number } = {}
 
-	-- One part per level, the bought ones in the upgrade's colour, with the level written over them.
-	local function segments(row: Instance, level: number, max: number, color: Color3)
-		local bar = round(row, "Frame", EMPTY, UDim.new(0.5, 0), INK, 2)
-		bar.Position = UDim2.fromScale(0.035, 0.52)
-		bar.Size = UDim2.fromScale(0.93, 0.17)
-		if level > 0 then
-			local fill = round(bar, "Frame", color, UDim.new(0.5, 0))
-			fill.Size = UDim2.fromScale(level / max, 1)
-		end
-		for i = 1, max - 1 do
-			local line = Instance.new("Frame")
-			line.AnchorPoint = Vector2.new(0.5, 0)
-			line.Position = UDim2.fromScale(i / max, 0)
-			line.Size = UDim2.new(0, 2, 1, 0)
-			line.BackgroundColor3 = INK
-			line.BorderSizePixel = 0
-			line.ZIndex = 2
-			line.Parent = bar
-		end
-		text(bar, `Tier {level}/{max}`, "head", WHITE, 0, -0.05, 1, 1.1).ZIndex = 3
+	-- The coin and the price on a buy button.
+	local function priceTag(b: TextButton)
+		local face = (b :: any).Face
+		face.Label.Position = UDim2.fromScale(0.6, 0.5)
+		face.Label.Size = UDim2.fromScale(0.54, 0.7)
+		WindowKit.image(face, Config.CoinFx.Icon, 0.24, 0.5, 0.68).ZIndex = face.ZIndex + 2
 	end
 
-	-- The buy button in the bottom right of a card: the coin and the price of the next level.
-	local function pricePill(row: Instance, price: number, on: boolean, click: () -> ())
-		local b = button(row, if on then BLUE else OFF, if on then GLOW else EDGE)
-		b.Position = UDim2.fromScale(0.765, 0.75)
-		b.Size = UDim2.fromScale(0.2, 0.19)
-		local coin = Instance.new("ImageLabel")
-		coin.AnchorPoint = Vector2.new(0, 0.5)
-		coin.Position = UDim2.fromScale(0.1, 0.5)
-		coin.Size = UDim2.fromScale(0.9, 0.9)
-		coin.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		coin.BackgroundTransparency = 1
-		coin.Image = Config.CoinFx.Icon
-		coin.ImageTransparency = if on then 0 else 0.4
-		coin.Parent = b
-		text(b, tostring(price), "head", if on then WHITE else DIM, 0.38, 0.08, 0.54, 0.84)
-		b.Activated:Connect(function()
-			if on then
-				click()
-			end
-		end)
+	local function card(id: string, x: number, y: number, w: number, h: number)
+		local upgrade = cfg.Rows[id]
+		local level = Upgrades.level(levels, id, cfg.Prices)
+		local price = Upgrades.price(level, cfg.Prices)
+		local max = #cfg.Prices
+		-- Info is the bonus of one level: its number times a level is what the player has at that level.
+		local function bonus(at: number): string
+			return (upgrade.Info:gsub("%d+", function(n)
+				return tostring(tonumber(n) * at)
+			end))
+		end
+
+		local f = WindowKit.box(cards, x, y, w, h, theme.card, 12, WindowKit.INK, 2)
+		f.Name = id
+		WindowKit.image(f, upgrade.Icon, 0.5, 0.185, 0.3)
+		WindowKit.label(f, upgrade.Name, 0.05, 0.345, 0.9, 0.12, "head", WHITE)
+		WindowKit.label(
+			f,
+			if level == 0 then "no bonus yet" else bonus(level),
+			0.05,
+			0.465,
+			0.9,
+			0.08,
+			"body",
+			if level == 0 then theme.soft else BONUS
+		)
+		if price then
+			WindowKit.label(f, `next: {bonus(level + 1)}`, 0.05, 0.545, 0.9, 0.065, "small", theme.soft)
+		end
+		local part = (0.9 - 0.015 * (max - 1)) / max
+		for i = 1, max do
+			local color = if i <= level then WindowKit.GREEN else theme.dark
+			WindowKit.box(f, 0.05 + (i - 1) * (part + 0.015), 0.625, part, 0.045, color, 4, WindowKit.INK, 1)
+		end
+		WindowKit.label(f, upgrade.Description, 0.05, 0.685, 0.9, 0.075, "small", theme.soft)
+
+		if price then
+			local on = gold >= price
+			local b = WindowKit.button(f, tostring(price), 0.05, 0.775, 0.9, 0.19, if on then "money" else "off")
+			priceTag(b)
+			b.Activated:Connect(function()
+				if on then
+					self.PlayerDataService:Buy(id):catch(warn)
+				end
+			end)
+		else
+			WindowKit.button(f, "MAXED", 0.05, 0.775, 0.9, 0.19, "tabOn")
+		end
 	end
 
 	local function rebuild()
-		for _, child in list:GetChildren() do
-			if child:IsA("GuiObject") then
-				child:Destroy()
-			end
+		for _, child in cards:GetChildren() do
+			child:Destroy()
 		end
-		balance.Text = tostring(gold)
-
+		balance.Text = K.fmt(gold)
+		local side, gapX, gapY = 0.017, 0.012, 0.021
+		local rows = math.ceil(#ids / COLUMNS)
+		local w = (1 - 2 * side - gapX * (COLUMNS - 1)) / COLUMNS
+		local h = (1 - gapY * (rows - 1)) / rows
 		for i, id in ids do
-			local upgrade = cfg.Rows[id]
-			local level = Upgrades.level(levels, id, cfg.Prices)
-			local price = Upgrades.price(level, cfg.Prices)
-			local on = price ~= nil and gold >= price
-
-			local row = round(list, "Frame", PANEL, UDim.new(0, 12), EDGE, 2)
-			row.Name = id
-			row.LayoutOrder = i
-			row.Size = UDim2.fromScale(0.95, 0.26)
-			row.SizeConstraint = Enum.SizeConstraint.RelativeXX
-
-			-- Info is the bonus of one level: its number times the level is what the player has now.
-			local total = upgrade.Info:gsub("%d+", function(n)
-				return tostring(tonumber(n) * level)
-			end)
-			text(row, upgrade.Name, "head", WHITE, 0.035, 0.08, 0.5, 0.23).TextXAlignment = Enum.TextXAlignment.Left
-			text(row, total, "head", BLUE, 0.555, 0.11, 0.41, 0.15).TextXAlignment = Enum.TextXAlignment.Right
-			text(row, `{upgrade.Description} {upgrade.Info} per tier.`, "body", GREY, 0.035, 0.33, 0.93, 0.13).TextXAlignment =
-				Enum.TextXAlignment.Left
-
-			segments(row, level, #cfg.Prices, COLORS[id] or BLUE)
-
-			if price then
-				pricePill(row, price, on, function()
-					K.play("Click")
-					self.PlayerDataService:Buy(id):catch(warn)
-				end)
-			else
-				text(row, "Maxed", "head", BLUE, 0.55, 0.77, 0.415, 0.15).TextXAlignment = Enum.TextXAlignment.Right
-			end
+			local column, row = (i - 1) % COLUMNS, (i - 1) // COLUMNS
+			card(id, side + column * (w + gapX), row * (h + gapY), w, h)
 		end
 	end
 
