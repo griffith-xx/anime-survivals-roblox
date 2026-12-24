@@ -1873,30 +1873,15 @@ function WeaponFxController:_seal(folder: Folder, flat: { number }, seconds: num
 	})
 end
 
--- A patch of Fire Steps for `seconds`: charred ground as wide as what burns, glowing with heat, an ember edge that pops
--- out to the size of what burns, small cel flames and embers drifting up. No model.
+-- A patch of Fire Steps for `seconds`: small cel flames and embers drifting up, over the ground that burns. Nothing lies
+-- on the ground (owner, 2026-12-25).
 function WeaponFxController:_burn(folder: Folder, flat: { number }, seconds: number, radius: number)
 	local player = Players:GetPlayerByUserId(flat[1])
 	if not player then
 		return
 	end
 	local fx = Config.Weapons.FireSteps.Fx
-	local x, z = flat[2], flat[3]
-	local holder = field(folder, x, z, radius)
-	local lift = RANDOM:NextNumber(0, 0.04) -- patches that overlap do not flicker
-	local at = CFrame.new(x, 0.05 + lift, z) * CFrame.Angles(0, 0, math.pi / 2)
-	local scorch = neonPart(holder, fx.Scorch, Vector3.new(0.08, radius * 2, radius * 2), at)
-	scorch.Shape = Enum.PartType.Cylinder
-	scorch.Material = Enum.Material.SmoothPlastic
-	scorch.Transparency = fx.Transparency
-	local _, heat = groundPic(holder, x, 0.1 + lift, z, radius * 2.2, fx.Glow, fx.Heat)
-	heat.ImageTransparency = 0.3
-	local side = radius * 2 / RING_FILL
-	local ring, edge = groundPic(holder, x, 0.12 + lift, z, side * 0.5, fx.Ring, fx.Edge)
-	edge.ImageTransparency = 0.15
-	TweenService:Create(ring, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-		Size = Vector3.new(side, 0.05, side),
-	}):Play()
+	local holder = field(folder, flat[2], flat[3], radius) -- unseen: the flames rise from it
 	local flames = emit(
 		holder,
 		rising({
@@ -1946,11 +1931,10 @@ function WeaponFxController:_burn(folder: Folder, flat: { number }, seconds: num
 	embers:Emit(6)
 	table.insert(self._marks, {
 		root = holder,
-		part = scorch,
+		part = holder,
 		emitters = { flames, embers },
-		pictures = { { heat, heat.ImageTransparency }, { edge, edge.ImageTransparency } },
 		player = player,
-		fade = fx.Transparency,
+		fade = 1, -- unseen already
 		ends = self._time + seconds,
 	})
 end
@@ -1966,18 +1950,12 @@ function WeaponFxController:_fadeMarks()
 				emitter.Enabled = false
 			end
 			mark.part.Transparency = 1
-			for _, picture in mark.pictures or {} do
-				picture[1].ImageTransparency = 1
-			end
 			Debris:AddItem(mark.root, 1.6) -- the longest particle (Fire Steps' embers)
 			table.remove(self._marks, n)
 			continue
 		end
 		if left < 0.4 then
 			mark.part.Transparency = 1 - (1 - mark.fade) * left / 0.4
-			for _, picture in mark.pictures or {} do
-				picture[1].ImageTransparency = 1 - (1 - picture[2]) * left / 0.4
-			end
 		end
 		if mark.spin then
 			mark.part.CFrame = mark.base * CFrame.Angles(0, self._time * mark.spin, 0)

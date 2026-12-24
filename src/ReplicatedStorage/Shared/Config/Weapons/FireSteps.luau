@@ -11,15 +11,9 @@ return {
 	Spacing = 4, -- one patch's width, so patches touch edge to edge
 	Duration = 4.5, -- seconds a patch lasts, in run time
 	PerLevel = { Damage = 1.5, Cooldown = 0, Radius = 0.25, Duration = 0.25 },
-	-- A patch is effects only, no model (owner, 2026-12-14): charred ground as wide as what burns, a glowing ember edge,
-	-- small cel flames and embers drifting up.
+	-- A patch is effects only, no model (owner, 2026-12-14), and only fire rising: nothing round on the ground (owner,
+	-- 2026-12-25).
 	Fx = {
-		Scorch = Color3.fromRGB(45, 15, 8),
-		Transparency = 0.35, -- of the scorch
-		Glow = "rbxassetid://122095575054638", -- the heat on the ground, ui/vfx/GlowSoft.png
-		Heat = Color3.fromRGB(255, 100, 20),
-		Ring = "rbxassetid://104081973168644", -- the ember edge, ui/vfx/MageRing_glow.png
-		Edge = Color3.fromRGB(255, 150, 40),
 		Fire = "rbxassetid://70805990279407", -- 4 x 4 cel fire, coloured already, ui/vfx/MeteorFire_4x4.png
 		Flames = 10, -- a second, per patch
 		Embers = 5,

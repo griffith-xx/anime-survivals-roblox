@@ -128,7 +128,7 @@ function SpiritController:_fire(from: CFrame, def)
 	for i = 1, FLAMES do
 		task.delay((i - 1) / FLAMES * RUSH, function()
 			local middle = from * CFrame.new(0, -2.7, -piece * (i - 0.5))
-			local glow = self:_glowPart(Enum.PartType.Block, fx.Heat, middle, Vector3.new(def.Width, 0.1, piece))
+			local glow = self:_glowPart(Enum.PartType.Block, FIRE, middle, Vector3.new(def.Width, 0.1, piece))
 			glow.Transparency = 0.7
 			local flames = Instance.new("ParticleEmitter")
 			flames.Texture = fx.Fire
