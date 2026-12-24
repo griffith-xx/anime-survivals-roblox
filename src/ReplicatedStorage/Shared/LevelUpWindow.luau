@@ -9,7 +9,7 @@ local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
 local CARD_RATIO = 0.56 -- card width over height
 local GAP = 0.025 -- of the row, between cards
 
-local BANNER = "rbxassetid://118266497031892" -- the slanted title banner with a star, as in the lobby windows
+local BANNER = "rbxassetid://118266497031892" -- the slanted title banner with a star (scripts/ASSETS.md)
 local RAYS = "rbxassetid://138752564928244" -- the light rays turning behind an icon (scripts/ASSETS.md)
 local BANNER_RATIO = 0.656 / 0.128 -- width over height of the banner picture
 
@@ -133,7 +133,7 @@ return function()
 	wash.BorderSizePixel = 0
 	wash.Parent = gui
 
-	-- The same banner as the lobby windows, over the middle of the cards.
+	-- The banner, over the middle of the cards.
 	local title = Instance.new("ImageLabel")
 	title.AnchorPoint = Vector2.new(0.5, 0)
 	title.Position = UDim2.fromScale(0.5, 0.045)

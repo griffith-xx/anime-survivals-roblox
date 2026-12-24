@@ -154,7 +154,7 @@ return function(gui: ScreenGui, pool: { string })
 	local pulses = {} -- the tweens that breathe the glow
 
 	-- The title stands over the top edge of the board: big letters with a coloured top and bottom and a thick ink edge,
-	-- between two fading lines that end in a diamond. (The slanted banner is only for the lobby windows, owner, 2026-12-16.)
+	-- between two fading lines that end in a diamond. (No slanted banner here, owner, 2026-12-16.)
 	local head = K.label(board, "", UDim2.fromScale(0.5, 0.17), "title", Color3.new(1, 1, 1))
 	head.AnchorPoint, head.Position, head.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.005), 10
 	local headConstraint = head:FindFirstChildOfClass("UITextSizeConstraint")

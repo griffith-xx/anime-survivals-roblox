@@ -59,7 +59,7 @@ function UnlockController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("UnlockHud", 5)
 	local wins = K.screen("UnlockWindows", 20)
-	local window = BannerWindow(wins, "Unlocks", 0.74, 0.7)
+	local window = BannerWindow(wins, "Unlocks", 0.74, 0.7, TILE_ICON, palette.blue)
 	local panel = window.Body
 
 	local count = K.label(panel, "", UDim2.fromScale(0.9, 0.07), "head", BLUE)
@@ -374,7 +374,7 @@ function UnlockController:OwlStart()
 		caption = "Unlocks",
 		icon = TILE_ICON,
 		burst = BURST,
-		color = palette.red,
+		color = palette.blue,
 		onClick = function()
 			window.Toggle()
 		end,

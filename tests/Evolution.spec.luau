@@ -184,26 +184,4 @@ l = held({ { "BlastTag", 5 } }, { { "Magnet", 1 } })
 assert(Evolution.apply(l, tags) == true, "the ChainTalisman recipe applies")
 assert(l.weapons[1].id == "ChainTalisman" and l.items[1].id == "Magnet", "ChainTalisman replaces Blast Tag, the Magnet stays")
 
--- The Index card says how a weapon or an item takes part in a recipe.
-local hints = {
-	{ To = "Purple", Weapons = { "Blue", "Red" } },
-	{ To = "MoonReaper", Weapon = "Katana", Item = "Might" },
-}
-local function title(id: string): string
-	return "the " .. id
-end
-assert(
-	Evolution.hint("Katana", hints, title) == "At max level with the Might, a chest turns it into the MoonReaper.",
-	"a weapon's hint names the item"
-)
-assert(
-	Evolution.hint("Might", hints, title) == "With this, a chest turns a max level the Katana into the MoonReaper.",
-	"an item's hint names the weapon"
-)
-assert(
-	Evolution.hint("Red", hints, title) == "At max level with a max level the Blue, a chest merges them into the Purple.",
-	"a merge hint names the other weapon"
-)
-assert(Evolution.hint("GaleRing", hints, title) == nil, "no recipe, no hint")
-
 print("Evolution ok")

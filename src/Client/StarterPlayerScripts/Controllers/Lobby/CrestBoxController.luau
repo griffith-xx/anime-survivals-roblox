@@ -89,7 +89,7 @@ end
 function CrestBoxController:OwlStart()
 	GameStyle.use() -- the kit skin is chosen once for the client; a window built before it would get the plain one
 	local wins = K.screen("CrestBoxWindows", 20)
-	local window = BannerWindow(wins, "Chances", 0.7, 0.6)
+	local window = BannerWindow(wins, "Chances", 0.7, 0.6, Config.CrestBox.Chests.Common.Icon)
 	local body = window.Body
 	local order = Config.CrestTiers.Order
 	local box = Config.CrestBox

@@ -2,7 +2,7 @@
 
 Mistakes already made and fixed. Full entries (what happened, why, fix, how to avoid) are in [docs/mistakes/](docs/mistakes/), grouped by topic. Read only the group file for the topic you are about to work on.
 
-**Adding an entry:** when a mistake is fixed, write the full entry at the end of the fitting group file (new group file if none fits), give it the next number (next: **37**), and add one line here.
+**Adding an entry:** when a mistake is fixed, write the full entry at the end of the fitting group file (new group file if none fits), give it the next number (next: **38**), and add one line here.
 
 ## OwlKnit and Services: [owlknit.md](docs/mistakes/owlknit.md)
 
@@ -77,6 +77,7 @@ Read before: building or changing a window, list, HUD piece or count-up.
 | 29 | A row's icon covered the name | Do not size one element by height and place its neighbour by width. |
 | 30 | A count-up stopped part of the way | Count with a thread, not a tween on an unparented value; read the label after it ends. |
 | 33 | A bad constructor argument killed a controller | Run a UI change once and read the Output; check `NumberSequence`/`UDim2` arguments. |
+| 37 | `TextWrapped = false` made text tiny | It turns `TextScaled` off; never set it on a `K.label`. |
 
 ## Maps and the place file: [maps.md](docs/mistakes/maps.md)
 

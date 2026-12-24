@@ -80,7 +80,7 @@ function BackpackController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("BackpackHud", 5)
 	local wins = K.screen("BackpackWindows", 20)
-	local window = BannerWindow(wins, "Backpack", 0.95, 0.5)
+	local window = BannerWindow(wins, "Backpack", 0.95, 0.5, TILE_ICON, palette.orange)
 	local panel = box(window.Body, 0.02, 0.04, 0.96, 0.92, PANEL, EDGE, UDim.new(0, 12), 11)
 
 	local grid = Instance.new("Frame")
@@ -229,7 +229,7 @@ function BackpackController:OwlStart()
 		caption = "Backpack",
 		icon = TILE_ICON,
 		burst = BURST,
-		color = palette.yellow,
+		color = palette.orange,
 		onClick = function()
 			window.Toggle()
 		end,

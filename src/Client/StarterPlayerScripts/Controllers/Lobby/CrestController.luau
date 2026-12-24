@@ -32,12 +32,14 @@ local EDGE = Color3.fromRGB(11, 74, 110)
 local DIM = Color3.fromRGB(150, 180, 200)
 local WHITE = Color3.new(1, 1, 1)
 local GREEN = Color3.fromRGB(46, 190, 80)
-local VALUE = Color3.fromRGB(94, 224, 112) -- the text after the colon on the card
+local VALUE = Color3.fromRGB(94, 224, 112) -- the value of a fact on the card
+local BACKING = Color3.fromRGB(20, 120, 130) -- behind the card's picture
+local BASIC_BADGE = Color3.fromRGB(120, 130, 150) -- the white tier word needs a darker badge than Basic's white
 local INK = Color3.fromRGB(26, 16, 32)
 local TILE = Color3.fromRGB(0, 20, 34)
 local TILE_SELECTED = Color3.fromRGB(14, 56, 84)
 
-local COLUMNS = 3
+local COLUMNS = 4
 local DOUBLE_CLICK = 0.4 -- seconds between two clicks on a tile that equip it
 
 -- A frame with rounded corners and, with `px`, an edge.
@@ -127,7 +129,7 @@ function CrestController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("CrestHud", 5)
 	local wins = K.screen("CrestWindows", 20)
-	local window = BannerWindow(wins, "Crests", 0.95, 0.74)
+	local window = BannerWindow(wins, "Crests", 1.28, 0.77, CREST_ICON, palette.green)
 	local tiers = Config.CrestTiers
 
 	-- Left: the grid of tiles, square cells in COLUMNS columns.
@@ -137,12 +139,12 @@ function CrestController:OwlStart()
 	grid.BorderSizePixel = 0
 	grid.ScrollBarThickness = 6
 	grid.ScrollBarImageColor3 = EDGE
-	place(grid, 0.02, 0.02, 0.6, 0.96)
+	place(grid, 0.015, 0.02, 0.685, 0.96)
 	grid.Parent = window.Body
 	local layout = Instance.new("UIGridLayout")
-	local gap = 0.08
+	local gap = 0.034
 	local cell = (1 - gap * (COLUMNS - 1)) / COLUMNS
-	layout.CellSize = UDim2.fromScale(cell, cell) -- made square by the constraint below
+	layout.CellSize = UDim2.fromScale(cell, 1) -- the constraint below makes it a square as wide as the cell
 	layout.CellPadding = UDim2.new(gap, 0, 0, 34)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
@@ -164,8 +166,8 @@ function CrestController:OwlStart()
 	fit()
 
 	-- Right: the card of the selected tile.
-	local card = round(window.Body, PANEL, UDim.new(0, 3), EDGE, 2)
-	place(card, 0.64, 0.02, 0.34, 0.96)
+	local card = round(window.Body, PANEL, UDim.new(0, 10), EDGE, 2)
+	place(card, 0.715, 0.02, 0.27, 0.96)
 	local cardBody = Instance.new("Frame")
 	cardBody.BackgroundTransparency = 1
 	cardBody.Size = UDim2.fromScale(1, 1)
@@ -288,49 +290,50 @@ function CrestController:OwlStart()
 
 		-- The card of the selected tile.
 		local crest = Config.Crests[current.id]
-		local box = round(cardBody, TILE, UDim.new(0, 3), INK, 4)
+		local box = round(cardBody, BACKING, UDim.new(0, 10), INK, 5)
 		local boxEdge = box:FindFirstChildOfClass("UIStroke") :: UIStroke
 		CrestEdge.paint(boxEdge, current.tier)
 		boxEdge.Transparency = if current.n == 0 then 0.5 else 0
 		if current.n > 0 then
-			CrestEdge.glow(box, current.tier, 4, 3)
+			CrestEdge.glow(box, current.tier, 5, 10)
 		end
 		box.AnchorPoint = Vector2.new(0.5, 0)
-		box.Position = UDim2.fromScale(0.5, 0.03)
-		box.Size = UDim2.fromScale(0.5, 0.5)
+		box.Position = UDim2.fromScale(0.5, 0.02)
+		box.Size = UDim2.fromScale(0.56, 0.56)
 		box.SizeConstraint = Enum.SizeConstraint.RelativeXX
-		local picture = K.icon(box, crest.Icon or Config.Weapons[crest.Weapon].Icon, UDim2.fromScale(0.82, 0.82))
+		local rays = K.icon(box, BURST, UDim2.fromScale(0.96, 0.96))
+		rays.AnchorPoint = Vector2.new(0.5, 0.5)
+		rays.Position = UDim2.fromScale(0.5, 0.5)
+		rays.ImageTransparency = 0.4
+		local picture = K.icon(box, crest.Icon or Config.Weapons[crest.Weapon].Icon, UDim2.fromScale(0.86, 0.86))
 		picture.AnchorPoint = Vector2.new(0.5, 0.5)
 		picture.Position = UDim2.fromScale(0.5, 0.5)
+		picture.ZIndex = 2
 		if current.n > 0 then
 			-- The number of copies in the top right corner, as on the tiles.
-			local count = K.label(box, `x{current.n}`, UDim2.fromScale(0.56, 0.2), "small", WHITE)
+			local count = K.label(box, `x{current.n}`, UDim2.fromScale(0.56, 0.18), "small", WHITE)
 			count.Position = UDim2.fromScale(0.4, 0.03)
 			count.TextXAlignment = Enum.TextXAlignment.Right
+			count.ZIndex = 3
 		end
-		local name = text(cardBody, crest.Name, "head", WHITE, 0.04, 0.31, 0.92, 0.065)
+		local name = text(cardBody, crest.Name, "head", WHITE, 0.04, 0.315, 0.92, 0.07)
 		name.TextXAlignment = Enum.TextXAlignment.Center
-		local tierWord = text(
-			cardBody,
-			string.upper(current.tier),
-			"small",
-			CrestEdge.TierColor[current.tier],
-			0.04,
-			0.375,
-			0.92,
-			0.035
-		)
+
+		local tierColor = if current.tier == "Basic" then BASIC_BADGE else CrestEdge.TierColor[current.tier]
+		local badge = round(cardBody, tierColor, UDim.new(0, 8), INK, 3)
+		place(badge, 0.3, 0.392, 0.4, 0.045)
+		K.studs(badge, 0.55)
+		local tierWord = text(badge, string.upper(current.tier), "head", WHITE, 0.05, 0.08, 0.9, 0.84)
 		tierWord.TextXAlignment = Enum.TextXAlignment.Center
-		local at = 0.42
-		local lines = details(crest, current.tier)
-		for _, line in lines do
-			-- What comes after the colon is green; the label is rich text.
-			local head, value = string.match(line, "^(.-: )(.*)$")
-			if head then
-				line = `{head}<font color="#{VALUE:ToHex()}">{value}</font>`
-			end
-			text(cardBody, line, "small", DIM, 0.06, at, 0.88, 0.036)
-			at += 0.043
+		tierWord.ZIndex = 2
+
+		-- One box for each fact: what it is over its value.
+		for i, line in details(crest, current.tier) do
+			local head, value = string.match(line, "^(.-): (.*)$")
+			local fact = round(cardBody, TILE, UDim.new(0, 8), EDGE, 2)
+			place(fact, 0.04, 0.45 + (i - 1) * 0.11, 0.92, 0.1)
+			text(fact, head, "small", DIM, 0.05, 0.08, 0.9, 0.34)
+			text(fact, value, "body", VALUE, 0.05, 0.45, 0.9, 0.45)
 		end
 
 		-- The buttons stand at the bottom, the last one lowest.
@@ -363,9 +366,9 @@ function CrestController:OwlStart()
 			})
 		end
 		for i, spec in buttons do
-			local b = K.button(cardBody, spec.name, spec.label, UDim2.fromScale(0.84, 0.085), spec.kind)
-			b.AnchorPoint = Vector2.new(0.5, 0)
-			b.Position = UDim2.fromScale(0.5, 0.9 - (#buttons - i) * 0.1)
+			local b = K.button(cardBody, spec.name, spec.label, UDim2.fromScale(0.88, 0.075), spec.kind)
+			b.AnchorPoint = Vector2.new(0.5, 1)
+			b.Position = UDim2.fromScale(0.5, 0.975 - (#buttons - i) * 0.09)
 			K.studs(b.Face, 0.55)
 			if spec.click then
 				b.Activated:Connect(spec.click)
@@ -391,7 +394,7 @@ function CrestController:OwlStart()
 		caption = "Crests",
 		icon = CREST_ICON,
 		burst = BURST,
-		color = palette.violet,
+		color = palette.green,
 		onClick = function()
 			window.Toggle()
 		end,

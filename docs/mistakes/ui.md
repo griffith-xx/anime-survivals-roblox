@@ -29,3 +29,10 @@ Entry numbers are the same as in [MISTAKE_INDEX.md](../../MISTAKE_INDEX.md). Add
 - **Why:** The title's side lines were given `NumberSequence.new({ 1, 0 })`. `NumberSequence.new` takes a number, two numbers or a list of `NumberSequenceKeypoint`, not a list of numbers, so it raised when `ChestWindow` was built. `ChestDemoController` and `ChestController` both build it in `OwlStart`, so the error stopped that controller before `/chestdemo` was registered. Lint cannot see a wrong argument to a Roblox constructor.
 - **Fix:** `NumberSequence.new(1, 0)` and `NumberSequence.new(0, 1)`.
 - **How to avoid:** Do not hand over a UI change as done without running its code once: Play and open the screen, then read the Output. A window that is built in `OwlStart` can take its whole controller down, so a silent command or a missing screen after a UI edit means look at the Output first. Check the argument types of Roblox constructors (`NumberSequence`, `ColorSequence`, `UDim2`) when they are written.
+
+## 37. Names under the Index cards were tiny
+
+- **What happened:** The names under the cards were about 8 px tall however big their boxes were made. Making the cards bigger (5 to 4 a row) did not help.
+- **Why:** The code set `TextWrapped = false` on a `K.label`, to keep a name on one line. A `K.label` sizes its text with `TextScaled`, and Roblox turns `TextScaled` off when `TextWrapped` is turned off, so the text fell back to the default size. Lint does not see it, and the Python mock drew the size that was meant.
+- **Fix:** The two `TextWrapped = false` lines were removed.
+- **How to avoid:** Never set `TextWrapped = false` on a label with `TextScaled` (every `K.label`). A mock is not a check of the text: look at the real screen.

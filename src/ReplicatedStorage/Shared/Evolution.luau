@@ -69,23 +69,6 @@ function Evolution.usedUp(l: Loadout, recipes: { Recipe }): { string }
 	return out
 end
 
--- What a player reads about the recipes a weapon or an item is part of, or nil. `title` turns an id into its shown name.
-function Evolution.hint(id: string, recipes: { Recipe }, title: (id: string) -> string): string?
-	local lines: { string } = {}
-	for _, recipe in recipes do
-		local into = title(recipe.To)
-		if recipe.Item == id then
-			table.insert(lines, `With this, a chest turns a max level {title(recipe.Weapon :: string)} into {into}.`)
-		elseif recipe.Weapon == id then
-			table.insert(lines, `At max level with {title(recipe.Item :: string)}, a chest turns it into {into}.`)
-		elseif recipe.Weapons and table.find(recipe.Weapons, id) then
-			local other = if recipe.Weapons[1] == id then recipe.Weapons[2] else recipe.Weapons[1]
-			table.insert(lines, `At max level with a max level {title(other)}, a chest merges them into {into}.`)
-		end
-	end
-	return if #lines > 0 then table.concat(lines, "\n") else nil
-end
-
 -- Takes the recipe's weapons away and puts the new one, at level 1, where the first of them stood. Changes nothing and
 -- returns false when a weapon of the recipe is not held.
 function Evolution.apply(l: Loadout, recipe: Recipe): boolean

@@ -137,6 +137,7 @@ local function tick(box: Frame)
 	end
 end
 
+local MAPS_ICON = "rbxassetid://107947215945244" -- the map picture in the title bar (scripts/ASSETS.md)
 local SKULL = "rbxassetid://108132052655525" -- the enemy power chip's icon (scripts/ASSETS.md)
 
 -- The enemy power chip (owner, 2026-12-15): the map's one Power number next to a skull, no words, "x1.0" is normal. It
@@ -167,7 +168,7 @@ function MapController:OwlStart()
 	local unlocked: { [string]: boolean } = {} -- ids the server says the player may play, empty until it has sent them
 	local plr = Players.LocalPlayer
 	local wins = K.screen("MapWindows", 20)
-	local window = BannerWindow(wins, "Maps", 0.82, 0.65)
+	local window = BannerWindow(wins, "Maps", 0.82, 0.65, MAPS_ICON)
 	local quick: ((string) -> ())? = nil -- set while Quick Play has the window open: what to do with the map picked
 	local list = K.list(window.Body, 0, 14)
 	list.ScrollBarImageColor3 = EDGE

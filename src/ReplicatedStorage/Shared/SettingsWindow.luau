@@ -63,7 +63,7 @@ return function()
 		return saved ~= false
 	end
 
-	local window = BannerWindow(wins, "Settings", 0.62, 0.46)
+	local window = BannerWindow(wins, "Settings", 0.62, 0.46, GEAR, TILE_GREY)
 	local rows = Instance.new("UIListLayout")
 	rows.Padding = UDim.new(0.04, 0)
 	rows.SortOrder = Enum.SortOrder.LayoutOrder

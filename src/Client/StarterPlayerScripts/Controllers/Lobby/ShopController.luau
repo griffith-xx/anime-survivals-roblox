@@ -39,7 +39,7 @@ end
 function ShopController:OwlStart()
 	GameStyle.use() -- the kit skin is chosen once for the client; a window built before it would get the plain one
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
-	local window = BannerWindow(K.screen("ShopWindows", 20), "Shop", 0.95, 0.62)
+	local window = BannerWindow(K.screen("ShopWindows", 20), "Shop", 0.95, 0.62, Config.CrestBox.Chests.Common.Icon)
 	local box = Config.CrestBox
 
 	local panel = Instance.new("Frame")

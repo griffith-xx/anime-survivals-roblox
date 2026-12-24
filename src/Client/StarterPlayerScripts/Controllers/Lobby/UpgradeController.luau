@@ -84,7 +84,7 @@ function UpgradeController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("UpgradeHud", 5)
 	local wins = K.screen("UpgradeWindows", 20)
-	local window = BannerWindow(wins, "Upgrades", 0.8, 0.72)
+	local window = BannerWindow(wins, "Upgrades", 0.8, 0.72, TILE_ICON, palette.violet)
 
 	-- A heading and the Gold in a pill straight on the window (no panel around the list: the window is the box).
 	text(window.Body, "PERMANENT UPGRADES", "head", WHITE, 0.04, 0.005, 0.55, 0.075).TextXAlignment =
@@ -233,7 +233,7 @@ function UpgradeController:OwlStart()
 		caption = "Upgrades",
 		icon = TILE_ICON,
 		burst = BURST,
-		color = palette.orange,
+		color = palette.violet,
 		onClick = function()
 			window.Toggle()
 		end,
