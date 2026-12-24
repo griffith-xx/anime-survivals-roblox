@@ -31,8 +31,9 @@ return {
 	Damage = 60,
 	Cooldown = 1.6, -- Haste shortens it
 	Range = 0, -- not used: it hits everything within Radius of the player
-	Radius = 22, -- studs, the whole circle; the Reach item enlarges it
+	Radius = 28, -- studs, the whole circle; the Reach item enlarges it
 	Knockback = 10, -- studs a hit enemy is blown away from the player; bosses are not pushed
+	Crit = 0.5, -- its own chance of a critical hit, on top of the player's (owner, 2026-12-25)
 	PerLevel = { Damage = 0, Cooldown = 0, Radius = 0 },
 	-- The vortex (above), a purple ring and a burst of sparks flying out to the edge. A look only; the server already hit.
 	Fx = {

@@ -4,7 +4,7 @@ return {
 	Description = "Swings a wind lash across everything in front of you, hurting it and blowing it back.", -- what the weapon does, in a sentence
 	Damage = 14,
 	Cooldown = 1.1,
-	Range = 16, -- studs: how far the swing reaches; the Reach item lengthens it
+	Range = 20, -- studs: how far the swing reaches; the Reach item lengthens it
 	Arc = 90, -- degrees in total, in front of the player (owner confirmed 90, 2026-12-18; no more front and back in turn)
 	Knockback = 4, -- studs a hit enemy is blown away from the player; bosses are not pushed (owner, 2026-12-16: a wind that hurts and pushes)
 	PerLevel = { Damage = 5, Cooldown = -0.06, Range = 1.5 }, -- owner, 2026-12-22: Damage was 6
