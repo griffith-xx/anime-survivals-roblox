@@ -34,6 +34,7 @@ export type Mods = {
 }
 
 local MIN_COOLDOWN = 0.1
+local MIN_ARMOR = 0.2 -- the least share of a hit that gets through, however many sources of armor add up (a proposal)
 
 -- A max level is one number for every id, or a function from id to its own max.
 export type MaxLevel = number | (id: string) -> number
@@ -193,6 +194,7 @@ function Loadout.mods(
 			end
 		end
 	end
+	mods.armor = math.max(MIN_ARMOR, mods.armor) -- below 0 a hit would heal
 	return mods
 end
 

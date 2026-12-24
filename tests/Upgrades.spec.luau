@@ -1,35 +1,45 @@
 local Upgrades = require("../src/ReplicatedStorage/Shared/Upgrades")
 local cfg = require("../src/ReplicatedStorage/Shared/Config/Upgrades")
 
-local rows, prices = cfg.Rows, cfg.Prices
+local rows = cfg.Rows
+local prices = rows.Might.Prices
 local gold = { SecondsPer = 6, KillsPer = 10 }
 local function near(a, b)
 	return math.abs(a - b) < 1e-9
 end
 
-assert(Upgrades.price(0, prices) == 50 and Upgrades.price(4, prices) == 500, "price of the next level")
-assert(Upgrades.price(5, prices) == nil, "no price at the top")
+assert(#prices == 20 and Upgrades.price(0, prices) == 50 and Upgrades.price(19, prices) == 20000, "price is Base * n * n")
+assert(Upgrades.price(20, prices) == nil, "no price at the top")
+local total = 0
+for _, row in rows do
+	for _, price in row.Prices do
+		total += price
+	end
+end
+assert(total == 1081000, "the whole shop is about 6 months of play, not " .. total)
 
 assert(Upgrades.level({}, "Might", prices) == 0, "not bought is 0")
-assert(Upgrades.level({ Might = 9 }, "Might", prices) == 5, "clamped to the top")
+assert(Upgrades.level({ Might = 99 }, "Might", prices) == 20, "clamped to the top")
 assert(Upgrades.level({ Might = -2 }, "Might", prices) == 0, "clamped to 0")
 assert(Upgrades.level({ Might = "3" }, "Might", prices) == 0, "not a number is 0")
 
-local left, level = Upgrades.buy(50, {}, "Might", rows, prices)
+local left, level = Upgrades.buy(50, {}, "Might", rows)
 assert(left == 0 and level == 1, "exactly enough buys")
-assert(Upgrades.buy(49, {}, "Might", rows, prices) == nil, "too little Gold")
-assert(Upgrades.buy(9999, { Might = 5 }, "Might", rows, prices) == nil, "already at the top")
+assert(Upgrades.buy(49, {}, "Might", rows) == nil, "too little Gold")
+assert(Upgrades.buy(999999, { Might = 20 }, "Might", rows) == nil, "already at the top")
+assert(Upgrades.buy(999999, { Revival = 1 }, "Revival", rows) == nil, "each row has its own top")
 for _, id in { "Nope", "Prices", 1, true } :: { any } do
-	assert(Upgrades.buy(9999, {}, id, rows, prices) == nil, "unknown id " .. tostring(id))
+	assert(Upgrades.buy(999999, {}, id, rows) == nil, "unknown id " .. tostring(id))
 end
-assert(Upgrades.buy(9999, {}, nil, rows, prices) == nil, "no id")
+assert(Upgrades.buy(999999, {}, nil, rows) == nil, "no id")
 
-local b = Upgrades.bonus({ Hp = 5, Might = 2, Haste = 5, Swift = 1, Greed = 3, Old = 4 }, rows, prices)
-assert(b.hp == 50 and near(b.damage, 0.08) and near(b.cooldown, -0.15), "bonus per stat")
-assert(near(b.speed, 0.02) and near(b.gold, 0.3), "bonus per stat, unknown id skipped")
+local b = Upgrades.bonus({ Hp = 20, Might = 2, Haste = 5, Swift = 1, Greed = 3, Old = 4 }, rows)
+assert(b.hp == 80 and near(b.damage, 0.04) and near(b.cooldown, -0.05), "bonus per stat")
+assert(near(b.speed, 0.01) and near(b.gold, 0.09), "bonus per stat, unknown id skipped")
 
-local charges = Upgrades.bonus({ Reroll = 2, Skip = 5 }, rows, prices)
+local charges = Upgrades.bonus({ Reroll = 2, Skip = 5, Revival = 1 }, rows)
 assert(charges.reroll == 2 and charges.skip == 5 and charges.banish == nil, "one charge a level")
+assert(charges.revive == 1, "Revival is one level of revive")
 
 local sum = Upgrades.add({ damage = 0.15 }, { damage = 0.08, hp = 10 })
 assert(near(sum.damage, 0.23) and sum.hp == 10, "crest and upgrade bonus add up")

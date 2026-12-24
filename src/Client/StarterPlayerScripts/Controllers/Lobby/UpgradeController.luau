@@ -16,9 +16,9 @@ local WHITE = Color3.new(1, 1, 1)
 local BONUS = Color3.fromRGB(94, 224, 112) -- what the player has now
 local COLUMNS = 4
 
--- The upgrade shop of the lobby: every permanent upgrade on one screen, 4 across (layout picked by the owner from a mock,
--- 2026-12-24). A card says what the player has now, what the next level gives and has its own buy button with the price:
--- green when the Gold is enough, grey when not. The client only shows state and sends the id to buy: the server decides.
+-- The upgrade shop of the lobby: every permanent upgrade, 4 across, scrolling down (owner, 2026-12-24). A card says what
+-- the player has now, what the next level gives and has its own buy button with the price: green when the Gold is
+-- enough, grey when not. The client only shows state and sends the id to buy: the server decides.
 local UpgradeController = Owl.CreateController({
 	Name = "UpgradeController",
 })
@@ -52,11 +52,7 @@ function UpgradeController:OwlStart()
 	local balance = WindowKit.label(pill, "", 0.25, 0.1, 0.68, 0.8, "head", WindowKit.GOLD)
 	balance.TextXAlignment = Enum.TextXAlignment.Right
 
-	local cards = Instance.new("Frame")
-	cards.Position = UDim2.fromScale(0, 0.094)
-	cards.Size = UDim2.fromScale(1, 0.896)
-	cards.BackgroundTransparency = 1
-	cards.Parent = window.Body
+	local cards = WindowKit.grid(window.Body, 0.012, 0.094, 0.976, 0.896, COLUMNS, 0.84, 0.012, theme.line)
 
 	local cfg = Config.Upgrades
 	local ids = {}
@@ -78,20 +74,23 @@ function UpgradeController:OwlStart()
 		WindowKit.image(face, Config.CoinFx.Icon, 0.24, 0.5, 0.68).ZIndex = face.ZIndex + 2
 	end
 
-	local function card(id: string, x: number, y: number, w: number, h: number)
+	local function card(id: string, order: number)
 		local upgrade = cfg.Rows[id]
-		local level = Upgrades.level(levels, id, cfg.Prices)
-		local price = Upgrades.price(level, cfg.Prices)
-		local max = #cfg.Prices
+		local level = Upgrades.level(levels, id, upgrade.Prices)
+		local price = Upgrades.price(level, upgrade.Prices)
+		local max = #upgrade.Prices
 		-- Info is the bonus of one level: its number times a level is what the player has at that level.
 		local function bonus(at: number): string
-			return (upgrade.Info:gsub("%d+", function(n)
-				return tostring(tonumber(n) * at)
+			return (upgrade.Info:gsub("[%d%.]+", function(n)
+				return string.format("%g", tonumber(n) * at)
 			end))
 		end
 
-		local f = WindowKit.box(cards, x, y, w, h, theme.card, 12, WindowKit.INK, 2)
+		local f = WindowKit.box(cards, 0, 0, 1, 1, theme.card, 12, WindowKit.INK, 2)
 		f.Name = id
+		f.LayoutOrder = order
+		local count = WindowKit.label(f, `{level}/{max}`, 0.62, 0.025, 0.33, 0.085, "body", theme.soft)
+		count.TextXAlignment = Enum.TextXAlignment.Right
 		WindowKit.image(f, upgrade.Icon, 0.5, 0.185, 0.3)
 		WindowKit.label(f, upgrade.Name, 0.05, 0.345, 0.9, 0.12, "head", WHITE)
 		WindowKit.label(
@@ -107,16 +106,12 @@ function UpgradeController:OwlStart()
 		if price then
 			WindowKit.label(f, `next: {bonus(level + 1)}`, 0.05, 0.545, 0.9, 0.065, "small", theme.soft)
 		end
-		local part = (0.9 - 0.015 * (max - 1)) / max
-		for i = 1, max do
-			local color = if i <= level then WindowKit.GREEN else theme.dark
-			WindowKit.box(f, 0.05 + (i - 1) * (part + 0.015), 0.625, part, 0.045, color, 4, WindowKit.INK, 1)
-		end
+		WindowKit.bar(f, 0.05, 0.625, 0.9, 0.045, theme.dark, level / max)
 		WindowKit.label(f, upgrade.Description, 0.05, 0.685, 0.9, 0.075, "small", theme.soft)
 
 		if price then
 			local on = gold >= price
-			local b = WindowKit.button(f, tostring(price), 0.05, 0.775, 0.9, 0.19, if on then "money" else "off")
+			local b = WindowKit.button(f, K.fmt(price), 0.05, 0.775, 0.9, 0.19, if on then "money" else "off")
 			priceTag(b)
 			b.Activated:Connect(function()
 				if on then
@@ -129,18 +124,17 @@ function UpgradeController:OwlStart()
 	end
 
 	local function rebuild()
+		local scrolled = cards.CanvasPosition -- buying a card far down must not jump back to the top
 		for _, child in cards:GetChildren() do
-			child:Destroy()
+			if child:IsA("Frame") then
+				child:Destroy()
+			end
 		end
 		balance.Text = K.fmt(gold)
-		local side, gapX, gapY = 0.017, 0.012, 0.021
-		local rows = math.ceil(#ids / COLUMNS)
-		local w = (1 - 2 * side - gapX * (COLUMNS - 1)) / COLUMNS
-		local h = (1 - gapY * (rows - 1)) / rows
 		for i, id in ids do
-			local column, row = (i - 1) % COLUMNS, (i - 1) // COLUMNS
-			card(id, side + column * (w + gapX), row * (h + gapY), w, h)
+			card(id, i)
 		end
+		cards.CanvasPosition = scrolled
 	end
 
 	self.PlayerDataService.Gold:Observe(function(value: number)

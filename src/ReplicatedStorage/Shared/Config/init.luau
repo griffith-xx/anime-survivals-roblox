@@ -123,6 +123,9 @@ Config.Party = {
 	SpeedBudget = 16, -- studs a living player may walk beyond WalkSpeed (lag bursts) before the server puts them back
 	CorpseRadius = 15,
 	CorpseBuff = 1.5, -- damage and toughness of enemies near a corpse
+	-- Co-op (owner, 2026-12-24): each player in the run beyond the first adds this share of the enemies' Hp (0.5: 2
+	-- players meet 1.5 times the Hp, 3 meet 2 times), and every player's Gold is times the number of players.
+	HpPerExtraPlayer = 0.5,
 }
 
 -- Weapons fire on the server by themselves; each one has its own file in Config/Weapons/ that returns its numbers.
@@ -596,14 +599,14 @@ function Config.validate()
 		)
 	end
 	-- A mistyped Stat would be sold in the shop and do nothing (Loadout.mods skips stats it does not know).
-	local lastPrice = 0
-	for level, price in Config.Upgrades.Prices do
-		assert(type(price) == "number" and price > lastPrice, `Config.Upgrades.Prices[{level}]: must rise`)
-		lastPrice = price
-	end
 	for id, row in Config.Upgrades.Rows do
 		local known = ITEM_STATS[row.Stat] or row.Stat == "hp" or CHARGE_STATS[row.Stat]
 		assert(known, `Config.Upgrades.{id}: unknown Stat {tostring(row.Stat)}`)
+		local lastPrice = 0
+		for level, price in row.Prices do
+			assert(type(price) == "number" and price > lastPrice, `Config.Upgrades.{id}.Prices[{level}]: must rise`)
+			lastPrice = price
+		end
 	end
 	MapUnlock.validate(Config.Maps)
 	assert(Config.Maps[Config.Run.Map], `Config.Run.Map: no map {tostring(Config.Run.Map)}`)

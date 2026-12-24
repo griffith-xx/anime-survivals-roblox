@@ -74,7 +74,7 @@ function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
 	local crest = Config.Crests[id]
 	-- The permanent upgrades add to the same stats as the crest (its bonus is times the tier's); Loadout.mods ignores
 	-- their hp.
-	local bought = Upgrades.bonus(profile:Get("Upgrades") or {}, Config.Upgrades.Rows, Config.Upgrades.Prices)
+	local bought = Upgrades.bonus(profile:Get("Upgrades") or {}, Config.Upgrades.Rows)
 	loadouts[plr] = Loadout.new(
 		crest.Weapons or { crest.Weapon },
 		crest.Items,

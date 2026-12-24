@@ -1,9 +1,9 @@
 --!strict
 
--- Rules of Gold and permanent upgrades without Roblox. `rows` and `prices` are Config.Upgrades, `levels` is the saved
--- table of upgrade id -> level, which may be old or hold anything.
+-- Rules of Gold and permanent upgrades without Roblox. `rows` is Config.Upgrades.Rows, `prices` a row's Prices, `levels`
+-- the saved table of upgrade id -> level, which may be old or hold anything.
 
-export type Row = { Stat: string, PerLevel: number }
+export type Row = { Stat: string, PerLevel: number, Prices: { number } }
 export type Rows = { [string]: Row }
 
 local Upgrades = {}
@@ -23,16 +23,11 @@ function Upgrades.price(level: number, prices: { number }): number?
 end
 
 -- The Gold left and the new level, or nil when the purchase is refused. Changes nothing: the caller writes both.
-function Upgrades.buy(
-	gold: number,
-	levels: { [string]: any },
-	id: any,
-	rows: Rows,
-	prices: { number }
-): (number?, number?)
+function Upgrades.buy(gold: number, levels: { [string]: any }, id: any, rows: Rows): (number?, number?)
 	if type(id) ~= "string" or rows[id] == nil then
 		return nil
 	end
+	local prices = rows[id].Prices
 	local level = Upgrades.level(levels, id, prices)
 	local price = Upgrades.price(level, prices)
 	if price == nil or gold < price then
@@ -42,10 +37,10 @@ function Upgrades.buy(
 end
 
 -- What the bought levels add, by Stat.
-function Upgrades.bonus(levels: { [string]: any }, rows: Rows, prices: { number }): { [string]: number }
+function Upgrades.bonus(levels: { [string]: any }, rows: Rows): { [string]: number }
 	local out: { [string]: number } = {}
 	for id, row in rows do
-		local level = Upgrades.level(levels, id, prices)
+		local level = Upgrades.level(levels, id, row.Prices)
 		if level > 0 then
 			out[row.Stat] = (out[row.Stat] or 0) + row.PerLevel * level
 		end

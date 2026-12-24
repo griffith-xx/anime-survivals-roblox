@@ -63,8 +63,8 @@ if RunService:IsStudio() then
 		local level = workspace:GetAttribute("StudioUpgradeLevel")
 		if type(level) == "number" then
 			local levels = {}
-			for id in Config.Upgrades.Rows do
-				levels[id] = Upgrades.level({ [id] = level }, id, Config.Upgrades.Prices)
+			for id, row in Config.Upgrades.Rows do
+				levels[id] = Upgrades.level({ [id] = level }, id, row.Prices)
 			end
 			profile:Set("Upgrades", levels)
 		end
@@ -386,8 +386,7 @@ function PlayerDataService.Client:Buy(plr: Player, upgradeId: any): boolean
 		return false
 	end
 	local levels = table.clone(profile:Get("Upgrades") or {})
-	local gold, level =
-		Upgrades.buy(profile:Get("Gold") or 0, levels, upgradeId, Config.Upgrades.Rows, Config.Upgrades.Prices)
+	local gold, level = Upgrades.buy(profile:Get("Gold") or 0, levels, upgradeId, Config.Upgrades.Rows)
 	if gold == nil then
 		return false
 	end

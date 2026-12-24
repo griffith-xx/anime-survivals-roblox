@@ -45,6 +45,11 @@ local function newStats()
 	return { ticks = 0, tickMsSum = 0, tickMsMax = 0, packets = 0, bytes = 0, since = os.clock() }
 end
 
+-- The enemies' Hp grows with the number of players in the run (owner, 2026-12-24).
+local function partyHp(): number
+	return 1 + math.max(0, #Players:GetPlayers() - 1) * Config.Party.HpPerExtraPlayer
+end
+
 local function byIndexDescending(a: number, b: number): boolean
 	return a > b
 end
@@ -640,7 +645,7 @@ end
 function EnemyService:_spawnWave(ox: number, oz: number)
 	local cfg, elapsed = Config.Enemy, self.RunDirector:Elapsed()
 	local count, hpMul = Timeline.at(Config.Timeline, elapsed)
-	hpMul *= self._difficulty.Hp
+	hpMul *= self._difficulty.Hp * partyHp()
 	if not self._waveStarted then
 		-- A run that starts late (the Studio attribute StudioStartAt) skips the minibosses it has already passed.
 		self._waveStarted = true
@@ -717,7 +722,7 @@ function EnemyService:StartSetPiece(name: string, x: number, z: number)
 	end
 	local _, hpMul = Timeline.at(Config.Timeline, self.RunDirector:Elapsed())
 	local kind = if rush then RUSH_KIND else RING_KIND
-	local hp = Config.Enemy.Hp[kind] * hpMul * self._difficulty.Hp * def.HpMul
+	local hp = Config.Enemy.Hp[kind] * hpMul * self._difficulty.Hp * partyHp() * def.HpMul
 	for k = 1, math.min(#spots // 2, peak - sim.count) do
 		if not EnemySim.spawn(sim, kind, spots[2 * k - 1], spots[2 * k], hp) then
 			break
