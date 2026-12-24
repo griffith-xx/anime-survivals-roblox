@@ -11,6 +11,7 @@
 -- one with Burn flies down a lane (Range, Length, Width) and leaves it burning that many seconds (DamageHp each half
 -- second); one with Gold gives its owner that much base Gold, multiplied like the rest of the run's Gold;
 -- one with Drain drinks from the nearest enemy within Range and heals its owner Heal, unhurt;
+-- one with Ward shields every living player for that many seconds once an enemy is within Near of its owner;
 -- one with Smoke slows everyone that near its owner (Slow, SlowSeconds), unhurt; any other cuts a lane (Range, Length, Width, DamageHp). Design: docs/superpowers/specs/2026-12-24-spirit-ronin-design.md. Every number is a proposal. This file
 -- requires nothing.
 return {
@@ -161,6 +162,18 @@ return {
 		Range = 30, -- studs from its owner
 		Drain = true, -- the nearest enemy, which is not hurt
 		Heal = 3, -- HP its owner gets back
+	},
+	Shaman = {
+		Move = "Totem Ward",
+		Info = "Shields the whole party",
+		Model = "ShieldTotemTurtle",
+		Arm = "tot1", -- the totem on its back shakes
+		Ground = true,
+		Scale = 0.5,
+		Every = { Basic = 30, Gold = 27, Rainbow = 24, Secret = 20 },
+		Windup = 0.3,
+		Near = 15, -- studs: it waits until an enemy is this near its owner
+		Ward = 3, -- seconds no contact or arrow damage reaches any living player
 	},
 	Ronin = {
 		Move = "Iai Flash",

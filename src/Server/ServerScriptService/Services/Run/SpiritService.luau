@@ -96,8 +96,8 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 		if not self.GemService:AnyWithin(x, z, def.Gather) then
 			return -- ready, and waits for a gem
 		end
-	elseif def.Push or def.Strikes or def.Smoke or def.Hops or def.Drain then
-		if not self.EnemyService:NearestSpot(x, z, def.Push or def.Smoke or def.Range) then
+	elseif def.Push or def.Strikes or def.Smoke or def.Hops or def.Drain or def.Ward then
+		if not self.EnemyService:NearestSpot(x, z, def.Push or def.Smoke or def.Near or def.Range) then
 			return -- ready, and waits for an enemy this near
 		end
 	elseif not def.Gold then -- a spirit that gives Gold waits for nothing
@@ -140,6 +140,10 @@ function SpiritService:_strike(plr: Player, def, mine, root: BasePart)
 	if def.Smoke then
 		-- A drag that pulls nothing only slows.
 		self.EnemyService:Drag(root.Position.X, root.Position.Z, def.Smoke, 0, 0, def.Slow, def.SlowSeconds)
+		return
+	end
+	if def.Ward then
+		self.PartyService:Shield(def.Ward)
 		return
 	end
 	if def.Drain then

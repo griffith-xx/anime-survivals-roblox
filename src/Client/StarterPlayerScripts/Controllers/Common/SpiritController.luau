@@ -22,6 +22,7 @@ local ORBIT = 4 -- studs from its owner while it goes round
 local HOP = 0.07 -- seconds a belly slide takes from one enemy to the next
 local ICE = Color3.fromRGB(150, 220, 255)
 local FLAMES = 6 -- pieces a burning lane is lit in
+local RUNE = Color3.fromRGB(80, 255, 224) -- a totem's ward
 local GOLD = Color3.fromRGB(255, 210, 60)
 -- A singularity: the two colours of the Infinity crest's weapons, and what they make together.
 local BLUE = Color3.fromRGB(48, 184, 255)
@@ -149,6 +150,22 @@ function SpiritController:_fire(from: CFrame, def)
 			end)
 		end)
 	end
+end
+
+-- The ward round one player for as long as it holds: a see-through bubble that goes where they go.
+function SpiritController:_bubble(plr: Player, seconds: number)
+	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not root or plr:GetAttribute("Down") then
+		return
+	end
+	local bubble = self:_glowPart(Enum.PartType.Ball, RUNE, root.CFrame, Vector3.one * 8)
+	bubble.Material = Enum.Material.ForceField
+	bubble.Anchored = false
+	bubble.Massless = true
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = bubble, root
+	weld.Parent = bubble
+	task.delay(seconds, bubble.Destroy, bubble)
 end
 
 -- A ring that spreads out as far as a move reaches, gold unless told.
@@ -479,6 +496,18 @@ function SpiritController:_draw(plr: Player, dt: number)
 			end
 		elseif move and def.Hops then
 			arm = 160 -- the sword held out ahead; Slide takes it off when the server has struck
+			if move.t >= def.Windup + WAVE then
+				spirit.move = nil
+			end
+		elseif move and def.Ward then
+			arm = 15 * math.sin(move.t * 25) -- the totem shakes
+			if move.t >= def.Windup and not move.done then
+				move.done = true
+				for _, other in Players:GetPlayers() do
+					self:_bubble(other, def.Ward)
+				end
+				self:_ring(root.Position, def.Near, RUNE)
+			end
 			if move.t >= def.Windup + WAVE then
 				spirit.move = nil
 			end

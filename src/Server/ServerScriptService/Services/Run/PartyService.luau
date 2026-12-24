@@ -131,6 +131,16 @@ function PartyService:IsAlive(plr: Player): boolean
 	return self._alive[plr] == true
 end
 
+-- Contact and arrow damage do nothing to any living player for `seconds` (the Shaman's spirit).
+function PartyService:Shield(seconds: number)
+	local untilAt = os.clock() + seconds
+	for plr, alive in self._alive do
+		if alive then
+			self._shield[plr] = math.max(self._shield[plr] or 0, untilAt)
+		end
+	end
+end
+
 -- Adds HP to a living player, up to their max (a Chicken pickup). False when they are not alive. The HUD shows the rise
 -- as a green number from the Hp value, as for NoodleBowl.
 function PartyService:Heal(plr: Player, amount: number): boolean

@@ -102,3 +102,7 @@ It flies, so it floats. Phoenix Flight: when an enemy is within 45 studs it dive
 ## Warlock: vampire bat (2026-12-25)
 
 It flies. Blood Drain: when an enemy is within 30 studs it opens its mouth and drinks from the nearest one, which is not hurt, and its owner gets 3 HP (`PartyService:Heal`). A thread and drops of blood run back to it. Every 16, 14, 12 and 10 s by tier; all proposals. It is the only spirit that heals. First built to hurt the 6 nearest and heal for each; the owner cut it to one enemy and no damage.
+
+## Shaman: totem turtle (2026-12-25)
+
+It walks at its owner's side. Totem Ward: when an enemy is within 15 studs of the owner, the totem shakes and every living player gets a bubble for 3 s, during which contact and arrow damage do nothing (`PartyService:Shield`). It hurts no one. Every 30, 27, 24 and 20 s by tier; all proposals. With this one every crest has its spirit.
