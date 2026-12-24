@@ -2,9 +2,10 @@
 -- Keys are crest ids; the model is Assets/Spirits/<id>/<Model>Data and <Model>Clips (ModelBuild, ModelAnimator, with a
 -- Walk clip, and an Idle one for Ground), Info what the windows say the move does, Arm the bone the move turns (OtherArm
 -- turns with it). A spirit floats, or with Ground walks on the floor. A row with Gather pulls in the XP gems that near
--- its owner; one with Push throws the enemies that near PushBy studs out, unhurt; any other cuts a lane (Range, Length,
--- Width, DamageHp). Design: docs/superpowers/specs/2026-12-24-spirit-ronin-design.md. Every number is a proposal. This
--- file requires nothing.
+-- its owner; one with Push throws the enemies that near PushBy studs out, unhurt; one with Pull drags the thickest crowd
+-- within Range together (Radius, Pull) and blows it up (DamageHp); any other cuts a lane (Range, Length, Width,
+-- DamageHp). Design: docs/superpowers/specs/2026-12-24-spirit-ronin-design.md. Every number is a proposal. This file
+-- requires nothing.
 return {
 	Starter = {
 		Move = "Lucky Beckon",
@@ -28,6 +29,22 @@ return {
 		Windup = 0.25, -- seconds before it shoots
 		Push = 22, -- studs round its owner; it waits until an enemy is this near
 		PushBy = 18,
+	},
+	Infinity = {
+		Move = "Singularity",
+		Info = "Pulls enemies in and blows them up",
+		Model = "Nekomata",
+		Arm = "tail.L", -- the two tails lash while it works
+		OtherArm = "tail.R",
+		Ground = true,
+		Scale = 0.5,
+		Every = { Basic = 12, Gold = 10, Rainbow = 8, Secret = 6 }, -- the strongest attacker (owner, 2026-12-24)
+		Windup = 1.2, -- seconds it pulls before the blast
+		Range = 40, -- studs: the thickest crowd this near is chosen
+		Radius = 16, -- studs round that spot, pulled and then hit
+		Pull = 20, -- studs a second toward the spot
+		PushBy = 6, -- studs the blast throws the survivors
+		DamageHp = 8, -- times the Hp a chaser has at that moment, times the player's damage
 	},
 	Ronin = {
 		Move = "Iai Flash",

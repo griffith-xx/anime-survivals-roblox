@@ -66,3 +66,7 @@ The Ronin follows in lobby and run and others see it; the move fires only with a
 ## Gun: cowboy Shiba (owner, 2026-12-24)
 
 The third spirit, for survival where the cat gathers and the ronin kills. It walks on the floor at its owner's side and does not float (owner). Showdown: when an enemy is within 22 studs, it goes once round its owner firing both guns, and those enemies are thrown 18 studs out with no damage, bosses aside (`EnemyService:PushAway`). Every 20, 17, 14 and 12 s by tier; all proposals.
+
+## Infinity: two-tailed cat (owner, 2026-12-24)
+
+The attacker: the owner wants it strong. It walks at its owner's side. Singularity: the thickest crowd within 40 studs is chosen; for 1.2 s everyone within 16 studs of that spot is pulled together and held (`EnemyService:Drag`), then blown up (`EnemyService:HitCircle`) for 8 times a chaser's Hp times the player's damage, survivors thrown 6 studs. Bosses are hit but not pulled. Every 12, 10, 8 and 6 s by tier; all proposals. The look: a blue orb and a red one (the crest's two weapons) fall into each other, then a violet blast.

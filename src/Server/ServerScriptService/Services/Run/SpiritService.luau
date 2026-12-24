@@ -69,6 +69,10 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 	end
 	if mine.windup then
 		mine.windup -= dt
+		if def.Pull then
+			-- As a Void Orb pulls: a swirl, and held so that nothing walks out.
+			self.EnemyService:Drag(mine.tx, mine.tz, def.Radius, def.Pull * dt, def.Pull * 0.3 * dt, 0.9, 0.2)
+		end
 		if mine.windup <= 0 then
 			mine.windup = nil
 			self:_strike(plr, def, mine, root)
@@ -81,6 +85,7 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 	end
 	local x, z = root.Position.X, root.Position.Z
 	local way = Vector3.new(0, 0, -1)
+	local at = root.Position -- where the move is drawn from
 	if def.Gather then
 		if not self.GemService:AnyWithin(x, z, def.Gather) then
 			return -- ready, and waits for a gem
@@ -90,7 +95,7 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 			return -- ready, and waits to be crowded
 		end
 	else
-		local tx, tz = self.EnemyService:DensestSpot(x, z, def.Range, def.Width, SAMPLES)
+		local tx, tz = self.EnemyService:DensestSpot(x, z, def.Range, def.Radius or def.Width, SAMPLES)
 		if not tx then
 			return -- ready, and waits for an enemy
 		end
@@ -98,10 +103,13 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 		if to.Magnitude > 1e-3 then
 			way = to.Unit
 		end
+		if def.Pull then
+			mine.tx, mine.tz, at = tx, tz, Vector3.new(tx, at.Y, tz)
+		end
 	end
 	mine.left, mine.windup = every, def.Windup
 	mine.x, mine.z, mine.dx, mine.dz = x, z, way.X, way.Z
-	plr:SetAttribute("SpiritMove", CFrame.lookAlong(root.Position, way))
+	plr:SetAttribute("SpiritMove", CFrame.lookAlong(at, way))
 	plr:SetAttribute("SpiritMoves", (plr:GetAttribute("SpiritMoves") or 0) + 1)
 end
 
@@ -116,23 +124,20 @@ function SpiritService:_strike(plr: Player, def, mine, root: BasePart)
 	end
 	local struck, deadXZ = self._struck, self._deadXZ
 	local damage = def.DamageHp * self.EnemyService:ChaserHp() * self.LoadoutService:Mods(plr).damage
-	local hits, kills = self.EnemyService:HitLane(
-		mine.x,
-		mine.z,
-		mine.dx,
-		mine.dz,
-		def.Length,
-		def.Width / 2,
-		damage,
-		0,
-		struck,
-		deadXZ
-	)
+	local x, z = mine.x, mine.z
+	local hits, kills
+	if def.Pull then
+		x, z = mine.tx, mine.tz
+		hits, kills = self.EnemyService:HitCircle(x, z, def.Radius, damage, def.PushBy, struck, deadXZ)
+	else
+		hits, kills =
+			self.EnemyService:HitLane(x, z, mine.dx, mine.dz, def.Length, def.Width / 2, damage, 0, struck, deadXZ)
+	end
 	for k = 1, kills do
 		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
 	end
 	if hits > 0 then
-		self.WeaponService:Emit({ plr.UserId, mine.x, mine.z, table.unpack(struck, 1, 4 * hits) }, nil, "Spirit", nil)
+		self.WeaponService:Emit({ plr.UserId, x, z, table.unpack(struck, 1, 4 * hits) }, nil, "Spirit", nil)
 	end
 end
 

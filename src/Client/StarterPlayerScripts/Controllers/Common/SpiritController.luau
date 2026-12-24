@@ -20,6 +20,10 @@ local SPIN = 0.5 -- seconds a showdown takes to go once round its owner
 local SHOTS = 12 -- tracers fired on the way
 local ORBIT = 4 -- studs from its owner while it goes round
 local GOLD = Color3.fromRGB(255, 210, 60)
+-- A singularity: the two colours of the Infinity crest's weapons, and what they make together.
+local BLUE = Color3.fromRGB(48, 184, 255)
+local RED = Color3.fromRGB(255, 40, 56)
+local VIOLET = Color3.fromRGB(170, 60, 255)
 
 -- Draws every player's companion spirit, in the lobby and in a run: it floats behind the right shoulder and does its
 -- move when the server says so (the attributes SpiritMove and SpiritMoves, SpiritService). What it does is the
@@ -109,15 +113,15 @@ function SpiritController:_cut(from: CFrame, def)
 	end
 end
 
--- A gold ring that spreads out as far as the gems are pulled from.
-function SpiritController:_ring(at: Vector3, radius: number)
+-- A ring that spreads out as far as a move reaches, gold unless told.
+function SpiritController:_ring(at: Vector3, radius: number, color: Color3?)
 	local ring = Instance.new("Part")
 	ring.Shape = Enum.PartType.Cylinder
 	ring.Anchored = true
 	ring.CanCollide, ring.CanQuery, ring.CanTouch = false, false, false
 	ring.CastShadow = false
 	ring.Material = Enum.Material.Neon
-	ring.Color = GOLD
+	ring.Color = color or GOLD
 	ring.Transparency = 0.6
 	ring.Size = Vector3.new(0.1, 4, 4)
 	ring.CFrame = CFrame.new(at - Vector3.new(0, 2.8, 0)) * CFrame.Angles(0, 0, math.rad(90))
@@ -125,6 +129,56 @@ function SpiritController:_ring(at: Vector3, radius: number)
 	TweenService:Create(ring, TweenInfo.new(0.5), { Transparency = 1, Size = Vector3.new(0.1, radius * 2, radius * 2) })
 		:Play()
 	task.delay(0.5, ring.Destroy, ring)
+end
+
+-- A neon ball or disc that is only seen.
+function SpiritController:_glowPart(shape: Enum.PartType, color: Color3, at: CFrame, size: Vector3): Part
+	local part = Instance.new("Part")
+	part.Shape = shape
+	part.Anchored = true
+	part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+	part.CastShadow = false
+	part.Material = Enum.Material.Neon
+	part.Color = color
+	part.Size = size
+	part.CFrame = at
+	part.Parent = self._folder
+	return part
+end
+
+-- A blue orb and a red one fall into each other while the enemies are pulled, rings closing round them, then the violet
+-- blast as far as it hurts.
+function SpiritController:_singularity(at: Vector3, def)
+	local seconds = def.Windup
+	local falling = TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	for i, color in { BLUE, RED } do
+		local side = if i == 1 then 7 else -7
+		local orb = self:_glowPart(Enum.PartType.Ball, color, CFrame.new(at + Vector3.new(side, 0, 0)), Vector3.one * 2)
+		TweenService:Create(orb, falling, { Position = at, Size = Vector3.one * 4 }):Play()
+		task.delay(seconds, orb.Destroy, orb)
+	end
+	local flat = CFrame.new(at - Vector3.new(0, 2.8, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	local each = seconds / 3
+	for i = 0, 2 do
+		task.delay(i * each, function()
+			local across = Vector3.new(0.1, def.Radius * 2, def.Radius * 2)
+			local ring = self:_glowPart(Enum.PartType.Cylinder, VIOLET, flat, across)
+			ring.Transparency = 0.85
+			TweenService:Create(ring, TweenInfo.new(each), { Size = Vector3.new(0.1, 2, 2), Transparency = 0.4 }):Play()
+			task.delay(each, ring.Destroy, ring)
+		end)
+	end
+	task.delay(seconds, function()
+		local blast = self:_glowPart(Enum.PartType.Ball, VIOLET, CFrame.new(at), Vector3.one * 4)
+		blast.Transparency = 0.25
+		TweenService:Create(blast, TweenInfo.new(0.45, Enum.EasingStyle.Quart), {
+			Size = Vector3.one * def.Radius * 2,
+			Transparency = 1,
+		}):Play()
+		task.delay(0.45, blast.Destroy, blast)
+		self:_ring(at, def.Radius, RED)
+		self:_ring(at, def.Radius * 0.7, BLUE)
+	end)
 end
 
 -- One tracer out from the guns.
@@ -200,7 +254,7 @@ function SpiritController:_draw(plr: Player, dt: number)
 	local arm = nil -- degrees the bone def.Arm is turned while it does its move
 
 	local move = spirit.move
-	local dashing = move ~= nil and not def.Gather and not def.Push
+	local dashing = move ~= nil and not def.Gather and not def.Push and not def.Pull
 	if move then
 		move.t += dt
 	end
@@ -221,7 +275,16 @@ function SpiritController:_draw(plr: Player, dt: number)
 		else
 			spirit.at = spirit.at:Lerp(target, 1 - math.exp(-8 * dt))
 		end
-		if move and def.Push then
+		if move and def.Pull then
+			arm = -25 + 12 * math.sin(move.t * 20) -- the tails lash
+			if not move.done then
+				move.done = true
+				self:_singularity(move.from.Position, def)
+			end
+			if move.t >= def.Windup then
+				spirit.move = nil
+			end
+		elseif move and def.Push then
 			arm = 30 -- both guns levelled
 			if move.t >= def.Windup then
 				-- Once round its owner, facing out and firing.
