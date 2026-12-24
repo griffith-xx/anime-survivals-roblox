@@ -10,6 +10,7 @@
 -- (DamageHp, FreezeSeconds);
 -- one with Burn flies down a lane (Range, Length, Width) and leaves it burning that many seconds (DamageHp each half
 -- second); one with Gold gives its owner that much base Gold, multiplied like the rest of the run's Gold;
+-- one with Drain drinks from the nearest enemy within Range and heals its owner Heal, unhurt;
 -- one with Smoke slows everyone that near its owner (Slow, SlowSeconds), unhurt; any other cuts a lane (Range, Length, Width, DamageHp). Design: docs/superpowers/specs/2026-12-24-spirit-ronin-design.md. Every number is a proposal. This file
 -- requires nothing.
 return {
@@ -148,6 +149,18 @@ return {
 		Width = 9,
 		Burn = 4, -- seconds the lane burns, in run time
 		DamageHp = 0.5, -- each half second: times the Hp a chaser has at that moment, times the player's damage
+	},
+	Warlock = {
+		Move = "Blood Drain",
+		Info = "Drains an enemy and heals you",
+		Model = "VampireBat",
+		Arm = "jaw", -- it opens its mouth
+		Scale = 0.5,
+		Every = { Basic = 16, Gold = 14, Rainbow = 12, Secret = 10 },
+		Windup = 0.35,
+		Range = 30, -- studs from its owner
+		Drain = true, -- the nearest enemy, which is not hurt
+		Heal = 3, -- HP its owner gets back
 	},
 	Ronin = {
 		Move = "Iai Flash",
