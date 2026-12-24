@@ -16,7 +16,7 @@ return {
 	UnlockRed = { Goal = "kills", Value = 1500, Reward = { Weapon = "Red" } },
 	UnlockArcaneMissiles = { Goal = "survive", Value = 1200, Map = "Forest", Reward = { Weapon = "ArcaneMissiles" } },
 	-- Day 3
-	UnlockGaleRing = { Goal = "level", Value = 20, Reward = { Weapon = "GaleRing" } },
+	UnlockWindRing = { Goal = "level", Value = 20, Reward = { Weapon = "WindRing" } },
 	UnlockBlinkCloak = { Goal = "survive", Value = 900, Reward = { Item = "BlinkCloak" } },
 	UnlockFireSteps = { Goal = "kills", Value = 3000, Reward = { Weapon = "FireSteps" } },
 	UnlockFrostNova = { Goal = "survive", Value = 1200, Map = "Farm", Reward = { Weapon = "FrostNova" } },

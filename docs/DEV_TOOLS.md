@@ -29,7 +29,7 @@ Attributes on `Workspace`, read in Studio only. Remove one to play normally.
 
 | Command | Where | Gated | What it does |
 |---|---|---|---|
-| `/give <weapon or item> [level]` | run | yes | Puts it in the caller's loadout; no level means the maximum. The id or the shown name without spaces, case ignored (`/give Purple`, `/give Reach 8`, `/give WindRing` finds `GaleRing`). |
+| `/give <weapon or item> [level]` | run | yes | Puts it in the caller's loadout; no level means the maximum. The id or the shown name without spaces, case ignored (`/give Purple`, `/give Reach 8`, `/give WindRing`). |
 | `/chest` | run | yes | Drops a treasure chest 14 studs in front of the caller, to walk into. |
 | `/pickup <Chicken\|Flame\|Hourglass>` | run | yes | Puts that pickup 10 studs in front of the caller, case ignored. |
 | `/mini [Model]` | run | yes | A miniboss of that model in front of the caller, case ignored; with no name, one of each model of the map's miniboss pool in a row. |

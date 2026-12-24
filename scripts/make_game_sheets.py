@@ -37,7 +37,7 @@ HOW = {
     "Sanctuary": "Auto. Evolved weapon, no levels. A circle round the player all the time: hits everything in it every Cooldown and pushes non-bosses back; the holder takes less damage (Armor).",
     "ChainTalisman": "Auto. Evolved weapon, no levels. Needs an enemy in reach; a star of five talismans on the thickest crowd freezes it (not bosses) and blasts the circle once after Delay seconds.",
     "Seal": "Auto. Lays a talisman circle under the player that burns what stands in it for Duration seconds.",
-    "GaleRing": "Auto. Needs an enemy in reach; throws one ring at the nearest enemy. It slows to a stop Range out, turns, and swings to and fro through where it was thrown, stopping Range out on either side, Turns times; then it flies off Back studs. It cuts every enemy once each pass. Levels add Range and a turn at levels 3 and 5; Clone Scroll does nothing for it.",
+    "WindRing": "Auto. Needs an enemy in reach; throws one ring at the nearest enemy. It slows to a stop Range out, turns, and swings to and fro through where it was thrown, stopping Range out on either side, Turns times; then it flies off Back studs. It cuts every enemy once each pass. Levels add Range and a turn at levels 3 and 5; Clone Scroll does nothing for it.",
     "FireSteps": "Auto. Leaves a fire patch every Spacing studs walked; all patches burn together each Cooldown (overlap does not add up).",
     "ArcaneMissiles": "Auto. Needs an enemy in reach; fires Targets missiles at that many different enemies, nearest first. Clone Scroll adds missiles.",
     "FrostNova": "Auto. Needs an enemy in the circle; hurts everything within Radius of the player and freezes it for SlowSeconds (no walking, contact damage or shots). Then the ice shatters: everything within ShardRadius of each frozen enemy still alive takes Shatter times Damage, once. Bosses are hurt, not frozen.",
@@ -304,14 +304,14 @@ def hits_per_use(wid, d, pl, level):
         return v("Duration") / v("Tick") + v("BlastMult")  # its pulls, then the burst of BlastMult times Damage
     if wid == "FrostNova":
         return 1 + v("Shatter")  # the nova, then the shatter of Shatter times Damage
-    if wid == "GaleRing":
+    if wid == "WindRing":
         return math.floor(v("Turns")) + 1  # once out, once after each turn
     # One strike, lane, bullet, swing or blast hits one enemy once. Kunai lanes that overlap near the player are ignored.
     return 1
 
 
 CROWD_RADIUS = 40  # the crowd estimate: PeakCount enemies spread evenly within this many studs of the player
-GALE_WIDTH = 4  # studs: Gale/Wind Ring has no Width in Config; about the ring's size
+RING_WIDTH = 4  # studs: Wind Ring has no Width in Config; about the ring's size
 
 
 def enemies_per_use(wid, d, pl, level):
@@ -343,8 +343,8 @@ def enemies_per_use(wid, d, pl, level):
         n = lane(1, v("Width")) + rays
     elif wid == "Red":
         n = lane(1, v("Width")) + circle(v("Splash"))  # the lane, then the blast where it ends
-    elif wid == "GaleRing":
-        n = lane(1, GALE_WIDTH)  # one ring along one line
+    elif wid == "WindRing":
+        n = lane(1, RING_WIDTH)  # one ring along one line
     elif wid == "ChainStorm":
         n = math.floor(v("Targets")) * (1 + v("Jumps"))  # every bolt and each enemy it jumps on to
     elif wid == "ArcaneMissiles":

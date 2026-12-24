@@ -43,7 +43,7 @@ function Dev.parse(text: string): (string?, number?)
 end
 
 -- Case-insensitive: "weapon" or "item" and the real id, or nothing. The name players see (Title, spaces left out) works
--- too, so "WindRing" finds GaleRing.
+-- too.
 function Dev.find(name: string, weapons: { [string]: any }, items: { [string]: any }): (string?, string?)
 	local lower = string.lower(name)
 	local function matches(id: string, def: any): boolean

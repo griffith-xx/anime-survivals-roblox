@@ -137,7 +137,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | SealCircle_icon | `132304314400075` | `Config.Weapons.Seal.Icon`, from `ui/icons/weapons/SealCircle_icon_ink.png` (owner gave the picture) | 2026-12-14 |
 | FireSteps_icon | `103009889865229` | `Config.Weapons.FireSteps.Icon`, from `ui/icons/weapons/FireSteps_icon_ink.png` (owner gave the picture) | 2026-12-14 |
 | WindChakram_icon | `82910648689737` | **Never use. Moderated:** four bent arms read as a swastika and the account got a warning. Do not upload that shape again | 2026-12-14 |
-| GaleRing_icon | `97832936884917` | `Config.Weapons.GaleRing.Icon`, from `ui/icons/weapons/GaleRing_icon_ink.png` (owner gave the picture) | 2026-12-14 |
+| GaleRing_icon | `97832936884917` | `Config.Weapons.WindRing.Icon`, from `ui/icons/weapons/WindRing_icon_ink.png` (owner gave the picture) | 2026-12-14 |
 | Katana_icon_256 | `90483375700866` | `Config.Weapons.Katana.Icon`, from `ui/icons/weapons/Katana_icon.png` (the 256 x 256 file, renamed from `Katana_icon_256.png` by the owner, 2026-12-11; same bytes) | 2026-12-08 |
 | Katana_icon | `138681531552696` | Not used (the old 1024 version; its file was replaced by the 256 one under the name `Katana_icon.png`) | 2026-12-08 |
 | Katana_tex | `137694346557679` | `Assets/Weapons/Katana/Katana.rbxm` | 2026-12-08 |
@@ -177,7 +177,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | lightning_sound | `103824816908379` | `Config.Weapons.Lightning.Sound.Id` (owner gave it) | 2026-12-11 |
 | lance_sound | `97812361823342` | unused: the Lance weapon was removed (2026-12-17) | 2026-12-11 |
 | seal_place | `111199606934773` | `Config.Weapons.Seal.Sound.Id` (owner gave it) | 2026-12-14 |
-| gale_ring_throw | `101679169804774` | `Config.Weapons.GaleRing.Sound.Id` (owner gave it) | 2026-12-14 |
+| gale_ring_throw | `101679169804774` | `Config.Weapons.WindRing.Sound.Id` (owner gave it) | 2026-12-14 |
 | kunai_throw | `93354279014727` | `Config.Weapons.KunaiFan.Sound.Id` (owner gave it) | 2026-12-17 |
 | blast_tag | `101241440614622` | `Config.Weapons.BlastTag.Sound.Id` (owner gave it) | 2026-12-17 |
 | ember_drop | `110176357229970` | `Config.Weapons.FireSteps.Sound.Id` (owner gave it) | 2026-12-14 |
@@ -209,7 +209,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
 | Katana (`default`) | `106006781485756` | `Assets/Weapons/Katana/Katana.rbxm` | 2026-12-08 |
-| Gale_Ring (`default`, texture `88323563914102`) | `85872794366053` | `Assets/Weapons/Gale_Ring/Gale_Ring.rbxm` (owner imported it) | 2026-12-14 |
+| Gale_Ring (`default`, texture `88323563914102`) | `85872794366053` | `Assets/Weapons/Wind_Ring/Wind_Ring.rbxm` (owner imported it) | 2026-12-14 |
 | Gale_Ring, first one (`default`, texture `119174179429930`) | `134831105614018` | **Never use.** The model of the moderated `WindChakram_icon` (same file name, replaced) | 2026-12-14 |
 | Seal (`default`, texture `110166102571860`) | `112847784825559` | `Assets/Weapons/Seal/Seal.rbxm` (owner imported it) | 2026-12-14 |
 | Ember_Steps (`default`, texture `99657810799823`) | `136619571260377` | Not used: the patch is effects only (owner, 2026-12-14). `Assets/Weapons/Ember_Steps/Ember_Steps.rbxm` | 2026-12-14 |

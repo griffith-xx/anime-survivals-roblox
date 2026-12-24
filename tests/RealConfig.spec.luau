@@ -63,15 +63,15 @@ end
 -- Wind Ring is one ring that swings to and fro Turns times, then flies Back past the throw (a Cross, owner, 2026-12-22).
 -- It has no Count, so Clone Scroll does nothing for it, and must not have `Fan`, the Kunai Fan's branch (MISTAKE_INDEX 35).
 do
-	local text = fs.readFile("src/ReplicatedStorage/Shared/Config/Weapons/GaleRing.luau")
-	assert(text:find("\n\tBoomerang = true,", 1, true), "GaleRing needs Boomerang = true")
+	local text = fs.readFile("src/ReplicatedStorage/Shared/Config/Weapons/WindRing.luau")
+	assert(text:find("\n\tBoomerang = true,", 1, true), "WindRing needs Boomerang = true")
 	for _, key in { "Turns", "Back" } do
-		assert(text:find(`\n\t{key} = `, 1, true), `GaleRing needs {key}`)
+		assert(text:find(`\n\t{key} = `, 1, true), `WindRing needs {key}`)
 	end
 	for _, key in { "Count", "Interval", "RingFan" } do
-		assert(not text:find(`\n\t{key} = `, 1, true), `GaleRing has no {key} any more`)
+		assert(not text:find(`\n\t{key} = `, 1, true), `WindRing has no {key} any more`)
 	end
-	assert(not text:find("\n\tFan = ", 1, true), "GaleRing must not have Fan (the Kunai Fan branch)")
+	assert(not text:find("\n\tFan = ", 1, true), "WindRing must not have Fan (the Kunai Fan branch)")
 end
 
 print("RealConfig ok")

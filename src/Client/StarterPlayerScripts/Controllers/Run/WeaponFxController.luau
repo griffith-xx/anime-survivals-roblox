@@ -39,9 +39,9 @@ local BLADES: { [string]: MeshPart } = { Katana = KATANA, MoonReaper = meshOf(we
 local BLUE_ORB = weaponAsset("Blue", "BlueVFX") :: BasePart
 local RED_ORB = weaponAsset("Red", "RedVFX") :: BasePart
 local PURPLE_ORB = weaponAsset("Purple", "PurpleVFX") :: BasePart
--- Gale_Ring.rbxm is one MeshPart standing up (thin along Z), so it is laid flat to fly. Seal.rbxm is one MeshPart,
+-- Wind_Ring.rbxm is one MeshPart standing up (thin along Z), so it is laid flat to fly. Seal.rbxm is one MeshPart,
 -- already lying the right way up.
-local GALE = meshOf(weaponAsset("Gale_Ring")) :: MeshPart
+local WIND_RING = meshOf(weaponAsset("Wind_Ring")) :: MeshPart
 local SEAL = meshOf(weaponAsset("Seal")) :: MeshPart
 -- Each is one MeshPart like the Seal's, thin along Z (about 2 studs), made by the owner. Drawn standing and turned to the
 -- camera, or lying flat (FrostNova).
@@ -288,7 +288,7 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 			end
 		end
 	end,
-	GaleRing = function(self, folder, flat, swing, area)
+	WindRing = function(self, folder, flat, swing, area)
 		if swing then
 			self:_throw(folder, flat, swing, area or 0)
 		end
@@ -2535,12 +2535,12 @@ function WeaponFxController:_throw(folder: Folder, flat: { number }, shot: { num
 	if not player then
 		return
 	end
-	local fx = Config.Weapons.GaleRing.Fx
+	local fx = Config.Weapons.WindRing.Fx
 	local from = Vector3.new(flat[2], Config.Enemy.Y, flat[3])
-	local part = GALE:Clone()
+	local part = WIND_RING:Clone()
 	part.Anchored = true
 	part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = false, false, false, false
-	part.Size = GALE.Size * (radius * 2 / GALE.Size.X)
+	part.Size = WIND_RING.Size * (radius * 2 / WIND_RING.Size.X)
 	local hub = fx.Hub * part.Size.X
 	for spike = 0, 2 do
 		local angle = math.pi / 2 + spike * 2 * math.pi / 3
@@ -2633,8 +2633,8 @@ function WeaponFxController:_throw(folder: Folder, flat: { number }, shot: { num
 			shot[1],
 			shot[2],
 			shot[3],
-			Config.Weapons.GaleRing.Back,
-			Config.Weapons.GaleRing.Speed,
+			Config.Weapons.WindRing.Back,
+			Config.Weapons.WindRing.Speed,
 			shot[4]
 		),
 	}
@@ -2642,7 +2642,7 @@ function WeaponFxController:_throw(folder: Folder, flat: { number }, shot: { num
 	part.Parent, wake.Parent = folder, folder
 	table.insert(self._rings, ring)
 	if player == Players.LocalPlayer then
-		self:_play("GaleRing")
+		self:_play("WindRing")
 	end
 end
 
@@ -2650,7 +2650,7 @@ end
 function WeaponFxController:_placeRing(ring)
 	local at = Vector3.new(ring.flight.x, Config.Enemy.Y, ring.flight.z)
 	ring.part.CFrame = CFrame.new(at)
-		* CFrame.Angles(0, self._time * Config.Weapons.GaleRing.Fx.Spin, 0)
+		* CFrame.Angles(0, self._time * Config.Weapons.WindRing.Fx.Spin, 0)
 		* LAY_FLAT
 		* CFrame.new(0, ring.hub, 0)
 	ring.wake.CFrame = ring.facing + at

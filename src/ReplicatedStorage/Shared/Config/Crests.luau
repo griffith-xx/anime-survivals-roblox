@@ -66,7 +66,7 @@ return {
 	Wanderer = { -- Day 3: party level 20 (parked since 2026-12-15 as Gale; Clover dropped, it is not unlocked from the start)
 		Name = "Wanderer",
 		Icon = "rbxassetid://138586619638404", -- scripts/ASSETS.md
-		Weapon = "GaleRing",
+		Weapon = "WindRing",
 		Bonus = { speed = 0.05, gold = 0.1 },
 	},
 	Cryomancer = { -- Day 3: 20:00 on Farm

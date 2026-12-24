@@ -1,5 +1,5 @@
 return {
-	Name = "GaleRing",
+	Name = "WindRing",
 	Title = "Wind Ring", -- shown to players
 	Icon = "rbxassetid://97832936884917", -- ids: scripts/ASSETS.md
 	Description = "Throws a wind ring at the nearest enemy that swings to and fro through where it was thrown, cutting every pass.",
@@ -13,7 +13,7 @@ return {
 	HitRadius = 3.5, -- the Reach item enlarges it
 	Speed = 60, -- studs per second as it leaves and once it is back at the spot it was thrown from
 	PerLevel = { Damage = 5, Cooldown = -0.2, Range = 4, Turns = 0.5 },
-	-- The model in Assets/Weapons/Gale_Ring, drawn as wide as the circle that hits, lying flat and spinning, with a swirl
+	-- The model in Assets/Weapons/Wind_Ring, drawn as wide as the circle that hits, lying flat and spinning, with a swirl
 	-- off each of its three spikes and a wake behind it.
 	Fx = {
 		Spin = 18, -- radians a second
