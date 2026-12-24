@@ -58,6 +58,7 @@ local KUNAI = meshOf(weaponAsset("KunaiFan")) :: MeshPart
 -- Particle textures that ship with Roblox.
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+local SPIRIT_BOLT = Color3.fromRGB(255, 220, 40) -- yellow, so it is told from the Lightning weapon's blue
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 -- The look settings of each weapon live in its Config/Weapons file, under Fx.
 local KATANA_FX = Config.Weapons.Katana.Fx
@@ -118,7 +119,12 @@ end
 -- placeholder neon lines (_lines).
 local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?) -> () } = {
 	Flame = function() end, -- the Flame pickup (PickupService) has its own fire; no hit lines (owner, 2026-12-18)
-	Spirit = function() end, -- a companion spirit's cut is drawn by SpiritController
+	-- A companion spirit's move is drawn by SpiritController; only lightning comes with spots to strike.
+	Spirit = function(self, folder, flat, swing)
+		if swing then
+			self:_spiritBolts(folder, flat[1], swing)
+		end
+	end,
 	Purple = function(self, folder, flat, _, area)
 		self:_boom(folder, flat, area or 0)
 	end,
@@ -381,6 +387,17 @@ local function skyStrike(folder: Folder, x: number, z: number, size: number, col
 	holder.Parent = folder
 	emitter:Emit(1)
 	Debris:AddItem(holder, seconds + 0.1)
+end
+
+-- The bolts a companion spirit calls down: the Lightning weapon's strike in yellow on each spot, `spots` being a flat
+-- { x1, z1, x2, z2, ... } list. Its owner hears them.
+function WeaponFxController:_spiritBolts(folder: Folder, userId: number, spots: { number })
+	if userId == Players.LocalPlayer.UserId then
+		self:_play("Lightning")
+	end
+	for k = 1, #spots, 2 do
+		skyStrike(folder, spots[k], spots[k + 1], Config.Weapons.Lightning.Fx.Size, SPIRIT_BOLT)
+	end
 end
 
 -- A jump of a Chain Storm: two Beams of one jagged bolt from a to b, gold with a pale core, fading out.

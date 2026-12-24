@@ -70,3 +70,7 @@ The third spirit, for survival where the cat gathers and the ronin kills. It wal
 ## Infinity: two-tailed cat (owner, 2026-12-24)
 
 The attacker: the owner wants it strong. It walks at its owner's side. Singularity: the thickest crowd within 40 studs is chosen; for 1.2 s everyone within 16 studs of that spot is pulled together and held (`EnemyService:Drag`), then blown up (`EnemyService:HitCircle`) for 8 times a chaser's Hp times the player's damage, survivors thrown 6 studs. Bosses are hit but not pulled. Every 12, 10, 8 and 6 s by tier; all proposals. The look: a blue orb and a red one (the crest's two weapons) fall into each other, then a violet blast.
+
+## Storm: thunder whelp (owner, 2026-12-24)
+
+It has wings, so it floats. Thunderclap: when an enemy is within 40 studs it roars and lightning falls on the 8 nearest (`EnemyService:NearestSpots`, `HitSpots` with a 4 stud splash), 3 times a chaser's Hp times the player's damage. Every 12, 10, 9 and 7 s by tier; all proposals. The look is the Lightning weapon's strike in yellow.

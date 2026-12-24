@@ -254,7 +254,7 @@ function SpiritController:_draw(plr: Player, dt: number)
 	local arm = nil -- degrees the bone def.Arm is turned while it does its move
 
 	local move = spirit.move
-	local dashing = move ~= nil and not def.Gather and not def.Push and not def.Pull
+	local dashing = move ~= nil and def.Length ~= nil -- only a lane is run down
 	if move then
 		move.t += dt
 	end
@@ -275,7 +275,12 @@ function SpiritController:_draw(plr: Player, dt: number)
 		else
 			spirit.at = spirit.at:Lerp(target, 1 - math.exp(-8 * dt))
 		end
-		if move and def.Pull then
+		if move and def.Strikes then
+			arm = -30 -- the jaw open in a roar; the bolts are drawn by WeaponFxController
+			if move.t >= def.Windup + WAVE then
+				spirit.move = nil
+			end
+		elseif move and def.Pull then
 			arm = -25 + 12 * math.sin(move.t * 20) -- the tails lash
 			if not move.done then
 				move.done = true

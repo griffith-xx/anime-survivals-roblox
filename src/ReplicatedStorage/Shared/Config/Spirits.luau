@@ -3,8 +3,8 @@
 -- Walk clip, and an Idle one for Ground), Info what the windows say the move does, Arm the bone the move turns (OtherArm
 -- turns with it). A spirit floats, or with Ground walks on the floor. A row with Gather pulls in the XP gems that near
 -- its owner; one with Push throws the enemies that near PushBy studs out, unhurt; one with Pull drags the thickest crowd
--- within Range together (Radius, Pull) and blows it up (DamageHp); any other cuts a lane (Range, Length, Width,
--- DamageHp). Design: docs/superpowers/specs/2026-12-24-spirit-ronin-design.md. Every number is a proposal. This file
+-- within Range together (Radius, Pull) and blows it up (DamageHp); one with Strikes calls lightning on that many of the
+-- nearest enemies within Range (Splash, DamageHp); any other cuts a lane (Range, Length, Width, DamageHp). Design: docs/superpowers/specs/2026-12-24-spirit-ronin-design.md. Every number is a proposal. This file
 -- requires nothing.
 return {
 	Starter = {
@@ -45,6 +45,19 @@ return {
 		Pull = 20, -- studs a second toward the spot
 		PushBy = 6, -- studs the blast throws the survivors
 		DamageHp = 8, -- times the Hp a chaser has at that moment, times the player's damage
+	},
+	Storm = {
+		Move = "Thunderclap",
+		Info = "Calls lightning on many enemies",
+		Model = "ThunderWhelp",
+		Arm = "jaw", -- it roars
+		Scale = 0.45,
+		Every = { Basic = 12, Gold = 10, Rainbow = 9, Secret = 7 },
+		Windup = 0.4,
+		Range = 40, -- studs from its owner
+		Strikes = 8, -- the nearest enemies, each struck from the sky
+		Splash = 4, -- studs round each strike that are hurt too
+		DamageHp = 3, -- times the Hp a chaser has at that moment, times the player's damage
 	},
 	Ronin = {
 		Move = "Iai Flash",
