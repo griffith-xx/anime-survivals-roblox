@@ -11,6 +11,7 @@ local K = require(ReplicatedStorage.Shared.KitUI)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local NearStall = require(ReplicatedStorage.Shared.NearStall)
 local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
+local SpiritView = require(ReplicatedStorage.Shared.SpiritView)
 local WindowKit = require(ReplicatedStorage.Shared.WindowKit)
 
 local TILE_ICON = "rbxassetid://111199832032941" -- the Index tile (scripts/ASSETS.md)
@@ -92,6 +93,29 @@ function IndexController:OwlStart()
 	local body = label(side, "", 0.07, 0.48, 0.86, 0.24, "body", SOFT)
 	body.TextYAlignment = Enum.TextYAlignment.Top
 	local recipeBox = box(side, 0.035, 0.745, 0.93, 0.24, DARK, 10, palette.yellow, 2)
+	-- Where the recipe would be: the companion spirit of a crest that has one, also while the crest is locked, so a
+	-- player learns there is one to get.
+	local spiritBox = box(side, 0.035, 0.745, 0.93, 0.24, DARK, 10, palette.yellow, 2)
+	spiritBox.Visible = false
+
+	local function showSpirit(id: string)
+		local def = Config.Spirits[id]
+		spiritBox.Visible = def ~= nil
+		for _, child in spiritBox:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+		if not def then
+			return
+		end
+		recipeBox.Visible = false
+		body.Size = UDim2.fromScale(0.86, 0.24)
+		SpiritView.picture(spiritBox, id, 0.01, 0.02, 0.36, 0.96)
+		label(spiritBox, "SPIRIT", 0.39, 0.06, 0.58, 0.18, "small", SOFT)
+		label(spiritBox, def.Move, 0.39, 0.25, 0.58, 0.27, "head", palette.yellow)
+		label(spiritBox, SpiritView.info(id, "Basic"), 0.39, 0.55, 0.58, 0.4, "body", WHITE)
+	end
 
 	-- "a + b = c" in pictures. A weapon the recipe takes must be at its maximum; an item only has to be held.
 	local function showRecipe(id: string)
@@ -159,6 +183,7 @@ function IndexController:OwlStart()
 			name.Text = "Locked"
 			body.Text = "How to get it is in the Unlocks window."
 			recipeBox.Visible = false
+			showSpirit(id)
 			return
 		end
 		local slot = frame(id)
@@ -170,6 +195,7 @@ function IndexController:OwlStart()
 			elseif weapon then def.Description or ""
 			else `{def.Description}\n{def.PerLevelText or `{string.format("%+d%%", math.round(def.PerLevel * 100))} {def.Info} per level`}`
 		showRecipe(id)
+		showSpirit(id)
 	end
 
 	-- The left side: a row of tabs, and under it the grid of the open tab.

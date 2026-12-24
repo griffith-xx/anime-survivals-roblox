@@ -46,7 +46,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 | WarlockCrest_icon | `136111511785678` | `Config.Crests.Warlock.Icon`, from `ui/icons/crests/WarlockCrest_icon.png` (owner gave it, uploaded as given; moderation "Reviewing" at upload) | 2026-12-22 |
 | ShamanCrest_icon | `91887830129802` | `Config.Crests.Shaman.Icon`, from `ui/icons/crests/ShamanCrest_icon.png` (owner gave it, uploaded as given; moderation "Reviewing" at upload) | 2026-12-22 |
 | PistolKit_icon | `135494036134802` | `Config.Kits.Pistol.Icon`, from `ui/icons/kits/PistolKit_Icon.png` (owner gave it) | 2026-12-10 |
-| StarterCrest_icon | `90066919471091` | `Config.Crests.Broken.Icon` (the Starter row in the Crests window), from `ui/icons/crests/StarterCrest_icon.png` (the owner's new picture of 2026-12-16, uploaded as given; moderation was "Reviewing" at upload) | 2026-12-18 |
+| StarterCrest_icon | `90066919471091` | `Config.Crests.Starter.Icon` (the Starter row in the Crests window), from `ui/icons/crests/StarterCrest_icon.png` (the owner's new picture of 2026-12-16, uploaded as given; moderation was "Reviewing" at upload) | 2026-12-18 |
 | StarterKit_icon | `107820441298495` | not used (replaced by StarterCrest_icon, 2026-12-18): the older picture | 2026-12-10 |
 | BrokenKit_icon | `87404658771257` | not used (replaced by StarterKit_icon, 2026-12-10), from the owner's old `BrokenKit_icon.png` | 2026-12-10 |
 | BrokenKit_icon_white | `104134147857237` | not used (owner dropped the white outline, 2026-12-10), from `ui/icons/kits/BrokenKit_icon_white.png` (the owner's `BrokenKit_icon.png` with a white outline: `make_stickers.py --white 0.03 --ink 0.012 --color 1.0 --contrast 1.0`) | 2026-12-10 |

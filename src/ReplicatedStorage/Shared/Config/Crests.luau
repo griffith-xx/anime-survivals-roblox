@@ -8,7 +8,7 @@
 -- and a box rolls a crest only once all its starting weapons are unlocked (CrestBox.pool). Crest.validate checks the
 -- rows when the server starts. The bonuses are proposals.
 return {
-	Broken = { -- the id is saved in player data: it keeps this name although the shown name is Starter
+	Starter = { -- renamed from Broken before the game went live (owner, 2026-12-24); saved in player data from now on
 		Name = "Starter",
 		Free = true,
 		Weapon = "Whip", -- owner, 2026-12-16 (it was the Katana)

@@ -99,9 +99,21 @@ function GemService:_collect(plr: Player, x: number, z: number, radius: number):
 	return GemField.collect(self._field, x, z, radius, onCollect) * self.LoadoutService:Mods(plr).xp
 end
 
--- Every gem on the ground flies to this player (the Vortex pickup). The next tick tells the clients.
-function GemService:Vacuum(plr: Player)
-	local xp = self:_collect(plr, 0, 0, math.huge)
+-- Whether a gem lies within `radius` of (x, z).
+function GemService:AnyWithin(x: number, z: number, radius: number): boolean
+	local field = self._field
+	for i = 1, field.count do
+		if (field.xs[i] - x) ^ 2 + (field.zs[i] - z) ^ 2 <= radius * radius then
+			return true
+		end
+	end
+	return false
+end
+
+-- Every gem on the ground flies to this player (the Vortex pickup), or with a spot and a radius only the gems that near
+-- it (a companion spirit). The next tick tells the clients.
+function GemService:Vacuum(plr: Player, x: number?, z: number?, radius: number?)
+	local xp = self:_collect(plr, x or 0, z or 0, radius or math.huge)
 	if xp > 0 then
 		self.XpService:Add(xp)
 	end

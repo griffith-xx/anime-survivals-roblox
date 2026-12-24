@@ -217,7 +217,7 @@ Config.Crests = require(script.Crests)
 Config.CrestTiers = {
 	Order = { "Basic", "Gold", "Rainbow", "Secret" },
 	Mult = { Basic = 1, Gold = 2, Rainbow = 3, Secret = 5 },
-	MergeCost = 100,
+	MergeCost = 5,
 }
 
 -- The crest box and the luck that improves it (owner, 2026-12-18): Config/CrestBox.luau, Config/CrestLuck.luau.

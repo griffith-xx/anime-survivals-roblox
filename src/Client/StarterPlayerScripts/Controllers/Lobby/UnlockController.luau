@@ -10,6 +10,7 @@ local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
 local K = require(ReplicatedStorage.Shared.KitUI)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
+local SpiritView = require(ReplicatedStorage.Shared.SpiritView)
 local WindowKit = require(ReplicatedStorage.Shared.WindowKit)
 
 local TILE_ICON = "rbxassetid://76645124774370" -- the Unlocks tile (scripts/ASSETS.md)
@@ -42,7 +43,7 @@ function UnlockController:OwlStart()
 
 	-- What a prize does (owner, 2026-12-15): pointing at it (a tap on a phone) shows a card beside it with its name and a
 	-- sentence, the same words as the Backpack. A prize that is still ???? shows nothing.
-	local TIP_W, TIP_H = 300, 112
+	local TIP_W, TIP_H = 300, 140
 	local tip = Instance.new("Frame")
 	tip.Name = "PrizeTip"
 	tip.Size = UDim2.fromOffset(TIP_W, TIP_H)
@@ -78,7 +79,11 @@ function UnlockController:OwlStart()
 	local function describe(id: string): (string, string)
 		local crest = Config.Crests[id]
 		if crest then
-			return crest.Name, Crest.describe(crest, Config.Weapons, Config.Items)
+			local text = Crest.describe(crest, Config.Weapons, Config.Items)
+			if Config.Spirits[id] then
+				text ..= `\nSpirit: {SpiritView.info(id, "Basic")}`
+			end
+			return crest.Name, text
 		end
 		local weapon = Config.Weapons[id]
 		local def = weapon or Config.Items[id]
@@ -219,8 +224,14 @@ function UnlockController:OwlStart()
 			local out = WindowKit.label(f, value, 0.235, y, w, h, role, color)
 			out.TextXAlignment = Enum.TextXAlignment.Left
 		end
-		line(name, 0.07, 0.3, "head", WHITE, 0.74)
-		line(entry.what, 0.4, 0.23, "body", theme.soft, if entry.done then 0.5 else 0.74)
+		-- A crest with a companion spirit says so and shows it at the top right.
+		local spirit = entry.key ~= nil and Config.Spirits[entry.key] ~= nil
+		if spirit then
+			name ..= " + spirit"
+			SpiritView.picture(f, entry.key :: string, 0.79, 0.02, 0.19, 0.56)
+		end
+		line(name, 0.07, 0.3, "head", WHITE, if spirit then 0.55 else 0.74)
+		line(entry.what, 0.4, 0.23, "body", theme.soft, if entry.done then 0.5 elseif spirit then 0.55 else 0.74)
 
 		if entry.done then
 			WindowKit.button(f, "DONE", 0.74, 0.56, 0.23, 0.34, "money")

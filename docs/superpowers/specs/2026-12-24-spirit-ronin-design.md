@@ -45,6 +45,10 @@ All of this is a proposal of the builder unless the owner changes it.
 
 - The timer stands still while the run is paused. A downed player's Ronin does nothing.
 
+## The second spirit: the lucky cat (owner, 2026-12-24)
+
+For the Starter crest, so a new player has a spirit from the first run. It must help a beginner and be plainly less than a spirit that has to be unlocked: no damage. **Lucky Beckon:** it waves its paw and the XP gems within 40 studs fly to its owner; it waits for a gem when none is near. Passed by the owner in Studio. Smaller than the Ronin, not see-through. Model: the owner's `CloudNeko`. Considered: a spirit flame that pushes enemies away, a second swordsman (too like the Ronin); the owner picked the cat.
+
 ## Approaches
 
 1. **The server decides the move, every client draws the Ronin (chosen).** The server puts the spirit and its tier on the player as attributes, runs the timer and hits the lane; each client moves the model itself. Smooth, cheap, and nothing to cheat.

@@ -15,7 +15,7 @@ Attributes on `Workspace`, read in Studio only. Remove one to play normally.
 | `StudioUnlock` | a map id | Unlocks that map for the player (also counts for crest luck). Saved. |
 | `StudioGold` | a number | Adds that much Gold on join. Saved. |
 | `StudioUpgradeLevel` | `0` to `20` (each upgrade stops at its own top) | Sets every permanent upgrade to that level. Saved. |
-| `StudioGrant` | a crest id | Adds Basic copies of that crest on every join, to try equipping and merging (Gun and 100 or more copies to merge). The crests window and merging work in the lobby only (`StudioMode` = `Lobby`). Saved. |
+| `StudioGrant` | a crest id | Adds Basic copies of that crest on every join, to try equipping and merging (Gun and 5 or more copies to merge). The crests window and merging work in the lobby only (`StudioMode` = `Lobby`). Saved. |
 | `StudioGrantCopies` | a number, default 1 | How many copies `StudioGrant` adds. |
 | `StudioChests` | a number | Adds that many crest chests of every kind on join. Saved. |
 

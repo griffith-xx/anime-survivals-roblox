@@ -7,8 +7,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local SAMPLES = 12 -- enemies tried to find the thickest crowd
 
 -- The moves of the companion spirits (Config.Spirits). PlayerDataService names each player's spirit in the attributes
--- Spirit and SpiritTier; this Service times the move and hits. Clients draw it from SpiritDash (where the lane starts and
--- which way) and SpiritDashes (a count, so two equal lanes are still two moves). A client sends nothing.
+-- Spirit and SpiritTier; this Service times the move and does it. Clients draw it from SpiritMove (where it starts and
+-- which way) and SpiritMoves (a count, so two equal moves are still two). A client sends nothing.
 local SpiritService = Owl.CreateService({
 	Name = "SpiritService",
 	Dependencies = {
@@ -40,10 +40,11 @@ function SpiritService:OwlStart()
 		local elapsed = self.RunDirector:Elapsed()
 		local dt = math.clamp(elapsed - (self._elapsed or elapsed), 0, 0.25)
 		self._elapsed = elapsed
-		if not self.RunDirector:IsActive() then
-			return
-		end
 		for _, plr in Players:GetPlayers() do
+			-- A pause can start inside this loop (gathered XP fills the bar), so it is checked for each player.
+			if not self.RunDirector:IsActive() then
+				break
+			end
 			local def = Config.Spirits[plr:GetAttribute("Spirit") or ""]
 			local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 			if def and root and self.LoadoutService:Get(plr) and self.PartyService:IsAlive(plr) then
@@ -70,7 +71,7 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 		mine.windup -= dt
 		if mine.windup <= 0 then
 			mine.windup = nil
-			self:_strike(plr, def, mine)
+			self:_strike(plr, def, mine, root)
 		end
 		return
 	end
@@ -79,19 +80,32 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 		return
 	end
 	local x, z = root.Position.X, root.Position.Z
-	local tx, tz = self.EnemyService:DensestSpot(x, z, def.Range, def.Width, SAMPLES)
-	if not tx then
-		return -- ready, and waits for an enemy
+	local way = Vector3.new(0, 0, -1)
+	if def.Gather then
+		if not self.GemService:AnyWithin(x, z, def.Gather) then
+			return -- ready, and waits for a gem
+		end
+	else
+		local tx, tz = self.EnemyService:DensestSpot(x, z, def.Range, def.Width, SAMPLES)
+		if not tx then
+			return -- ready, and waits for an enemy
+		end
+		local to = Vector3.new(tx - x, 0, tz - z)
+		if to.Magnitude > 1e-3 then
+			way = to.Unit
+		end
 	end
-	local way = Vector3.new(tx - x, 0, tz - z)
-	way = if way.Magnitude > 1e-3 then way.Unit else Vector3.new(0, 0, -1)
 	mine.left, mine.windup = every, def.Windup
 	mine.x, mine.z, mine.dx, mine.dz = x, z, way.X, way.Z
-	plr:SetAttribute("SpiritDash", CFrame.lookAlong(root.Position, way))
-	plr:SetAttribute("SpiritDashes", (plr:GetAttribute("SpiritDashes") or 0) + 1)
+	plr:SetAttribute("SpiritMove", CFrame.lookAlong(root.Position, way))
+	plr:SetAttribute("SpiritMoves", (plr:GetAttribute("SpiritMoves") or 0) + 1)
 end
 
-function SpiritService:_strike(plr: Player, def, mine)
+function SpiritService:_strike(plr: Player, def, mine, root: BasePart)
+	if def.Gather then
+		self.GemService:Vacuum(plr, root.Position.X, root.Position.Z, def.Gather)
+		return
+	end
 	local struck, deadXZ = self._struck, self._deadXZ
 	local damage = def.DamageHp * self.EnemyService:ChaserHp() * self.LoadoutService:Mods(plr).damage
 	local hits, kills = self.EnemyService:HitLane(

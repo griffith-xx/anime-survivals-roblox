@@ -8,6 +8,7 @@ local CrestEdge = require(ReplicatedStorage.Shared.CrestEdge)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 local NearStall = require(ReplicatedStorage.Shared.NearStall)
+local SpiritView = require(ReplicatedStorage.Shared.SpiritView)
 local WindowKit = require(ReplicatedStorage.Shared.WindowKit)
 
 local CREST_ICON = "rbxassetid://100042301381031" -- the Crests tile (scripts/ASSETS.md)
@@ -17,7 +18,7 @@ local BURST = "rbxassetid://138752564928244" -- the light rays turning behind th
 -- a grid with one tile for each crest and tier the player owns, a glowing edge in the colour of its tier and the number
 -- of copies in the corner (the grid look is the owner's reference, 2026-12-18). The tile that is selected has a card at
 -- the side: the weapon the run starts with, the items held from the start, the stat bonus at that tier, and the buttons
--- to equip it or merge 100 copies into the next tier. A crest not owned is not shown: how to get one is in the Unlocks
+-- to equip it or merge copies (Config.CrestTiers.MergeCost) into the next tier. A crest not owned is not shown: how to get one is in the Unlocks
 -- window (owner, 2026-12-22). The client only shows state and sends intent: the Properties of PlayerDataService decide
 -- what the grid says, and the server decides an equip and a merge.
 local CrestController = Owl.CreateController({
@@ -207,19 +208,33 @@ function CrestController:OwlStart()
 
 		-- The card of the selected tile.
 		local crest = Config.Crests[current.id]
-		WindowKit.image(cardBody, crest.Icon or Config.Weapons[crest.Weapon].Icon, 0.5, 0.15, 0.27)
-		WindowKit.label(cardBody, crest.Name, 0.04, 0.295, 0.92, 0.08, "head", WHITE)
+		-- A crest with a companion spirit shows it beside its picture, and its move as one more fact; the top of the card
+		-- is drawn smaller to make the room.
+		local spirit = Config.Spirits[current.id]
+		local icon = crest.Icon or Config.Weapons[crest.Weapon].Icon
+		if spirit then
+			WindowKit.image(cardBody, icon, 0.28, 0.11, 0.19)
+			SpiritView.picture(cardBody, current.id, 0.5, 0.005, 0.46, 0.21)
+		else
+			WindowKit.image(cardBody, icon, 0.5, 0.15, 0.27)
+		end
+		local up = if spirit then 0.09 else 0 -- how far the name, the badge and the facts move up
+		WindowKit.label(cardBody, crest.Name, 0.04, 0.295 - up, 0.92, 0.08, "head", WHITE)
 
 		local tierColor = if current.tier == "Basic" then BASIC_BADGE else CrestEdge.TierColor[current.tier]
-		local badge = WindowKit.box(cardBody, 0.3, 0.385, 0.4, 0.05, tierColor, 8, INK, 3)
+		local badge = WindowKit.box(cardBody, 0.3, 0.385 - up, 0.4, 0.05, tierColor, 8, INK, 3)
 		K.studs(badge, 0.55)
 		WindowKit.label(badge, string.upper(current.tier), 0.05, 0.08, 0.9, 0.84, "head", WHITE)
 
 		-- One box for each fact: what it is over its value.
-		for i, line in details(crest, current.tier) do
+		local facts = details(crest, current.tier)
+		if spirit then
+			table.insert(facts, `Spirit: {spirit.Move}: {SpiritView.info(current.id, current.tier)}`)
+		end
+		for i, line in facts do
 			local head, value = string.match(line, "^(.-): (.*)$")
-			local y = 0.455 + (i - 1) * 0.11
-			local fact = WindowKit.box(cardBody, 0.04, y, 0.92, 0.1, theme.dark, 8, theme.line, 2)
+			local y = 0.455 - up + (i - 1) * 0.102
+			local fact = WindowKit.box(cardBody, 0.04, y, 0.92, 0.096, theme.dark, 8, theme.line, 2)
 			WindowKit.label(fact, head, 0.05, 0.08, 0.9, 0.34, "small", theme.soft).TextXAlignment =
 				Enum.TextXAlignment.Left
 			WindowKit.label(fact, value, 0.05, 0.44, 0.9, 0.48, "body", VALUE).TextXAlignment = Enum.TextXAlignment.Left

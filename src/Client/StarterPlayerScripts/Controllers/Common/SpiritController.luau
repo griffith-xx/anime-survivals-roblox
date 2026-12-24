@@ -9,33 +9,34 @@ local ModelAnimator = require(ReplicatedStorage.Shared.ModelAnimator)
 local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 
 local BESIDE = CFrame.new(2.8, -2.8, 2.6) -- from the owner: to the right, at the feet (the model's origin), behind
-local SEE_THROUGH = 0.2 -- a ghost, so it is not taken for a player
 local RUSH = 0.2 -- seconds it takes to flash down the lane
 local AFTER = 0.25 -- seconds it stands at the end
 local CUTS = 4 -- slashes left down the lane
 local ARC = 160 -- degrees each one sweeps
 local SWEEP = 0.15 -- seconds of one sweep
 local LINGER = 0.3 -- seconds its trail stays
+local WAVE = 0.6 -- seconds a beckoning paw goes on waving once the gems come
+local GOLD = Color3.fromRGB(255, 210, 60)
 
 -- Draws every player's companion spirit, in the lobby and in a run: it floats behind the right shoulder and does its
--- move when the server says so (the attributes SpiritDash and SpiritDashes, SpiritService). What it hits is the
+-- move when the server says so (the attributes SpiritMove and SpiritMoves, SpiritService). What it does is the
 -- server's alone. A pause does not stop a move already being drawn (it takes under a second).
 local SpiritController = Owl.CreateController({
 	Name = "SpiritController",
 })
 
 function SpiritController:OwlInit()
-	self._spirits = {} -- player -> { key, def, tier, model, animator, at, dash, seen, glow }
+	self._spirits = {} -- player -> { key, def, tier, model, animator, at, move, seen, glow }
 end
 
 function SpiritController:_make(plr: Player, id: string, tier: string, def)
 	local assets = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Spirits"):WaitForChild(id)
-	local data = require(assets:WaitForChild(`{id}SpiritData`))
-	local clips = require(assets:WaitForChild(`{id}SpiritClips`))
+	local data = require(assets:WaitForChild(`{def.Model}Data`))
+	local clips = require(assets:WaitForChild(`{def.Model}Clips`))
 	local model = ModelBuild(data, CFrame.new(), `Spirit_{plr.UserId}`)
 	for _, part in model:GetChildren() do
 		if part:IsA("BasePart") and part.Transparency < 1 then
-			part.Transparency = SEE_THROUGH
+			part.Transparency = def.SeeThrough
 			part.CastShadow = false
 		end
 	end
@@ -75,7 +76,7 @@ function SpiritController:_make(plr: Player, id: string, tier: string, def)
 		tier = tier,
 		model = model,
 		animator = animator,
-		seen = plr:GetAttribute("SpiritDashes"),
+		seen = plr:GetAttribute("SpiritMoves"),
 		glow = glow,
 	}
 end
@@ -118,6 +119,24 @@ function SpiritController:_cut(from: CFrame, def)
 	end
 end
 
+-- A gold ring that spreads out as far as the gems are pulled from.
+function SpiritController:_ring(at: Vector3, radius: number)
+	local ring = Instance.new("Part")
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored = true
+	ring.CanCollide, ring.CanQuery, ring.CanTouch = false, false, false
+	ring.CastShadow = false
+	ring.Material = Enum.Material.Neon
+	ring.Color = GOLD
+	ring.Transparency = 0.6
+	ring.Size = Vector3.new(0.1, 4, 4)
+	ring.CFrame = CFrame.new(at - Vector3.new(0, 2.8, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = self._folder
+	TweenService:Create(ring, TweenInfo.new(0.5), { Transparency = 1, Size = Vector3.new(0.1, radius * 2, radius * 2) })
+		:Play()
+	task.delay(0.5, ring.Destroy, ring)
+end
+
 function SpiritController:_drop(plr: Player)
 	local spirit = self._spirits[plr]
 	if spirit then
@@ -145,40 +164,55 @@ function SpiritController:_draw(plr: Player, dt: number)
 		self._spirits[plr] = spirit
 	end
 
-	local dashes = plr:GetAttribute("SpiritDashes")
-	if dashes ~= spirit.seen then
-		spirit.seen = dashes
-		spirit.dash = { from = plr:GetAttribute("SpiritDash"), t = 0, cut = false }
+	local moves = plr:GetAttribute("SpiritMoves")
+	if moves ~= spirit.seen then
+		spirit.seen = moves
+		spirit.move = { from = plr:GetAttribute("SpiritMove"), t = 0, done = false }
 	end
 
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	local facing = CFrame.lookAlong(root.Position, if look.Magnitude > 1e-3 then look.Unit else Vector3.new(0, 0, -1))
 	local target = facing * BESIDE * CFrame.new(0, math.sin(os.clock() * 2) * 0.3, 0)
-	local arm = nil -- degrees the sword arm is turned while it does its move
+	local arm = nil -- degrees the bone def.Arm is turned while it does its move
 
-	local dash = spirit.dash
-	if dash then
-		dash.t += dt
-		local along = math.clamp((dash.t - def.Windup) / RUSH, 0, 1)
-		spirit.at = dash.from * CFrame.new(0, BESIDE.Y, -def.Length * along)
+	local move = spirit.move
+	local dashing = move ~= nil and not def.Gather
+	if move then
+		move.t += dt
+	end
+	if move and dashing then
+		local along = math.clamp((move.t - def.Windup) / RUSH, 0, 1)
+		spirit.at = move.from * CFrame.new(0, BESIDE.Y, -def.Length * along)
 		arm = if along == 0 then 60 else -85 -- raised, then cut
-		if along > 0 and not dash.cut then
-			dash.cut = true
-			self:_cut(dash.from, def)
+		if along > 0 and not move.done then
+			move.done = true
+			self:_cut(move.from, def)
 		end
-		if dash.t >= def.Windup + RUSH + AFTER then
-			spirit.dash = nil
+		if move.t >= def.Windup + RUSH + AFTER then
+			spirit.move = nil
 		end
-	elseif not spirit.at or (spirit.at.Position - target.Position).Magnitude > 60 then
-		spirit.at = target
 	else
-		spirit.at = spirit.at:Lerp(target, 1 - math.exp(-8 * dt))
+		if not spirit.at or (spirit.at.Position - target.Position).Magnitude > 60 then
+			spirit.at = target
+		else
+			spirit.at = spirit.at:Lerp(target, 1 - math.exp(-8 * dt))
+		end
+		if move then
+			arm = -20 + 35 * math.sin(move.t * 18) -- the paw waves
+			if move.t >= def.Windup and not move.done then
+				move.done = true
+				self:_ring(root.Position, def.Gather)
+			end
+			if move.t >= def.Windup + WAVE then
+				spirit.move = nil
+			end
+		end
 	end
 
 	spirit.model:PivotTo(spirit.at)
 	spirit.animator:Step(dt)
 	if arm then
-		spirit.animator.Motors["arm.R"].Transform = CFrame.Angles(math.rad(arm), 0, 0)
+		spirit.animator.Motors[def.Arm].Transform = CFrame.Angles(math.rad(arm), 0, 0)
 	end
 	if spirit.glow and tier == "Rainbow" then
 		spirit.glow.OutlineColor = Color3.fromHSV((os.clock() * 0.3) % 1, 0.8, 1)
