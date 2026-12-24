@@ -4,3 +4,5 @@ src/ReplicatedStorage/Shared/ModelAnimator.luau
 src/ReplicatedStorage/Assets/Models/Enemy/
 # generated enemy model data and clips
 src/ReplicatedStorage/Assets/Enemies/
+# generated companion spirit model data and clips
+src/ReplicatedStorage/Assets/Spirits/

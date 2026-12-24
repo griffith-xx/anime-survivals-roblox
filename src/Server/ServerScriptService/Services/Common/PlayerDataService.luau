@@ -138,6 +138,9 @@ function PlayerDataService:_publishCrests(plr: Player, profile): (string, string
 	self.Client.Copies:SetFor(plr, Crest.view(profile:Get("Crests") or {}, Config.Crests, Config.CrestTiers))
 	self.Client.Equipped:SetFor(plr, equipped)
 	self.Client.EquippedTier:SetFor(plr, tier)
+	-- Every client draws the spirit of this crest beside the player (SpiritController), and a run times its move.
+	plr:SetAttribute("Spirit", equipped)
+	plr:SetAttribute("SpiritTier", tier)
 	return equipped, tier
 end
 

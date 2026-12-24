@@ -118,6 +118,7 @@ end
 -- placeholder neon lines (_lines).
 local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?) -> () } = {
 	Flame = function() end, -- the Flame pickup (PickupService) has its own fire; no hit lines (owner, 2026-12-18)
+	Spirit = function() end, -- a companion spirit's cut is drawn by SpiritController
 	Purple = function(self, folder, flat, _, area)
 		self:_boom(folder, flat, area or 0)
 	end,

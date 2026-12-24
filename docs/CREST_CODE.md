@@ -13,3 +13,4 @@ How crests, their copies and tiers, and crest boxes work in code, and how to tes
 ## Testing
 
 Studio attributes (`StudioGrant`, `StudioGrantCopies`, `StudioChests`, `StudioUnlock`) and the `/boxdemo` chat command: [DEV_TOOLS.md](DEV_TOOLS.md).
+- Companion spirits (owner, 2026-12-24): `Config/Spirits.luau` (one row a crest), `PlayerDataService` puts the attributes `Spirit` and `SpiritTier` on the player, `SpiritService` (run) times the move and hits (`SpiritDash`, `SpiritDashes`), `SpiritController` (both modes) draws the model from `Assets/Spirits/<id>/`.

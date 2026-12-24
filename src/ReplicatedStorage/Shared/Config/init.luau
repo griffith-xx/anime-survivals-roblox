@@ -246,6 +246,7 @@ Config.Unlocked = {
 Config.Missions = require(script.Missions)
 Config.ItemUnlocks = require(script.ItemUnlocks)
 Config.Pickups = require(script.Pickups)
+Config.Spirits = require(script.Spirits)
 
 Config.Knockback = {
 	Seconds = 0.25, -- how long a push takes; the speed falls evenly to 0 over it
@@ -551,6 +552,12 @@ local ITEM_STATS = {
 
 function Config.validate()
 	Pickups.check(Config.Pickups.Kinds)
+	for id, spirit in Config.Spirits do
+		assert(Config.Crests[id], `Config.Spirits.{id}: no crest {id}`)
+		for _, tier in Config.CrestTiers.Order do
+			assert((spirit.Every[tier] or 0) > 0, `Config.Spirits.{id}.Every.{tier}: seconds above 0`)
+		end
+	end
 	for id, def in Config.Weapons do
 		assert(def.Name == id, `Config.Weapons.{id}: Name must be "{id}"`)
 		assert(

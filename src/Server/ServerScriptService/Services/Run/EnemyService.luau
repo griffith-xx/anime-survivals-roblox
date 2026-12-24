@@ -586,6 +586,12 @@ function EnemyService:Purge(struck: { number }, deadXZ: { number }): number
 end
 
 -- The party's kills in this run. A destroyed grave is not one.
+-- The Hp of a chaser that appears now (a companion spirit's damage follows it).
+function EnemyService:ChaserHp(): number
+	local _, hpMul = Timeline.at(Config.Timeline, self.RunDirector:Elapsed())
+	return Config.Enemy.Hp[1] * hpMul * self._difficulty.Hp * partyHp()
+end
+
 function EnemyService:Kills(): number
 	return self._kills
 end

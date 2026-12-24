@@ -1,0 +1,60 @@
+# Companion spirit: the Ronin
+
+The first of the companion spirits. Built; the owner passed it in Studio on 2026-12-24 (a lobby screenshot). A first version was a fox; the owner asked for a floating ronin, to match the crest.
+
+## Intent
+
+Owner, 2026-12-24: crests are not worth collecting. A crest with a spirit is something others see, that the player wants, and that changes a run with a signature move. Start with the Ronin, judge it in play, then decide on a spirit for the Starter crest and one more. Not all 13 crests get one.
+
+## Goals
+
+- The Ronin floats by its owner in the lobby and in a run, and every player sees it.
+- Every so often it does a move that is plainly seen and worth waiting for, with no button.
+- A higher tier looks better and moves more often.
+
+## Non-goals
+
+- No spirit for the other crests yet.
+- No change to the merge cost, box odds, saved ids or the crest's starting weapon and stat bonus.
+- No spirit levels and no spirit in the weapon or item slots.
+
+## Anti-goals
+
+- It hides enemies or the player's own character.
+- The client decides when the move hits or for how much.
+- The move is one more hit nobody notices.
+
+## Design
+
+All of this is a proposal of the builder unless the owner changes it.
+
+- **Whose:** the spirit of the Ronin crest. Its id and its Katana stay.
+- **Body:** a see-through ghost with no legs, fading to smoke below, about as tall as a player, so it is not taken for one.
+- **Following:** behind the right shoulder, bobbing. Turns the way its owner walks.
+- **The move, "Iai Flash":** when it is ready and an enemy is within 55 studs, the Ronin holds its sword raised for 0.4 s (it does not grow; owner, 2026-12-24), and flashes in a line from its owner through the thickest crowd, 50 studs long and 10 wide (30 at first; owner, 2026-12-24: farther), leaving 4 slashes like the Katana's, white fading to red (owner, 2026-12-24). It cuts everything in the lane once, then goes back.
+- **Model as built:** the owner's voxel rig (`RoninSpiritData`, `RoninSpiritClips`, clip `Walk`); code turns the bone `arm.R`, which holds the sword.
+- **Damage:** 3 times the Hp a chaser has at that moment of the run (so it stays useful late), times Might. Bosses, minibosses and Death take the same number, a small share of theirs.
+- **How often and look, by tier:**
+
+| Tier | Seconds between | Look |
+|---|---|---|
+| Basic | 15 | plain |
+| Gold | 13 | gold glow |
+| Rainbow | 11 | turning rainbow glow, a trail |
+| Secret | 9 | red glow, a trail, a little bigger |
+
+- The timer stands still while the run is paused. A downed player's Ronin does nothing.
+
+## Approaches
+
+1. **The server decides the move, every client draws the Ronin (chosen).** The server puts the spirit and its tier on the player as attributes, runs the timer and hits the lane; each client moves the model itself. Smooth, cheap, and nothing to cheat.
+2. **The server moves a real model.** Simpler to picture, but it replicates jerkily.
+3. **The spirit as a hidden weapon in the loadout.** Reuses weapon code, but it would show in slot lists and needs levels it does not have.
+
+## The model (from the owner)
+
+- `src/ReplicatedStorage/Assets/Spirits/Ronin/`: `RoninSpiritData.luau` and `RoninSpiritClips.luau`, the format of the enemy models.
+
+## To check in Studio
+
+The Ronin follows in lobby and run and others see it; the move fires only with an enemy in reach, hits the lane and nothing else, stops during a pause; it looks right in size, facing and see-through.
