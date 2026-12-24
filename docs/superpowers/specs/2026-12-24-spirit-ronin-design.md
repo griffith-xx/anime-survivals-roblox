@@ -90,3 +90,7 @@ It walks at its owner's side. Starlight Ray: when an enemy is within 45 studs it
 ## Wanderer: tanuki (2026-12-24)
 
 It walks at its owner's side. Belly Drum: it pats its belly for 0.6 s, then coins pop up round the owner and fly to them, and they get 5 base Gold (`RewardService:Shower`, multiplied like the rest of the run's Gold). It waits for nothing and hurts no one. Every 45, 40, 35 and 30 s by tier, about 170 to 250 base Gold over a 25 minute run, where the clock alone gives 250; all proposals.
+
+## Cryomancer: pirate penguin (2026-12-24)
+
+It walks at its owner's side. Belly Slide: when an enemy is within 40 studs it raises its sword, then slides on its belly from the nearest one to the next not yet taken within 15 studs, 8 at most, cutting each for 2 times a chaser's Hp times the player's damage and freezing it for 3 s times the player's duration (`EnemyService:HitFreezeHops`); bosses and graves are cut but not frozen. One that lives goes into the Frost Nova's ice block as the penguin passes, on an icy track, and it comes back. The server hits them all at once; the slide is the look (`SpiritController:Slide`). Every 14, 12, 10 and 8 s by tier; all proposals. A freeze round the owner was planned first and dropped by the owner as a repeat; the slide was then tried with damage only (4 times) and with a freeze only, before the owner settled on both with the damage halved.

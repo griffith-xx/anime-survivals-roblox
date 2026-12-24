@@ -93,7 +93,7 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 		if not self.GemService:AnyWithin(x, z, def.Gather) then
 			return -- ready, and waits for a gem
 		end
-	elseif def.Push or def.Strikes or def.Smoke then
+	elseif def.Push or def.Strikes or def.Smoke or def.Hops then
 		if not self.EnemyService:NearestSpot(x, z, def.Push or def.Smoke or def.Range) then
 			return -- ready, and waits for an enemy this near
 		end
@@ -143,8 +143,14 @@ function SpiritService:_strike(plr: Player, def, mine, root: BasePart)
 	local damage = def.DamageHp * self.EnemyService:ChaserHp() * self.LoadoutService:Mods(plr).damage
 	local x, z = mine.x, mine.z
 	local hits, kills
-	local bolts = nil -- where lightning falls, for the clients to draw
-	if def.Strikes then
+	local bolts = nil -- what else the clients draw it with: where lightning falls, or a slide's path
+	if def.Hops then
+		x, z = root.Position.X, root.Position.Z
+		local seconds = def.FreezeSeconds * self.LoadoutService:Mods(plr).duration
+		bolts = { seconds }
+		hits, kills =
+			self.EnemyService:HitFreezeHops(x, z, def.Range, def.Hops, def.Jump, seconds, damage, struck, deadXZ, bolts)
+	elseif def.Strikes then
 		x, z, bolts = root.Position.X, root.Position.Z, {}
 		if self.EnemyService:NearestSpots(x, z, def.Range, def.Strikes, bolts) == 0 then
 			return -- they are all gone
@@ -164,7 +170,7 @@ function SpiritService:_strike(plr: Player, def, mine, root: BasePart)
 		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
 	end
 	if hits > 0 then
-		local id = if def.Ray then "SpiritRay" else "Spirit"
+		local id = if def.Ray then "SpiritRay" elseif def.Hops then "SpiritSlide" else "Spirit"
 		self.WeaponService:Emit({ plr.UserId, x, z, table.unpack(struck, 1, 4 * hits) }, bolts, id, nil)
 	end
 end

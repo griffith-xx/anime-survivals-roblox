@@ -19,6 +19,8 @@ local WAVE = 0.6 -- seconds a beckoning paw goes on waving once the gems come
 local SPIN = 0.5 -- seconds a showdown takes to go once round its owner
 local SHOTS = 12 -- tracers fired on the way
 local ORBIT = 4 -- studs from its owner while it goes round
+local HOP = 0.07 -- seconds a belly slide takes from one enemy to the next
+local ICE = Color3.fromRGB(150, 220, 255)
 local GOLD = Color3.fromRGB(255, 210, 60)
 -- A singularity: the two colours of the Infinity crest's weapons, and what they make together.
 local BLUE = Color3.fromRGB(48, 184, 255)
@@ -276,6 +278,76 @@ function SpiritController:_shot(from: Vector3, way: Vector3, reach: number)
 	task.delay(0.15, tracer.Destroy, tracer)
 end
 
+-- A belly slide through the ones the server struck (swing: the seconds of the freeze, then x, z, iced of each in turn).
+function SpiritController:Slide(userId: number, swing: { number })
+	local plr = Players:GetPlayerByUserId(userId)
+	local spirit = plr and self._spirits[plr]
+	if not spirit then
+		return
+	end
+	local points, iced = { spirit.at.Position }, {}
+	for k = 2, #swing, 3 do
+		table.insert(points, Vector3.new(swing[k], spirit.at.Y, swing[k + 1]))
+		iced[#points] = swing[k + 2] == 1
+	end
+	spirit.slide = { points = points, iced = iced, seconds = swing[1], t = 0, passed = 1 }
+end
+
+-- The ice block over one it passes, the Frost Nova's own, for as long as that one stays frozen.
+function SpiritController:_iceBlock(spot: Vector3, seconds: number)
+	local fx = Config.Weapons.FrostNova.Fx
+	local size = Vector3.one * fx.BlockSize
+	local at = CFrame.new(spot.X, fx.BlockSize / 2, spot.Z) * CFrame.Angles(0, math.random() * math.pi, 0)
+	local block = self:_glowPart(Enum.PartType.Block, fx.BlockColor, at, size * 0.5)
+	block.Material = Enum.Material.Ice
+	block.Transparency = fx.BlockAlpha
+	TweenService:Create(block, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = size })
+		:Play()
+	task.delay(seconds, block.Destroy, block)
+end
+
+-- Takes a sliding spirit on, leaving an icy track, and ice round each one it passes that lives (a burst on the others). Returns how it lies on its belly, or
+-- nothing once it is through; it then goes back to its owner as it always follows.
+function SpiritController:_slide(spirit, dt: number): CFrame?
+	local slide = spirit.slide
+	local points = slide.points
+	slide.t += dt
+	local done = math.min(math.floor(slide.t / HOP), #points - 1)
+	while slide.passed <= done do
+		local from, to = points[slide.passed], points[slide.passed + 1]
+		slide.passed += 1
+		local length = (to - from).Magnitude
+		if length > 0.1 then
+			local low = Vector3.new(0, 0.2, 0)
+			local track = self:_glowPart(
+				Enum.PartType.Block,
+				ICE,
+				CFrame.lookAt((from + to) / 2 + low, to + low),
+				Vector3.new(1.4, 0.2, length)
+			)
+			track.Transparency = 0.3
+			TweenService:Create(track, TweenInfo.new(0.5), { Transparency = 1, Size = Vector3.new(0.2, 0.1, length) })
+				:Play()
+			task.delay(0.5, track.Destroy, track)
+		end
+		if slide.iced[slide.passed] then
+			self:_iceBlock(to, slide.seconds - slide.t)
+		else
+			self:_blast(to + Vector3.new(0, 1, 0), ICE, 3)
+		end
+	end
+	if done >= #points - 1 then
+		spirit.slide = nil
+		return nil
+	end
+	local from, to = points[done + 1], points[done + 2]
+	local way = (to - from) * Vector3.new(1, 0, 1)
+	local position = from:Lerp(to, slide.t / HOP - done)
+	spirit.at = CFrame.lookAlong(position, if way.Magnitude > 1e-3 then way.Unit else spirit.at.LookVector)
+	-- Head first, belly down; the model's origin is at its feet.
+	return spirit.at * CFrame.new(0, 0.8, 1.5) * CFrame.Angles(math.rad(-90), 0, 0)
+end
+
 -- The same spot beside the owner, put on whatever is under it, so a spirit that walks stays down when its owner jumps.
 function SpiritController:_onGround(at: CFrame, root: BasePart): CFrame
 	local skip = { self._folder }
@@ -367,6 +439,11 @@ function SpiritController:_draw(plr: Player, dt: number)
 			if move.t >= def.Windup + WAVE then
 				spirit.move = nil
 			end
+		elseif move and def.Hops then
+			arm = 160 -- the sword held out ahead; Slide takes it off when the server has struck
+			if move.t >= def.Windup + WAVE then
+				spirit.move = nil
+			end
 		elseif move and def.Gold then
 			arm = 55 + 25 * math.sin(move.t * 22) -- pats its belly; CoinController draws the coins
 			if move.t >= def.Windup + WAVE then
@@ -425,7 +502,8 @@ function SpiritController:_draw(plr: Player, dt: number)
 		end
 	end
 
-	spirit.model:PivotTo(spirit.at)
+	local lying = if spirit.slide then self:_slide(spirit, dt) else nil
+	spirit.model:PivotTo(lying or spirit.at)
 	if def.Ground then
 		-- Walks while it gets somewhere, stands when it does not.
 		local playing = if last and (spirit.at.Position - last.Position).Magnitude > dt * 1.5 then "Walk" else "Idle"

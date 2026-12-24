@@ -275,6 +275,41 @@ function EnemyService:HitChain(
 	return self:_strike(n, damage, struck, deadXZ)
 end
 
+-- Damages and freezes the nearest enemy within `range` of (x, z), then the nearest one not yet taken within `jumpRange`
+-- of it, and so on, `hops` at most. Bosses and graves are hurt but not frozen. Each is added to `path` as x, z, iced in
+-- that order (iced is 1 for one that is frozen and lives). Returns (hits, kills).
+function EnemyService:HitFreezeHops(
+	x: number,
+	z: number,
+	range: number,
+	hops: number,
+	jumpRange: number,
+	seconds: number,
+	damage: number,
+	struck: { number },
+	deadXZ: { number },
+	path: { number }
+): (number, number)
+	local sim, seen, idx = self._sim, self._seen, self._hitIdx
+	if EnemySim.nearest(sim, x, z, range, 1, idx) == 0 then
+		return 0, 0
+	end
+	table.clear(seen)
+	seen[idx[1]] = true
+	local n = EnemySim.addChain(sim, idx[1], hops - 1, jumpRange, idx, 1, seen)
+	-- The freeze and the path come first: _strike removes the dead by swap, which would leave the indices stale.
+	EnemySim.slowAll(sim, idx, n, 1, seconds, Config.Enemy.Heavy)
+	for k = 1, n do
+		local i = idx[k]
+		local kind = sim.kinds[i]
+		local iced = kind ~= GRAVE_KIND and not Config.Enemy.Heavy[kind] and sim.hps[i] > damage
+		table.insert(path, sim.xs[i])
+		table.insert(path, sim.zs[i])
+		table.insert(path, if iced then 1 else 0)
+	end
+	return self:_strike(n, damage, struck, deadXZ)
+end
+
 -- Damages everyone within `radius` of (x, z) and pushes each one that is not a boss `knockback` studs away from it.
 -- The push comes first: _strike removes the dead by swap, which would leave the indices stale.
 function EnemyService:HitCircle(

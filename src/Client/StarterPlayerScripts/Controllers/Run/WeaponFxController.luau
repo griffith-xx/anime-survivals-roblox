@@ -85,6 +85,7 @@ local WeaponFxController = Owl.CreateController({
 })
 
 function WeaponFxController:OwlInit()
+	self.SpiritController = Owl.GetController("SpiritController")
 	self.WeaponService = Owl.GetService("WeaponService")
 	self.RunDirectorService = Owl.GetService("RunDirectorService")
 	self._katanas = {} -- Player -> its katana, from the first swing on
@@ -132,6 +133,10 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 	-- flat[5], flat[6] is where the one enemy it struck stands.
 	SpiritRay = function(self, folder, flat)
 		self:_spiritRay(folder, flat[1], flat[5], flat[6])
+	end,
+	-- A spirit's belly slide is its own body moving, so SpiritController draws it; it makes no sound for now (owner).
+	SpiritSlide = function(self, _, flat, swing)
+		self.SpiritController:Slide(flat[1], swing)
 	end,
 	Purple = function(self, folder, flat, _, area)
 		self:_boom(folder, flat, area or 0)
