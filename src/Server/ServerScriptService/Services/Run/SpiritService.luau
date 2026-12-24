@@ -5,6 +5,7 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local SAMPLES = 12 -- enemies tried to find the thickest crowd
+local BURN_TICK = 0.5 -- seconds between the hits of a burning lane
 
 -- The moves of the companion spirits (Config.Spirits). PlayerDataService names each player's spirit in the attributes
 -- Spirit and SpiritTier; this Service times the move and does it. Clients draw it from SpiritMove (where it starts and
@@ -34,6 +35,7 @@ function SpiritService:OwlInit()
 	self._state = {} -- player -> { left = seconds to the next move, windup = seconds to the strike, x, z, dx, dz }
 	self._struck = {}
 	self._deadXZ = {}
+	self._burns = {} -- lanes left burning: { plr, x, z, dx, dz, def, damage, ticks, wait }
 end
 
 function SpiritService:OwlStart()
@@ -55,6 +57,7 @@ function SpiritService:OwlStart()
 				self._state[plr] = nil -- a downed player's spirit does nothing
 			end
 		end
+		self:_stepBurns(dt)
 	end)
 end
 
@@ -141,6 +144,20 @@ function SpiritService:_strike(plr: Player, def, mine, root: BasePart)
 	end
 	local struck, deadXZ = self._struck, self._deadXZ
 	local damage = def.DamageHp * self.EnemyService:ChaserHp() * self.LoadoutService:Mods(plr).damage
+	if def.Burn then
+		table.insert(self._burns, {
+			plr = plr,
+			x = mine.x,
+			z = mine.z,
+			dx = mine.dx,
+			dz = mine.dz,
+			def = def,
+			damage = damage,
+			ticks = math.floor(def.Burn / BURN_TICK),
+			wait = 0,
+		})
+		return
+	end
 	local x, z = mine.x, mine.z
 	local hits, kills
 	local bolts = nil -- what else the clients draw it with: where lightning falls, or a slide's path
@@ -166,12 +183,50 @@ function SpiritService:_strike(plr: Player, def, mine, root: BasePart)
 		hits, kills =
 			self.EnemyService:HitLane(x, z, mine.dx, mine.dz, def.Length, def.Width / 2, damage, 0, struck, deadXZ)
 	end
+	local id = if def.Ray then "SpiritRay" elseif def.Hops then "SpiritSlide" else "Spirit"
+	self:_after(plr, x, z, hits, kills, id, bolts)
+end
+
+-- What follows a hit: a gem where each one died, and the hit sent to the clients.
+function SpiritService:_after(plr: Player, x: number, z: number, hits: number, kills: number, id: string, extra)
 	for k = 1, kills do
-		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
+		self.GemService:Drop(self._deadXZ[2 * k - 1], self._deadXZ[2 * k])
 	end
 	if hits > 0 then
-		local id = if def.Ray then "SpiritRay" elseif def.Hops then "SpiritSlide" else "Spirit"
-		self.WeaponService:Emit({ plr.UserId, x, z, table.unpack(struck, 1, 4 * hits) }, bolts, id, nil)
+		self.WeaponService:Emit({ plr.UserId, x, z, table.unpack(self._struck, 1, 4 * hits) }, extra, id, nil)
+	end
+end
+
+-- The lanes left burning hurt what stands in them. By the run clock, so a pause holds them.
+function SpiritService:_stepBurns(dt: number)
+	for i = #self._burns, 1, -1 do
+		-- A pause can start inside this loop (gathered XP fills the bar), so it is checked for each lane.
+		if not self.RunDirector:IsActive() then
+			return
+		end
+		local burn = self._burns[i]
+		burn.wait -= dt
+		if burn.wait <= 0 then
+			burn.wait += BURN_TICK
+			burn.ticks -= 1
+			local def = burn.def
+			local hits, kills = self.EnemyService:HitLane(
+				burn.x,
+				burn.z,
+				burn.dx,
+				burn.dz,
+				def.Length,
+				def.Width / 2,
+				burn.damage,
+				0,
+				self._struck,
+				self._deadXZ
+			)
+			self:_after(burn.plr, burn.x, burn.z, hits, kills, "Spirit", nil)
+			if burn.ticks <= 0 then
+				table.remove(self._burns, i)
+			end
+		end
 	end
 end
 

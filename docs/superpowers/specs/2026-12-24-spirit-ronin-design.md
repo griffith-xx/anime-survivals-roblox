@@ -94,3 +94,7 @@ It walks at its owner's side. Belly Drum: it pats its belly for 0.6 s, then coin
 ## Cryomancer: pirate penguin (2026-12-24)
 
 It walks at its owner's side. Belly Slide: when an enemy is within 40 studs it raises its sword, then slides on its belly from the nearest one to the next not yet taken within 15 studs, 8 at most, cutting each for 2 times a chaser's Hp times the player's damage and freezing it for 3 s times the player's duration (`EnemyService:HitFreezeHops`); bosses and graves are cut but not frozen. One that lives goes into the Frost Nova's ice block as the penguin passes, on an icy track, and it comes back. The server hits them all at once; the slide is the look (`SpiritController:Slide`). Every 14, 12, 10 and 8 s by tier; all proposals. A freeze round the owner was planned first and dropped by the owner as a repeat; the slide was then tried with damage only (4 times) and with a freeze only, before the owner settled on both with the damage halved.
+
+## Firewalker: phoenix (2026-12-24)
+
+It flies, so it floats. Phoenix Flight: when an enemy is within 45 studs it dives 45 studs toward the thickest crowd and leaves a lane 9 studs wide burning for 4 s, which hits what stands in it every half second (`EnemyService:HitLane`) for half a chaser's Hp times the player's damage, 4 chaser Hp if it stays. The fire is timed by the run clock, so a pause holds the hits. Unlike Fire Steps, the lane is laid away from the owner at once, wherever the crowd is. Every 16, 14, 12 and 10 s by tier; all proposals. The flames are the Fire Steps' own texture.

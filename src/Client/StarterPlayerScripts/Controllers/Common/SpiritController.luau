@@ -21,6 +21,7 @@ local SHOTS = 12 -- tracers fired on the way
 local ORBIT = 4 -- studs from its owner while it goes round
 local HOP = 0.07 -- seconds a belly slide takes from one enemy to the next
 local ICE = Color3.fromRGB(150, 220, 255)
+local FLAMES = 6 -- pieces a burning lane is lit in
 local GOLD = Color3.fromRGB(255, 210, 60)
 -- A singularity: the two colours of the Infinity crest's weapons, and what they make together.
 local BLUE = Color3.fromRGB(48, 184, 255)
@@ -116,6 +117,37 @@ function SpiritController:_cut(from: CFrame, def)
 			TweenService:Create(blade, TweenInfo.new(SWEEP, Enum.EasingStyle.Linear), { CFrame = finish }):Play()
 		end)
 		task.delay(wait + SWEEP + LINGER, blade.Destroy, blade)
+	end
+end
+
+-- The lane a phoenix leaves burning: flames (the Fire Steps' own) and a glow on the ground, lit a piece at a time as it
+-- flies over. shortcut: it burns on real time, so a pause lets the flames out early; hold them if that is noticed.
+function SpiritController:_fire(from: CFrame, def)
+	local fx = Config.Weapons.FireSteps.Fx
+	local piece = def.Length / FLAMES
+	for i = 1, FLAMES do
+		task.delay((i - 1) / FLAMES * RUSH, function()
+			local middle = from * CFrame.new(0, -2.7, -piece * (i - 0.5))
+			local glow = self:_glowPart(Enum.PartType.Block, fx.Heat, middle, Vector3.new(def.Width, 0.1, piece))
+			glow.Transparency = 0.7
+			local flames = Instance.new("ParticleEmitter")
+			flames.Texture = fx.Fire
+			flames.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+			flames.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+			flames.LightEmission = 0.3
+			flames.LightInfluence = 0
+			flames.Size = NumberSequence.new(1.8, 1.2)
+			flames.Lifetime = NumberRange.new(0.5, 0.8)
+			flames.Speed = NumberRange.new(1, 3)
+			flames.Shape = Enum.ParticleEmitterShape.Box
+			flames.Rate = 30
+			flames.Parent = glow
+			task.delay(def.Burn, function()
+				flames.Enabled = false
+				TweenService:Create(glow, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+				task.delay(0.8, glow.Destroy, glow)
+			end)
+		end)
 	end
 end
 
@@ -410,10 +442,16 @@ function SpiritController:_draw(plr: Player, dt: number)
 	if move and dashing then
 		local along = math.clamp((move.t - def.Windup) / RUSH, 0, 1)
 		spirit.at = move.from * CFrame.new(0, BESIDE.Y, -def.Length * along)
-		arm = if along == 0 then 60 else -85 -- raised, then cut
+		if not def.Burn then
+			arm = if along == 0 then 60 else -85 -- raised, then cut
+		end
 		if along > 0 and not move.done then
 			move.done = true
-			self:_cut(move.from, def)
+			if def.Burn then
+				self:_fire(move.from, def)
+			else
+				self:_cut(move.from, def)
+			end
 		end
 		if move.t >= def.Windup + RUSH + AFTER then
 			spirit.move = nil

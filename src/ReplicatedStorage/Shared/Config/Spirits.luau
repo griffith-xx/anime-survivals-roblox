@@ -8,7 +8,8 @@
 -- one with Ray shoots light at the one enemy with the most Hp within Range (DamageHp);
 -- one with Hops slides from the nearest enemy within Range to the next, Jump studs at most, hurting and freezing each
 -- (DamageHp, FreezeSeconds);
--- one with Gold gives its owner that much base Gold, multiplied like the rest of the run's Gold;
+-- one with Burn flies down a lane (Range, Length, Width) and leaves it burning that many seconds (DamageHp each half
+-- second); one with Gold gives its owner that much base Gold, multiplied like the rest of the run's Gold;
 -- one with Smoke slows everyone that near its owner (Slow, SlowSeconds), unhurt; any other cuts a lane (Range, Length, Width, DamageHp). Design: docs/superpowers/specs/2026-12-24-spirit-ronin-design.md. Every number is a proposal. This file
 -- requires nothing.
 return {
@@ -133,6 +134,20 @@ return {
 		Jump = 15, -- studs at most from one to the next
 		FreezeSeconds = 3, -- times the player's duration
 		DamageHp = 2, -- times the Hp a chaser has at that moment, times the player's damage
+	},
+	Firewalker = {
+		Move = "Phoenix Flight",
+		Info = "Flies through a crowd and leaves it burning",
+		Model = "Phoenix",
+		Arm = "head", -- not turned: its wings do the work
+		Scale = 0.5,
+		Every = { Basic = 16, Gold = 14, Rainbow = 12, Secret = 10 },
+		Windup = 0.4,
+		Range = 45, -- studs: it flies only when an enemy is this near
+		Length = 45, -- the lane it flies and leaves burning, from its owner
+		Width = 9,
+		Burn = 4, -- seconds the lane burns, in run time
+		DamageHp = 0.5, -- each half second: times the Hp a chaser has at that moment, times the player's damage
 	},
 	Ronin = {
 		Move = "Iai Flash",
