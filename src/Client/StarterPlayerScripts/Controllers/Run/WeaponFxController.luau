@@ -59,6 +59,10 @@ local KUNAI = meshOf(weaponAsset("KunaiFan")) :: MeshPart
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 local SPIRIT_BOLT = Color3.fromRGB(255, 220, 40) -- yellow, so it is told from the Lightning weapon's blue
+-- A companion spirit's ray of light, and how long it takes to thin away.
+local RAY_CORE = Color3.fromRGB(255, 255, 232)
+local RAY_HALO = Color3.fromRGB(180, 128, 255)
+local RAY_SECONDS = 0.45
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 -- The look settings of each weapon live in its Config/Weapons file, under Fx.
 local KATANA_FX = Config.Weapons.Katana.Fx
@@ -124,6 +128,10 @@ local DRAW: { [string]: (any, Folder, { number }, { number }?, number?, boolean?
 		if swing then
 			self:_spiritBolts(folder, flat[1], swing)
 		end
+	end,
+	-- flat[5], flat[6] is where the one enemy it struck stands.
+	SpiritRay = function(self, folder, flat)
+		self:_spiritRay(folder, flat[1], flat[5], flat[6])
 	end,
 	Purple = function(self, folder, flat, _, area)
 		self:_boom(folder, flat, area or 0)
@@ -339,6 +347,35 @@ local function neonPart(folder: Folder, color: Color3, size: Vector3, cframe: CF
 	part.CFrame = cframe
 	part.Parent = folder
 	return part
+end
+
+-- The ray of light a companion spirit fires from its wand: a white core in a wider violet halo that both thin away, and
+-- a flash at each end, the far one bigger. Its owner hears the Prism Beam's shot.
+function WeaponFxController:_spiritRay(folder: Folder, userId: number, x: number, z: number)
+	local spirits = workspace:FindFirstChild("Spirits")
+	local model = spirits and spirits:FindFirstChild(`Spirit_{userId}`)
+	if not model then
+		return
+	end
+	local from = (model:GetPivot() * CFrame.new(1.2, 2.1, -0.6)).Position -- about the tip of its wand
+	local to = Vector3.new(x, Config.Enemy.Y + 1, z)
+	local along = CFrame.lookAt((from + to) / 2, to)
+	local length = (to - from).Magnitude
+	local fading = TweenInfo.new(RAY_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	for i, width in { 0.8, 2.4 } do
+		local color = if i == 1 then RAY_CORE else RAY_HALO
+		local beam = neonPart(folder, color, Vector3.new(width, width, length), along)
+		beam.Transparency = if i == 1 then 0 else 0.55
+		TweenService:Create(beam, fading, { Size = Vector3.new(0.05, 0.05, length), Transparency = 1 }):Play()
+		Debris:AddItem(beam, RAY_SECONDS)
+	end
+	for spot, size in { [from] = 3, [to] = 9 } do
+		local flash = neonPart(folder, if spot == to then RAY_HALO else RAY_CORE, Vector3.one, CFrame.new(spot))
+		flash.Shape = Enum.PartType.Ball
+		TweenService:Create(flash, fading, { Size = Vector3.one * size, Transparency = 1 }):Play()
+		Debris:AddItem(flash, RAY_SECONDS)
+	end
+	self:_playOwn(userId, "PrismBeam")
 end
 
 -- Placeholder look of a weapon with no entry in DRAW: one thin neon line from the player to each target.

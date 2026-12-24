@@ -7,6 +7,14 @@ local function one(x: number, z: number)
 	return s
 end
 
+local strong = EnemySim.new(4)
+EnemySim.spawn(strong, 1, 2, 0, 10)
+EnemySim.spawn(strong, 1, 8, 0, 90)
+EnemySim.spawn(strong, 5, 1, 0, 500) -- a kind to leave out
+EnemySim.spawn(strong, 1, 60, 0, 999) -- out of range
+assert(EnemySim.toughest(strong, 0, 0, 20, 5) == 2, "the most Hp in range, the skipped kind left out")
+assert(EnemySim.toughest(strong, 200, 0, 20) == nil, "none in range")
+
 local sim = EnemySim.new(2)
 assert(EnemySim.spawn(sim, 1, 0, 0, 10) == 1 and EnemySim.spawn(sim, 1, 5, 5, 10) == 2)
 assert(sim.count == 2 and EnemySim.spawn(sim, 1, 0, 0, 10) == nil)

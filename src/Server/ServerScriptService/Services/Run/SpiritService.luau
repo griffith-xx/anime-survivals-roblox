@@ -96,7 +96,12 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 			return -- ready, and waits for an enemy this near
 		end
 	else
-		local tx, tz = self.EnemyService:DensestSpot(x, z, def.Range, def.Radius or def.Width, SAMPLES)
+		local tx, tz
+		if def.Ray then
+			tx, tz = self.EnemyService:ToughestSpot(x, z, def.Range)
+		else
+			tx, tz = self.EnemyService:DensestSpot(x, z, def.Range, def.Radius or def.Width, SAMPLES)
+		end
 		if not tx then
 			return -- ready, and waits for an enemy
 		end
@@ -139,6 +144,9 @@ function SpiritService:_strike(plr: Player, def, mine, root: BasePart)
 			return -- they are all gone
 		end
 		hits, kills = self.EnemyService:HitSpots(bolts, def.Splash, damage, struck, deadXZ)
+	elseif def.Ray then
+		x, z = root.Position.X, root.Position.Z
+		hits, kills = self.EnemyService:HitToughest(x, z, def.Range, damage, struck, deadXZ)
 	elseif def.Radius then
 		x, z = mine.tx, mine.tz
 		hits, kills = self.EnemyService:HitCircle(x, z, def.Radius, damage, def.PushBy, struck, deadXZ)
@@ -150,7 +158,8 @@ function SpiritService:_strike(plr: Player, def, mine, root: BasePart)
 		self.GemService:Drop(deadXZ[2 * k - 1], deadXZ[2 * k])
 	end
 	if hits > 0 then
-		self.WeaponService:Emit({ plr.UserId, x, z, table.unpack(struck, 1, 4 * hits) }, bolts, "Spirit", nil)
+		local id = if def.Ray then "SpiritRay" else "Spirit"
+		self.WeaponService:Emit({ plr.UserId, x, z, table.unpack(struck, 1, 4 * hits) }, bolts, id, nil)
 	end
 end
 

@@ -449,6 +449,33 @@ function EnemyService:NearestSpot(x: number, z: number, range: number): (number?
 	return sim.xs[i], sim.zs[i]
 end
 
+-- Where the enemy with the most Hp within `range` of (x, z) stands, graves left out, or nil when there is none.
+function EnemyService:ToughestSpot(x: number, z: number, range: number): (number?, number?)
+	local sim = self._sim
+	local i = EnemySim.toughest(sim, x, z, range, GRAVE_KIND)
+	if not i then
+		return nil, nil
+	end
+	return sim.xs[i], sim.zs[i]
+end
+
+-- Damages only the enemy with the most Hp within `range` of (x, z), graves left out. Returns (hits, kills).
+function EnemyService:HitToughest(
+	x: number,
+	z: number,
+	range: number,
+	damage: number,
+	struck: { number },
+	deadXZ: { number }
+): (number, number)
+	local i = EnemySim.toughest(self._sim, x, z, range, GRAVE_KIND)
+	if not i then
+		return 0, 0
+	end
+	self._hitIdx[1] = i
+	return self:_strike(1, damage, struck, deadXZ)
+end
+
 -- Where the `count` nearest enemies within `range` of (x, z) stand, nearest first, written into `out` as a flat
 -- { x1, z1, x2, z2, ... } list (cleared first). Returns how many.
 function EnemyService:NearestSpots(x: number, z: number, range: number, count: number, out: { number }): number

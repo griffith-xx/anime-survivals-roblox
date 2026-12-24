@@ -82,3 +82,7 @@ It walks at its owner's side. Five Seals: five paper talismans fly to the thicke
 ## Shinobi: ninja frog (owner, 2026-12-24)
 
 It walks at its owner's side. Smoke Veil: when an enemy is within 18 studs of the owner, it throws a smoke bomb down and everyone that near walks 60% slower for 4 s (`EnemyService:Drag` with no pull), unhurt; bosses are not slowed, and an enemy that comes in later is not either. Every 12, 10, 9 and 7 s by tier; all proposals.
+
+## Archmage: wizard rabbit (2026-12-24)
+
+It walks at its owner's side. Starlight Ray: when an enemy is within 45 studs it raises its wand for 0.6 s, then a ray of light hits one enemy, the one with the most Hp (`EnemyService:HitToughest`, graves left out), so a miniboss or Death comes first, for 30 times a chaser's Hp times the player's damage. Every 30, 26, 22 and 18 s by tier, long because the hit is so strong (owner); all proposals. First built as a meteor on that spot; the owner found it the same as the Meteor Staff and asked for one very strong ray instead.

@@ -121,6 +121,20 @@ function EnemySim.nearest(sim: Sim, x: number, z: number, range: number, k: numb
 	return n
 end
 
+-- The index of the enemy with the most Hp within `range` of (x, z), leaving out the kind `skip`; nil when none is.
+function EnemySim.toughest(sim: Sim, x: number, z: number, range: number, skip: number?): number?
+	local xs, zs, hps = sim.xs, sim.zs, sim.hps
+	local rangeSq = range * range
+	local best: number? = nil
+	for i = 1, sim.count do
+		local dx, dz = xs[i] - x, zs[i] - z
+		if sim.kinds[i] ~= skip and dx * dx + dz * dz <= rangeSq and (not best or hps[i] > hps[best]) then
+			best = i
+		end
+	end
+	return best
+end
+
 -- Moves k randomly chosen entries of the first n of idx to the front of idx and returns how many (at most n).
 function EnemySim.pickRandom(idx: { number }, n: number, k: number, randomInt: (number, number) -> number): number
 	k = math.min(k, n)

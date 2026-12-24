@@ -367,6 +367,12 @@ function SpiritController:_draw(plr: Player, dt: number)
 			if move.t >= def.Windup + WAVE then
 				spirit.move = nil
 			end
+		elseif move and def.Ray then
+			arm = if move.t < def.Windup then 70 else -30 -- the wand raised, then flicked; WeaponFxController draws the ray
+			spirit.at = CFrame.lookAlong(spirit.at.Position, move.from.LookVector) -- it faces the one it shoots
+			if move.t >= def.Windup + WAVE then
+				spirit.move = nil
+			end
 		elseif move and def.Radius then
 			arm = if def.Seals then 18 else -25 + 12 * math.sin(move.t * 20) -- a lifted head, or lashing tails
 			if not move.done then

@@ -5,6 +5,7 @@
 -- its owner; one with Push throws the enemies that near PushBy studs out, unhurt; one with Radius holds the thickest crowd
 -- within Range (Hold, the share of speed lost; Pull drags it together) and blows it up (DamageHp); one with Strikes calls lightning on that many of the
 -- nearest enemies within Range (Splash, DamageHp);
+-- one with Ray shoots light at the one enemy with the most Hp within Range (DamageHp);
 -- one with Smoke slows everyone that near its owner (Slow, SlowSeconds), unhurt; any other cuts a lane (Range, Length, Width, DamageHp). Design: docs/superpowers/specs/2026-12-24-spirit-ronin-design.md. Every number is a proposal. This file
 -- requires nothing.
 return {
@@ -89,6 +90,19 @@ return {
 		Smoke = 18, -- studs round its owner; it waits until an enemy is this near
 		Slow = 0.6, -- share of walking speed lost
 		SlowSeconds = 4,
+	},
+	Archmage = {
+		Move = "Starlight Ray",
+		Info = "Blasts the strongest enemy with light",
+		Model = "WizardBunny",
+		Arm = "arm.R", -- the wand arm
+		Ground = true,
+		Scale = 0.5,
+		Every = { Basic = 30, Gold = 26, Rainbow = 22, Secret = 18 }, -- long, for the very strong hit (owner, 2026-12-24)
+		Windup = 0.6, -- seconds the wand is raised
+		Ray = true,
+		Range = 45, -- studs from its owner
+		DamageHp = 30, -- times the Hp a chaser has at that moment, times the player's damage: one enemy only, the boss hunter
 	},
 	Ronin = {
 		Move = "Iai Flash",
