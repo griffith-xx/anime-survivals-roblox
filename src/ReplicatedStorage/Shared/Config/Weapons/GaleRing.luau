@@ -29,5 +29,6 @@ return {
 	Sound = {
 		Id = "rbxassetid://101679169804774", -- once per throw, only for the owner
 		PitchSpread = 0.1,
+		Volume = 0.25,
 	},
 }
