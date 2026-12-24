@@ -1252,7 +1252,7 @@ local function faceCamera(position: Vector3): CFrame
 end
 
 -- A Trail behind `part`, `width` studs across, textured with `image`.
-local function trailOn(part: BasePart, image: string, color: Color3, width: number, seconds: number)
+local function trailOn(part: BasePart, image: string, color: Color3, width: number, seconds: number): Trail
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 	a0.Position, a1.Position = Vector3.new(0, width / 2, 0), Vector3.new(0, -width / 2, 0)
 	a0.Parent, a1.Parent = part, part
@@ -1267,6 +1267,7 @@ local function trailOn(part: BasePart, image: string, color: Color3, width: numb
 	trail.Transparency = NumberSequence.new(0.1, 1)
 	trail.Lifetime = seconds
 	trail.Parent = part
+	return trail
 end
 
 -- A Beam from `a0` to `a1`, `width` studs across, its texture scrolling at `speed` studs a second.
@@ -2087,11 +2088,15 @@ function WeaponFxController:_launchMissiles(folder: Folder, flat: { number }, ta
 			then across.Unit * fx.Bend * (if count % 2 == 0 then 1 else -1)
 			else Vector3.zero
 		local part = modelPart(MISSILE, fx.ModelSize, fx.Color)
+		-- The model is a grey plastic mesh, which drew a dark tip on a bright streak (owner, 2026-12-24).
+		part.Material, part.Color = Enum.Material.Neon, fx.Color
 		part.CFrame = faceCamera(from)
-		trailOn(part, fx.Trail, fx.Color, fx.TrailWidth, 0.3)
+		local streak = trailOn(part, fx.Trail, fx.Color, fx.TrailWidth, 0.3)
+		streak.Brightness = fx.Brightness
 		emit(part, {
 			Texture = SPARK,
 			Color = ColorSequence.new(fx.Color),
+			Brightness = fx.Brightness,
 			LightEmission = 0.6,
 			Size = NumberSequence.new(0.5, 0),
 			Lifetime = NumberRange.new(0.25, 0.4),

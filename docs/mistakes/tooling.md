@@ -15,3 +15,10 @@ Entry numbers are the same as in [MISTAKE_INDEX.md](../../MISTAKE_INDEX.md). Add
 - **Why:** `str.replace` returns the string unchanged when the pattern is missing. The first Studio Play showed it: `[RunDirectorService] run started` was printed before `[LoadoutService] loadout`.
 - **Fix:** The Edit tool, which fails when its text is not found. The next Play printed the loadout first.
 - **How to avoid:** Edit source with the Edit tool, or assert that the old text is in the file before replacing it. Check the order of the log lines when a change is about "A before B"; lint and specs cannot see it.
+
+## 39. A line starting with `(` became a call of the line before it
+
+- **What happened:** A new line `(part:FindFirstChildOfClass("Trail") :: Trail).Brightness = ...` was written under a call to `trailOn(...)`. `stylua` joined the two: the code then called what `trailOn` returns, which was nothing, and would have errored on the first missile. It was seen before any Play.
+- **Why:** Lua reads `f(x)` followed by `(y).z = 1` as `f(x)(y).z = 1`. `selene` reported no error.
+- **Fix:** A local for the thing being set (`local streak = trailOn(...)`).
+- **How to avoid:** Never start a statement with `(`. After `stylua`, read the lines that were changed: a join is a meaning change.

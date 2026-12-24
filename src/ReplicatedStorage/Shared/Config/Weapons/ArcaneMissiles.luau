@@ -11,6 +11,7 @@ return {
 	-- Only how a missile looks: the hit is already done on the server. Numbers are proposals.
 	Fx = {
 		Color = Color3.fromRGB(190, 120, 255),
+		Brightness = 3, -- of the streak and the sparks, 1 is Roblox's own
 		Speed = 70, -- studs per second along the curve
 		Size = 0.9,
 		Bend = 6, -- studs the path bulges up and sideways

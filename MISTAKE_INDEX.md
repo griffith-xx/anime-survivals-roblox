@@ -2,7 +2,7 @@
 
 Mistakes already made and fixed. Full entries (what happened, why, fix, how to avoid) are in [docs/mistakes/](docs/mistakes/), grouped by topic. Read only the group file for the topic you are about to work on.
 
-**Adding an entry:** when a mistake is fixed, write the full entry at the end of the fitting group file (new group file if none fits), give it the next number (next: **39**), and add one line here.
+**Adding an entry:** when a mistake is fixed, write the full entry at the end of the fitting group file (new group file if none fits), give it the next number (next: **40**), and add one line here.
 
 ## OwlKnit and Services: [owlknit.md](docs/mistakes/owlknit.md)
 
@@ -97,3 +97,4 @@ Read before: running a shell command with stdin, or editing source with a script
 |---|---|---|
 | 19 | A command waited for input that never came | The last stdin redirect wins; write a script to a file, then run it. |
 | 23 | A scripted replace changed nothing | Use the Edit tool or assert the old text exists; check log order for "A before B" changes. |
+| 39 | A line starting with `(` joined the line before it | Lua calls the previous result; never start a statement with `(`, and read the lines after `stylua`. |
