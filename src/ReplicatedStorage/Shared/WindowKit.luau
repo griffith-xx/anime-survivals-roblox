@@ -177,7 +177,9 @@ function WindowKit.grid(
 	padding.Parent = grid
 	-- The automatic canvas stays too short while the window pops in, so the canvas follows the content.
 	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		grid.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 10)
+		-- Read here, not fixed: a window may widen the padding (Crests does).
+		local pad = padding.PaddingTop.Offset + padding.PaddingBottom.Offset
+		grid.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + pad)
 	end)
 	return grid
 end

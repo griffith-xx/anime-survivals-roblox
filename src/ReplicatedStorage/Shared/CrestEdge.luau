@@ -6,7 +6,8 @@ local RunService = game:GetService("RunService")
 -- other colours are proposals. TierColor is the colour of the tier's word.
 --
 --   CrestEdge.paint(stroke, tier)                  -- colour a UIStroke with the tier's turning gradient
---   CrestEdge.glow(frame, tier, edgePx, radiusPx)  -- a halo outside a frame whose edge is `edgePx` thick
+--   CrestEdge.glow(frame, tier, edgePx, radiusPx)  -- a halo outside a frame whose edge is `edgePx` thick; a fifth
+--                                                     number under 1 makes it reach less far
 --   CrestEdge.turn(gradient)                       -- turn any UIGradient (its first and last colour must match)
 local WHITE = Color3.new(1, 1, 1)
 
@@ -77,7 +78,7 @@ local function paint(edge: UIStroke, tier: string)
 	keepTurning(gradient)
 end
 
-local function glow(frame: GuiObject, tier: string, edgePx: number, radiusPx: number)
+local function glow(frame: GuiObject, tier: string, edgePx: number, radiusPx: number, reach: number?)
 	for _, ring in RINGS do
 		local halo = Instance.new("Frame")
 		halo.Name = "Glow"
@@ -90,7 +91,7 @@ local function glow(frame: GuiObject, tier: string, edgePx: number, radiusPx: nu
 		corner.Parent = halo
 		local stroke = Instance.new("UIStroke")
 		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Thickness = ring[1]
+		stroke.Thickness = ring[1] * (reach or 1)
 		stroke.Transparency = if tier == "Basic" then 1 - (1 - ring[2]) * BASIC_FAINTER else ring[2]
 		stroke.Parent = halo
 		paint(stroke, tier)

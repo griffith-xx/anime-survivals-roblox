@@ -64,7 +64,7 @@ function CrestBadgeController:OwlStart()
 	local icon = Instance.new("ImageLabel")
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
-	icon.Size = UDim2.fromScale(0.78, 0.78)
+	icon.Size = UDim2.fromScale(1, 1)
 	icon.BackgroundTransparency = 1
 	icon.ScaleType = Enum.ScaleType.Fit
 	icon.Parent = box
@@ -87,7 +87,7 @@ function CrestBadgeController:OwlStart()
 		end
 		icon.Image = crest.Icon or Config.Weapons[crest.Weapon].Icon
 		CrestEdge.paint(edge, tier)
-		CrestEdge.glow(box, tier, edge.Thickness, 3)
+		CrestEdge.glow(box, tier, edge.Thickness, 3, 0.5)
 		name.Text = crest.Name
 		tierWord.Text = string.upper(tier)
 		tierWord.TextColor3 = CrestEdge.TierColor[tier]

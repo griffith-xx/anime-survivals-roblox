@@ -36,3 +36,10 @@ Entry numbers are the same as in [MISTAKE_INDEX.md](../../MISTAKE_INDEX.md). Add
 - **Why:** The code set `TextWrapped = false` on a `K.label`, to keep a name on one line. A `K.label` sizes its text with `TextScaled`, and Roblox turns `TextScaled` off when `TextWrapped` is turned off, so the text fell back to the default size. Lint does not see it, and the Python mock drew the size that was meant.
 - **Fix:** The two `TextWrapped = false` lines were removed.
 - **How to avoid:** Never set `TextWrapped = false` on a label with `TextScaled` (every `K.label`). A mock is not a check of the text: look at the real screen.
+
+## 38. The last row of the Crests grid could not be scrolled into view
+
+- **What happened:** Scrolled to the bottom, the Crests window still cut off the bottom of its last row of cards.
+- **Why:** `WindowKit.grid` sets `CanvasSize` itself, as the content height plus a fixed 10 px for its own 5 + 5 padding. `CrestController` widens the padding to 14 + 14 after the grid is made, so the canvas was 18 px short.
+- **Fix:** `WindowKit.grid` adds the padding it has when the content size changes, not a number.
+- **How to avoid:** A size worked out from another property reads that property; do not copy its value into a constant. After changing a shared scrolling list's padding, scroll to the bottom and look at the last row.
