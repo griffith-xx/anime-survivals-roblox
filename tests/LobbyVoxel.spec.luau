@@ -28,6 +28,10 @@ end
 assert(count.BoardPanel == 2, "two leaderboards")
 assert(count.PortalPillar == 2 and count.PortalLintel == 1, "a portal")
 assert(count.PadFrame == #pads, "a frame under every pad")
+assert(count.Hedge == nil, "no fence (owner, 2026-12-24)")
+assert(count.House == 28, `a ring of houses: {count.House}`)
+assert(count.PondRim == 2 and count.GazeboFloor == 2, "two ponds and two gazebos")
+assert(#LobbyVoxel.grounds() == 1, "one ground, no outer plate")
 
 local x, z = LobbyVoxel.stallPoint("Shop", 0, cfg.OpenAt)
 assert(math.abs(x + 78) < 1e-9 and math.abs(z - 38) < 1e-9, "the point in front of the shop, east of the stall")

@@ -1,19 +1,18 @@
 --!nonstrict
 -- The lobby map (owner, 2026-12-24: replaces the shrine courtyard): a wide open town square in studded blocks. A round
 -- paved plaza with a fountain, four stalls round it that each open a window (Upgrades, Crests, Chest Shop, Index), the
--- party pads and a big portal to the north, two leaderboard stand-ins to the south, trees, lamps and flowers, a low hedge
--- on the walkable edge and a skyline of houses behind it.
+-- party pads and a big portal to the north, two leaderboard stand-ins to the south, ponds, gazebos, benches, trees, lamps
+-- and flowers, and a ring of houses on the edge of the ground. No fence: everything up to that edge can be walked on.
 -- layout() is plain maths so a Lune spec can run it (tests/LobbyVoxel.spec); build() needs Roblox. Made by LobbyService when
 -- a lobby server starts. X is east, Y up, Z south; the floor is y = 0; the player faces north (-Z) from the spawn.
 
 local LobbyVoxel = {}
 
 LobbyVoxel.Config = {
-	HalfX = 130, -- walkable yard 260 x 260; the invisible barrier stands on this line
-	HalfZ = 130,
+	HalfX = 165, -- walkable ground 330 x 330, houses included; an invisible barrier on its edge stops a fall
+	HalfZ = 165,
 	Seed = 3,
-	OutsideHalf = 400,
-	BarrierHeight = 80,
+	BarrierHeight = 200, -- over the highest roof plus a double jump
 	PlazaRadius = 52,
 	Spawn = { x = 0, z = 30 }, -- south of the fountain, facing the pads
 	PortalZ = -118,
@@ -33,7 +32,7 @@ LobbyVoxel.CounterTop = 5.8 -- world y of a stall's counter top
 LobbyVoxel.NpcFloor = 2.8 -- world y a stallkeeper stands on: a step, or the counter hides them
 LobbyVoxel.CounterAt = 4 -- local z of the counter's middle
 
-local GRASS, GRASS_FAR = { 98, 196, 72 }, { 88, 170, 70 }
+local GRASS, DIRT = { 98, 196, 72 }, { 150, 106, 70 }
 local PAVE, PAVE_EDGE, GOLD = { 214, 218, 228 }, { 130, 136, 155 }, { 255, 206, 90 }
 local STONE, STONE_D, IRON = { 176, 180, 192 }, { 112, 116, 140 }, { 55, 60, 80 }
 local WOOD_L, WOOD_D, TRUNK = { 214, 160, 100 }, { 120, 76, 44 }, { 130, 86, 52 }
@@ -60,9 +59,15 @@ end
 function LobbyVoxel.grounds()
 	local cfg = LobbyVoxel.Config
 	return {
-		{ n = "Outside", hx = cfg.OutsideHalf, hz = cfg.OutsideHalf, top = -0.5, c = GRASS_FAR, m = "Grass" },
-		{ n = "Yard", hx = cfg.HalfX + 8, hz = cfg.HalfZ + 8, top = 0, c = GRASS, m = "Plastic", studs = true },
+		{ n = "Yard", hx = cfg.HalfX + 3, hz = cfg.HalfZ + 3, top = 0, c = GRASS, m = "Plastic", studs = true },
 	}
+end
+
+-- half extent of a part on world X and Z, from its yaw
+local function halfExtent(it)
+	local a = math.rad(it.yaw)
+	local c, s = math.abs(math.cos(a)), math.abs(math.sin(a))
+	return (c * it.sx + s * it.sz) / 2, (s * it.sx + c * it.sz) / 2
 end
 
 -- `pads` are the party pads as { x, z }, `padHalf` their half size, `random()` gives 0 up to (not including) 1.
@@ -169,7 +174,6 @@ function LobbyVoxel.layout(pads, padHalf, random)
 		local stall = cfg.Stalls[id]
 		local roof, shade, wall = ROOFS[id][1], ROOFS[id][2], ROOFS[id][3]
 		local L = frame(stall.X, stall.Z, stall.Yaw)
-		local high = { cc = false }
 		L("StallPlinth", 0, 0.5, 0, 34, 1, 24, STONE)
 		L("StallBack", 0, 9, -9, 30, 16, 2, wall)
 		for _, sg in { -1, 1 } do
@@ -181,7 +185,7 @@ function LobbyVoxel.layout(pads, padHalf, random)
 		L("StallCounter", 0, 3, LobbyVoxel.CounterAt, 22, 4, 4, WOOD_L, "Wood")
 		L("StallCounterTop", 0, 5.4, LobbyVoxel.CounterAt, 23, 0.8, 5, { 240, 200, 140 }, "Wood")
 		for i, tier in { { 36, 26, roof }, { 30, 21, shade }, { 24, 16, roof }, { 16, 10, shade } } do
-			L("StallRoof", 0, 18 + (i - 1) * 2.2, -1, tier[1], 2.2, tier[2], tier[3], "SmoothPlastic", high)
+			L("StallRoof", 0, 18 + (i - 1) * 2.2, -1, tier[1], 2.2, tier[2], tier[3])
 		end
 		for i = 0, 8 do
 			local c = if i % 2 == 0 then roof else WHITE
@@ -246,10 +250,7 @@ function LobbyVoxel.layout(pads, padHalf, random)
 		box("Trunk", x, h * 0.25, z, 3, h * 0.5, 3, TRUNK, "Wood")
 		for _, l in { { 0, 0.68, 0, 0.62 }, { 0.18, 0.55, 0.14, 0.4 }, { -0.2, 0.6, -0.1, 0.42 }, { 0, 0.98, 0, 0.36 } } do
 			local d = l[4] * h
-			box("Leaves", x + l[1] * h, l[2] * h, z + l[3] * h, d, d * 0.75, d, LEAF, "Plastic", {
-				cc = false,
-				studs = true,
-			})
+			box("Leaves", x + l[1] * h, l[2] * h, z + l[3] * h, d, d * 0.75, d, LEAF, "Plastic", { studs = true })
 		end
 	end
 	local function flowers(x, z, r, n)
@@ -268,26 +269,156 @@ function LobbyVoxel.layout(pads, padHalf, random)
 		end
 	end
 
-	-- a low hedge along the walkable edge, open sky above it
-	for i = -hx, hx, 13 do
-		for _, sg in { -1, 1 } do
-			box("Hedge", i, 2, sg * (hz + 3), 12, 4, 5, HEDGE, "SmoothPlastic", FAR)
-			box("Hedge", sg * (hx + 3), 2, i, 5, 4, 12, HEDGE, "SmoothPlastic", FAR)
+	-- the houses on the edge of the ground, fronts to the square
+	local function house(x, z, yaw)
+		local L = frame(x, z, yaw)
+		local w, h, roof = math.floor(rand(24, 34)), math.floor(rand(24, 36)), pick(HOUSE_ROOFS)
+		L("House", 0, h / 2, 0, w, h, 26, pick(HOUSES))
+		L("HouseBase", 0, 1, 0, w + 1, 2, 27, STONE_D)
+		L("HouseRoof", 0, h + 2, 0, w + 4, 4, 30, roof)
+		L("HouseRoof", 0, h + 6, 0, w * 0.6, 4, 18, roof)
+		L("Chimney", w * 0.25, h + 8, -5, 3, 8, 3, STONE_D)
+		L("Door", 0, 5, 13.2, 6, 10, 0.4, WOOD_D, "Wood", SOFT)
+		L("DoorKnob", 1.8, 5, 13.5, 0.7, 0.7, 0.3, GOLD, "SmoothPlastic", SOFT)
+		L("Awning", 0, 11.2, 14.8, 9, 1, 4, roof) -- a step up to the roof
+		for y = 16, h - 5, 10 do
+			for _, sg in { -1, 1 } do
+				L("WindowFrame", sg * w * 0.25, y, 13.1, 6.4, 6.4, 0.3, WHITE, "SmoothPlastic", SOFT)
+				L("Window", sg * w * 0.25, y, 13.3, 5, 5, 0.3, { 120, 200, 250 }, "SmoothPlastic", SOFT)
+				L("WindowBox", sg * w * 0.25, y - 3.8, 13.6, 6.4, 1, 1.4, WOOD_L, "Wood", SOFT)
+				L("WindowFlowers", sg * w * 0.25, y - 3, 13.6, 5.4, 0.8, 1, pick(FLOWERS), "SmoothPlastic", SOFT)
+			end
 		end
 	end
-	-- the houses behind it
-	local function house(x, z)
-		local w, h, roof = rand(24, 34), rand(22, 46), pick(HOUSE_ROOFS)
-		box("House", x, h / 2, z, w, h, 26, pick(HOUSES), "SmoothPlastic", FAR)
-		box("HouseRoof", x, h + 2, z, w + 4, 4, 30, roof, "SmoothPlastic", FAR)
-		box("HouseRoof", x, h + 6, z, w * 0.6, 4, 18, roof, "SmoothPlastic", FAR)
+	for i = 0, 7 do
+		local x = -146 + i * 292 / 7
+		house(x, -146, 0)
+		house(x, 146, 180)
 	end
-	for i = -hx - 20, hx + 20, 43 do
-		house(i, -hz - 42)
-		house(i, hz + 42)
-		house(-hx - 44, i)
-		house(hx + 44, i)
+	for i = 0, 5 do
+		local z = -105 + i * 42
+		house(-146, z, 90)
+		house(146, z, -90)
 	end
+	box("Earth", 0, -10, 0, hx * 2 + 2, 16, hz * 2 + 2, DIRT, "SmoothPlastic", FAR)
+
+	-- a pond between the stalls of each side, with a little arched bridge over it
+	for _, sg in { -1, 1 } do
+		local x = sg * 90
+		box("PondRim", x, 0.3, 0, 26, 0.6, 24, STONE)
+		box("PondWater", x, 0.65, 0, 22, 0.2, 20, WATER, "SmoothPlastic", SOFT)
+		for _ = 1, 5 do
+			box("LilyPad", x + rand(-9, 9), 0.8, rand(-8, 8), 2.2, 0.1, 2.2, LEAF, "SmoothPlastic", SOFT)
+		end
+		for k = -2, 2 do
+			box(
+				"Bridge",
+				x + k * 5.6,
+				1.5 - math.abs(k) * 0.45,
+				0,
+				5.6,
+				0.5,
+				6,
+				if k % 2 == 0 then WOOD_L else WOOD_D,
+				"Wood"
+			)
+		end
+	end
+
+	-- gazebos by the portal
+	for _, sg in { -1, 1 } do
+		local x, z = sg * 80, -82
+		box("GazeboFloor", x, 0.4, z, 18, 0.8, 18, WOOD_L, "Wood")
+		for _, dx in { -7.5, 7.5 } do
+			for _, dz in { -7.5, 7.5 } do
+				box("GazeboPost", x + dx, 6.8, z + dz, 1.4, 12, 1.4, WHITE)
+			end
+		end
+		for i, w in { 22, 16, 9, 3 } do
+			box("GazeboRoof", x, 13 + i * 1.6, z, w, 1.6, w, if i % 2 == 0 then WHITE else { 230, 90, 110 })
+		end
+		box("GazeboTable", x, 2.4, z, 5, 0.6, 5, WOOD_D, "Wood")
+		box("GazeboTable", x, 1.4, z, 1.2, 1.4, 1.2, WOOD_D, "Wood")
+	end
+
+	-- benches round the plaza, facing the fountain
+	for _, at in
+		{ { -45, 0, 90 }, { 45, 0, -90 }, { -24, -40, 30 }, { 24, -40, -30 }, { -24, 40, 150 }, { 24, 40, -150 } }
+	do
+		local L = frame(at[1], at[2], at[3])
+		L("Bench", 0, 1.6, 0, 8, 0.5, 2.4, WOOD_L, "Wood")
+		L("Bench", 0, 3, -1.1, 8, 1.6, 0.4, WOOD_L, "Wood")
+		for _, side in { -1, 1 } do
+			L("BenchLeg", side * 3.4, 1, 0, 0.6, 1.4, 2.2, IRON)
+		end
+	end
+
+	-- planters with flowers beside the road to the portal and banners along it
+	for _, sg in { -1, 1 } do
+		for _, z in { -58, -72 } do
+			box("Planter", sg * 15, 1, z, 5, 1.4, 5, STONE)
+			flowers(sg * 15, z, 1.8, 5)
+			box("BannerPole", sg * 20, 7, z, 0.6, 14, 0.6, IRON)
+			box(
+				"Banner",
+				sg * 20 - sg * 2,
+				11,
+				z,
+				3.4,
+				5,
+				0.3,
+				if z == -58 then { 170, 100, 255 } else GOLD,
+				"SmoothPlastic",
+				SOFT
+			)
+		end
+	end
+
+	-- crates and barrels beside the stalls
+	for id, stall in cfg.Stalls do
+		local L = frame(stall.X, stall.Z, stall.Yaw)
+		L("Crate", -20, 2, 2, 4, 4, 4, WOOD_L, "Wood")
+		L("Crate", -20.4, 5.2, 1.6, 2.4, 2.4, 2.4, WOOD_D, "Wood", { yaw = 25 })
+		local bx, bz = LobbyVoxel.stallPoint(id, 20, 3)
+		disc("Barrel", bx, bz, 3.4, 0, 4.4, WOOD_D, "Wood")
+		disc("BarrelBand", bx, bz, 3.6, 3, 3.5, IRON, "SmoothPlastic", SOFT)
+	end
+
+	for _, at in { { 16, 66 }, { 16, 92 }, { 62, -28 }, { 62, 28 } } do
+		lamp(at[1], at[2])
+		lamp(-at[1], at[2])
+	end
+
+	-- tufts, stones and flowers over the grass that is still bare
+	local function free(x, z)
+		for _, it in items do
+			local ex, ez = halfExtent(it)
+			if math.abs(x - it.x) < ex + 2 and math.abs(z - it.z) < ez + 2 then
+				return false
+			end
+		end
+		return true
+	end
+	local placed, tries = 0, 0
+	while placed < 160 and tries < 2000 do
+		tries += 1
+		local x, z = rand(-hx + 32, hx - 32), rand(-hz + 32, hz - 32)
+		if free(x, z) then
+			placed += 1
+			if placed % 4 == 0 then
+				local w = rand(1.2, 2.4)
+				box("Stone", x, w * 0.3, z, w, w * 0.6, w * 0.8, { 150, 152, 158 }, "SmoothPlastic", SOFT)
+			elseif placed % 4 == 1 then
+				flowers(x, z, 1.2, 2)
+			else
+				for i = -1, 1 do
+					local h = rand(0.8, 1.6)
+					box("Tuft", x + i * 0.5, h / 2, z + rand(-0.5, 0.5), 0.35, h, 0.35, LEAF, "SmoothPlastic", SOFT)
+				end
+			end
+		end
+	end
+
 	for _ = 1, 12 do
 		local a, r, y = rand(0, 6.28), rand(180, 330), rand(100, 150)
 		local cx, cz = math.sin(a) * r, math.cos(a) * r
@@ -300,14 +431,7 @@ function LobbyVoxel.layout(pads, padHalf, random)
 	return items
 end
 
--- half extent of a part on world X and Z, from its yaw
-local function halfExtent(it)
-	local a = math.rad(it.yaw)
-	local c, s = math.abs(math.cos(a)), math.abs(math.sin(a))
-	return (c * it.sx + s * it.sz) / 2, (s * it.sx + c * it.sz) / 2
-end
-
--- Self-check: nothing but what is marked far is past the walkable edge, and nothing solid and above 2.2 studs stands on the
+-- Self-check: nothing but what is marked far is past the walkable edge, and nothing solid between 2.2 and 6 studs up stands on the
 -- spawn, on a pad or in front of a stall.
 function LobbyVoxel.check(pads, padHalf, items)
 	local cfg = LobbyVoxel.Config
@@ -332,7 +456,7 @@ function LobbyVoxel.check(pads, padHalf, items)
 			)
 		end
 		-- the fountain is round: its corners are not there, so its own radius is used
-		if it.cc and not it.far and it.y + it.sy / 2 > 2.2 then
+		if it.cc and not it.far and it.y + it.sy / 2 > 2.2 and it.y - it.sy / 2 < 6 then
 			for _, r in clear do
 				assert(
 					it.x + ex <= r[1] or it.x - ex >= r[3] or it.z + ez <= r[2] or it.z - ez >= r[4],
