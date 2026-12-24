@@ -62,3 +62,7 @@ For the Starter crest, so a new player has a spirit from the first run. It must 
 ## To check in Studio
 
 The Ronin follows in lobby and run and others see it; the move fires only with an enemy in reach, hits the lane and nothing else, stops during a pause; it looks right in size, facing and see-through.
+
+## Gun: cowboy Shiba (owner, 2026-12-24)
+
+The third spirit, for survival where the cat gathers and the ronin kills. It walks on the floor at its owner's side and does not float (owner). Showdown: when an enemy is within 22 studs, it goes once round its owner firing both guns, and those enemies are thrown 18 studs out with no damage, bosses aside (`EnemyService:PushAway`). Every 20, 17, 14 and 12 s by tier; all proposals.

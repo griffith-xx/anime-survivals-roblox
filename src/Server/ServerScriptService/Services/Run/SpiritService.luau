@@ -85,6 +85,10 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 		if not self.GemService:AnyWithin(x, z, def.Gather) then
 			return -- ready, and waits for a gem
 		end
+	elseif def.Push then
+		if not self.EnemyService:NearestSpot(x, z, def.Push) then
+			return -- ready, and waits to be crowded
+		end
 	else
 		local tx, tz = self.EnemyService:DensestSpot(x, z, def.Range, def.Width, SAMPLES)
 		if not tx then
@@ -104,6 +108,10 @@ end
 function SpiritService:_strike(plr: Player, def, mine, root: BasePart)
 	if def.Gather then
 		self.GemService:Vacuum(plr, root.Position.X, root.Position.Z, def.Gather)
+		return
+	end
+	if def.Push then
+		self.EnemyService:PushAway(root.Position.X, root.Position.Z, def.Push, def.PushBy)
 		return
 	end
 	local struck, deadXZ = self._struck, self._deadXZ

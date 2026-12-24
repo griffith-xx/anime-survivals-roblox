@@ -16,6 +16,9 @@ local ARC = 160 -- degrees each one sweeps
 local SWEEP = 0.15 -- seconds of one sweep
 local LINGER = 0.3 -- seconds its trail stays
 local WAVE = 0.6 -- seconds a beckoning paw goes on waving once the gems come
+local SPIN = 0.5 -- seconds a showdown takes to go once round its owner
+local SHOTS = 12 -- tracers fired on the way
+local ORBIT = 4 -- studs from its owner while it goes round
 local GOLD = Color3.fromRGB(255, 210, 60)
 
 -- Draws every player's companion spirit, in the lobby and in a run: it floats behind the right shoulder and does its
@@ -26,7 +29,10 @@ local SpiritController = Owl.CreateController({
 })
 
 function SpiritController:OwlInit()
-	self._spirits = {} -- player -> { key, def, tier, model, animator, at, move, seen, glow }
+	self._spirits = {} -- player -> { key, def, tier, model, animator, at, move, seen, glow, playing }
+	self._ray = RaycastParams.new() -- for the floor under a spirit that walks
+	self._ray.FilterType = Enum.RaycastFilterType.Exclude
+	self._ray.RespectCanCollide = true
 end
 
 function SpiritController:_make(plr: Player, id: string, tier: string, def)
@@ -59,6 +65,7 @@ function SpiritController:_make(plr: Player, id: string, tier: string, def)
 		tier = tier,
 		model = model,
 		animator = animator,
+		playing = "Walk",
 		seen = plr:GetAttribute("SpiritMoves"),
 		glow = glow,
 	}
@@ -120,6 +127,37 @@ function SpiritController:_ring(at: Vector3, radius: number)
 	task.delay(0.5, ring.Destroy, ring)
 end
 
+-- One tracer out from the guns.
+function SpiritController:_shot(from: Vector3, way: Vector3, reach: number)
+	local tracer = Instance.new("Part")
+	tracer.Anchored = true
+	tracer.CanCollide, tracer.CanQuery, tracer.CanTouch = false, false, false
+	tracer.CastShadow = false
+	tracer.Material = Enum.Material.Neon
+	tracer.Color = GOLD
+	tracer.Size = Vector3.new(0.25, 0.25, 2.5)
+	tracer.CFrame = CFrame.lookAlong(from, way)
+	tracer.Parent = self._folder
+	TweenService:Create(tracer, TweenInfo.new(0.15, Enum.EasingStyle.Linear), {
+		CFrame = tracer.CFrame + way * reach,
+		Transparency = 0.6,
+	}):Play()
+	task.delay(0.15, tracer.Destroy, tracer)
+end
+
+-- The same spot beside the owner, put on whatever is under it, so a spirit that walks stays down when its owner jumps.
+function SpiritController:_onGround(at: CFrame, root: BasePart): CFrame
+	local skip = { self._folder }
+	for _, plr in Players:GetPlayers() do
+		if plr.Character then
+			table.insert(skip, plr.Character)
+		end
+	end
+	self._ray.FilterDescendantsInstances = skip
+	local hit = workspace:Raycast(Vector3.new(at.X, root.Position.Y + 2, at.Z), Vector3.new(0, -60, 0), self._ray)
+	return at.Rotation + Vector3.new(at.X, if hit then hit.Position.Y else at.Y, at.Z)
+end
+
 function SpiritController:_drop(plr: Player)
 	local spirit = self._spirits[plr]
 	if spirit then
@@ -155,11 +193,14 @@ function SpiritController:_draw(plr: Player, dt: number)
 
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	local facing = CFrame.lookAlong(root.Position, if look.Magnitude > 1e-3 then look.Unit else Vector3.new(0, 0, -1))
-	local target = facing * BESIDE * CFrame.new(0, math.sin(os.clock() * 2) * 0.3, 0)
+	local target = if def.Ground
+		then self:_onGround(facing * BESIDE, root)
+		else facing * BESIDE * CFrame.new(0, math.sin(os.clock() * 2) * 0.3, 0)
+	local last = spirit.at
 	local arm = nil -- degrees the bone def.Arm is turned while it does its move
 
 	local move = spirit.move
-	local dashing = move ~= nil and not def.Gather
+	local dashing = move ~= nil and not def.Gather and not def.Push
 	if move then
 		move.t += dt
 	end
@@ -180,7 +221,29 @@ function SpiritController:_draw(plr: Player, dt: number)
 		else
 			spirit.at = spirit.at:Lerp(target, 1 - math.exp(-8 * dt))
 		end
-		if move then
+		if move and def.Push then
+			arm = 30 -- both guns levelled
+			if move.t >= def.Windup then
+				-- Once round its owner, facing out and firing.
+				local along = math.min((move.t - def.Windup) / SPIN, 1)
+				local out = CFrame.new(root.Position.X, spirit.at.Y, root.Position.Z)
+					* CFrame.Angles(0, along * math.pi * 2, 0)
+					* CFrame.new(0, 0, -ORBIT)
+				spirit.at = out
+				if not move.done then
+					move.done, move.shots = true, 0
+					self:_ring(root.Position, def.Push)
+				end
+				while move.shots < math.floor(along * SHOTS) do
+					move.shots += 1
+					local way = CFrame.Angles(0, move.shots / SHOTS * math.pi * 2, 0).LookVector
+					self:_shot(out.Position + Vector3.new(0, 1.5, 0), way, def.Push)
+				end
+				if along >= 1 then
+					spirit.move = nil
+				end
+			end
+		elseif move then
 			arm = -20 + 35 * math.sin(move.t * 18) -- the paw waves
 			if move.t >= def.Windup and not move.done then
 				move.done = true
@@ -193,9 +256,20 @@ function SpiritController:_draw(plr: Player, dt: number)
 	end
 
 	spirit.model:PivotTo(spirit.at)
+	if def.Ground then
+		-- Walks while it gets somewhere, stands when it does not.
+		local playing = if last and (spirit.at.Position - last.Position).Magnitude > dt * 1.5 then "Walk" else "Idle"
+		if playing ~= spirit.playing then
+			spirit.playing = playing
+			spirit.animator:Play(playing, true)
+		end
+	end
 	spirit.animator:Step(dt)
 	if arm then
 		spirit.animator.Motors[def.Arm].Transform = CFrame.Angles(math.rad(arm), 0, 0)
+		if def.OtherArm then
+			spirit.animator.Motors[def.OtherArm].Transform = CFrame.Angles(math.rad(arm), 0, 0)
+		end
 	end
 	if tier == "Rainbow" then
 		spirit.glow.OutlineColor = Color3.fromHSV((os.clock() * 0.3) % 1, 0.8, 1)
