@@ -34,38 +34,21 @@ function SpiritController:_make(plr: Player, id: string, tier: string, def)
 	local data = require(assets:WaitForChild(`{def.Model}Data`))
 	local clips = require(assets:WaitForChild(`{def.Model}Clips`))
 	local model = ModelBuild(data, CFrame.new(), `Spirit_{plr.UserId}`)
+	-- The model stays solid: a Highlight draws no outline round see-through parts (the owner saw none, 2026-12-24).
 	for _, part in model:GetChildren() do
-		if part:IsA("BasePart") and part.Transparency < 1 then
-			part.Transparency = def.SeeThrough
+		if part:IsA("BasePart") then
 			part.CastShadow = false
 		end
 	end
 	local size = def.Scale * (if tier == "Secret" then 1.15 else 1)
 	model:ScaleTo(size)
 
-	local glow = nil
-	if tier ~= "Basic" then
-		glow = Instance.new("Highlight")
-		glow.FillTransparency = 1
-		glow.OutlineColor = CrestEdge.TierColor[tier]
-		glow.DepthMode = Enum.HighlightDepthMode.Occluded
-		glow.Parent = model
-	end
-	if tier == "Rainbow" or tier == "Secret" then
-		local root = model.PrimaryPart
-		local low = Instance.new("Attachment")
-		low.Position = Vector3.new(0, 1.5, 0)
-		low.Parent = root
-		local high = Instance.new("Attachment")
-		high.Position = Vector3.new(0, 3.5, 0)
-		high.Parent = root
-		local trail = Instance.new("Trail")
-		trail.Attachment0, trail.Attachment1 = low, high
-		trail.Color = ColorSequence.new(CrestEdge.TierColor[tier])
-		trail.Transparency = NumberSequence.new(0.5, 1)
-		trail.Lifetime = 0.4
-		trail.Parent = root
-	end
+	-- What tells the tiers apart (owner, 2026-12-24): an outline in the tier's colour, the body left as it is.
+	local glow = Instance.new("Highlight")
+	glow.FillTransparency = 1
+	glow.OutlineColor = CrestEdge.TierColor[tier]
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Parent = model
 	model.Parent = self._folder
 
 	local animator = ModelAnimator.new(model, data, clips)
@@ -214,7 +197,7 @@ function SpiritController:_draw(plr: Player, dt: number)
 	if arm then
 		spirit.animator.Motors[def.Arm].Transform = CFrame.Angles(math.rad(arm), 0, 0)
 	end
-	if spirit.glow and tier == "Rainbow" then
+	if tier == "Rainbow" then
 		spirit.glow.OutlineColor = Color3.fromHSV((os.clock() * 0.3) % 1, 0.8, 1)
 	end
 end

@@ -29,7 +29,7 @@ Owner, 2026-12-24: crests are not worth collecting. A crest with a spirit is som
 All of this is a proposal of the builder unless the owner changes it.
 
 - **Whose:** the spirit of the Ronin crest. Its id and its Katana stay.
-- **Body:** a see-through ghost with no legs, fading to smoke below, about as tall as a player, so it is not taken for one.
+- **Body:** a ghost with no legs, fading to smoke below, about as tall as a player; it floats and has its tier's outline, so it is not taken for one. It is solid, not see-through: Roblox drew no outline round it while it was (owner, 2026-12-24).
 - **Following:** behind the right shoulder, bobbing. Turns the way its owner walks.
 - **The move, "Iai Flash":** when it is ready and an enemy is within 55 studs, the Ronin holds its sword raised for 0.4 s (it does not grow; owner, 2026-12-24), and flashes in a line from its owner through the thickest crowd, 50 studs long and 10 wide (30 at first; owner, 2026-12-24: farther), leaving 4 slashes like the Katana's, white fading to red (owner, 2026-12-24). It cuts everything in the lane once, then goes back.
 - **Model as built:** the owner's voxel rig (`RoninSpiritData`, `RoninSpiritClips`, clip `Walk`); code turns the bone `arm.R`, which holds the sword.
