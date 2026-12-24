@@ -86,3 +86,7 @@ It walks at its owner's side. Smoke Veil: when an enemy is within 18 studs of th
 ## Archmage: wizard rabbit (2026-12-24)
 
 It walks at its owner's side. Starlight Ray: when an enemy is within 45 studs it raises its wand for 0.6 s, then a ray of light hits one enemy, the one with the most Hp (`EnemyService:HitToughest`, graves left out), so a miniboss or Death comes first, for 30 times a chaser's Hp times the player's damage. Every 30, 26, 22 and 18 s by tier, long because the hit is so strong (owner); all proposals. First built as a meteor on that spot; the owner found it the same as the Meteor Staff and asked for one very strong ray instead.
+
+## Wanderer: tanuki (2026-12-24)
+
+It walks at its owner's side. Belly Drum: it pats its belly for 0.6 s, then coins pop up round the owner and fly to them, and they get 5 base Gold (`RewardService:Shower`, multiplied like the rest of the run's Gold). It waits for nothing and hurts no one. Every 45, 40, 35 and 30 s by tier, about 170 to 250 base Gold over a 25 minute run, where the clock alone gives 250; all proposals.

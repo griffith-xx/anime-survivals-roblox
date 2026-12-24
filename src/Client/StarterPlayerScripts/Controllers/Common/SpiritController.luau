@@ -367,6 +367,11 @@ function SpiritController:_draw(plr: Player, dt: number)
 			if move.t >= def.Windup + WAVE then
 				spirit.move = nil
 			end
+		elseif move and def.Gold then
+			arm = 55 + 25 * math.sin(move.t * 22) -- pats its belly; CoinController draws the coins
+			if move.t >= def.Windup + WAVE then
+				spirit.move = nil
+			end
 		elseif move and def.Ray then
 			arm = if move.t < def.Windup then 70 else -30 -- the wand raised, then flicked; WeaponFxController draws the ray
 			spirit.at = CFrame.lookAlong(spirit.at.Position, move.from.LookVector) -- it faces the one it shoots

@@ -60,6 +60,17 @@ function RewardService:AddBonus(plr: Player, gold: number)
 	bonus[plr.UserId] = (bonus[plr.UserId] or 0) + gold
 end
 
+-- Base Gold from a companion spirit, with a few coins that only its owner sees, thrown up round (x, z).
+function RewardService:Shower(plr: Player, gold: number, x: number, z: number)
+	self:AddBonus(plr, gold)
+	local spots = {}
+	for k = 1, 5 do
+		local angle = k / 5 * math.pi * 2
+		spots[2 * k - 1], spots[2 * k] = x + math.cos(angle) * 4, z + math.sin(angle) * 4
+	end
+	self.Client.Coins:Fire(plr, spots)
+end
+
 function RewardService:_show(plr: Player, total: number)
 	if shown[plr] ~= total then
 		shown[plr] = total

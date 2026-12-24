@@ -18,6 +18,7 @@ local SpiritService = Owl.CreateService({
 		"PartyService",
 		"GemService",
 		"WeaponService",
+		"RewardService",
 	},
 	Client = {},
 })
@@ -29,6 +30,7 @@ function SpiritService:OwlInit()
 	self.PartyService = Owl.GetService("PartyService")
 	self.GemService = Owl.GetService("GemService")
 	self.WeaponService = Owl.GetService("WeaponService")
+	self.RewardService = Owl.GetService("RewardService")
 	self._state = {} -- player -> { left = seconds to the next move, windup = seconds to the strike, x, z, dx, dz }
 	self._struck = {}
 	self._deadXZ = {}
@@ -95,7 +97,7 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 		if not self.EnemyService:NearestSpot(x, z, def.Push or def.Smoke or def.Range) then
 			return -- ready, and waits for an enemy this near
 		end
-	else
+	elseif not def.Gold then -- a spirit that gives Gold waits for nothing
 		local tx, tz
 		if def.Ray then
 			tx, tz = self.EnemyService:ToughestSpot(x, z, def.Range)
@@ -120,6 +122,10 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 end
 
 function SpiritService:_strike(plr: Player, def, mine, root: BasePart)
+	if def.Gold then
+		self.RewardService:Shower(plr, def.Gold, root.Position.X, root.Position.Z)
+		return
+	end
 	if def.Gather then
 		self.GemService:Vacuum(plr, root.Position.X, root.Position.Z, def.Gather)
 		return

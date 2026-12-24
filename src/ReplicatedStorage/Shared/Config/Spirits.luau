@@ -6,6 +6,7 @@
 -- within Range (Hold, the share of speed lost; Pull drags it together) and blows it up (DamageHp); one with Strikes calls lightning on that many of the
 -- nearest enemies within Range (Splash, DamageHp);
 -- one with Ray shoots light at the one enemy with the most Hp within Range (DamageHp);
+-- one with Gold gives its owner that much base Gold, multiplied like the rest of the run's Gold;
 -- one with Smoke slows everyone that near its owner (Slow, SlowSeconds), unhurt; any other cuts a lane (Range, Length, Width, DamageHp). Design: docs/superpowers/specs/2026-12-24-spirit-ronin-design.md. Every number is a proposal. This file
 -- requires nothing.
 return {
@@ -103,6 +104,18 @@ return {
 		Ray = true,
 		Range = 45, -- studs from its owner
 		DamageHp = 30, -- times the Hp a chaser has at that moment, times the player's damage: one enemy only, the boss hunter
+	},
+	Wanderer = {
+		Move = "Belly Drum",
+		Info = "Drums up Gold for you",
+		Model = "Tanuki",
+		Arm = "arm.L", -- both arms pat its belly
+		OtherArm = "arm.R",
+		Ground = true,
+		Scale = 0.5,
+		Every = { Basic = 45, Gold = 40, Rainbow = 35, Secret = 30 },
+		Windup = 0.6, -- seconds it drums before the coins come
+		Gold = 5,
 	},
 	Ronin = {
 		Move = "Iai Flash",
