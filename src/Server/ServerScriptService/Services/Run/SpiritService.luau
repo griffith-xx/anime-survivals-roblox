@@ -69,9 +69,10 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 	end
 	if mine.windup then
 		mine.windup -= dt
-		if def.Pull then
-			-- As a Void Orb pulls: a swirl, and held so that nothing walks out.
-			self.EnemyService:Drag(mine.tx, mine.tz, def.Radius, def.Pull * dt, def.Pull * 0.3 * dt, 0.9, 0.2)
+		if def.Radius then
+			-- Held on the spot; a row with Pull also swirls them in, as a Void Orb does.
+			local pull = (def.Pull or 0) * dt
+			self.EnemyService:Drag(mine.tx, mine.tz, def.Radius, pull, pull * 0.3, def.Hold, 0.2)
 		end
 		if mine.windup <= 0 then
 			mine.windup = nil
@@ -103,7 +104,7 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 		if to.Magnitude > 1e-3 then
 			way = to.Unit
 		end
-		if def.Pull then
+		if def.Radius then
 			mine.tx, mine.tz, at = tx, tz, Vector3.new(tx, at.Y, tz)
 		end
 	end
@@ -133,7 +134,7 @@ function SpiritService:_strike(plr: Player, def, mine, root: BasePart)
 			return -- they are all gone
 		end
 		hits, kills = self.EnemyService:HitSpots(bolts, def.Splash, damage, struck, deadXZ)
-	elseif def.Pull then
+	elseif def.Radius then
 		x, z = mine.tx, mine.tz
 		hits, kills = self.EnemyService:HitCircle(x, z, def.Radius, damage, def.PushBy, struck, deadXZ)
 	else

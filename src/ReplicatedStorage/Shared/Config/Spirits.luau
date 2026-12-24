@@ -2,8 +2,8 @@
 -- Keys are crest ids; the model is Assets/Spirits/<id>/<Model>Data and <Model>Clips (ModelBuild, ModelAnimator, with a
 -- Walk clip, and an Idle one for Ground), Info what the windows say the move does, Arm the bone the move turns (OtherArm
 -- turns with it). A spirit floats, or with Ground walks on the floor. A row with Gather pulls in the XP gems that near
--- its owner; one with Push throws the enemies that near PushBy studs out, unhurt; one with Pull drags the thickest crowd
--- within Range together (Radius, Pull) and blows it up (DamageHp); one with Strikes calls lightning on that many of the
+-- its owner; one with Push throws the enemies that near PushBy studs out, unhurt; one with Radius holds the thickest crowd
+-- within Range (Hold, the share of speed lost; Pull drags it together) and blows it up (DamageHp); one with Strikes calls lightning on that many of the
 -- nearest enemies within Range (Splash, DamageHp); any other cuts a lane (Range, Length, Width, DamageHp). Design: docs/superpowers/specs/2026-12-24-spirit-ronin-design.md. Every number is a proposal. This file
 -- requires nothing.
 return {
@@ -43,6 +43,7 @@ return {
 		Range = 40, -- studs: the thickest crowd this near is chosen
 		Radius = 16, -- studs round that spot, pulled and then hit
 		Pull = 20, -- studs a second toward the spot
+		Hold = 0.9, -- share of walking speed lost while pulled
 		PushBy = 6, -- studs the blast throws the survivors
 		DamageHp = 8, -- times the Hp a chaser has at that moment, times the player's damage
 	},
@@ -58,6 +59,22 @@ return {
 		Strikes = 8, -- the nearest enemies, each struck from the sky
 		Splash = 4, -- studs round each strike that are hurt too
 		DamageHp = 3, -- times the Hp a chaser has at that moment, times the player's damage
+	},
+	Onmyoji = {
+		Move = "Five Seals",
+		Info = "Freezes a crowd, then burns it",
+		Model = "WhiteKitsune",
+		Arm = "head", -- it lifts its head
+		Ground = true,
+		Scale = 0.5,
+		Every = { Basic = 14, Gold = 12, Rainbow = 10, Secret = 8 },
+		Windup = 1.2, -- seconds the star holds them
+		Range = 40,
+		Radius = 12,
+		Seals = 5, -- talismans, one at each point of the star
+		Hold = 1, -- frozen: they do not walk or hurt
+		PushBy = 8,
+		DamageHp = 5,
 	},
 	Ronin = {
 		Move = "Iai Flash",

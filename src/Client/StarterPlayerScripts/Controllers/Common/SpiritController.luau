@@ -24,6 +24,8 @@ local GOLD = Color3.fromRGB(255, 210, 60)
 local BLUE = Color3.fromRGB(48, 184, 255)
 local RED = Color3.fromRGB(255, 40, 56)
 local VIOLET = Color3.fromRGB(170, 60, 255)
+local PAPER = Color3.fromRGB(255, 244, 205) -- a talisman
+local FIRE = Color3.fromRGB(255, 130, 30)
 
 -- Draws every player's companion spirit, in the lobby and in a run: it floats behind the right shoulder and does its
 -- move when the server says so (the attributes SpiritMove and SpiritMoves, SpiritService). What it does is the
@@ -146,6 +148,54 @@ function SpiritController:_glowPart(shape: Enum.PartType, color: Color3, at: CFr
 	return part
 end
 
+-- A ball of light that swells as far as a move hurts and fades.
+function SpiritController:_blast(at: Vector3, color: Color3, radius: number)
+	local blast = self:_glowPart(Enum.PartType.Ball, color, CFrame.new(at), Vector3.one * 4)
+	blast.Transparency = 0.25
+	TweenService:Create(blast, TweenInfo.new(0.45, Enum.EasingStyle.Quart), {
+		Size = Vector3.one * radius * 2,
+		Transparency = 1,
+	}):Play()
+	task.delay(0.45, blast.Destroy, blast)
+end
+
+-- Paper talismans fly from the spirit to the points of a star round the spot, the star is drawn between them while the
+-- enemies are held, then it goes up in fire.
+function SpiritController:_seal(from: Vector3, at: Vector3, def)
+	local seconds, flight = def.Windup, 0.25
+	local points = {}
+	for i = 1, def.Seals do
+		local angle = (i - 1) / def.Seals * math.pi * 2
+		points[i] = at + Vector3.new(math.sin(angle) * def.Radius * 0.85, -2.6, math.cos(angle) * def.Radius * 0.85)
+	end
+	local flying = TweenInfo.new(flight)
+	for i, point in points do
+		local stand = CFrame.lookAt(point + Vector3.new(0, 1.4, 0), Vector3.new(at.X, point.Y + 1.4, at.Z))
+		local paper = self:_glowPart(Enum.PartType.Block, PAPER, CFrame.new(from), Vector3.new(1.4, 2.4, 0.15))
+		paper.Material = Enum.Material.SmoothPlastic
+		local mark = self:_glowPart(Enum.PartType.Block, RED, CFrame.new(from), Vector3.new(0.35, 1.7, 0.25))
+		for _, part in { paper, mark } do
+			TweenService:Create(part, flying, { CFrame = stand }):Play()
+			task.delay(seconds, part.Destroy, part)
+		end
+		-- To the point two on, which draws a five-pointed star.
+		local other = points[(i + 1) % def.Seals + 1]
+		task.delay(flight, function()
+			local line = self:_glowPart(
+				Enum.PartType.Block,
+				RED,
+				CFrame.lookAt((point + other) / 2, other),
+				Vector3.new(0.25, 0.15, (other - point).Magnitude)
+			)
+			task.delay(seconds - flight, line.Destroy, line)
+		end)
+	end
+	task.delay(seconds, function()
+		self:_blast(at, FIRE, def.Radius)
+		self:_ring(at, def.Radius, RED)
+	end)
+end
+
 -- A blue orb and a red one fall into each other while the enemies are pulled, rings closing round them, then the violet
 -- blast as far as it hurts.
 function SpiritController:_singularity(at: Vector3, def)
@@ -169,13 +219,7 @@ function SpiritController:_singularity(at: Vector3, def)
 		end)
 	end
 	task.delay(seconds, function()
-		local blast = self:_glowPart(Enum.PartType.Ball, VIOLET, CFrame.new(at), Vector3.one * 4)
-		blast.Transparency = 0.25
-		TweenService:Create(blast, TweenInfo.new(0.45, Enum.EasingStyle.Quart), {
-			Size = Vector3.one * def.Radius * 2,
-			Transparency = 1,
-		}):Play()
-		task.delay(0.45, blast.Destroy, blast)
+		self:_blast(at, VIOLET, def.Radius)
 		self:_ring(at, def.Radius, RED)
 		self:_ring(at, def.Radius * 0.7, BLUE)
 	end)
@@ -280,11 +324,15 @@ function SpiritController:_draw(plr: Player, dt: number)
 			if move.t >= def.Windup + WAVE then
 				spirit.move = nil
 			end
-		elseif move and def.Pull then
-			arm = -25 + 12 * math.sin(move.t * 20) -- the tails lash
+		elseif move and def.Radius then
+			arm = if def.Seals then 18 else -25 + 12 * math.sin(move.t * 20) -- a lifted head, or lashing tails
 			if not move.done then
 				move.done = true
-				self:_singularity(move.from.Position, def)
+				if def.Seals then
+					self:_seal(spirit.at.Position + Vector3.new(0, 2, 0), move.from.Position, def)
+				else
+					self:_singularity(move.from.Position, def)
+				end
 			end
 			if move.t >= def.Windup then
 				spirit.move = nil
