@@ -13,10 +13,10 @@ local CrestEdge = require(ReplicatedStorage.Shared.CrestEdge)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
 local Missions = require(ReplicatedStorage.Shared.Missions)
+local WindowKit = require(ReplicatedStorage.Shared.WindowKit)
 
 local WHITE = Color3.new(1, 1, 1)
-local DIM = Color3.fromRGB(150, 180, 200)
-local VALUE = Color3.fromRGB(94, 224, 112) -- the green of the values on the Crests card
+local LUCK = Color3.fromRGB(34, 190, 60) -- the luck badge of the Chances window
 local TILE = Color3.fromRGB(0, 20, 34)
 local CELL = 110 -- a result tile, in pixels
 local GAP = 30
@@ -87,9 +87,11 @@ end
 
 -- Built in OwlStart, not a player hook (MISTAKE.md 3).
 function CrestBoxController:OwlStart()
-	GameStyle.use() -- the kit skin is chosen once for the client; a window built before it would get the plain one
+	local palette = GameStyle.use() -- also chooses the kit skin, before any window is built
 	local wins = K.screen("CrestBoxWindows", 20)
-	local window = BannerWindow(wins, "Chances", 0.7, 0.6, Config.CrestBox.Chests.Common.Icon)
+	local window = BannerWindow(wins, "Chances", 0.7, 0.6, Config.CrestBox.Chests.Common.Icon, palette.orange)
+	local theme = WindowKit.charcoal(palette.orange) -- it opens from the Backpack, so it looks like it
+	window.Paint(theme.back, theme.rim)
 	local body = window.Body
 	local order = Config.CrestTiers.Order
 	local box = Config.CrestBox
@@ -233,38 +235,45 @@ function CrestBoxController:OwlStart()
 	end)
 	command.Parent = TextChatService
 
-	-- The window: the chest, how many are owned, the luck, the odds of each tier and how many crests a tier picks from.
-	local icon = K.icon(body, "", UDim2.fromScale(0.215, 0.215))
-	icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	icon.Position = UDim2.fromScale(0.07, 0.03)
-	local chestName = text(body, "", "head", WHITE, 0.3, 0.05, 0.65, 0.1)
+	-- The window: the chest, how many are owned and the luck; then for each tier its odds as a number and a bar; and how
+	-- many crests a tier picks from.
+	local top = WindowKit.box(body, 0.03, 0, 0.94, 0.24, theme.card, 12, WindowKit.INK, 2)
+	local icon = WindowKit.image(top, "", 0.12, 0.5, 0.86)
+	local chestName = WindowKit.label(top, "", 0.25, 0.14, 0.45, 0.42, "head", WHITE)
 	chestName.TextXAlignment = Enum.TextXAlignment.Left
-	local ownedLine = text(body, "", "small", DIM, 0.3, 0.15, 0.65, 0.07)
+	local ownedLine = WindowKit.label(top, "", 0.25, 0.6, 0.45, 0.26, "body", theme.soft)
 	ownedLine.TextXAlignment = Enum.TextXAlignment.Left
-	local luckLine = text(body, "", "head", VALUE, 0.1, 0.27, 0.8, 0.1)
-	luckLine.TextXAlignment = Enum.TextXAlignment.Center
-	local oddsLabels = {}
+	local badge = WindowKit.box(top, 0.72, 0.14, 0.25, 0.72, LUCK, 12, WindowKit.INK, 3)
+	K.studs(badge, 0.55)
+	WindowKit.label(badge, "LUCK", 0.05, 0.08, 0.9, 0.3, "body", WHITE)
+	local luckLine = WindowKit.label(badge, "", 0.05, 0.4, 0.9, 0.52, "head", WHITE)
+
+	local oddsLabels: { [string]: { percent: TextLabel, fill: Frame } } = {}
 	for i, tier in order do
-		local y = 0.385 + (i - 1) * 0.107
-		local word = text(body, string.upper(tier), "head", CrestEdge.TierColor[tier], 0.2, y, 0.3, 0.086)
+		local row = WindowKit.box(body, 0.03, 0.265 + (i - 1) * 0.165, 0.94, 0.15, theme.card, 12, WHITE, 3)
+		CrestEdge.paint(row:FindFirstChildOfClass("UIStroke") :: UIStroke, tier)
+		local word = WindowKit.label(row, string.upper(tier), 0.03, 0.08, 0.45, 0.54, "head", CrestEdge.TierColor[tier])
 		word.TextXAlignment = Enum.TextXAlignment.Left
-		local percent = text(body, "", "head", WHITE, 0.5, y, 0.3, 0.086)
+		local percent = WindowKit.label(row, "", 0.52, 0.08, 0.45, 0.54, "head", WHITE)
 		percent.TextXAlignment = Enum.TextXAlignment.Right
-		oddsLabels[tier] = percent
+		local fill = WindowKit.bar(row, 0.03, 0.68, 0.94, 0.2, theme.dark, 0)
+		fill.BackgroundColor3 = CrestEdge.TierColor[tier]
+		oddsLabels[tier] = { percent = percent, fill = fill }
 	end
-	local poolLine = text(body, "", "small", DIM, 0.05, 0.815, 0.9, 0.057)
-	poolLine.TextXAlignment = Enum.TextXAlignment.Center
+	local poolLine = WindowKit.label(body, "", 0.05, 0.925, 0.9, 0.065, "small", theme.soft)
 
 	local luck, owned, done, waiting = 0, {}, {}, false
 	local function redraw()
 		local chest = box.Chests[chestId]
 		icon.Image = chest.Icon
 		chestName.Text = chest.Title
+		chestName.TextColor3 = Color3.fromRGB(table.unpack(chest.Color))
 		ownedLine.Text = `Owned: {owned[chestId] or 0}`
-		luckLine.Text = `Luck +{math.floor(luck * 100 + 0.5)}%`
+		luckLine.Text = `+{math.floor(luck * 100 + 0.5)}%`
 		local odds = CrestBox.odds(chest.Odds, order, luck)
-		for tier, label in oddsLabels do
-			label.Text = string.format("%.2f%%", odds[tier])
+		for tier, row in oddsLabels do
+			row.percent.Text = string.format("%.2f%%", odds[tier])
+			row.fill.Size = UDim2.fromScale(odds[tier] / 100, 1)
 		end
 		local weapons = Missions.weapons(Config.Unlocked.Weapons, done, Config.Missions)
 		poolLine.Text = `Each tier picks one of {#CrestBox.pool(Config.Crests, weapons)} crests at random`
