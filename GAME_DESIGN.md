@@ -22,7 +22,7 @@ The owner wants the Vampire Survivors feeling: easy to pick up (walk, collect, c
 
 ## Non-goals
 
-- No manual aiming, no dodge/dash button, no combo input.
+- No manual aiming, no dodge/dash button in a run, no combo input.
 - No open-world, no PvP.
 - No more than 3 players per run.
 
@@ -67,7 +67,7 @@ Cutscenes exist only for opening a chest and for the gacha roll. Space skips the
 
 ## Input
 
-The only inputs are WASD for movement and Space. Space is used only to skip a cutscene. A chest opens when a player walks into it. There is no attack, aim, dash or skill button. On mobile, a thumbstick and an on-screen button for the Space action are a proposal. The actions are named (for example Move and Confirm) so other devices can be added later.
+In a run the only inputs are WASD for movement and Space. Space is used only to skip a cutscene. In the lobby Space also jumps, with a second jump in the air, Q dashes and Shift turns running on and off (a touch device gets DASH and RUN buttons). A chest opens when a player walks into it. A run has no attack, aim, dash or skill button. On mobile, a thumbstick and an on-screen button for the Space action are a proposal. The actions are named (for example Move and Confirm) so other devices can be added later.
 
 ## Weapons and items
 
@@ -159,7 +159,7 @@ Most enemies are chasers that hurt on contact, a smaller share are shooters, and
 ## Party and flow
 
 **Lobby and party**
-- **Lobby:** a hub area the player can walk around, with places to go to for buying permanent upgrades, buying Gems and viewing what is unlocked. Where the player opens crest boxes and picks a crest and a map is not decided yet; the proposal is one place (NPC or station) for each. The hub is small: a player can walk to every point in about 10-15 seconds. Other players in the same lobby server can see each other. It uses the normal Roblox camera and controls (proposal).
+- **Lobby:** an open town square the player walks around, with a stall and its keeper for Upgrades, Crests, the Chest Shop and the Index; walking up to one opens its window ([docs/UI_DESIGN.md](docs/UI_DESIGN.md)). A player can walk to every point in about 10-15 seconds. A place for buying Gems is not built. Other players in the same lobby server can see each other. It uses the normal Roblox camera and controls (proposal).
 - Before a run each player picks a crest, the party picks a map, then the run starts. In a party, the host picks the map, and it can be any map the host has unlocked, even if a friend has not. A friend who survives 20 minutes there also unlocks that map's next map for themselves. Whether this also applies to a stranger in the party is not decided; decide it with meta progression.
 - **Party pads:** the first player on a pad is the host, others walk onto the same pad (3 at most) and the host presses Start. Anyone can join: no friends filter and no kick; players avoid each other and find a pad themselves. Details: [lobby and party design](docs/superpowers/specs/2026-12-07-lobby-party-design.md).
 - **Start and Quick Play buttons:** two buttons at the bottom middle of the lobby screen. START is grey and does nothing until the player stands on a party pad as its host, then it turns green and starts that pad's run. QUICK PLAY (beside it) opens the Maps window with a PLAY button on every open map: the pick starts a run for the player alone at once, a solo party of 1, with no pad (it works while standing on a pad too).

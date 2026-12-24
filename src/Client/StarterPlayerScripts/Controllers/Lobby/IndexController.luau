@@ -10,6 +10,7 @@ local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
 local K = require(ReplicatedStorage.Shared.KitUI)
 local Missions = require(ReplicatedStorage.Shared.Missions)
+local NearStall = require(ReplicatedStorage.Shared.NearStall)
 local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
 
 local TILE_ICON = "rbxassetid://111199832032941" -- the Index tile (scripts/ASSETS.md)
@@ -344,6 +345,9 @@ function IndexController:OwlStart()
 			window.Toggle()
 		end,
 	})
+	NearStall("Index", window, function()
+		show(first)
+	end)
 end
 
 return IndexController

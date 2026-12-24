@@ -61,3 +61,10 @@ Entry numbers are the same as in [MISTAKE_INDEX.md](../../MISTAKE_INDEX.md). Add
 - **Why:** The new key `Fan = 25` (degrees between beams) has the same name as the flag `Fan = true` of Kunai Fan. In `WeaponService._fire` the `elseif def.Fan` branch comes before `elseif def.Beam`, so Prism Beam was fired as a kunai volley and its beam never started. Specs only read the config text and the pure `Beam` module, so none could see the branch taken.
 - **Fix:** The key is `Spread`.
 - **How to avoid:** `_fire` picks a behaviour by the first config key it finds. Before adding a key to a weapon, search `def.<Key>` in `WeaponService` and pick a name no branch uses. After a rework, give the weapon once and read the console.
+
+## 36. A property the docs call writable stopped a whole controller
+
+- **What happened:** The first lobby Play logged `The current thread cannot set 'DevEnableMouseLockOption' (lacking capability RobloxScript)` and neither the dash nor the double jump worked.
+- **Why:** `Player.DevEnableMouseLock` is documented with write security `None`, but a game script cannot set it. The line stood at the top of `MovementController:OwlStart`, so the error skipped everything after it. selene and the specs cannot see it.
+- **Fix:** The line is gone. The dash has since moved from Shift to Q, so shift lock needs no handling.
+- **How to avoid:** Run every new controller once and read the console. Do not trust a property's documented security without that run.

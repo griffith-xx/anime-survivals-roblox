@@ -2,7 +2,7 @@
 
 Mistakes already made and fixed. Full entries (what happened, why, fix, how to avoid) are in [docs/mistakes/](docs/mistakes/), grouped by topic. Read only the group file for the topic you are about to work on.
 
-**Adding an entry:** when a mistake is fixed, write the full entry at the end of the fitting group file (new group file if none fits), give it the next number (next: **36**), and add one line here.
+**Adding an entry:** when a mistake is fixed, write the full entry at the end of the fitting group file (new group file if none fits), give it the next number (next: **37**), and add one line here.
 
 ## OwlKnit and Services: [owlknit.md](docs/mistakes/owlknit.md)
 
@@ -19,6 +19,7 @@ Read before: writing a Service or Controller, a Property or Signal, middleware, 
 | 27 | A Studio test attribute applied one Play late | Change a profile on `Data.ProfileLoaded`, not in the load promise. |
 | 34 | A method was hidden by a table field of the same name | `self._x = {}` hides `:_x()`; name a method with a verb, search `self._name =` first. |
 | 35 | A new config key was read as another weapon's flag | `_fire` branches on the first key it finds; search `def.<Key>` before naming a weapon key. |
+| 36 | A property the docs call writable stopped a whole controller | `DevEnableMouseLock` needs RobloxScript; run a new controller once and read the console. |
 
 ## Replication and enemy simulation: [netcode-sim.md](docs/mistakes/netcode-sim.md)
 

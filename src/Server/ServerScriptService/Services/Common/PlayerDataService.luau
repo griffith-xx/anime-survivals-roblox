@@ -451,7 +451,7 @@ end
 
 -- Buys `count` chests of a kind with Gold (Config.CrestBox), at the shop stall. Lobby only. False and nothing changes
 -- when the kind is not in Config.CrestBox.Chests, `count` is not one of Config.CrestBox.Counts, the Gold is short, the
--- player is not near the stall (LobbyVoxel.shopPoint, a little more than the window opens at) or the data is not loaded.
+-- player is not near the stall (LobbyVoxel.stallPoint, a little more than the window opens at) or the data is not loaded.
 function PlayerDataService.Client:BuyChest(plr: Player, chestId: any, count: any): boolean
 	local chest = if type(chestId) == "string" then Config.CrestBox.Chests[chestId] else nil
 	if
@@ -467,9 +467,8 @@ function PlayerDataService.Client:BuyChest(plr: Player, chestId: any, count: any
 	if profile == nil or root == nil then
 		return false
 	end
-	local shopX, shopZ = LobbyVoxel.shopPoint(0, 6)
-	local shop = LobbyVoxel.Config.Shop
-	if (Vector3.new(shopX, root.Position.Y, shopZ) - root.Position).Magnitude > shop.Radius * 1.5 then
+	local shopX, shopZ = LobbyVoxel.stallPoint("Shop", 0, LobbyVoxel.Config.OpenAt)
+	if (Vector3.new(shopX, root.Position.Y, shopZ) - root.Position).Magnitude > LobbyVoxel.Config.OpenRadius * 1.5 then
 		return false
 	end
 	local cost = chest.Price * count

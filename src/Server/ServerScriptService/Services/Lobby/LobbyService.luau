@@ -5,6 +5,7 @@ local TeleportService = game:GetService("TeleportService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
+local LobbyNpcs = require(ReplicatedStorage.Shared.LobbyNpcs)
 local LobbyVoxel = require(ReplicatedStorage.Shared.LobbyVoxel)
 local MapLight = require(ReplicatedStorage.Shared.MapLight)
 local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
@@ -42,59 +43,71 @@ local LobbyService = Owl.CreateService({
 	},
 })
 
--- The chest shop stall (owner, 2026-12-18): a Common and an Epic chest, built from their data, stand on the counter facing
--- the street, and the sign says SHOP. The chests are looks only: they are anchored and walk-through.
-local CHESTS = { { "TreasureChestCommonData", -4 }, { "TreasureChestEpicData", 4 } } -- data module, x along the counter
-local CHEST_SCALE = 0.55 -- the data is 6.5 studs wide
-local COUNTER_TOP = 4.5 -- world y of the counter top (LobbyVoxel's 5.5, lowered by its LIFT)
-local function dressShop(map: Folder)
-	local sign = map.Props:FindFirstChild("StallSign")
-	if sign then
+-- Words in the lobby: each stall's sign and a name floating over its roof, the pads' hint and the boards.
+local TEXT = Color3.fromRGB(255, 214, 120)
+
+local function textLabel(parent: Instance, value: string, color: Color3)
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Text = value
+	text.Font = Enum.Font.GothamBlack
+	text.TextScaled = true
+	text.TextColor3 = color
+	text.TextStrokeTransparency = 0
+	text.Parent = parent
+end
+
+-- A floating name, sized in studs so it shrinks with distance (an offset size stays the same on screen).
+local function floating(adornee: BasePart, value: string, width: number, height: number, up: number, color: Color3)
+	local board = Instance.new("BillboardGui")
+	board.Size = UDim2.fromScale(width, height)
+	board.StudsOffsetWorldSpace = Vector3.new(0, up, 0)
+	board.MaxDistance = 320
+	board.Parent = adornee
+	textLabel(board, value, color)
+end
+
+local function dressSigns(map: Folder)
+	for id, stall in LobbyVoxel.Config.Stalls do
+		local sign = map.Props[`Sign_{id}`]
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = Enum.NormalId.Back -- the sign's front, local +Z
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		gui.PixelsPerStud = 50
 		gui.Parent = sign
-		local text = Instance.new("TextLabel")
-		text.Size = UDim2.fromScale(1, 1)
-		text.BackgroundTransparency = 1
-		text.Text = "SHOP"
-		text.Font = Enum.Font.GothamBlack
-		text.TextScaled = true
-		text.TextColor3 = Color3.fromRGB(255, 214, 120)
-		text.Parent = gui
-
-		-- A name floating over the roof, so the stall reads as the chest shop from afar.
-		local board = Instance.new("BillboardGui")
-		board.Name = "ShopName"
-		board.Adornee = sign
-		board.Size = UDim2.fromScale(12, 2.5) -- scale = studs, so it shrinks with distance (an offset size stays the same on screen)
-		board.StudsOffsetWorldSpace = Vector3.new(0, 8.5, 0) -- the roof's top is 6.1 studs over the sign's middle
-		board.MaxDistance = 150
-		board.Parent = sign
-		local title = Instance.new("TextLabel")
-		title.Size = UDim2.fromScale(1, 1)
-		title.BackgroundTransparency = 1
-		title.Text = "Chest Shop"
-		title.Font = Enum.Font.GothamBlack
-		title.TextScaled = true
-		title.TextColor3 = Color3.fromRGB(255, 214, 120)
-		title.TextStrokeTransparency = 0
-		title.Parent = board
+		textLabel(gui, string.upper(stall.Title), TEXT)
+		floating(sign, stall.Title, 24, 5, 14, TEXT) -- so the stall reads from across the square
 	end
+	floating(map.Props.PortalLintel, "PLAY", 24, 8, 12, Color3.fromRGB(120, 235, 255))
+	floating(map.Props.PortalLintel, "Stand on a pad", 26, 3, 6, Color3.new(1, 1, 1))
+	for _, part in map.Props:GetChildren() do
+		if part.Name == "BoardPanel" then
+			floating(part, "Leaderboard (soon)", 20, 3, 10, TEXT)
+		end
+	end
+end
+
+-- The chest shop (owner, 2026-12-18): a Common and an Epic chest, built from their data, stand on its counter facing the
+-- street. They are looks only: anchored and walk-through.
+local CHESTS = { { "TreasureChestCommonData", -6 }, { "TreasureChestEpicData", 6 } } -- data module, x along the counter
+local CHEST_SCALE = 0.75 -- the data is 6.5 studs wide
+local function dressShop(map: Folder)
 	local assets = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Chests")
-	local yaw = math.rad(LobbyVoxel.Config.Shop.Yaw)
+	local yaw = math.rad(LobbyVoxel.Config.Stalls.Shop.Yaw)
 	local folder = Instance.new("Folder")
 	folder.Name = "ShopChests"
 	folder.Parent = map
 	for _, entry in CHESTS do
-		local x, z = LobbyVoxel.shopPoint(entry[2], 4.3)
+		local x, z = LobbyVoxel.stallPoint("Shop", entry[2], LobbyVoxel.CounterAt)
 		-- The chest's front (its lock) is local -Z; turn it to face the stall's front, which looks along yaw.
 		local model =
 			ModelBuild(require(assets:WaitForChild(entry[1])), CFrame.Angles(0, yaw - math.pi, 0), "ShopChest")
 		model:ScaleTo(CHEST_SCALE)
 		local box, size = model:GetBoundingBox()
-		model:PivotTo(model:GetPivot() + Vector3.new(x - box.X, COUNTER_TOP - (box.Y - size.Y / 2), z - box.Z))
+		model:PivotTo(
+			model:GetPivot() + Vector3.new(x - box.X, LobbyVoxel.CounterTop - (box.Y - size.Y / 2), z - box.Z)
+		)
 		for _, part in model:GetDescendants() do
 			if part:IsA("BasePart") then
 				part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
@@ -108,7 +121,9 @@ function LobbyService:OwlInit()
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
 	MapLight.apply(Config.Lobby.Lighting)
 	local map = LobbyVoxel.build(Config.Lobby.Pads, Config.Lobby.PadHalf, workspace) -- before any player can arrive
+	dressSigns(map)
 	dressShop(map)
+	LobbyNpcs(map)
 	-- One per Config.Lobby.Pads: { members = { UserId }, label = TextLabel, lockedUntil = number? }.
 	-- lockedUntil is set while the pad's party is being teleported.
 	self._pads = {}

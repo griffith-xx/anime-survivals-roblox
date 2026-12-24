@@ -1,6 +1,4 @@
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
@@ -8,14 +6,13 @@ local ChestTile = require(ReplicatedStorage.Shared.ChestTile)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
-local LobbyVoxel = require(ReplicatedStorage.Shared.LobbyVoxel)
+local NearStall = require(ReplicatedStorage.Shared.NearStall)
 
 local PANEL = Color3.fromRGB(0, 31, 51) -- the same panel and edge as the Backpack window
 local EDGE = Color3.fromRGB(0, 104, 156)
 local WHITE = Color3.new(1, 1, 1)
-local LEAVE_MARGIN = 2 -- studs past the radius before the window may open again: no flicker on the line
 
--- The chest shop (owner, 2026-12-18): walking up to the green stall of the lobby opens a window with one card for each
+-- The chest shop (owner, 2026-12-18): walking up to the shop stall of the lobby opens a window with one card for each
 -- kind of crest chest: the tile (with how many the player owns), its name, the price in Gold and a button to buy 1 and
 -- one to buy 10. The client only shows state and sends intent: PlayerDataService decides the price and the Gold.
 local ShopController = Owl.CreateController({
@@ -164,31 +161,7 @@ function ShopController:OwlStart()
 		redraw()
 	end)
 
-	-- Walking up to the stall opens the window; it opens again only after the player has walked away from it.
-	local shopX, shopZ = LobbyVoxel.shopPoint(0, 6)
-	local radius = LobbyVoxel.Config.Shop.Radius
-	local near = false
-	local waited = 0
-	RunService.Heartbeat:Connect(function(dt: number)
-		waited += dt
-		if waited < 0.2 then
-			return
-		end
-		waited = 0
-		local character = Players.LocalPlayer.Character
-		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-		if root == nil then
-			return
-		end
-		local distance = (Vector2.new(root.Position.X, root.Position.Z) - Vector2.new(shopX, shopZ)).Magnitude
-		if not near and distance <= radius then
-			near = true
-			window.Set(true)
-		elseif near and distance > radius + LEAVE_MARGIN then
-			near = false
-			window.Set(false)
-		end
-	end)
+	NearStall("Shop", window)
 end
 
 return ShopController

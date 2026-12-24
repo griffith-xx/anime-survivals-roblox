@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
 local Config = require(ReplicatedStorage.Shared.Config)
+local NearStall = require(ReplicatedStorage.Shared.NearStall)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
@@ -237,6 +238,7 @@ function UpgradeController:OwlStart()
 			window.Toggle()
 		end,
 	})
+	NearStall("Upgrades", window)
 end
 
 return UpgradeController

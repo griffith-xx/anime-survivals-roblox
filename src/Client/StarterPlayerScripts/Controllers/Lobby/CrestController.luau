@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local CrestEdge = require(ReplicatedStorage.Shared.CrestEdge)
 local GameStyle = require(ReplicatedStorage.Shared.GameStyle)
 local K = require(ReplicatedStorage.Shared.KitUI)
+local NearStall = require(ReplicatedStorage.Shared.NearStall)
 
 local CREST_ICON = "rbxassetid://100042301381031" -- the Crests tile (scripts/ASSETS.md)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the Settings tile
@@ -395,6 +396,7 @@ function CrestController:OwlStart()
 			window.Toggle()
 		end,
 	})
+	NearStall("Crests", window)
 end
 
 return CrestController
