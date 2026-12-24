@@ -4,7 +4,8 @@
 -- turns with it). A spirit floats, or with Ground walks on the floor. A row with Gather pulls in the XP gems that near
 -- its owner; one with Push throws the enemies that near PushBy studs out, unhurt; one with Radius holds the thickest crowd
 -- within Range (Hold, the share of speed lost; Pull drags it together) and blows it up (DamageHp); one with Strikes calls lightning on that many of the
--- nearest enemies within Range (Splash, DamageHp); any other cuts a lane (Range, Length, Width, DamageHp). Design: docs/superpowers/specs/2026-12-24-spirit-ronin-design.md. Every number is a proposal. This file
+-- nearest enemies within Range (Splash, DamageHp);
+-- one with Smoke slows everyone that near its owner (Slow, SlowSeconds), unhurt; any other cuts a lane (Range, Length, Width, DamageHp). Design: docs/superpowers/specs/2026-12-24-spirit-ronin-design.md. Every number is a proposal. This file
 -- requires nothing.
 return {
 	Starter = {
@@ -75,6 +76,19 @@ return {
 		Hold = 1, -- frozen: they do not walk or hurt
 		PushBy = 8,
 		DamageHp = 5,
+	},
+	Shinobi = {
+		Move = "Smoke Veil",
+		Info = "Slows the enemies around you",
+		Model = "NinjaFrog",
+		Arm = "arm.R", -- it throws the bomb
+		Ground = true,
+		Scale = 0.5,
+		Every = { Basic = 12, Gold = 10, Rainbow = 9, Secret = 7 },
+		Windup = 0.35, -- seconds the arm is raised
+		Smoke = 18, -- studs round its owner; it waits until an enemy is this near
+		Slow = 0.6, -- share of walking speed lost
+		SlowSeconds = 4,
 	},
 	Ronin = {
 		Move = "Iai Flash",

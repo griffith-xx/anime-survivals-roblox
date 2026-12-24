@@ -78,3 +78,7 @@ It has wings, so it floats. Thunderclap: when an enemy is within 40 studs it roa
 ## Onmyoji: white fox (owner, 2026-12-24)
 
 It walks at its owner's side. Five Seals: five paper talismans fly to the thickest crowd within 40 studs and draw a star there; everyone within 12 studs is frozen for 1.2 s (`EnemyService:Drag` with a slow of 1), then burned (`EnemyService:HitCircle`) for 5 times a chaser's Hp times the player's damage, survivors thrown 8 studs; bosses are hit but not held. Every 14, 12, 10 and 8 s by tier; all proposals. It holds enemies still, where Infinity's cat hits harder.
+
+## Shinobi: ninja frog (owner, 2026-12-24)
+
+It walks at its owner's side. Smoke Veil: when an enemy is within 18 studs of the owner, it throws a smoke bomb down and everyone that near walks 60% slower for 4 s (`EnemyService:Drag` with no pull), unhurt; bosses are not slowed, and an enemy that comes in later is not either. Every 12, 10, 9 and 7 s by tier; all proposals.

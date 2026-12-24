@@ -26,6 +26,8 @@ local RED = Color3.fromRGB(255, 40, 56)
 local VIOLET = Color3.fromRGB(170, 60, 255)
 local PAPER = Color3.fromRGB(255, 244, 205) -- a talisman
 local FIRE = Color3.fromRGB(255, 130, 30)
+local MIST = Color3.fromRGB(140, 134, 170) -- a smoke bomb; not darker, or it reads as black blobs
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 
 -- Draws every player's companion spirit, in the lobby and in a run: it floats behind the right shoulder and does its
 -- move when the server says so (the attributes SpiritMove and SpiritMoves, SpiritService). What it does is the
@@ -146,6 +148,37 @@ function SpiritController:_glowPart(shape: Enum.PartType, color: Color3, at: CFr
 	part.CFrame = at
 	part.Parent = self._folder
 	return part
+end
+
+-- A smoke bomb going off: see-through puffs over the whole ground it slows, for as long as the slow lasts.
+function SpiritController:_smoke(at: Vector3, radius: number, seconds: number)
+	local bed = Instance.new("Part")
+	bed.Anchored = true
+	bed.CanCollide, bed.CanQuery, bed.CanTouch = false, false, false
+	bed.Transparency = 1
+	bed.Size = Vector3.new(radius * 1.4, 1, radius * 1.4)
+	bed.CFrame = CFrame.new(at - Vector3.new(0, 2, 0))
+	local puffs = Instance.new("ParticleEmitter")
+	puffs.Texture = SMOKE
+	puffs.Color = ColorSequence.new(MIST)
+	puffs.LightEmission = 0
+	puffs.Size = NumberSequence.new(3, 4.5)
+	puffs.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.35),
+		NumberSequenceKeypoint.new(0.7, 0.65),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	puffs.Lifetime = NumberRange.new(seconds * 0.6, seconds)
+	puffs.Speed = NumberRange.new(0.3, 1.5)
+	puffs.SpreadAngle = Vector2.new(70, 70)
+	puffs.Rotation = NumberRange.new(0, 360)
+	puffs.RotSpeed = NumberRange.new(-30, 30)
+	puffs.Shape = Enum.ParticleEmitterShape.Box
+	puffs.Rate = 0
+	puffs.Parent = bed
+	bed.Parent = self._folder
+	puffs:Emit(45)
+	task.delay(seconds, bed.Destroy, bed)
 end
 
 -- A ball of light that swells as far as a move hurts and fades.
@@ -319,7 +352,17 @@ function SpiritController:_draw(plr: Player, dt: number)
 		else
 			spirit.at = spirit.at:Lerp(target, 1 - math.exp(-8 * dt))
 		end
-		if move and def.Strikes then
+		if move and def.Smoke then
+			arm = if move.t < def.Windup then 100 else -30 -- raised, then thrown down
+			if move.t >= def.Windup and not move.done then
+				move.done = true
+				self:_smoke(root.Position, def.Smoke, def.SlowSeconds)
+				self:_ring(root.Position, def.Smoke, VIOLET)
+			end
+			if move.t >= def.Windup + WAVE then
+				spirit.move = nil
+			end
+		elseif move and def.Strikes then
 			arm = -30 -- the jaw open in a roar; the bolts are drawn by WeaponFxController
 			if move.t >= def.Windup + WAVE then
 				spirit.move = nil
