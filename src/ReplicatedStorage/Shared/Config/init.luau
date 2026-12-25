@@ -1,4 +1,5 @@
 -- Every tunable lives here. Values marked (proposal) in the plan are builder choices, not owner decisions.
+local Daily = require(script.Parent.Daily)
 local ItemUnlocks = require(script.Parent.ItemUnlocks)
 local MapUnlock = require(script.Parent.MapUnlock)
 local Missions = require(script.Parent.Missions)
@@ -222,6 +223,7 @@ Config.CrestTiers = {
 
 -- The crest box and the luck that improves it (owner, 2026-12-18): Config/CrestBox.luau, Config/CrestLuck.luau.
 Config.CrestBox = require(script.CrestBox)
+Config.Daily = require(script.Daily)
 Config.CrestLuck = require(script.CrestLuck)
 
 -- Player data. PlayerData_dev keeps tests away from real saves until the owner says to go live (then use the live name).
@@ -552,6 +554,7 @@ local ITEM_STATS = {
 
 function Config.validate()
 	Pickups.check(Config.Pickups.Kinds)
+	Daily.validate(Config.Daily, Config.CrestBox.Chests)
 	for id, spirit in Config.Spirits do
 		assert(Config.Crests[id], `Config.Spirits.{id}: no crest {id}`)
 		for _, tier in Config.CrestTiers.Order do

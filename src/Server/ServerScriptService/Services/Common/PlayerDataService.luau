@@ -6,6 +6,7 @@ local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local ItemUnlocks = require(ReplicatedStorage.Shared.ItemUnlocks)
 local Crest = require(ReplicatedStorage.Shared.Crest)
 local CrestBox = require(ReplicatedStorage.Shared.CrestBox)
+local Daily = require(ReplicatedStorage.Shared.Daily)
 local LobbyVoxel = require(ReplicatedStorage.Shared.LobbyVoxel)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
@@ -24,14 +25,14 @@ local TypeChecker = Owl.Util.TypeChecker
 -- Shared/CrestBox.stamp: a counter and "id:tier" -> the counter when a copy of it was last added), Chests (chest id ->
 -- how many are owned, bought in the lobby's shop and opened in the Backpack, see Config.CrestBox), and Maps
 -- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock), Gold (number), Upgrades
--- (id -> level, see Shared/Upgrades), Missions (id -> true, the finished ones, see Shared/Missions) and Stats (lifetime
+-- (id -> level, see Shared/Upgrades), Daily ({ Day, Claims }, see Shared/Daily), Missions (id -> true, the finished ones, see Shared/Missions) and Stats (lifetime
 -- counters that unlock items, see Shared/ItemUnlocks).
 local PlayerDataService = Owl.CreateService({
 	Name = "PlayerDataService",
 	Middleware = {
 		Inbound = {
-			-- A client reads each Property with one request (10 here) before it asks for anything (MISTAKE.md 26).
-			RateLimiter.perPlayer(16, 1, "PlayerDataService"),
+			-- A client reads each Property with one request (12 here) before it asks for anything (MISTAKE.md 26).
+			RateLimiter.perPlayer(18, 1, "PlayerDataService"),
 			-- Optional: this also guards the empty request a client sends to read a Property (MISTAKE.md 9).
 			-- Two arguments: Equip and MergeCrest take a crest id and a tier, BuyChest and OpenBox a chest id and a number
 			-- of chests (so both may be either: every method checks its own arguments).
@@ -52,6 +53,7 @@ local PlayerDataService = Owl.CreateService({
 		Stats = Owl.CreateProperty({}), -- lifetime counters (Shared/ItemUnlocks): chests, gems, goldSpent
 		ItemUnlocked = Owl.CreateSignal(), -- (itemId: string), to the player whose stats just unlocked an item
 		CrestUnlocked = Owl.CreateSignal(), -- (crestId: string), to the player just given a crest by an unlock
+		Daily = Owl.CreateProperty({}), -- { Day, Claims } of the daily reward, {} until the data has loaded
 	},
 })
 
@@ -170,6 +172,7 @@ function PlayerDataService:_publish(plr: Player, profile)
 	self.Client.Missions:SetFor(plr, missionIds(plr, profile))
 	self.Client.LockedMissions:SetFor(plr, Missions.locked(Config.Missions, lockedWeapons(plr)))
 	self.Client.Stats:SetFor(plr, table.clone(profile:Get("Stats") or {}))
+	self.Client.Daily:SetFor(plr, table.clone(profile:Get("Daily") or { Day = 0, Claims = 0 }))
 	print(`[PlayerDataService] loaded user={plr.UserId} equipped={equipped} tier={tier}`)
 end
 
@@ -182,6 +185,7 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 	schema.Gold = 0
 	schema.Upgrades = {}
 	schema.Missions = {}
+	schema.Daily = { Day = 0, Claims = 0 }
 	schema.Stats = { chests = 0, gems = 0, kills = 0, goldSpent = 0 }
 	Data.Load(plr, { storeName = Config.Data.StoreName, schema = schema })
 		:andThen(function(profile)
@@ -483,6 +487,29 @@ function PlayerDataService.Client:BuyChest(plr: Player, chestId: any, count: any
 	self.Client.Gold:SetFor(plr, gold)
 	self.Client.Chests:SetFor(plr, table.clone(profile:Get("Chests") or {}))
 	self:AddStat(plr, "goldSpent", cost)
+	return true
+end
+
+-- Gives today's daily reward (Shared/Daily). Lobby only, the day is the server's. False changes nothing. Nothing yields
+-- between the check and the writes, so two calls cannot both be paid.
+function PlayerDataService.Client:ClaimDaily(plr: Player): boolean
+	local profile = Data.Get(plr)
+	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or profile == nil then
+		return false
+	end
+	local reward, saved = Daily.claim(profile:Get("Daily"), Daily.day(os.time()), Config.Daily)
+	if reward == nil then
+		return false
+	end
+	profile:Set("Daily", saved)
+	if reward.Chest then
+		profile:Set("Chests." .. reward.Chest, (profile:Get("Chests." .. reward.Chest) or 0) + 1)
+		self.Client.Chests:SetFor(plr, table.clone(profile:Get("Chests") or {}))
+	else
+		self:AddGold(plr, reward.Gold)
+	end
+	self.Client.Daily:SetFor(plr, table.clone(saved))
+	print(`[PlayerDataService] daily user={plr.UserId} claim={saved.Claims}`)
 	return true
 end
 
