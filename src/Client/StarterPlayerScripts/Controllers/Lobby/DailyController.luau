@@ -9,7 +9,7 @@ local K = require(ReplicatedStorage.Shared.KitUI)
 local WindowKit = require(ReplicatedStorage.Shared.WindowKit)
 
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the other tiles
-local TILE_ICON = Config.CrestBox.Chests.Common.Icon -- no picture of its own yet
+local TILE_ICON = "rbxassetid://132612273535044" -- DailyReward_icon_ink (scripts/ASSETS.md)
 
 local WHITE = Color3.new(1, 1, 1)
 
