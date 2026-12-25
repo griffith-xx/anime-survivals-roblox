@@ -64,6 +64,11 @@ function TrackingService:RunReached(plr: Player, seconds: number)
 	end
 end
 
+-- A paid revive was offered, to see how many offers are taken (Roblox charts the purchases).
+function TrackingService:ReviveOffered(plr: Player, seconds: number)
+	custom(plr, "ReviveOffered", math.floor(seconds), {})
+end
+
 -- reason: "won", "wiped", "lobby button" or "disconnected". The value is the seconds played, for the spread of run
 -- lengths.
 function TrackingService:RunEnded(plr: Player, reason: string, seconds: number, map: string, party: number)

@@ -1,4 +1,4 @@
-# Daily reward, paid revive and VIP pass
+# Daily reward, paid revive, VIP and Second Crest passes
 
 ## Intent
 
@@ -8,7 +8,7 @@ A reason to come back tomorrow, and a first way to earn Robux that never touches
 
 - A player who opens the lobby on a new day gets a reward.
 - A player who dies can pay to stand up again.
-- A player can buy a permanent VIP pass.
+- A player can buy a permanent VIP pass, and a Second Crest pass.
 - Money paid is never lost: a purchase always ends in something the player can use.
 
 ## Non-goals
@@ -26,7 +26,7 @@ A reason to come back tomorrow, and a first way to earn Robux that never touches
 
 | | Sells | Trade-off |
 |---|---|---|
-| A (chosen by the owner) | Revive and VIP pass | Nothing random is touched, small work; income has a ceiling |
+| A (chosen by the owner) | Revive and VIP pass (the Second Crest pass was added later) | Nothing random is touched, small work; income has a ceiling |
 | B | A, plus Gold packs or 2x Gold | Gold buys random chests, so they would probably become paid random items and need the policy work |
 | C | B, plus crest chests for Robux | Probably the most income; the most work, and needs a free chest for restricted countries |
 
@@ -65,11 +65,21 @@ A Game Pass. Price proposal: 199 Robux.
 - A `VIP` tag over the head. Owner and Tester tags win over it.
 - The server checks ownership; a purchase made during a session applies at once.
 
+## Second Crest pass
+
+A Game Pass. Price proposal: 149 Robux. Added by the owner on 2026-12-25 ("hold 2 crests"), as a pass of its own and not part of VIP.
+
+- A second crest slot. The second crest gives its stat bonus and its spirit, and no weapon and no items (owner, 2026-12-25).
+- The same copy (crest and tier) cannot be in both slots. Another tier of the same crest can.
+- Picked in the lobby's Crests window (`SLOT 2`, `REMOVE 2`); the badge at the bottom left shows it beside the first.
+- Saved: `Equipped2`, `Equipped2Tier`. They stay saved without the pass and count only with it.
+- This is power sold for Robux (the owner's choice): a paying player has one more bonus and one more attacking spirit.
+
 ## Buying
 
-- The revive button shows the price. The VIP pass is bought from a lobby tile.
+- The revive button shows the price. The passes are bought from a `Passes` tile in the lobby. Prices are read from Roblox.
 - A product or pass id of 0 hides its button, so the game works before the ids exist.
-- The owner creates the product and the pass on the Creator Dashboard and gives the ids. The game must be published to test a real purchase.
+- The owner creates the product and the two passes on the Creator Dashboard and gives the ids (`Config/Products.luau`). The game must be published to test a real purchase.
 
 ## Analytics
 
@@ -77,10 +87,11 @@ One new custom event, `ReviveOffered`, to see how many offers turn into purchase
 
 ## Left to the builder
 
-- How OwlData confirms a save before the receipt is answered. Check the current `MarketplaceService` receipt API and the live Creator Hub rules before writing it.
+- Receipts: OwlData cannot say whether a save succeeded, so tokens and their purchase ids are in a DataStore of their own (`Config.Products.StoreName`, `Purchases_dev` until the game goes live), written with `UpdateAsync` before the receipt is answered. The last 100 purchase ids of a player are kept.
 - Window layout (the `roblox-ui-packs` skill and `docs/UI_CODE.md`), button places, icons.
 
 ## Not verified
 
 - Every price and reward amount is a proposal; nobody has played with them.
+- The revive, the passes and the second crest have not been run in Studio, and no real purchase has been made.
 - The live Roblox policy has not been re-read.

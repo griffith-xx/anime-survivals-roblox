@@ -1,10 +1,12 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Crest = require(ReplicatedStorage.Shared.Crest)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Passes = require(ServerScriptService.Passes)
 local Evolution = require(ReplicatedStorage.Shared.Evolution)
 local Loadout = require(ReplicatedStorage.Shared.Loadout)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
@@ -61,6 +63,7 @@ end
 -- A player has no loadout until the data has loaded (PlayerDataService), then the one the equipped crest gives. It
 -- does not wait for the character, and a respawn keeps it.
 function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
+	Passes.load(plr) -- yields: the second crest and the VIP charges need to know the passes
 	if loadouts[plr] ~= nil or plr.Parent == nil then
 		return
 	end
@@ -75,11 +78,22 @@ function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
 	-- The permanent upgrades add to the same stats as the crest (its bonus is times the tier's); Loadout.mods ignores
 	-- their hp.
 	local bought = Upgrades.bonus(profile:Get("Upgrades") or {}, Config.Upgrades.Rows)
-	loadouts[plr] = Loadout.new(
-		crest.Weapons or { crest.Weapon },
-		crest.Items,
-		Upgrades.add(Crest.bonusAt(crest.Bonus, tier, Config.CrestTiers), bought)
-	)
+	-- The second crest (a pass) gives its bonus only, not its weapons or items.
+	local bonus = Crest.bonusAt(crest.Bonus, tier, Config.CrestTiers)
+	if Passes.has(plr, "SecondCrest") then
+		local second, secondTier = Crest.resolveSecond(
+			profile:Get("Crests") or {},
+			profile:Get("Equipped2"),
+			profile:Get("Equipped2Tier"),
+			id,
+			Config.Crests,
+			Config.CrestTiers
+		)
+		if second then
+			bonus = Upgrades.add(bonus, Crest.bonusAt(Config.Crests[second].Bonus, secondTier, Config.CrestTiers))
+		end
+	end
+	loadouts[plr] = Loadout.new(crest.Weapons or { crest.Weapon }, crest.Items, Upgrades.add(bonus, bought))
 	maxHp[plr] = Config.Player.MaxHp + (bought.hp or 0)
 	charges[plr] = { reroll = bought.reroll or 0, skip = bought.skip or 0, banish = bought.banish or 0 }
 	print(`[LoadoutService] loadout user={plr.UserId} crest={id} tier={tier}`)
@@ -114,9 +128,15 @@ function LoadoutService:OwlOnPlayerRemoving(plr: Player)
 	self:_sendParty()
 end
 
--- The reroll, skip and banish charges the player bought, for a whole run (LevelUpService counts what is used).
+-- The reroll, skip and banish charges of a whole run (LevelUpService counts what is used): the bought upgrades, and
+-- one more of each with the VIP pass.
 function LoadoutService:Charges(plr: Player): { [string]: number }
-	return charges[plr] or {}
+	local bought = charges[plr]
+	if bought == nil or not Passes.has(plr, "VIP") then
+		return bought or {}
+	end
+	local extra = Config.Products.Passes.VIP.Charges
+	return { reroll = bought.reroll + extra, skip = bought.skip + extra, banish = bought.banish + extra }
 end
 
 -- The player's max HP in this run: the base one and the permanent HP upgrade, plus Vitality, once their data has loaded.

@@ -18,6 +18,8 @@ Attributes on `Workspace`, read in Studio only. Remove one to play normally.
 | `StudioGrant` | a crest id | Adds Basic copies of that crest on every join, to try equipping and merging (Gun and 5 or more copies to merge). The crests window and merging work in the lobby only (`StudioMode` = `Lobby`). Saved. |
 | `StudioGrantCopies` | a number, default 1 | How many copies `StudioGrant` adds. |
 | `StudioChests` | a number | Adds that many crest chests of every kind on join. Saved. |
+| `StudioPasses` | `true` | Gives every game pass (VIP, Second Crest). |
+| `StudioReviveTokens` | a number | Sets the revive tokens held on join, to try the revive with no product. Written to the `Purchases_dev` DataStore, so it needs API access. |
 
 - **Standing rule:** `StudioMode` stays `Run`. Do not remove or change it, also not after a playtest, until the owner says so. While it is set, teleports from the lobby cannot be tested.
 - "Saved" means it writes the player's data when Studio has data store API access on (Game Settings, Security, Enable Studio Access to API Services), so it adds up from Play to Play: remove it after the first Play. With API access off, data lives for one Play session.

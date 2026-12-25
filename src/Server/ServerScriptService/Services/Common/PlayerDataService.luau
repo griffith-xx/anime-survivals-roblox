@@ -1,5 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
@@ -13,6 +14,7 @@ local MapUnlock = require(ReplicatedStorage.Shared.MapUnlock)
 local Missions = require(ReplicatedStorage.Shared.Missions)
 local Upgrades = require(ReplicatedStorage.Shared.Upgrades)
 local DevConfig = require(ServerStorage.Config.Dev)
+local Passes = require(ServerScriptService.Passes)
 
 local Data = Owl.Util.Data
 local RateLimiter = Owl.Util.RateLimiter
@@ -21,7 +23,7 @@ local TypeChecker = Owl.Util.TypeChecker
 -- A player's saved data (ProfileStore through OwlData), loaded in the lobby and in a run: the lobby edits it, a run
 -- reads it (docs/superpowers/specs/2026-12-10-kit-system-design.md). Nothing loads or releases a profile by itself,
 -- so this Service does both. The profile holds Crests (id -> tier -> copies, an old save has true) and Equipped (id) with
--- EquippedTier, see Shared/Crest and Crest.newProfile, CrestSeq and CrestAdded (the order copies were added in, see
+-- EquippedTier (and Equipped2, Equipped2Tier for the Second Crest pass), see Shared/Crest and Crest.newProfile, CrestSeq and CrestAdded (the order copies were added in, see
 -- Shared/CrestBox.stamp: a counter and "id:tier" -> the counter when a copy of it was last added), Chests (chest id ->
 -- how many are owned, bought in the lobby's shop and opened in the Backpack, see Config.CrestBox), and Maps
 -- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock), Gold (number), Upgrades
@@ -31,8 +33,8 @@ local PlayerDataService = Owl.CreateService({
 	Name = "PlayerDataService",
 	Middleware = {
 		Inbound = {
-			-- A client reads each Property with one request (12 here) before it asks for anything (MISTAKE.md 26).
-			RateLimiter.perPlayer(18, 1, "PlayerDataService"),
+			-- A client reads each Property with one request (14 here) before it asks for anything (MISTAKE.md 26).
+			RateLimiter.perPlayer(20, 1, "PlayerDataService"),
 			-- Optional: this also guards the empty request a client sends to read a Property (MISTAKE.md 9).
 			-- Two arguments: Equip and MergeCrest take a crest id and a tier, BuyChest and OpenBox a chest id and a number
 			-- of chests (so both may be either: every method checks its own arguments).
@@ -43,6 +45,8 @@ local PlayerDataService = Owl.CreateService({
 		Copies = Owl.CreateProperty({}), -- crest id -> tier -> copies, of the crests the player owns (Crest.view)
 		Equipped = Owl.CreateProperty(""), -- the crest id a run will use, "" until the data has loaded
 		EquippedTier = Owl.CreateProperty(""), -- the tier of that crest, "" until the data has loaded
+		Equipped2 = Owl.CreateProperty(""), -- the second crest (Second Crest pass), "" for none
+		Equipped2Tier = Owl.CreateProperty(""),
 		Unlocked = Owl.CreateProperty({}), -- ids of the maps the player may play, sorted
 		Gold = Owl.CreateProperty(0), -- saved Gold, to spend in the lobby
 		Chests = Owl.CreateProperty({}), -- chest id -> how many the player owns (Config.CrestBox.Chests)
@@ -143,7 +147,31 @@ function PlayerDataService:_publishCrests(plr: Player, profile): (string, string
 	-- Every client draws the spirit of this crest beside the player (SpiritController), and a run times its move.
 	plr:SetAttribute("Spirit", equipped)
 	plr:SetAttribute("SpiritTier", tier)
+
+	local second, secondTier = nil, nil
+	if Passes.has(plr, "SecondCrest") then
+		second, secondTier = Crest.resolveSecond(
+			profile:Get("Crests") or {},
+			profile:Get("Equipped2"),
+			profile:Get("Equipped2Tier"),
+			equipped,
+			Config.Crests,
+			Config.CrestTiers
+		)
+	end
+	self.Client.Equipped2:SetFor(plr, second or "")
+	self.Client.Equipped2Tier:SetFor(plr, secondTier or "")
+	plr:SetAttribute("Spirit2", second)
+	plr:SetAttribute("SpiritTier2", secondTier)
 	return equipped, tier
+end
+
+-- Publishes the crests again, after a pass that changes them was bought.
+function PlayerDataService:RefreshCrests(plr: Player)
+	local profile = Data.Get(plr)
+	if profile then
+		self:_publishCrests(plr, profile)
+	end
 end
 
 -- The luck outside a run: what the player has unlocked beyond the start, as Config.CrestLuck counts it.
@@ -220,6 +248,10 @@ function PlayerDataService:OwlOnPlayerAdded(plr: Player)
 			local gold = if RunService:IsStudio() then workspace:GetAttribute("StudioGold") else nil
 			if type(gold) == "number" then
 				profile:Set("Gold", (profile:Get("Gold") or 0) + gold)
+			end
+			Passes.load(plr) -- yields: the second crest needs to know the pass
+			if plr.Parent == nil then
+				return
 			end
 			self:_grantCrests(plr, profile)
 			self:_publish(plr, profile)
@@ -421,6 +453,30 @@ function PlayerDataService.Client:Equip(plr: Player, crestId: string?, tier: str
 	end
 	profile:Set("Equipped", crestId)
 	profile:Set("EquippedTier", tier)
+	self:_publishCrests(plr, profile)
+	return true
+end
+
+-- Sets the second crest, or clears it with "". Lobby only, with the Second Crest pass; never the first crest again.
+function PlayerDataService.Client:EquipSecond(plr: Player, crestId: string?, tier: string?): boolean
+	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(crestId) ~= "string" or type(tier) ~= "string" then
+		return false
+	end
+	local profile = Data.Get(plr)
+	if profile == nil or not Passes.has(plr, "SecondCrest") then
+		return false
+	end
+	if crestId ~= "" then
+		local first = equippedOf(profile)
+		if
+			crestId == first
+			or Crest.copies(profile:Get("Crests") or {}, crestId, tier, Config.Crests, Config.CrestTiers) < 1
+		then
+			return false
+		end
+	end
+	profile:Set("Equipped2", crestId)
+	profile:Set("Equipped2Tier", tier)
 	self:_publishCrests(plr, profile)
 	return true
 end

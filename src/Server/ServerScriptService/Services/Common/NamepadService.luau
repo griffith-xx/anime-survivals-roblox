@@ -1,19 +1,22 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Dev = require(ReplicatedStorage.Shared.Dev)
 local DevConfig = require(ServerStorage.Config.Dev)
+local Passes = require(ServerScriptService.Passes)
 
 local COLORS = {
 	Owner = Color3.fromRGB(255, 50, 50),
 	Tester = Color3.fromRGB(170, 80, 255),
+	VIP = Color3.fromRGB(255, 200, 40),
 }
 local NAME_HEIGHT, ROLE_HEIGHT = 20, 14 -- pixels: the username, and the smaller tag over it
 local WIDTH = 180
 
 -- Over every player's head (owner, 2026-12-12): the username in big white letters, and over it the tag of the owner
--- (red) or a tester (purple). It is made on the server so it replicates to everyone, in the lobby and in a run, and
+-- (red), a tester (purple) or a VIP pass (gold). It is made on the server so it replicates to everyone, in the lobby and in a run, and
 -- it goes with the character. It replaces Roblox's own name, which is hidden.
 local NamepadService = Owl.CreateService({
 	Name = "NamepadService",
@@ -37,6 +40,16 @@ function NamepadService:OwlOnCharacterAdded(plr: Player, char: Model)
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	local head = char:WaitForChild("Head")
 	local role = Dev.role(plr.UserId, DevConfig.Owner, DevConfig.Testers)
+	if role == nil and Passes.check(plr, "VIP") then -- yields
+		role = "VIP"
+	end
+	if plr.Character ~= char then
+		return
+	end
+	local old = head:FindFirstChild("Namepad")
+	if old then
+		old:Destroy()
+	end
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Namepad"
 	gui.Adornee = head
@@ -49,6 +62,13 @@ function NamepadService:OwlOnCharacterAdded(plr: Player, char: Model)
 	end
 	label(gui, plr.Name, Color3.new(1, 1, 1), if role then ROLE_HEIGHT else 0, NAME_HEIGHT)
 	gui.Parent = head
+end
+
+-- Makes the tag again, after a pass that changes it was bought.
+function NamepadService:Tag(plr: Player)
+	if plr.Character then
+		self:OwlOnCharacterAdded(plr, plr.Character)
+	end
 end
 
 return NamepadService

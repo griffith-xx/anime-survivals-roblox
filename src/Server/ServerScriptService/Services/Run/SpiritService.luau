@@ -6,6 +6,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local SAMPLES = 12 -- enemies tried to find the thickest crowd
 local BURN_TICK = 0.5 -- seconds between the hits of a burning lane
+-- The two spirits a player can have, by the end of the names of their attributes: the crest's, and the second crest's.
+local SLOTS = { "", "2" }
 
 -- The moves of the companion spirits (Config.Spirits). PlayerDataService names each player's spirit in the attributes
 -- Spirit and SpiritTier; this Service times the move and does it. Clients draw it from SpiritMove (where it starts and
@@ -32,7 +34,7 @@ function SpiritService:OwlInit()
 	self.GemService = Owl.GetService("GemService")
 	self.WeaponService = Owl.GetService("WeaponService")
 	self.RewardService = Owl.GetService("RewardService")
-	self._state = {} -- player -> { left = seconds to the next move, windup = seconds to the strike, x, z, dx, dz }
+	self._state = { [""] = {}, ["2"] = {} } -- slot -> player -> { left = seconds to the next move, windup = seconds to the strike, x, z, dx, dz }
 	self._struck = {}
 	self._deadXZ = {}
 	self._burns = {} -- lanes left burning: { plr, x, z, dx, dz, def, damage, ticks, wait }
@@ -49,12 +51,15 @@ function SpiritService:OwlStart()
 			if not self.RunDirector:IsActive() then
 				break
 			end
-			local def = Config.Spirits[plr:GetAttribute("Spirit") or ""]
 			local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-			if def and root and self.LoadoutService:Get(plr) and self.PartyService:IsAlive(plr) then
-				self:_step(plr, def, root, dt)
-			else
-				self._state[plr] = nil -- a downed player's spirit does nothing
+			local able = root and self.LoadoutService:Get(plr) and self.PartyService:IsAlive(plr)
+			for _, slot in SLOTS do
+				local def = Config.Spirits[plr:GetAttribute("Spirit" .. slot) or ""]
+				if def and able then
+					self:_step(plr, def, root, dt, slot)
+				else
+					self._state[slot][plr] = nil -- a downed player's spirit does nothing
+				end
 			end
 		end
 		self:_stepBurns(dt)
@@ -62,15 +67,17 @@ function SpiritService:OwlStart()
 end
 
 function SpiritService:OwlOnPlayerRemoving(plr: Player)
-	self._state[plr] = nil
+	for _, slot in SLOTS do
+		self._state[slot][plr] = nil
+	end
 end
 
-function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
-	local every = def.Every[plr:GetAttribute("SpiritTier")] or def.Every.Basic
-	local mine = self._state[plr]
+function SpiritService:_step(plr: Player, def, root: BasePart, dt: number, slot: string)
+	local every = def.Every[plr:GetAttribute("SpiritTier" .. slot)] or def.Every.Basic
+	local mine = self._state[slot][plr]
 	if mine == nil then
 		mine = { left = every }
-		self._state[plr] = mine
+		self._state[slot][plr] = mine
 	end
 	if mine.windup then
 		mine.windup -= dt
@@ -120,8 +127,8 @@ function SpiritService:_step(plr: Player, def, root: BasePart, dt: number)
 	end
 	mine.left, mine.windup = every, def.Windup
 	mine.x, mine.z, mine.dx, mine.dz = x, z, way.X, way.Z
-	plr:SetAttribute("SpiritMove", CFrame.lookAlong(at, way))
-	plr:SetAttribute("SpiritMoves", (plr:GetAttribute("SpiritMoves") or 0) + 1)
+	plr:SetAttribute("SpiritMove" .. slot, CFrame.lookAlong(at, way))
+	plr:SetAttribute("SpiritMoves" .. slot, (plr:GetAttribute("SpiritMoves" .. slot) or 0) + 1)
 end
 
 function SpiritService:_strike(plr: Player, def, mine, root: BasePart)

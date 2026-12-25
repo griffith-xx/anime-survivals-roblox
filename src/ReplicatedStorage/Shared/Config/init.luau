@@ -224,6 +224,7 @@ Config.CrestTiers = {
 -- The crest box and the luck that improves it (owner, 2026-12-18): Config/CrestBox.luau, Config/CrestLuck.luau.
 Config.CrestBox = require(script.CrestBox)
 Config.Daily = require(script.Daily)
+Config.Products = require(script.Products)
 Config.CrestLuck = require(script.CrestLuck)
 
 -- Player data. PlayerData_dev keeps tests away from real saves until the owner says to go live (then use the live name).

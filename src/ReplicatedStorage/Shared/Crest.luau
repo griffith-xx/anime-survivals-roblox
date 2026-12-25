@@ -145,6 +145,27 @@ function Crest.resolveEquipped(
 	return Crest.freeIds(crests)[1], first
 end
 
+-- The second crest a player holds (the Second Crest pass): the saved one at its tier, or at the first tier. Nil when
+-- none is chosen, it is the first crest again, or the player has no copy of it.
+function Crest.resolveSecond(
+	owned: Owned,
+	second: string?,
+	tier: string?,
+	first: string,
+	crests: { [string]: Row },
+	tiers: TierRules
+): (string?, string?)
+	if second == nil or second == first or crests[second] == nil then
+		return nil
+	end
+	for _, at in { tier or tiers.Order[1], tiers.Order[1] } do
+		if Crest.copies(owned, second, at, crests, tiers) >= 1 then
+			return second, at
+		end
+	end
+	return nil
+end
+
 -- Whether the window shows `row` as open: every one of its starting weapons is among `weapons` (the ones the player has
 -- unlocked). CrestBox.pool uses the same rule.
 function Crest.available(row: Row, weapons: { string }): boolean

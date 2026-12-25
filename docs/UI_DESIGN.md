@@ -26,9 +26,13 @@ The run screen shows an HP bar, an XP bar and the weapons the player holds. The 
 
 **End of a run:** a dark panel in the middle of the screen shows `YOU WIN!` or `RUN OVER`, the time survived, the party's kills and level, the player's Gold counting up from 0, the weapons and items held with their levels, what a mission unlocked in this run (only when something was), and the countdown back to the lobby. It shows no next goal. A player who leaves with the Exit button does not see it.
 
+**Revive panel (run):** a dead player who can still pay sees a navy panel below the middle of the screen: `YOU ARE DOWN` and a `REVIVE` button with the price, or `REVIVE (free, N left)` with a saved token. When the whole party is down it reads `REVIVE? 10` counting down and has a `GIVE UP` button. Roblox's purchase window opens over it.
+
 **Stats panel:** a `Stats` button on the right edge of the run screen opens a panel next to it, without pausing. It shows the player's own Max HP, move speed, damage, cooldown, attack size, pickup range, damage taken, XP, Gold and Luck bonuses, with the crest's, the upgrades' and the items' added up. Each row has a name, a value and a chip: green when something has raised it, grey when nothing has. It is also up by itself while the player chooses a level-up. It is not in the lobby yet.
 
 **Daily reward (lobby only):** a window with a card for each of the seven days, four over three with day 7 twice as wide: the day, the picture of the reward and `CLAIMED` (green edge) or `TODAY` (gold edge), and a `CLAIM` button that reads `COME BACK TOMORROW` when today's is taken. It opens by itself once when a player comes into the lobby with a reward waiting; a `Daily` tile beside the top row of the block of six opens it again and has a red dot while one waits. Design: [daily reward and monetization](superpowers/specs/2026-12-25-daily-reward-monetization-design.md).
+
+**Passes (lobby only):** a violet `Passes` tile under the `Daily` tile opens a window with a card for each game pass: its name, what it gives and a button with the price, or `OWNED`. A pass with no Roblox id is left out; with none there is no tile.
 
 **Backpack (lobby only, owner, 2026-12-18; layout 2026-12-24):** a `Backpack` tile on the left edge of the lobby (the top left of a block of six tiles, 2 across and 3 down: Backpack, Index, Upgrades, Unlocks, Crests, Settings) opens a window with a card for every kind of crest chest (Common, Rare, Epic, Legendary), with the icon, the name and how many the player owns (`x0` is dimmed). The picked card has a gold edge and is shown at the side: what it does, `CHANCES` (the odds, in the Chances window) and the buttons `1x`, `5x`, `10x` and `OPEN ALL (N)`, grey when the player owns fewer. Chests are bought at the Shop (below). The Backpack is meant to hold other things later (the reference has category tabs; not built).
 
@@ -36,7 +40,7 @@ The run screen shows an HP bar, an XP bar and the weapons the player holds. The 
 
 **Unlocks (lobby only, owner, 2026-12-24):** tabs WEAPONS, ITEMS and CRESTS, each with `done/total` and a bar, over rows two across: the prize in its frame, its name, what to do and, for a counted goal, a bar with `have / need`. What is left comes first (nearest to done at the top), then the done ones with a green edge and `DONE`, then the `????` ones. Pointing at a prize shows what it does.
 
-**Crests (lobby, owner, 2026-12-24):** a grid of 4 across with each owned crest's picture, name, tier (edge in its colour), copies and a tick on the equipped one; the picked one has a gold ring and a card at the side with its facts, `EQUIP` and, below it, the copies on the way to the next tier as a bar that turns into a `MERGE` button. What it does: [CREST_DESIGN.md](CREST_DESIGN.md).
+**Crests (lobby, owner, 2026-12-24):** a grid of 4 across with each owned crest's picture, name, tier (edge in its colour), copies and a tick on the equipped one; the picked one has a gold ring and a card at the side with its facts, `EQUIP` and, below it, the copies on the way to the next tier as a bar that turns into a `MERGE` button. With the Second Crest pass `EQUIP` shares its row with `SLOT 2` (`REMOVE 2` on the crest that is in the second slot, grey on the first crest), the second crest's tile has a green `2`, and the badge at the bottom left has a smaller second box beside its words. What it does: [CREST_DESIGN.md](CREST_DESIGN.md).
 
 **Settings (lobby and run, owner, 2026-12-24):** three cards, Music, Sound effects and Auto level-up, each with a sentence and an `ON` / `OFF` button.
 

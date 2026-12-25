@@ -257,4 +257,17 @@ assert(
 	"the card names what a run starts with and the bonus"
 )
 
+do
+	local owned = { Broken = true, Pistol = { Basic = 1, Gold = 2 } }
+	local id, tier = Crest.resolveSecond(owned, "Pistol", "Gold", "Alpha", crests, tiers)
+	assert(id == "Pistol" and tier == "Gold", "second: kept")
+	id, tier = Crest.resolveSecond(owned, "Pistol", "Secret", "Alpha", crests, tiers)
+	assert(id == "Pistol" and tier == "Basic", "second: no copy of that tier falls back to the first tier")
+	assert(Crest.resolveSecond(owned, "Pistol", "Gold", "Pistol", crests, tiers) == nil, "second: not the first again")
+	assert(Crest.resolveSecond(owned, "", "", "Alpha", crests, tiers) == nil, "second: none chosen")
+	assert(Crest.resolveSecond(owned, nil, nil, "Alpha", crests, tiers) == nil, "second: an old save")
+	assert(Crest.resolveSecond(owned, "Gone", "Basic", "Alpha", crests, tiers) == nil, "second: removed from Config")
+	assert(Crest.resolveSecond({}, "Pistol", "Basic", "Alpha", crests, tiers) == nil, "second: not owned")
+end
+
 print("Crest ok")

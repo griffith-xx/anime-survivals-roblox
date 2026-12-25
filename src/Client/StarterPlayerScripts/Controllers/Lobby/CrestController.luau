@@ -26,6 +26,7 @@ local CrestController = Owl.CreateController({
 
 function CrestController:OwlInit()
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
+	self.PurchaseService = Owl.GetService("PurchaseService")
 end
 
 local WHITE = Color3.new(1, 1, 1)
@@ -112,6 +113,8 @@ function CrestController:OwlStart()
 	local selId: string? = nil
 	local lastClick, lastAt = "", 0 -- the tile clicked last and when: a second click on it soon after equips it
 	local selTier: string? = nil
+	local second, secondTier = "", "" -- the second crest (Second Crest pass)
+	local hasSecond = false
 
 	local function rebuild()
 		for _, child in grid:GetChildren() do
@@ -194,6 +197,12 @@ function CrestController:OwlStart()
 					bar.Rotation = arm[4]
 				end
 			end
+			if t.id == second and t.tier == secondTier then
+				local disc = WindowKit.box(tile, 0.05, 0.05, 0.2, 0.2, GREEN, 100, INK, 2)
+				disc.SizeConstraint = Enum.SizeConstraint.RelativeXX
+				disc.ZIndex = 3
+				WindowKit.label(disc, "2", 0.1, 0.05, 0.8, 0.9, "head", WHITE).ZIndex = 4
+			end
 			tile.Activated:Connect(function()
 				-- Clicking rebuilds the tiles, so the pair of clicks is counted here and not on a tile.
 				local key, now = `{t.id}:{t.tier}`, os.clock()
@@ -230,15 +239,35 @@ function CrestController:OwlStart()
 		-- Equip, and under it the copies on the way to the next tier: a bar, then the Merge button when they are enough.
 		local equippedNow = current.id == equipped and current.tier == equippedTier
 		local nextTier = Crest.nextTier(current.tier, tiers)
+		local equipY = if nextTier then 0.775 else 0.885
 		local equip = WindowKit.button(
 			cardBody,
 			if equippedNow then "EQUIPPED" else "EQUIP",
 			0.05,
-			if nextTier then 0.775 else 0.885,
-			0.9,
+			equipY,
+			if hasSecond then 0.43 else 0.9,
 			0.09,
 			if equippedNow then "off" else "money"
 		)
+		if hasSecond then
+			-- Beside EQUIP: put this one in the second slot, or take it out. The first crest cannot be in both.
+			local inSecond = current.id == second and current.tier == secondTier
+			local first = current.id == equipped
+			local button = WindowKit.button(
+				cardBody,
+				if inSecond then "REMOVE 2" else "SLOT 2",
+				0.52,
+				equipY,
+				0.43,
+				0.09,
+				if first then "off" else "main"
+			)
+			if not first then
+				button.Activated:Connect(function()
+					self.PlayerDataService:EquipSecond(if inSecond then "" else current.id, current.tier):catch(warn)
+				end)
+			end
+		end
 		if not equippedNow then
 			equip.Activated:Connect(function()
 				self.PlayerDataService:Equip(current.id, current.tier):catch(warn)
@@ -269,6 +298,18 @@ function CrestController:OwlStart()
 	end)
 	self.PlayerDataService.EquippedTier:Observe(function(tier: string)
 		equippedTier = tier
+		rebuild()
+	end)
+	self.PlayerDataService.Equipped2:Observe(function(id: string)
+		second = id
+		rebuild()
+	end)
+	self.PlayerDataService.Equipped2Tier:Observe(function(tier: string)
+		secondTier = tier
+		rebuild()
+	end)
+	self.PurchaseService.Passes:Observe(function(value: { [string]: boolean })
+		hasSecond = value.SecondCrest == true
 		rebuild()
 	end)
 

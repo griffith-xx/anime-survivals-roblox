@@ -9,6 +9,10 @@ local ModelAnimator = require(ReplicatedStorage.Shared.ModelAnimator)
 local ModelBuild = require(ReplicatedStorage.Shared.ModelBuild)
 
 local BESIDE = CFrame.new(2.8, -2.8, 2.6) -- from the owner: to the right, at the feet (the model's origin), behind
+-- A player's two spirits, by the end of the names of their attributes: the crest's, and the second crest's (the Second
+-- Crest pass), which stands on the other side of its owner.
+local SLOTS = { "", "2" }
+local SIDE = { [""] = BESIDE, ["2"] = BESIDE - Vector3.new(2 * BESIDE.X, 0, 0) }
 local RUSH = 0.2 -- seconds it takes to flash down the lane
 local AFTER = 0.25 -- seconds it stands at the end
 local CUTS = 4 -- slashes left down the lane
@@ -41,17 +45,17 @@ local SpiritController = Owl.CreateController({
 })
 
 function SpiritController:OwlInit()
-	self._spirits = {} -- player -> { key, def, tier, model, animator, at, move, seen, glow, playing }
+	self._spirits = { [""] = {}, ["2"] = {} } -- slot -> player -> { key, def, tier, model, animator, at, move, seen, glow, playing }
 	self._ray = RaycastParams.new() -- for the floor under a spirit that walks
 	self._ray.FilterType = Enum.RaycastFilterType.Exclude
 	self._ray.RespectCanCollide = true
 end
 
-function SpiritController:_make(plr: Player, id: string, tier: string, def)
+function SpiritController:_make(plr: Player, id: string, tier: string, def, slot: string)
 	local assets = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Spirits"):WaitForChild(id)
 	local data = require(assets:WaitForChild(`{def.Model}Data`))
 	local clips = require(assets:WaitForChild(`{def.Model}Clips`))
-	local model = ModelBuild(data, CFrame.new(), `Spirit_{plr.UserId}`)
+	local model = ModelBuild(data, CFrame.new(), `Spirit_{plr.UserId}{slot}`)
 	-- The model stays solid: a Highlight draws no outline round see-through parts (the owner saw none, 2026-12-24).
 	for _, part in model:GetChildren() do
 		if part:IsA("BasePart") then
@@ -78,7 +82,7 @@ function SpiritController:_make(plr: Player, id: string, tier: string, def)
 		model = model,
 		animator = animator,
 		playing = "Walk",
-		seen = plr:GetAttribute("SpiritMoves"),
+		seen = plr:GetAttribute("SpiritMoves" .. slot),
 		glow = glow,
 	}
 end
@@ -330,7 +334,14 @@ end
 -- A belly slide through the ones the server struck (swing: the seconds of the freeze, then x, z, iced of each in turn).
 function SpiritController:Slide(userId: number, swing: { number })
 	local plr = Players:GetPlayerByUserId(userId)
-	local spirit = plr and self._spirits[plr]
+	-- Only one of a player's two spirits can be the one that slides: two crests are never the same.
+	local spirit = nil
+	for _, slot in SLOTS do
+		local mine = plr and self._spirits[slot][plr]
+		if mine and mine.def.Hops then
+			spirit = mine
+		end
+	end
 	if not spirit then
 		return
 	end
@@ -410,44 +421,45 @@ function SpiritController:_onGround(at: CFrame, root: BasePart): CFrame
 	return at.Rotation + Vector3.new(at.X, if hit then hit.Position.Y else at.Y, at.Z)
 end
 
-function SpiritController:_drop(plr: Player)
-	local spirit = self._spirits[plr]
+function SpiritController:_drop(plr: Player, slot: string)
+	local spirit = self._spirits[slot][plr]
 	if spirit then
 		spirit.model:Destroy()
-		self._spirits[plr] = nil
+		self._spirits[slot][plr] = nil
 	end
 end
 
-function SpiritController:_draw(plr: Player, dt: number)
-	local id = plr:GetAttribute("Spirit")
-	local tier = plr:GetAttribute("SpiritTier")
+function SpiritController:_draw(plr: Player, dt: number, slot: string)
+	local id = plr:GetAttribute("Spirit" .. slot)
+	local tier = plr:GetAttribute("SpiritTier" .. slot)
+	local beside = SIDE[slot]
 	local def = Config.Spirits[id or ""]
 	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	if not def or not tier or not root or plr:GetAttribute("Down") then
-		self:_drop(plr)
+		self:_drop(plr, slot)
 		return
 	end
-	local spirit = self._spirits[plr]
+	local spirit = self._spirits[slot][plr]
 	if spirit and spirit.key ~= id .. tier then
-		self:_drop(plr)
+		self:_drop(plr, slot)
 		spirit = nil
 	end
 	if not spirit then
-		spirit = self:_make(plr, id, tier, def)
-		self._spirits[plr] = spirit
+		spirit = self:_make(plr, id, tier, def, slot)
+		self._spirits[slot][plr] = spirit
 	end
 
-	local moves = plr:GetAttribute("SpiritMoves")
+	local moves = plr:GetAttribute("SpiritMoves" .. slot)
 	if moves ~= spirit.seen then
 		spirit.seen = moves
-		spirit.move = { from = plr:GetAttribute("SpiritMove"), t = 0, done = false }
+		spirit.move = { from = plr:GetAttribute("SpiritMove" .. slot), t = 0, done = false }
 	end
 
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	local facing = CFrame.lookAlong(root.Position, if look.Magnitude > 1e-3 then look.Unit else Vector3.new(0, 0, -1))
 	local target = if def.Ground
-		then self:_onGround(facing * BESIDE, root)
-		else facing * BESIDE * CFrame.new(0, math.sin(os.clock() * 2) * 0.3, 0)
+		then self:_onGround(facing * beside, root)
+		else facing * beside * CFrame.new(0, math.sin(os.clock() * 2) * 0.3, 0)
 	local last = spirit.at
 	local arm = nil -- degrees the bone def.Arm is turned while it does its move
 
@@ -458,7 +470,7 @@ function SpiritController:_draw(plr: Player, dt: number)
 	end
 	if move and dashing then
 		local along = math.clamp((move.t - def.Windup) / RUSH, 0, 1)
-		spirit.at = move.from * CFrame.new(0, BESIDE.Y, -def.Length * along)
+		spirit.at = move.from * CFrame.new(0, beside.Y, -def.Length * along)
 		if not def.Burn then
 			arm = if along == 0 then 60 else -85 -- raised, then cut
 		end
@@ -596,7 +608,9 @@ function SpiritController:OwlStart()
 	self._folder.Name = "Spirits"
 	self._folder.Parent = workspace
 	Players.PlayerRemoving:Connect(function(plr)
-		self:_drop(plr)
+		for _, slot in SLOTS do
+			self:_drop(plr, slot)
+		end
 	end)
 	-- OnRender is one-shot unless it has an Interval; 0 runs it every frame.
 	Owl.Util.Scheduler:OnRender(function()
@@ -604,7 +618,9 @@ function SpiritController:OwlStart()
 		local step = math.min(now - (self._last or now), 0.1)
 		self._last = now
 		for _, plr in Players:GetPlayers() do
-			self:_draw(plr, step)
+			for _, slot in SLOTS do
+				self:_draw(plr, step, slot)
+			end
 		end
 	end, { Interval = 0 })
 end

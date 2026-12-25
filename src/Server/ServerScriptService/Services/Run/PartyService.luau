@@ -8,13 +8,29 @@ local Defense = require(ReplicatedStorage.Shared.Defense)
 local PartyCamera = require(ReplicatedStorage.Shared.PartyCamera)
 local Timeline = require(ReplicatedStorage.Shared.Timeline)
 
+local RateLimiter = Owl.Util.RateLimiter
+local TypeChecker = Owl.Util.TypeChecker
+
 local MAX_DT = 0.25
 local PIN_RADIUS = 3 -- studs a downed player may drift from the grave before being put back
 
 -- Roster, HP and contact damage for every player in the run. A solo run is a party of 1.
 local PartyService = Owl.CreateService({
 	Name = "PartyService",
-	Dependencies = { "EnemyService", "RunDirectorService", "LoadoutService", "PlayerDataService" },
+	Dependencies = {
+		"EnemyService",
+		"RunDirectorService",
+		"LoadoutService",
+		"PlayerDataService",
+		"PurchaseService",
+		"TrackingService",
+	},
+	Middleware = {
+		Inbound = {
+			RateLimiter.perPlayer(12, 1, "PartyService"), -- 4 Property reads and the revive buttons (MISTAKE.md 26)
+			TypeChecker.args("boolean?"), -- Buying takes a flag; optional, for the empty calls (MISTAKE.md 9)
+		},
+	},
 	Client = {
 		Hp = Owl.CreateProperty(0),
 		MaxHp = Owl.CreateProperty(Config.Player.MaxHp), -- with the permanent HP upgrade, for the HP bar
@@ -22,6 +38,8 @@ local PartyService = Owl.CreateService({
 		-- (UserId, kind) when a defensive item acts on a player: "ward", "dodge" or "phoenix", for the flash over them
 		Guarded = Owl.CreateSignal(),
 		Held = Owl.CreateProperty({}), -- flat array: UserId, label, ... of the players held (Hold), for the tag over their head
+		-- To a player who is down: { can = may pay to stand up, ends = server time the run ends at, only when all are down }
+		Offer = Owl.CreateProperty({}),
 	},
 })
 
@@ -42,18 +60,28 @@ PartyService._standing = {} -- Player -> last position above ground, where a cof
 PartyService._returnTo = {} -- Player -> corpse to go back to once the new character exists
 PartyService._good = {} -- Player -> { pos: Vector3, at: number }, last position the speed check accepted
 PartyService._lastTick = os.clock()
+PartyService._paid = {} -- Player -> true once their one paid revive of the run is used
+PartyService._reviving = {} -- Player -> true while their token is being written
+PartyService._declined = {} -- Player -> true: gave up on this revive
+PartyService._wipe = nil -- { ends, cap } in server time: everyone is down and the run waits for a revive
 
 function PartyService:OwlInit()
 	self.EnemyService = Owl.GetService("EnemyService")
 	self.RunDirector = Owl.GetService("RunDirectorService")
 	self.LoadoutService = Owl.GetService("LoadoutService")
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
+	self.PurchaseService = Owl.GetService("PurchaseService")
+	self.TrackingService = Owl.GetService("TrackingService")
 end
 
 function PartyService:OwlStart()
 	Owl.Util.Scheduler:Every(1 / Config.Net.TickRate, function()
 		self:_tick()
 	end, { BudgetCost = 0.5 })
+	-- A revive bought while down is used at once; otherwise the token is kept.
+	self.PurchaseService:OnReviveBought(function(plr)
+		self:_paidRevive(plr)
+	end)
 end
 
 function PartyService:OwlOnCharacterAdded(plr: Player, char: Model)
@@ -260,6 +288,89 @@ function PartyService:_kill(plr: Player)
 	end
 	self:_coffinsChanged()
 	self:_checkWipe()
+	if self:_canRevive(plr) then
+		self.TrackingService:ReviveOffered(plr, self.RunDirector:PlayedSeconds())
+	end
+	self:_publishOffer(plr)
+end
+
+-- Whether this player may pay to stand up now: down, once a run, before Death, and with something to pay with.
+function PartyService:_canRevive(plr: Player): boolean
+	return self.RunDirector:IsRunning()
+		and self._alive[plr] == false
+		and not self._paid[plr]
+		and self.RunDirector:Elapsed() < Config.Timeline.EndAt
+		and (Config.Products.Revive.ProductId ~= 0 or self.PurchaseService:Tokens(plr) > 0)
+end
+
+function PartyService:_publishOffer(plr: Player)
+	self.Client.Offer:SetFor(plr, {
+		can = self:_canRevive(plr) and not self._declined[plr],
+		ends = self._wipe and self._wipe.ends or nil,
+	})
+end
+
+function PartyService:_publishOffers()
+	for plr in self._alive do
+		self:_publishOffer(plr)
+	end
+end
+
+-- Spends a token and stands the player up where they fell, with the horde pushed back and a moment unhurtable.
+function PartyService:_paidRevive(plr: Player): boolean
+	if not self:_canRevive(plr) or self.PurchaseService:Tokens(plr) < 1 then
+		return false
+	end
+	self._paid[plr], self._reviving[plr] = true, true
+	local spent = self.PurchaseService:Spend(plr) -- yields
+	self._reviving[plr] = nil
+	if not spent then
+		self._paid[plr] = nil
+		self:_checkWipe()
+		return false
+	end
+	local coffin = Coffins.get(self._coffins, plr.UserId)
+	if
+		self._alive[plr] ~= false
+		or coffin == nil
+		or not self.RunDirector:IsRunning()
+		or self.RunDirector:Elapsed() >= Config.Timeline.EndAt
+	then
+		self._paid[plr] = nil
+		self.PurchaseService:Refund(plr) -- a teammate got there first, or it is too late: the token stays theirs
+		return false
+	end
+	local corpse = Vector3.new(coffin.x, coffin.y, coffin.z)
+	local revive = Config.Defense.Revive
+	self:_revive(plr, corpse)
+	self._shield[plr] = os.clock() + revive.Grace
+	self.EnemyService:PushAway(corpse.X, corpse.Z, revive.Push, revive.Push)
+	self.Client.Guarded:FireAll(plr.UserId, "phoenix")
+	self:_coffinsChanged()
+	self:_checkWipe()
+	return true
+end
+
+function PartyService.Client:Revive(plr: Player): boolean
+	return self:_paidRevive(plr)
+end
+
+-- Roblox's purchase window opened (true) or was closed without buying (false): a waiting run waits longer, up to a cap.
+function PartyService.Client:Buying(plr: Player, buying: boolean?)
+	local wipe = self._wipe
+	if wipe == nil or type(buying) ~= "boolean" or not self:_canRevive(plr) then
+		return
+	end
+	wipe.ends = if buying then wipe.cap else math.min(wipe.cap, workspace:GetServerTimeNow() + 5)
+	self:_publishOffers()
+end
+
+function PartyService.Client:GiveUp(plr: Player)
+	if self._alive[plr] == false then
+		self._declined[plr] = true
+		self:_publishOffer(plr)
+		self:_checkWipe()
+	end
 end
 
 function PartyService:_removeCoffin(plr: Player)
@@ -288,6 +399,8 @@ function PartyService:_revive(plr: Player, corpse: Vector3)
 	else
 		self._returnTo[plr] = corpse -- respawning right now
 	end
+	self._declined[plr] = nil
+	self:_publishOffer(plr)
 end
 
 -- ArenaController stops the local character at the arena limit; this pulls back whoever ignores that. It allows
@@ -348,6 +461,7 @@ function PartyService:OwlOnPlayerRemoving(plr: Player)
 		self:_publishHeld()
 	end
 	self._standing[plr], self._returnTo[plr], self._good[plr] = nil, nil, nil
+	self._paid[plr], self._reviving[plr], self._declined[plr] = nil, nil, nil
 	local at = table.find(self._order, plr)
 	if at then
 		table.remove(self._order, at)
@@ -356,18 +470,43 @@ function PartyService:OwlOnPlayerRemoving(plr: Player)
 	self:_checkWipe()
 end
 
--- The run ends when at least one player is tracked and none is alive.
+-- The run ends when at least one player is tracked and none is alive, unless one of them can still pay to revive: then
+-- the run pauses and waits for them (Config.Products.Revive).
 function PartyService:_checkWipe()
-	local tracked = false
-	for _, alive in self._alive do
+	local tracked, eligible, writing = false, false, false
+	for plr, alive in self._alive do
 		tracked = true
 		if alive then
+			self:_closeWipe()
 			return
 		end
+		eligible = eligible or (self:_canRevive(plr) and not self._declined[plr])
+		writing = writing or self._reviving[plr] == true
 	end
-	if tracked then
+	if not tracked or writing then
+		return
+	end
+	local now = workspace:GetServerTimeNow()
+	if eligible and self._wipe == nil then
+		local revive = Config.Products.Revive
+		self._wipe = { ends = now + revive.Seconds, cap = now + revive.BuyingSeconds }
+		self.RunDirector:Pause()
+		self:_publishOffers()
+		return
+	end
+	if not eligible or now >= self._wipe.ends then
 		self.RunDirector:EndRun("wiped")
 	end
+end
+
+function PartyService:_closeWipe()
+	if self._wipe == nil then
+		return
+	end
+	self._wipe = nil
+	table.clear(self._declined)
+	self.RunDirector:Resume()
+	self:_publishOffers()
 end
 
 -- The character can spawn before the data has loaded, so the upgraded max HP arrives later: the difference is added to
@@ -398,6 +537,9 @@ function PartyService:_tick()
 		-- (Reset, a revive) can still be moved: keep checking the arena edge.
 		if self.RunDirector:IsRunning() and self.RunDirector:HasStarted() then
 			self:_keepInArena(dt)
+		end
+		if self._wipe then
+			self:_checkWipe() -- the wait runs while the run is paused
 		end
 		return
 	end

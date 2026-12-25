@@ -73,6 +73,26 @@ function CrestBadgeController:OwlStart()
 	name.TextColor3 = Color3.new(1, 1, 1)
 	local tierWord = label(root, Enum.Font.FredokaOne, 16, 30, 22)
 
+	-- The second crest (Second Crest pass): a smaller box to the right of the words, with no words of its own.
+	local small = box:Clone()
+	small.Name = "Second"
+	small.Size = UDim2.fromOffset(BOX - 16, BOX - 16)
+	small.Position = UDim2.fromOffset(BOX + 10 + 150, 8)
+	small.Visible = false
+	small.Parent = root
+	local smallEdge = small:FindFirstChildOfClass("UIStroke") :: UIStroke
+	local smallIcon = small:FindFirstChildOfClass("ImageLabel") :: ImageLabel
+
+	local second, secondTier = "", ""
+	local function drawSecond()
+		local crest = Config.Crests[second]
+		small.Visible = crest ~= nil and CrestEdge.TierColor[secondTier] ~= nil
+		if small.Visible then
+			smallIcon.Image = crest.Icon or Config.Weapons[crest.Weapon].Icon
+			CrestEdge.paint(smallEdge, secondTier)
+		end
+	end
+
 	local equipped, tier = "", ""
 	local function draw()
 		for _, child in box:GetChildren() do
@@ -100,6 +120,14 @@ function CrestBadgeController:OwlStart()
 	self.PlayerDataService.EquippedTier:Observe(function(value: string)
 		tier = value
 		draw()
+	end)
+	self.PlayerDataService.Equipped2:Observe(function(id: string)
+		second = id
+		drawSecond()
+	end)
+	self.PlayerDataService.Equipped2Tier:Observe(function(value: string)
+		secondTier = value
+		drawSecond()
 	end)
 end
 

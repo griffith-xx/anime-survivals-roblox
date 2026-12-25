@@ -179,6 +179,10 @@ function LevelUpService:_begin(exclude: Player?)
 	if self.PartyService:AnyHeld() then
 		return
 	end
+	-- Everyone is down (a wait for a paid revive): the level-ups wait too, and the run is not resumed from here.
+	if self.PartyService:Living() == 0 then
+		return
+	end
 	while self._pending > 0 and self._current == nil do
 		if not self.RunDirector:IsRunning() then
 			break

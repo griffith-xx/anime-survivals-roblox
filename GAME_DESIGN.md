@@ -6,7 +6,7 @@ A short-run, survivors-like Roblox game with an anime look. The player walks, th
 
 Solo play and co-op (up to 3 players: a host and up to 2 others, friends or strangers) use the same mode. A solo run is a party of 1.
 
-Status: in development. Built: the run loop, the lobby with party pads and the teleport to a run, co-op (shared level-ups, graves and revive), four maps, level-ups, treasure chests, weapon evolution, pickups, the weapons and items below, saving of player data, crests (a free one, the others from unlocks and crest boxes, with copies in four tiers that merge, equipped in the lobby), crest boxes opened with Gold with luck outside a run, Gold, permanent upgrades, and weapon and item unlocks. Not built: Gems and crest boxes bought with Robux.
+Status: in development. Built: the run loop, the lobby with party pads and the teleport to a run, co-op (shared level-ups, graves and revive), four maps, level-ups, treasure chests, weapon evolution, pickups, the weapons and items below, saving of player data, crests (a free one, the others from unlocks and crest boxes, with copies in four tiers that merge, equipped in the lobby), crest boxes opened with Gold with luck outside a run, Gold, permanent upgrades, weapon and item unlocks, a daily reward, and a paid revive and two game passes (their Roblox ids are not set yet, so no button shows them). Not built: Gems and crest boxes bought with Robux.
 
 ## Intent
 
@@ -138,10 +138,11 @@ Most enemies are chasers that hurt on contact, a smaller share are shooters, and
 
 - The camera is free, with no lock on the corpse. The dead player cannot move.
 - A dead player becomes a grave where they died. The grave is a target: every weapon of the living hits it like an enemy (it never moves, hurts no one, drops no XP and counts as no kill), and the damage it still needs is written above it.
-- When the grave has taken enough damage (grows with run time like enemy HP; a proposal) it breaks and the dead player comes back with half HP, at the position of the grave. There is no timer, so a dead player waits until a teammate does the damage. A teammate may die far from the others, since players walk freely inside the arena.
+- When the grave has taken enough damage (grows with run time like enemy HP; a proposal) it breaks and the dead player comes back with half HP, at the position of the grave. There is no timer, so a dead player waits until a teammate does the damage, or pays. A teammate may die far from the others, since players walk freely inside the arena.
 - Enemies near a corpse get stronger (more HP and damage), as if they eat the body.
 - A player can die and revive any number of times in a party.
 - A solo run (party of 1) ends when the player dies. A party run ends the moment every player is dead at the same time.
+- **Paid revive:** a dead player can pay Robux to stand up where they fell with half HP, once a run and not from 15:00 on. When nobody is left alive and someone can still pay, the run pauses 10 seconds (longer while the purchase window is open) before it ends ([design](docs/superpowers/specs/2026-12-25-daily-reward-monetization-design.md)).
 
 ## Meta progression
 
@@ -157,7 +158,8 @@ Most enemies are chasers that hurt on contact, a smaller share are shooters, and
   - The policy requires the effect of luck outside a run to be shown in numbers before a box is opened, and the displayed odds to update to match the player's luck (see docs/Clarifying Requirements for Paid Random Items.md). Because luck cannot be bought, Robux still never improves the odds.
 - **Crests and crest boxes (gacha):** the player equips one crest before a run (starting weapon, items and a stat bonus), owns copies in four tiers that merge, and gets them from crest boxes and, for a crest whose weapons must be unlocked, 1 copy when they all are. Every rule, every crest and the gacha policy notes: [docs/CREST_DESIGN.md](docs/CREST_DESIGN.md).
 - **Daily reward (built):** one a UTC day in the lobby, Gold or a crest chest over a 7 day calendar that loops and never resets ([design](docs/superpowers/specs/2026-12-25-daily-reward-monetization-design.md)).
-- All saves use OwlData with ProfileStore.
+- **Paid (Robux):** nothing random is sold. The paid revive (Co-op: death and revive), a VIP pass (+1 Reroll, Skip and Banish a run and a VIP tag) and a Second Crest pass (a second crest slot: that crest's bonus and spirit, not its weapon or items). Prices are proposals ([design](docs/superpowers/specs/2026-12-25-daily-reward-monetization-design.md)).
+- All saves use OwlData with ProfileStore, except revive tokens and their receipts, which have a DataStore of their own.
 
 ## Party and flow
 
