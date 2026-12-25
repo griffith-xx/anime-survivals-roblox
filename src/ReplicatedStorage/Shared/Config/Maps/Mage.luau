@@ -25,7 +25,7 @@ return {
 	BandDepth = 100, -- studs of ground (ruins, towers, spires) round the outside of the arena
 	Seed = 21, -- the same seed gives the same map every run
 	-- Survive this long on the map `After` to open this one (a solo run first, see MapUnlock). Proposal.
-	Unlock = { After = "Ninja", Seconds = 1200 },
+	Unlock = { After = "Ninja", Seconds = 600 },
 	-- A violet twilight over a world of magic (the owner found midnight too dark, 2026-12-17): a low sun, a pink-violet haze
 	-- and soft violet ambient light, so everything reads and the mana crystals and windows are an accent. Proposals, judged on screen.
 	Lighting = {

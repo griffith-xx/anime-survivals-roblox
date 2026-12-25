@@ -7,7 +7,7 @@ return {
 	-- ignored, not removed. /give still works. Empty (owner, 2026-12-22, unlock pacing: every weapon has a goal now).
 	Locked = {},
 	-- Every map is open to every player, for playtests (owner, 2026-12-18). Set to false to use the real unlocks.
-	UnlockAllMaps = true,
+	UnlockAllMaps = false,
 	Owner = 6064701912, -- weiwei4315
 	Testers = {
 		284731151, -- Deegans_Dead

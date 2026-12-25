@@ -14,7 +14,7 @@ Config.Net = {
 	StaleSeconds = 1, -- an enemy unseen this long is removed on the client
 }
 
--- Speeds, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 unused (no boss spawns; the slot keeps the other indexes), 3 shooter, 4 the final boss (Death, 25:00), 5 a grave
+-- Speeds, Hp and ContactDps are indexed by enemy kind: 1 chaser, 2 unused (no boss spawns; the slot keeps the other indexes), 3 shooter, 4 the final boss (Death, 15:00), 5 a grave
 -- (a downed player: it stands still, hurts no one, and weapons hit it like an enemy; see Config.Party), 6 a miniboss (a big
 -- bat every MiniEvery seconds that drops a chest, owner, 2026-12-12), 7 a miniboss drawn as the map's shooter: it shoots
 -- like one (the same rows as 6).
@@ -45,7 +45,7 @@ Config.Enemy = {
 	SeparationRadius = 2, -- chaser body width
 	SeparationMaxNeighbors = 6,
 	CrowdLimit = 2, -- an enemy overlapped by this many others stops advancing (measured in tests/CrowdSim)
-	ContactDps = { 7, 10, 7, 200, 0, 14, 14, 20, 40 }, -- damage per second to a player for each enemy touching them (proposal). At 25:00 Death's is x3: a player of 100 Hp lasts a fraction of a second. Chaser and shooter 1 to 4, miniboss 4 to 8: standing still must cost Hp (owner's 10:00 target, 2026-12-22). Then 7 and 14 (owner, 2026-12-23: more, twice)
+	ContactDps = { 7, 10, 7, 200, 0, 14, 14, 20, 40 }, -- damage per second to a player for each enemy touching them (proposal). At 15:00 Death's is x2.7: a player of 100 Hp lasts a fraction of a second. Chaser and shooter 1 to 4, miniboss 4 to 8: standing still must cost Hp (owner's 10:00 target, 2026-12-22). Then 7 and 14 (owner, 2026-12-23: more, twice)
 }
 
 -- The run clock: waves grow to PeakCount, a miniboss every MiniEvery and a pack of them every PackEvery. At EndAt the run counts as won and Death appears; the run
@@ -53,18 +53,18 @@ Config.Enemy = {
 Config.Timeline = {
 	StartCount = 25, -- was 60: fewer enemies, so less XP, in the first minutes (owner's 10:00 target, 2026-12-22; proposal)
 	PeakCount = 200, -- the most enemies at once (owner, 2026-12-23; it was 100 from 2026-12-17, 150 and 200 before)
-	PeakAt = 1200,
+	PeakAt = 720,
 	SpawnPerTick = 4, -- at most this many appear per tick (15 a second: 60 a second), so a kill is not refilled all at once (proposal)
-	HpPerSecond = 1 / 600,
-	HpSquare = 1 / 400, -- Hp also grows by (seconds * HpSquare)^2: x4.25 at 10:00, x12 at 20:00 (owner's 10:00 target, 2026-12-22: 1/600 still let a player lose only 2 Hp by 8:00; proposal)
-	DamagePerSecond = 1 / 900,
-	SpeedPerSecond = 1 / 4800, -- every enemy but Death walks faster over the run: 8 studs/s becomes 9 at 10:00 and 10.5 at 25:00 (owner, 2026-12-22; proposal)
-	MiniEvery = 120, -- a miniboss every 2 minutes, none at the end mark (owner, 2026-12-12)
-	PackEvery = 300, -- in place of the old boss: PackSize more minibosses at 5:00, 10:00, 15:00 and 20:00 (owner, 2026-12-22)
+	HpPerSecond = 1 / 360,
+	HpSquare = 1 / 240, -- Hp also grows by (seconds * HpSquare)^2: x4.25 at 6:00, x12 at 12:00 (proposal)
+	DamagePerSecond = 1 / 540,
+	SpeedPerSecond = 1 / 2880, -- every enemy but Death walks faster over the run: 8 studs/s becomes 9 at 6:00 and 10.5 at 15:00 (proposal)
+	MiniEvery = 72, -- a miniboss every 1:12, none at the end mark (owner, 2026-12-12)
+	PackEvery = 180, -- in place of the old boss: PackSize more minibosses at 3:00, 6:00, 9:00 and 12:00 (owner, 2026-12-22)
 	PackSize = 2,
-	EventFrom = 90, -- the first set piece (Config.Events), then one every EventEvery seconds, between the minibosses
-	EventEvery = 120,
-	EndAt = 1500, -- owner's decision (25 minutes, 2026-12-17; it was 30)
+	EventFrom = 54, -- the first set piece (Config.Events), then one every EventEvery seconds, between the minibosses
+	EventEvery = 72,
+	EndAt = 900, -- owner's decision (15 minutes, 2026-12-25)
 }
 
 -- Set pieces on the clock (owner, 2026-12-23), one aimed at a living player at random, taken in the order of Order: a
@@ -90,7 +90,7 @@ Config.Shooter = {
 	SignColor = Color3.fromRGB(255, 60, 60), -- the "!" over the shooter while it draws
 	SignSize = 30, -- its size on screen in pixels, so it stays readable far away
 	Share = 0.1, -- of the enemies a wave spawns
-	From = 60, -- seconds before the first shooter
+	From = 36, -- seconds before the first shooter
 	FireEvery = 12, -- average seconds between shots of one shooter (owner, 2026-12-18: doubled from 6; 3 was too much on 2026-12-17; proposal)
 	AttackSeconds = 1.6, -- it stands this long: the length of the model's Attack clip
 	ReleaseSeconds = 1.1, -- when in the attack the arrow leaves, as in that clip
@@ -377,8 +377,8 @@ Config.PrefOffByDefault = { [Config.Pref.Auto] = true }
 
 -- XP needed for a level is Base + Step * (level - 1) (proposal).
 Config.Xp = {
-	Base = 5,
-	Step = 10,
+	Base = 3, -- 0.6 of 5 and 10, so the 15 minute run reaches the levels the 25 minute one did
+	Step = 6,
 }
 
 -- Shown when a player takes damage: a white flash and red voxel drops (owner, 2026-12-08). Numbers are proposals.

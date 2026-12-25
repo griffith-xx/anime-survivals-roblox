@@ -19,13 +19,13 @@ Crests, their tiers and copies, every crest, and crest boxes (gacha), for the ow
   - **One crest a weapon unlocked by a mission (owner, 2026-12-22),** in the order of the unlock pacing. Players see the name alone, with no word Crest after it (owner, 2026-12-22). Each is named after who would fight that way, not after the element (the owner found Frost, Ember, Void, Owl and Gale too literal). Items held from the start are only ones every player has. Values at Basic:
     - **Ronin** (Day 1, Whip at max level): Katana, +10% attack size.
     - **Storm** (Day 1, party level 8): Lightning, Magnet 1, +10% XP. Parked from 2026-12-15 with +15% XP.
-    - **Onmyoji** (Day 1, 500 kills and 10:00): Blast Tag and Seal, the two talisman weapons, +10% effect duration.
+    - **Onmyoji** (Day 1, 300 kills and 6:00): Blast Tag and Seal, the two talisman weapons, +10% effect duration.
     - **Shinobi** (Day 1, Pistol at max level): Kunai Fan, +5% critical hit chance.
-    - **Archmage** (Day 2, 20:00 on Forest): Arcane Missiles, 8% shorter cooldown.
+    - **Archmage** (Day 2, 10:00 on Forest): Arcane Missiles, 8% shorter cooldown.
     - **Wanderer** (Day 3, party level 20): Wind Ring, +5% move speed, +10% Gold, a traveller who picks up Gold on the road. Parked from 2026-12-15 as Gale Crest (renamed by the owner, 2026-12-22) with Clover 1, +20% speed and +20% Gold; Clover was dropped because it is not unlocked from the start.
-    - **Cryomancer** (Day 3, 20:00 on Farm): Frost Nova, +10% effect duration (frozen longer).
+    - **Cryomancer** (Day 3, 10:00 on Farm): Frost Nova, +10% effect duration (frozen longer).
     - **Firewalker** (Day 3, 3000 kills): Fire Steps, 8% less damage taken.
-    - **Warlock** (Day 4, 20:00 on Ninja): Void Orb, +10% attack size.
+    - **Warlock** (Day 4, 10:00 on Ninja): Void Orb, +10% attack size.
     - **Shaman** (Day 4, party level 25): Spirit Owl, +5% critical hit chance.
     - Not made yet: crests for Meteor Staff and Prism Beam (week 1 goals).
 - **Gacha (crest boxes):** the player opens crest boxes to get crests. Every box can roll any tier. Robux only buys boxes faster; it never gives a better chance or a tier that free players cannot get.

@@ -238,7 +238,7 @@ def crest_box():
     return rows
 
 
-MINUTES = [0, 2, 5, 10, 15, 20, 25]
+MINUTES = [0, 1, 3, 6, 9, 12, 15]
 KINDS = [("Chaser", 1), ("Shooter", 3), ("Miniboss", 6)]  # name, index in Config.Enemy.Hp and ContactDps
 
 

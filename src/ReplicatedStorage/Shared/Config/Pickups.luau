@@ -4,7 +4,7 @@
 -- Icon: an rbxassetid:// string (the owner's PNG in ui/icons/pickups, scripts/ASSETS.md). Sound: an rbxassetid:// the owner gave,
 -- played when a pickup is taken (the taker hears Chicken and Flame, everyone hears Hourglass).
 return {
-	GroundEvery = { 180, 240 }, -- seconds of run time between the pickups that lie down by themselves (owner: 3 to 4 minutes)
+	GroundEvery = { 108, 144 }, -- seconds of run time between the pickups that lie down by themselves (about 2 minutes)
 	EnemyChance = 0.001, -- the chance a killed enemy drops one where it died (owner: very small)
 	TakeRadius = 4, -- studs from a pickup's middle at which a living player takes it
 	Kinds = {

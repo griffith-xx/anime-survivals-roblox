@@ -2,7 +2,7 @@ local EnemySim = require("../src/ReplicatedStorage/Shared/EnemySim")
 local SpatialGrid = require("../src/ReplicatedStorage/Shared/SpatialGrid")
 
 -- Same numbers as Config (EnemySim.step, then SpatialGrid separation, every 1/15 s), no Roblox.
--- SPEED is the fastest a chaser walks: 8 studs/s grown to 25:00 by Config.Timeline.SpeedPerSecond (owner, 2026-12-22).
+-- SPEED is the fastest a chaser walks: 8 studs/s grown to 15:00 by Config.Timeline.SpeedPerSecond (owner, 2026-12-22).
 local STOP, SEP, MAXN, CELL, SPEED, DT, CROWD = 2.5, 2, 6, 4, 10.5, 1 / 15, 2
 
 local function run(seconds: number, boss: boolean): (number, number, number, number)

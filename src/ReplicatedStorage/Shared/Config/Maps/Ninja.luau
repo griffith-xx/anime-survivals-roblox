@@ -25,7 +25,7 @@ return {
 	BandDepth = 32, -- studs of village ground (houses, outer wall, towers) round the outside of the arena
 	Seed = 11, -- the same seed gives the same village every run
 	-- Survive this long on the map `After` to open this one (a solo run first, see MapUnlock). Proposal.
-	Unlock = { After = "Farm", Seconds = 1200 },
+	Unlock = { After = "Farm", Seconds = 600 },
 	-- A warm dusk over a village: low orange sun, a soft haze. Proposals, judged on screen.
 	Lighting = {
 		Properties = {

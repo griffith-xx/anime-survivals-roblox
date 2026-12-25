@@ -37,7 +37,6 @@ function RunDirectorService:OwlInit()
 	self.TrackingService = Owl.GetService("TrackingService")
 	self._inRun = {} -- players whose run is open, for TrackingService
 	self._party = 0 -- how many began the run
-	self._solo = false -- the run began with one player: only then does surviving unlock a map (owner, 2026-12-11)
 	self._granted = {} -- map id -> true, once its unlock has been tried
 	self._running = true
 	self._started = false
@@ -89,7 +88,6 @@ function RunDirectorService:_tryStart(now: number)
 	self._firstArrival = self._firstArrival or now
 	if RunStart.ready(expected, arrived, now - self._firstArrival, Config.Run.WaitSeconds) then
 		self._started = true
-		self._solo = #arrived == 1
 		self._party = #arrived
 		for _, plr in Players:GetPlayers() do
 			if table.find(arrived, plr.UserId) then
@@ -156,19 +154,17 @@ function RunDirectorService:OwlOnPlayerRemoving(plr: Player)
 	self:_track(plr, "disconnected")
 end
 
--- A solo player who is alive when the run has lasted long enough unlocks the maps that follow this one. Each map is
--- tried once, so a player who is down at that moment does not get it by standing up later.
+-- Every player alive when the run has lasted long enough unlocks the maps that follow this one, solo or party. Each map
+-- is tried once, so a player who is down at that moment does not get it by standing up later.
 function RunDirectorService:_grantUnlocks()
-	if not self._solo then
-		return
-	end
 	for _, next in MapUnlock.unlocksAt(Config.Run.Map, Config.Maps) do
 		if self._elapsed >= next.Seconds and not self._granted[next.Id] then
 			self._granted[next.Id] = true
-			local plr = Players:GetPlayers()[1]
-			local humanoid = plr and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-			if humanoid and humanoid.Health > 0 and not plr:GetAttribute("Down") then
-				self.PlayerDataService:Unlock(plr, next.Id)
+			for _, plr in Players:GetPlayers() do
+				local humanoid = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+				if humanoid and humanoid.Health > 0 and not plr:GetAttribute("Down") then
+					self.PlayerDataService:Unlock(plr, next.Id)
+				end
 			end
 		end
 	end

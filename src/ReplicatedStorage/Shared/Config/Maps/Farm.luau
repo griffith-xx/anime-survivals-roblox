@@ -25,7 +25,7 @@ return {
 	BandDepth = 40, -- studs of props (hay, corn, barn) round the outside of the arena
 	Seed = 7, -- the same seed gives the same farm every run
 	-- Survive this long on the map `After` to open this one (owner, 2026-12-11; a solo run first, see MapUnlock).
-	Unlock = { After = "Forest", Seconds = 1200 },
+	Unlock = { After = "Forest", Seconds = 600 },
 	-- A warm late afternoon on a farm: low sun, golden light, a light dusty haze. Proposals, judged on screen.
 	Lighting = {
 		Properties = {

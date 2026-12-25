@@ -6,26 +6,26 @@
 return {
 	-- Day 1
 	UnlockLightning = { Goal = "level", Value = 8, Reward = { Weapon = "Lightning" } },
-	UnlockNoodleBowl = { Goal = "survive", Value = 300, Reward = { Item = "NoodleBowl" } },
+	UnlockNoodleBowl = { Goal = "survive", Value = 180, Reward = { Item = "NoodleBowl" } },
 	UnlockKatana = { Goal = "weaponMax", Weapon = "Whip", Reward = { Weapon = "Katana" } },
 	UnlockKunaiFan = { Goal = "weaponMax", Weapon = "Pistol", Reward = { Weapon = "KunaiFan" } },
-	UnlockBlastTag = { Goal = "kills", Value = 500, Reward = { Weapon = "BlastTag" } },
-	UnlockSeal = { Goal = "survive", Value = 600, Reward = { Weapon = "Seal" } },
+	UnlockBlastTag = { Goal = "kills", Value = 300, Reward = { Weapon = "BlastTag" } },
+	UnlockSeal = { Goal = "survive", Value = 360, Reward = { Weapon = "Seal" } },
 	-- Day 2
 	UnlockBlue = { Goal = "level", Value = 15, Reward = { Weapon = "Blue" } },
-	UnlockRed = { Goal = "kills", Value = 1500, Reward = { Weapon = "Red" } },
-	UnlockArcaneMissiles = { Goal = "survive", Value = 1200, Map = "Forest", Reward = { Weapon = "ArcaneMissiles" } },
+	UnlockRed = { Goal = "kills", Value = 900, Reward = { Weapon = "Red" } },
+	UnlockArcaneMissiles = { Goal = "survive", Value = 600, Map = "Forest", Reward = { Weapon = "ArcaneMissiles" } },
 	-- Day 3
 	UnlockWindRing = { Goal = "level", Value = 20, Reward = { Weapon = "WindRing" } },
-	UnlockBlinkCloak = { Goal = "survive", Value = 900, Reward = { Item = "BlinkCloak" } },
-	UnlockFireSteps = { Goal = "kills", Value = 3000, Reward = { Weapon = "FireSteps" } },
-	UnlockFrostNova = { Goal = "survive", Value = 1200, Map = "Farm", Reward = { Weapon = "FrostNova" } },
+	UnlockBlinkCloak = { Goal = "survive", Value = 540, Reward = { Item = "BlinkCloak" } },
+	UnlockFireSteps = { Goal = "kills", Value = 1800, Reward = { Weapon = "FireSteps" } },
+	UnlockFrostNova = { Goal = "survive", Value = 600, Map = "Farm", Reward = { Weapon = "FrostNova" } },
 	UnlockFrostAmulet = { Goal = "weaponMax", Weapon = "FrostNova", Reward = { Item = "FrostAmulet" } },
 	-- Day 4
 	UnlockSpiritOwl = { Goal = "level", Value = 25, Reward = { Weapon = "SpiritOwl" } },
-	UnlockVoidOrb = { Goal = "survive", Value = 1200, Map = "Ninja", Reward = { Weapon = "VoidOrb" } },
+	UnlockVoidOrb = { Goal = "survive", Value = 600, Map = "Ninja", Reward = { Weapon = "VoidOrb" } },
 	UnlockArcaneFocus = { Goal = "weaponMax", Weapon = "VoidOrb", Reward = { Item = "ArcaneFocus" } },
 	-- Long goals, week 1 or later (owner, 2026-12-22)
-	UnlockMeteorStaff = { Goal = "survive", Value = 600, Map = "Mage", Reward = { Weapon = "MeteorStaff" } },
-	UnlockPrismBeam = { Goal = "survive", Value = 1200, Map = "Mage", Reward = { Weapon = "PrismBeam" } },
+	UnlockMeteorStaff = { Goal = "survive", Value = 360, Map = "Mage", Reward = { Weapon = "MeteorStaff" } },
+	UnlockPrismBeam = { Goal = "survive", Value = 600, Map = "Mage", Reward = { Weapon = "PrismBeam" } },
 }

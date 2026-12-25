@@ -2,7 +2,7 @@
 
 ## Overview
 
-A short-run, survivors-like Roblox game with an anime look. The player walks, the character attacks on its own, enemies come in growing waves, the player collects XP and picks upgrades on level-up. Runs last 25 minutes. Between runs, a meta layer (crests, permanent upgrades, gacha) gives players a reason to come back.
+A short-run, survivors-like Roblox game with an anime look. The player walks, the character attacks on its own, enemies come in growing waves, the player collects XP and picks upgrades on level-up. Runs last 15 minutes. Between runs, a meta layer (crests, permanent upgrades, gacha) gives players a reason to come back.
 
 Solo play and co-op (up to 3 players: a host and up to 2 others, friends or strangers) use the same mode. A solo run is a party of 1.
 
@@ -82,13 +82,13 @@ Weapons fire automatically; there are many types, in the style of Vampire Surviv
 Calls marked (proposal) are not yet confirmed by the owner and can change. Numbers are in `Config`.
 
 **Timeline**
-- A run lasts 25 minutes. Maps have no boss: a miniboss comes every 2 minutes, a pack of 2 more at 5:00, 10:00, 15:00 and 20:00, and Death at 25:00.
+- A run lasts 15 minutes. Maps have no boss: a miniboss comes every 1:12, a pack of 2 more at 3:00, 6:00, 9:00 and 12:00, and Death at 15:00.
 - Difficulty rises steadily through the whole run, and each pack of minibosses is a peak. The exact curve (spawn rate, enemy stats, enemy types over time) is tuned after playtests.
-- **Target:** a new player with the Starter crest and no permanent upgrades dies at about 10:00 on Forest; upgrades and better crests carry a player further. To get there the run starts with fewer enemies (25), touching enemies hurt more, and enemy Hp grows faster later in the run (4.25 times at 10:00, 12 times at 20:00). Every enemy but Death walks 8 studs a second at the start and a little faster over the run, 10.5 at 25:00 (the player walks 16); a ring's enemies walk half that. All proposals. The numbers per minute are in the Balance sheets of the game data spreadsheet.
-- **Set pieces:** between the minibosses, every 2 minutes from 1:30, a horde runs through a player or a ring closes round one ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
-- **Miniboss:** every 2 minutes a big enemy comes in; killing it drops a treasure chest ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
-- **Death (the 25:00 boss):** a nearly unkillable enemy that appears at 25:00 and ends the run by killing the party ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
-- Surviving until Death spawns (25:00) counts as a win and the end screen says so; the Gem reward for a win is a proposal. The run ends when every player is dead. Rewards are paid by the server.
+- **Target:** a new player with the Starter crest and no permanent upgrades dies at about 6:00 on Forest; upgrades and better crests carry a player further. To get there the run starts with fewer enemies (25), touching enemies hurt more, and enemy Hp grows faster later in the run (4.25 times at 6:00, 12 times at 12:00). Every enemy but Death walks 8 studs a second at the start and a little faster over the run, 10.5 at 15:00 (the player walks 16); a ring's enemies walk half that. All proposals. The numbers per minute are in the Balance sheets of the game data spreadsheet.
+- **Set pieces:** between the minibosses, every 1:12 from 0:54, a horde runs through a player or a ring closes round one ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
+- **Miniboss:** every 1:12 a big enemy comes in; killing it drops a treasure chest ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
+- **Death (the 15:00 boss):** a nearly unkillable enemy that appears at 15:00 and ends the run by killing the party ([docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md)).
+- Surviving until Death spawns (15:00) counts as a win and the end screen says so; the Gem reward for a win is a proposal. The run ends when every player is dead. Rewards are paid by the server.
 
 **XP and level-up**
 - The character attacks automatically with its weapons. Defeated enemies drop XP gems; collecting enough XP levels the party up.
@@ -104,7 +104,7 @@ Calls marked (proposal) are not yet confirmed by the owner and can change. Numbe
 - The opener's luck is the chance that the count is drawn a second time and the higher one stands. Only the Clover item gives it for now (+50% at level 5).
 - Weapons evolve only when a chest is opened; when a recipe is ready for the opener, one of the chest's results is always the evolution. Recipes and rules: [Evolution in WEAPON_DESIGN.md](docs/WEAPON_DESIGN.md#evolution).
 
-**Pickups:** things on the ground a player walks into for an effect at once (Chicken, Flame, Hourglass, Vortex, Purge Bell); one lies down every 3 to 4 minutes and a kill has a very small chance to drop one. Every kind and its rules: [docs/PICKUP_DESIGN.md](docs/PICKUP_DESIGN.md).
+**Pickups:** things on the ground a player walks into for an effect at once (Chicken, Flame, Hourglass, Vortex, Purge Bell); one lies down about every 2 minutes and a kill has a very small chance to drop one. Every kind and its rules: [docs/PICKUP_DESIGN.md](docs/PICKUP_DESIGN.md).
 
 ## Pacing targets (proposal)
 
@@ -122,7 +122,7 @@ Starting box odds (placeholder): Basic 70%, Gold 25%, Rainbow 4.5%, Secret 0.5%.
 
 ## Enemies
 
-Most enemies are chasers that hurt on contact, a smaller share are shooters, and a miniboss comes every 2 minutes with a pack of 2 every 5; enemies are data on the server (see Architecture). Kinds, behaviour, the miniboss and Death: [docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md). Which enemies each map has: [docs/MAP_DESIGN.md](docs/MAP_DESIGN.md).
+Most enemies are chasers that hurt on contact, a smaller share are shooters, and a miniboss comes every 1:12 with a pack of 2 every 3 minutes; enemies are data on the server (see Architecture). Kinds, behaviour, the miniboss and Death: [docs/ENEMY_DESIGN.md](docs/ENEMY_DESIGN.md). Which enemies each map has: [docs/MAP_DESIGN.md](docs/MAP_DESIGN.md).
 
 ## Co-op: shared XP and level-ups
 
@@ -162,7 +162,7 @@ Most enemies are chasers that hurt on contact, a smaller share are shooters, and
 
 **Lobby and party**
 - **Lobby:** an open town square the player walks around, with a stall and its keeper for Upgrades, Crests, the Chest Shop and the Index; walking up to one opens its window ([docs/UI_DESIGN.md](docs/UI_DESIGN.md)). A player can walk to every point in about 10-15 seconds. A place for buying Gems is not built. Other players in the same lobby server can see each other. It uses the normal Roblox camera and controls (proposal).
-- Before a run each player picks a crest, the party picks a map, then the run starts. In a party, the host picks the map, and it can be any map the host has unlocked, even if a friend has not. A friend who survives 20 minutes there also unlocks that map's next map for themselves. Whether this also applies to a stranger in the party is not decided; decide it with meta progression.
+- Before a run each player picks a crest, the party picks a map, then the run starts. In a party, the host picks the map, and it can be any map the host has unlocked, even if a friend has not. A friend who survives 10 minutes there also unlocks that map's next map for themselves. Whether this also applies to a stranger in the party is not decided; decide it with meta progression.
 - **Party pads:** the first player on a pad is the host, others walk onto the same pad (3 at most) and the host presses Start. Anyone can join: no friends filter and no kick; players avoid each other and find a pad themselves. Details: [lobby and party design](docs/superpowers/specs/2026-12-07-lobby-party-design.md).
 - **Start and Quick Play buttons:** two buttons at the bottom middle of the lobby screen. START is grey and does nothing until the player stands on a party pad as its host, then it turns green and starts that pad's run. QUICK PLAY (beside it) opens the Maps window with a PLAY button on every open map: the pick starts a run for the player alone at once, a solo party of 1, with no pad (it works while standing on a pad too).
 - **Map pick on the pad:** the Maps window opens by itself for the host when they step onto a pad and closes when they step off; Select picks the map and closes it, so the Start button shows. Other players on the pad do not see it (the host's map is the party's).
@@ -172,7 +172,7 @@ Most enemies are chasers that hurt on contact, a smaller share are shooters, and
 - **Exit button in a run:** a red Exit tile on the left edge, under Settings, asks "Leave run?" (Leave / Stay) and, on Leave, sends only that player back to the lobby. The rest of the party's run goes on without them, and they cannot return to it. A solo run closes with its only player.
 - **Rejoining a run (deferred, not built):** until it is built, a player who drops cannot return to that run, which goes on without them. The design for later: a party member who drops can return to the same run with the HP, weapons and items they had; one who was dead waits out the revive time that was left; nobody outside the party can join a run that has started; a solo run cannot be rejoined, because the server closes when its only player leaves. In the lobby they see a button to return (proposal).
 
-**Maps:** several maps, each with its own enemies, power and Gold multiplier, unlocked one at a time by surviving 20 minutes on the one before. Every map, the unlock and the numbers: [docs/MAP_DESIGN.md](docs/MAP_DESIGN.md).
+**Maps:** several maps, each with its own enemies, power and Gold multiplier, unlocked one at a time by surviving 10 minutes on the one before, solo or in a party. Every map, the unlock and the numbers: [docs/MAP_DESIGN.md](docs/MAP_DESIGN.md).
 
 ## Architecture (chosen approach)
 
