@@ -6,7 +6,7 @@ A short-run, survivors-like Roblox game with an anime look. The player walks, th
 
 Solo play and co-op (up to 3 players: a host and up to 2 others, friends or strangers) use the same mode. A solo run is a party of 1.
 
-Status: in development. Built: the run loop, the lobby with party pads and the teleport to a run, co-op (shared level-ups, graves and revive), four maps, level-ups, treasure chests, weapon evolution, pickups, the weapons and items below, saving of player data, crests (a free one, the others from unlocks and crest boxes, with copies in four tiers that merge, equipped in the lobby), crest boxes opened with Gold with luck outside a run, Gold, permanent upgrades, weapon and item unlocks, a daily reward, and a paid revive and two game passes (their Roblox ids are not set yet, so no button shows them). Not built: Gems and crest boxes bought with Robux.
+Status: in development. Built: the run loop, the lobby with party pads and the teleport to a run, co-op (shared level-ups, graves and revive), four maps, level-ups, treasure chests, weapon evolution, pickups, the weapons and items below, saving of player data, crests (a free one, the others from unlocks and crest boxes, with copies in four tiers that merge, equipped in the lobby), crest boxes opened with Gold with luck outside a run, Gold, permanent upgrades, weapon and item unlocks, a daily reward, two game passes and a paid revive. Not built: Gems and crest boxes bought with Robux.
 
 ## Intent
 

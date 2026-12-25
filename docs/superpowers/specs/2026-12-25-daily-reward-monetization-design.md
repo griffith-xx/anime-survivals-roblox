@@ -47,7 +47,7 @@ B and C can be added later without undoing A.
 
 ## Paid revive
 
-A Developer Product. Price proposal: 25 Robux (the owner sets it on the Creator Dashboard).
+A Developer Product (`3752210896`). Price proposal: 25 Robux (the owner sets it on the Creator Dashboard).
 
 - At most one paid revive a player a run. Free revives (the Revival upgrade, Phoenix Feather, a teammate breaking the grave) work as now, and happen first or besides.
 - Not offered from 15:00 on: Death is meant to end the run.
@@ -59,7 +59,7 @@ A Developer Product. Price proposal: 25 Robux (the owner sets it on the Creator 
 
 ## VIP pass
 
-A Game Pass. Price proposal: 199 Robux.
+A Game Pass (`2132877708`), on sale for 249 Robux (the owner's price, 2026-12-26).
 
 - +1 Reroll, +1 Skip and +1 Banish every run, on top of the bought upgrades.
 - A `VIP` tag over the head. Owner and Tester tags win over it.
@@ -67,7 +67,7 @@ A Game Pass. Price proposal: 199 Robux.
 
 ## Second Crest pass
 
-A Game Pass. Price proposal: 149 Robux. Added by the owner on 2026-12-25 ("hold 2 crests"), as a pass of its own and not part of VIP.
+A Game Pass (`2132963798`, named `Double Crest` on Roblox), on sale for 599 Robux (the owner's price, 2026-12-26). Added by the owner on 2026-12-25 ("hold 2 crests"), as a pass of its own and not part of VIP.
 
 - A second crest slot. The second crest gives its stat bonus and its spirit, and no weapon and no items (owner, 2026-12-25).
 - The same copy (crest and tier) cannot be in both slots. Another tier of the same crest can.

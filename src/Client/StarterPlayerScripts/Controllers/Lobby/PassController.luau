@@ -10,7 +10,7 @@ local K = require(ReplicatedStorage.Shared.KitUI)
 local WindowKit = require(ReplicatedStorage.Shared.WindowKit)
 
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the other tiles
-local ICON = Config.CrestBox.Chests.Legendary.Icon -- no picture of its own yet
+local ICON = "rbxassetid://124943051579644" -- Shop_icon_ink (scripts/ASSETS.md)
 local WHITE = Color3.new(1, 1, 1)
 
 -- The game passes of the lobby (Config.Products.Passes): a card for each with its price and BUY, or OWNED. A pass with
