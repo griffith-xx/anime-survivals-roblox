@@ -70,7 +70,7 @@ function DevService.Client:Chest(plr: Player, _text: string): string
 	return "Chest 14 studs ahead"
 end
 
--- /pickup <Chicken|Flame|Hourglass>: that pickup 10 studs in front of the caller, to be walked into. The name is
+-- /pickup <Chicken|Flame|Hourglass|Vortex|Bell>: that pickup 10 studs in front of the caller, to be walked into. The name is
 -- matched without regard to case.
 function DevService.Client:Pickup(plr: Player, name: string): string
 	if not allowed(plr) then

@@ -7,7 +7,7 @@ local Dev = require(ReplicatedStorage.Shared.Dev)
 -- Chat command /give <weapon or item> [level] for the owner: "/give Purple", "/give Reach 8". The client only
 -- parses and sends the words: DevService decides who may use it and what the loadout becomes. A stranger gets no reply.
 -- /chest drops a treasure chest in front of the owner, to test the chest screen without killing a boss.
--- /pickup <Chicken|Flame|Hourglass> puts that pickup in front of the owner.
+-- /pickup <Chicken|Flame|Hourglass|Vortex|Bell> puts that pickup in front of the owner.
 -- /mini [Model] puts a miniboss (each model of the map's pool when none is named) in front of the owner.
 -- /event <rush|ring> starts that set piece on the owner.
 local DevController = Owl.CreateController({
