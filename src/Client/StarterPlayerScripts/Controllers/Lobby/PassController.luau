@@ -12,8 +12,79 @@ local WindowKit = require(ReplicatedStorage.Shared.WindowKit)
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the other tiles
 local ICON = "rbxassetid://124943051579644" -- Shop_icon_ink (scripts/ASSETS.md)
 local WHITE = Color3.new(1, 1, 1)
+local BLACK = Color3.new(0, 0, 0)
 
--- The game passes of the lobby (Config.Products.Passes): a card for each with its price and BUY, or OWNED. A pass with
+-- What each pass's banner looks like: its colour, the pass's picture (scripts/ASSETS.md) and how round its corners are cut
+-- (the VIP picture is a circle on white, the other a full square).
+type Look = { color: Color3, art: string, corner: UDim }
+local LOOK: { [string]: Look } = {
+	VIP = { color = Color3.fromRGB(255, 170, 0), art = "rbxassetid://77914761453814", corner = UDim.new(0.5, 0) },
+	SecondCrest = {
+		color = Color3.fromRGB(245, 200, 40),
+		art = "rbxassetid://117563112361442",
+		corner = UDim.new(0.18, 0),
+	},
+}
+
+-- One pass as a wide banner: a colour that darkens downwards inside a glowing edge, faint pictures behind, the name and
+-- what it gives at the left, the price pill under them and the picture at the right. Returns the pill and its text.
+local function banner(parent: Instance, y: number, h: number, pass: any, look: Look)
+	local glow = WindowKit.box(parent, 0.02, y, 0.96, h, BLACK, 14, look.color, 8)
+	glow.BackgroundTransparency = 1
+	local halo = glow:FindFirstChildOfClass("UIStroke") :: UIStroke
+	halo.Transparency = 0.6
+
+	local card = WindowKit.box(parent, 0.02, y, 0.96, h, WHITE, 14, WindowKit.INK, 3)
+	card.ZIndex = 2
+	local shade = Instance.new("UIGradient")
+	shade.Rotation = 90
+	shade.Color = ColorSequence.new(look.color, look.color:Lerp(BLACK, 0.82))
+	shade.Parent = card
+
+	-- Kept well inside the card: ClipsDescendants does not clip a turned picture.
+	local function picture(x: number, down: number, size: number, turn: number): ImageLabel
+		local out = WindowKit.image(card, look.art, x, down, size)
+		out.Rotation = turn
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = look.corner
+		corner.Parent = out
+		return out
+	end
+	for i, x in { 0.38, 0.54, 0.67 } do
+		local faint = picture(x, if i == 2 then 0.3 else 0.68, 0.36, if i == 2 then 18 else -18)
+		faint.ImageTransparency = 0.85
+		faint.ZIndex = 1
+	end
+	local art = picture(0.84, 0.5, 0.84, 6)
+	local edge = Instance.new("UIStroke")
+	edge.Color = WindowKit.INK
+	edge.Thickness = 3
+	edge.Parent = art
+
+	local name = WindowKit.label(card, pass.Title, 0.03, 0.07, 0.56, 0.3, "title", WHITE)
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	local about = WindowKit.label(card, pass.Description, 0.03, 0.39, 0.56, 0.27, "body", WHITE)
+	about.TextXAlignment = Enum.TextXAlignment.Left
+	about.TextYAlignment = Enum.TextYAlignment.Top
+
+	local pill = Instance.new("TextButton")
+	pill.Name = "Buy"
+	pill.Text = ""
+	pill.Position = UDim2.fromScale(0.03, 0.69)
+	pill.Size = UDim2.fromScale(0.2, 0.23)
+	pill.ZIndex = 2
+	WindowKit.dress(pill, WHITE, 999, WindowKit.INK, 3) -- a radius past half the height: a pill
+	local shine = Instance.new("UIGradient")
+	shine.Rotation = 90
+	shine.Color = ColorSequence.new(look.color:Lerp(WHITE, 0.45), look.color)
+	shine.Parent = pill
+	pill.Parent = card
+	local text = WindowKit.label(pill, "", 0.08, 0.1, 0.84, 0.8, "head", WHITE)
+
+	return pill, text
+end
+
+-- The game passes of the lobby (Config.Products.Passes): a banner for each with its price, or OWNED. A pass with
 -- no id yet is left out, and with none at all there is no tile. What a pass gives is the server's (PurchaseService).
 local PassController = Owl.CreateController({
 	Name = "PassController",
@@ -38,41 +109,30 @@ function PassController:OwlStart()
 	local palette = GameStyle.use()
 	local hud = K.screen("PassHud", 5)
 	local wins = K.screen("PassWindows", 20)
-	local window = BannerWindow(wins, "Passes", 0.9, 0.5, ICON, palette.violet)
+	local window = BannerWindow(wins, "Passes", 1.1, 0.62, ICON, palette.violet)
 	local theme = WindowKit.theme(palette.violet)
 	window.Paint(theme.back, theme.rim)
 
 	local cards = {}
-	local GAP = 0.03
-	local width = (1 - GAP * (#sold + 1)) / #sold
+	local GAP = 0.04
+	local height = (1 - GAP * (#sold + 1)) / #sold
 	for i, entry in sold do
-		local card = WindowKit.box(
-			window.Body,
-			GAP + (i - 1) * (width + GAP),
-			0.03,
-			width,
-			0.92,
-			theme.card,
-			12,
-			WindowKit.INK,
-			3
-		)
-		WindowKit.label(card, entry.pass.Title, 0.05, 0.08, 0.9, 0.16, "head", WHITE)
-		WindowKit.label(card, entry.pass.Description, 0.06, 0.28, 0.88, 0.4, "body", theme.soft)
-		local button = WindowKit.button(card, "BUY", 0.14, 0.72, 0.72, 0.2, "money")
-		cards[entry.key] = { button = button, price = nil :: number? }
-		button.Activated:Connect(function()
-			if button:GetAttribute("Kind") ~= "off" then
+		local pill, text = banner(window.Body, GAP + (i - 1) * (height + GAP), height, entry.pass, LOOK[entry.key])
+		cards[entry.key] = { pill = pill, text = text, price = nil :: number? }
+	end
+
+	local owned: { [string]: boolean } = {}
+	for _, entry in sold do
+		cards[entry.key].pill.Activated:Connect(function()
+			if not owned[entry.key] then
 				MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, entry.pass.Id)
 			end
 		end)
 	end
-
-	local owned: { [string]: boolean } = {}
 	local function render()
 		for key, card in cards do
-			card.button.Text = if owned[key] then "OWNED" else `{K.ROBUX}{card.price or "..."}`
-			K.setKind(card.button, if owned[key] then "off" else "money")
+			card.text.Text = if owned[key] then "OWNED" else `{K.ROBUX} {card.price or "..."}`
+			card.pill.BackgroundTransparency = if owned[key] then 0.5 else 0
 		end
 	end
 	render()
