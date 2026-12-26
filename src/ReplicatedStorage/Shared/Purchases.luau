@@ -8,6 +8,7 @@ export type Save = {
 	Tokens: number,
 	Ids: { string },
 	Passes: { [string]: boolean }?, -- pass key -> given to this player
+	Granted: { [string]: boolean }?, -- pass key -> from the owner's /pass, apart from gifts so it can be taken back
 	Gifting: { [string]: number }?, -- pass key -> the UserId the gift being bought is for
 	Claims: { [string]: number }?, -- receipt -> the UserId it gives to, until that is written
 }
@@ -23,6 +24,7 @@ local function copy(save: Save?): Save
 	local out = table.clone(save)
 	out.Ids = table.clone(save.Ids)
 	out.Passes = save.Passes and table.clone(save.Passes)
+	out.Granted = save.Granted and table.clone(save.Granted)
 	out.Gifting = save.Gifting and table.clone(save.Gifting)
 	out.Claims = save.Claims and table.clone(save.Claims)
 	return out
@@ -90,6 +92,28 @@ function Purchases.give(save: Save?, key: string): Save
 	local passes = out.Passes or {}
 	passes[key] = true
 	out.Passes = passes
+	return out
+end
+
+-- The save with a pass granted or no longer granted (the owner's /pass). A gift is not touched.
+function Purchases.allow(save: Save?, key: string, on: boolean): Save
+	local out = copy(save)
+	local granted = out.Granted or {}
+	granted[key] = if on then true else nil
+	out.Granted = granted
+	return out
+end
+
+-- Every pass the save gives: gifts and grants.
+function Purchases.passes(save: Save?): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	if save then
+		for _, list in { save.Passes or {}, save.Granted or {} } do
+			for key, has in list do
+				out[key] = has or nil
+			end
+		end
+	end
 	return out
 end
 

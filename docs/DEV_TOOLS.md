@@ -39,6 +39,7 @@ Attributes on `Workspace`, read in Studio only. Remove one to play normally.
 | `/gold <amount>` | lobby, run | yes | Adds that much Gold (a whole number, 1 to 1e9) to the saved Gold. |
 | `/resetupgrades` | lobby, run | yes | Sets every permanent upgrade back to level 0, with no Gold back. A run in progress keeps its stats; it counts from the next run. |
 | `/unlockall` | lobby, run | owner only | Saves every mission (so every weapon), every item (raising the lifetime counters to its goal), every map and 1 Basic copy of each crest not owned. Crest luck follows. No undo. |
+| `/pass <vip\|crest> [player] [off]` | lobby, run | owner only | Gives a game pass to the caller or to a player of the server (by username), saved, so it holds in runs too; `off` takes it back. `off` touches only what `/pass` gave: a bought pass and a gift stay. Not in Roblox's inventory. A run already going keeps its stats and crests. |
 | `/chestdemo [1-6] [evo]` | lobby, run | no | Shows the chest screen with made-up results, to judge its look and sounds (`/chestdemo 5 evo`: five results, an evolution first). Client only. |
 | `/coindemo [1-30]` | lobby, run | no | Flies that many Gold coins to the player. Client only, no Gold. |
 | `/boxdemo [1-50] [luck 0-100]` | lobby | no | Shows the crest box result screen with a made-up roll (default 10 boxes, luck 0), to judge its look and sound. Client only: nothing is charged, rolled by the server or saved, and locked crests can come up too. |
@@ -49,4 +50,5 @@ Where the code is:
 - `/gold`: `Controllers/Common/DevGoldController`, `Services/Common/DevGoldService` (`PlayerDataService:AddGold`).
 - `/resetupgrades`: `Controllers/Common/DevUpgradeController`, `Services/Common/DevUpgradeService` (`PlayerDataService:ResetUpgrades`).
 - `/unlockall`: `Controllers/Common/DevUnlockController`, `Services/Common/DevUnlockService` (`PlayerDataService:UnlockAll`).
+- `/pass`: `Controllers/Common/DevPassController`, `Services/Common/DevPassService` (`PurchaseService:SetPass`, saved as `Granted` in the purchases DataStore).
 - `/chestdemo`: `Controllers/Common/ChestDemoController`. `/coindemo`: `Controllers/Common/CoinDemoController`. `/boxdemo`: `Controllers/Lobby/CrestBoxController`, see [CREST_CODE.md](CREST_CODE.md).

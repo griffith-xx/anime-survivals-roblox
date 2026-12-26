@@ -42,6 +42,27 @@ function Dev.parse(text: string): (string?, number?)
 	return name, level
 end
 
+local PASS_WORDS = { vip = "VIP", crest = "SecondCrest" }
+
+-- "/pass crest Some_One off" -> "SecondCrest", "Some_One", false. The name is "" for the caller. Nothing when the kind is
+-- unknown or there are too many words.
+function Dev.parsePass(text: string): (string?, string, boolean)
+	local words = {}
+	for word in string.gmatch(text, "%S+") do
+		table.insert(words, word)
+	end
+	local on = true
+	if #words > 2 and string.lower(words[#words]) == "off" then
+		table.remove(words)
+		on = false
+	end
+	local key = if words[2] then PASS_WORDS[string.lower(words[2])] else nil
+	if key == nil or #words > 3 then
+		return nil, "", on
+	end
+	return key, words[3] or "", on
+end
+
 -- Case-insensitive: "weapon" or "item" and the real id, or nothing. The name players see (Title, spaces left out) works
 -- too.
 function Dev.find(name: string, weapons: { [string]: any }, items: { [string]: any }): (string?, string?)

@@ -1,7 +1,7 @@
 -- Who owns which game pass (Config.Products.Passes), asked of Roblox and remembered while the player is in the server.
 -- A plain module, so any Service can ask without depending on another. A "no" is not remembered, so a pass bought since
--- the last look is found. A pass given as a gift counts the same (the DataStore of purchases, written by
--- PurchaseService). In Studio the Workspace attribute StudioPasses gives every pass (true) or none (false), also to a
+-- the last look is found. A pass given as a gift or by the owner's /pass counts the same (the DataStore of purchases,
+-- written by PurchaseService). In Studio the Workspace attribute StudioPasses gives every pass (true) or none (false), also to a
 -- player Roblox says owns one; without the attribute Roblox is asked.
 local DataStoreService = game:GetService("DataStoreService")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Purchases = require(ReplicatedStorage.Shared.Purchases)
 
 local owned: { [Player]: { [string]: boolean } } = {}
 local gifts: { [Player]: { [string]: boolean } } = {} -- as read at the first ask; a gift made here is Passes.give
@@ -25,7 +26,7 @@ local function giftsOf(plr: Player): { [string]: boolean }
 		warn(`[Passes] gifts of {plr.Name} could not be read: {tostring(save)}`)
 		return {}
 	end
-	local out = (save and save.Passes) or {}
+	local out = Purchases.passes(save)
 	if plr.Parent then
 		gifts[plr] = out
 	end
@@ -70,6 +71,14 @@ function Passes.give(plr: Player, key: string)
 		owned[plr] = owned[plr] or {}
 		owned[plr][key] = true
 	end
+end
+
+-- A grant has just been taken back: forgotten, so the next ask reads the save and Roblox again.
+function Passes.take(plr: Player, key: string)
+	if owned[plr] then
+		owned[plr][key] = nil
+	end
+	gifts[plr] = nil
 end
 
 -- Every pass of the player. Yields.

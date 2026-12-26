@@ -167,6 +167,37 @@ function PurchaseService.Client:Gift(plr: Player, key: string, userId: number): 
 	return true
 end
 
+-- The owner's /pass (DevPassService checks who asks): gives a pass, or takes a given one back, for a player of this
+-- server; "" is the caller. Saved, so it holds in the lobby and in runs. Yields. Returns the reply.
+function PurchaseService:SetPass(caller: Player, key: string, name: string, on: boolean): string
+	local target: Player? = if name == "" then caller else nil
+	for _, other in Players:GetPlayers() do
+		if string.lower(other.Name) == string.lower(name) then
+			target = other
+		end
+	end
+	if target == nil then
+		return `No player {name} in this server`
+	end
+	if not update(target.UserId, function(old)
+		return Purchases.allow(old, key, on)
+	end) then
+		return "Could not be saved"
+	end
+	if on then
+		Passes.give(target, key)
+	else
+		Passes.take(target, key)
+	end
+	local has = Passes.check(target, key) -- yields
+	self:_refresh(target)
+	local title = Config.Products.Passes[key].Title
+	if on then
+		return `{title} given to {target.Name}`
+	end
+	return if has then `{target.Name} still has {title} (bought, or a gift)` else `{title} taken from {target.Name}`
+end
+
 -- Receipts of developer products. "Granted" only after what was bought is written; anything else is asked again later.
 function PurchaseService:_receipt(info): Enum.ProductPurchaseDecision
 	local key = giftKey(info.ProductId)

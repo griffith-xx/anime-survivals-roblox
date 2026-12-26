@@ -37,4 +37,13 @@ assert(given.Passes.VIP and given.Tokens == 0, "the receiver has the pass")
 assert(Purchases.grant(given, "c").Passes.VIP, "buying a revive keeps a given pass")
 assert(Purchases.spend(Purchases.grant(given, "c")).Passes.VIP, "so does using one")
 
+local allowed = Purchases.allow(given, "SecondCrest", true)
+assert(allowed.Granted.SecondCrest and allowed.Passes.VIP, "a granted pass is kept apart from the gifts")
+local owns = Purchases.passes(allowed)
+assert(owns.VIP and owns.SecondCrest, "both count as owned")
+local taken = Purchases.allow(Purchases.allow(allowed, "VIP", true), "VIP", false)
+assert(Purchases.passes(taken).VIP, "taking back a grant leaves the gift that was paid for")
+assert(not Purchases.passes(Purchases.allow(allowed, "SecondCrest", false)).SecondCrest, "a grant can be taken back")
+assert(next(Purchases.passes(nil)) == nil, "no save, no passes")
+
 print("Purchases ok")
