@@ -63,8 +63,8 @@ local SPIRIT_BOLT = Color3.fromRGB(255, 220, 40) -- yellow, so it is told from t
 local RAY_CORE = Color3.fromRGB(255, 255, 232)
 local RAY_HALO = Color3.fromRGB(180, 128, 255)
 local RAY_SECONDS = 0.45
-local BLOOD = Color3.fromRGB(224, 44, 72) -- a companion spirit's drain
-local DRAIN_SECONDS = 0.5 -- how long the blood takes to reach it
+local SOUL = Color3.fromRGB(165, 70, 255) -- a companion spirit's drain
+local DRAIN_SECONDS = 0.5 -- how long the soul takes to reach it
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 -- The look settings of each weapon live in its Config/Weapons file, under Fx.
 local KATANA_FX = Config.Weapons.Katana.Fx
@@ -389,7 +389,7 @@ function WeaponFxController:_spiritRay(folder: Folder, userId: number, x: number
 	self:_playOwn(userId, "PrismBeam")
 end
 
--- The blood a companion spirit drinks: a thread to the one at (x, z), and drops running back along it into its mouth.
+-- The soul a companion spirit drinks: a thread to the one at (x, z), and drops running back along it into its mouth.
 function WeaponFxController:_spiritDrain(folder: Folder, userId: number, x: number, z: number)
 	local spirits = workspace:FindFirstChild("Spirits")
 	local model = spirits and spirits:FindFirstChild(`Spirit_{userId}`)
@@ -399,7 +399,7 @@ function WeaponFxController:_spiritDrain(folder: Folder, userId: number, x: numb
 	local to = model:GetPivot().Position + Vector3.new(0, 1.5, 0) -- about its mouth
 	local from = Vector3.new(x, Config.Enemy.Y + 1, z)
 	local length = (to - from).Magnitude
-	local thread = neonPart(folder, BLOOD, Vector3.new(0.3, 0.3, length), CFrame.lookAt((from + to) / 2, to))
+	local thread = neonPart(folder, SOUL, Vector3.new(0.3, 0.3, length), CFrame.lookAt((from + to) / 2, to))
 	thread.Transparency = 0.4
 	TweenService:Create(thread, TweenInfo.new(DRAIN_SECONDS), {
 		Size = Vector3.new(0.05, 0.05, length),
@@ -407,7 +407,7 @@ function WeaponFxController:_spiritDrain(folder: Folder, userId: number, x: numb
 	}):Play()
 	Debris:AddItem(thread, DRAIN_SECONDS)
 	for i = 0, 2 do
-		local drop = neonPart(folder, BLOOD, Vector3.one, CFrame.new(from))
+		local drop = neonPart(folder, SOUL, Vector3.one, CFrame.new(from))
 		drop.Shape = Enum.PartType.Ball
 		drop.Size = Vector3.one * (1 - i * 0.2)
 		local flight = DRAIN_SECONDS - 0.1

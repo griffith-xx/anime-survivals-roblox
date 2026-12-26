@@ -389,14 +389,6 @@ Config.Hurt = {
 	Every = 0.5, -- seconds between effects while the damage goes on
 	FlashSeconds = 0.1,
 	FlashColor = Color3.new(1, 1, 1),
-	Drops = 10, -- per effect
-	DropSize = 1,
-	DropColor = Color3.fromRGB(200, 20, 20),
-	DropSeconds = 0.5,
-	Speed = 20, -- outward, studs per second
-	Lift = 22, -- upward, studs per second
-	Gravity = 90,
-	DropMax = 60, -- on screen at once; past it the oldest is reused
 }
 
 Config.Player = {

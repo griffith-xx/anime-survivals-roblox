@@ -53,7 +53,7 @@ One OST track loops during a run, and each map has its own track. It starts when
 
 - **Enemy hit:** a hit enemy flashes white, also on the hit that kills it. At most 25 enemies start a flash in one frame, so a blast on a whole horde flashes only some of them. A damage number floats up from it. Every player sees the flashes; a player sees only their own numbers. No per-weapon colours, no setting to hide numbers.
 - **Critical hit:** a chance, from the SpiritMask item, that a hit does double damage (proposal). Its number is yellow-orange, bigger and ends in `!`. The server marks a critical hit by sending its damage with a minus sign.
-- **Player hurt:** the player flashes white, throws small red voxel cubes and shows a red number with the HP lost. HP gained (NoodleBowl, Vitality, a revive) shows as a green `+` number. Both add up what changed in half a second. Everyone in the party sees the flash and cubes; a player sees only their own numbers (proposal). Contact damage is continuous, so the effect repeats every 0.5 s while it goes on (proposal). Blood has to be declared in Roblox's Maturity & Compliance questionnaire before publishing.
+- **Player hurt:** the player flashes white and shows a red number with the HP lost. HP gained (NoodleBowl, Vitality, a revive) shows as a green `+` number. Both add up what changed in half a second. Everyone in the party sees the flash; a player sees only their own numbers (proposal). Contact damage is continuous, so the effect repeats every 0.5 s while it goes on (proposal).
 - **Sounds:** only the player who causes or suffers it hears it (proposal), each at a slightly random pitch.
   - Hurt: not loud.
   - Katana: a hit sound, once per cut however many enemies it hits, and no swing sound.

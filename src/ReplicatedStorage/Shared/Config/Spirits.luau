@@ -152,7 +152,7 @@ return {
 		DamageHp = 0.5, -- each half second: times the Hp a chaser has at that moment, times the player's damage
 	},
 	Warlock = {
-		Move = "Blood Drain",
+		Move = "Soul Drain",
 		Info = "Drains an enemy and heals you",
 		Model = "VampireBat",
 		Arm = "jaw", -- it opens its mouth

@@ -502,7 +502,7 @@ function SpiritController:_draw(plr: Player, dt: number, slot: string)
 				spirit.move = nil
 			end
 		elseif move and (def.Strikes or def.Drain) then
-			arm = -30 -- the jaw open; the bolts, or the blood, are drawn by WeaponFxController
+			arm = -30 -- the jaw open; the bolts, or the drained soul, are drawn by WeaponFxController
 			if move.t >= def.Windup + WAVE then
 				spirit.move = nil
 			end
