@@ -67,7 +67,7 @@ Cutscenes exist only for opening a chest and for the gacha roll. Space skips the
 
 ## Input
 
-In a run the only inputs are WASD for movement and Space. Space is used only to skip a cutscene. In the lobby Space also jumps, with a second jump in the air, Q dashes and Shift turns running on and off (a touch device gets DASH and RUN buttons). A chest opens when a player walks into it. A run has no attack, aim, dash or skill button. On mobile, a thumbstick and an on-screen button for the Space action are a proposal. The actions are named (for example Move and Confirm) so other devices can be added later.
+In a run the only inputs are WASD for movement and Space. Space is used only to skip a cutscene. In the lobby Space also jumps, with a second jump in the air, and Shift turns running on and off (a touch device gets a RUN button). A chest opens when a player walks into it. A run has no attack, aim, dash or skill button. On mobile, a thumbstick and an on-screen button for the Space action are a proposal. The actions are named (for example Move and Confirm) so other devices can be added later.
 
 ## Weapons and items
 

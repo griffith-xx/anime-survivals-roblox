@@ -453,11 +453,8 @@ Config.Lobby = {
 	PadColor = Color3.fromRGB(80, 120, 220),
 	Pads = { Vector3.new(-26, 0, -92), Vector3.new(0, 0, -92), Vector3.new(26, 0, -92) },
 	MapAttribute = "SelectedMap", -- LocalPlayer attribute: the map picked in the Maps window (MapController)
-	-- The dash (Q), running (Shift) and the second jump of the lobby (MovementController). Proposals.
+	-- Running (Shift) and the second jump of the lobby (MovementController). Proposals.
 	Movement = {
-		DashSpeed = 140,
-		DashSeconds = 0.1,
-		DashCooldown = 0.5,
 		WalkSpeed = 20, -- the lobby only; a run keeps Roblox's 16
 		RunSpeed = 45,
 		JumpPower = 80,
@@ -467,7 +464,6 @@ Config.Lobby = {
 	IdleAnimation = "rbxassetid://128698244373641",
 	-- The character's animations for those moves (R15, scripts/ASSETS.md).
 	MovementAnimations = {
-		Dash = "rbxassetid://110288905057108",
 		Jump = "rbxassetid://105420232198661",
 		DoubleJump = "rbxassetid://103162718543892",
 		Run = "rbxassetid://93177097914916", -- looped, Movement priority: over the default walk, under the moves above

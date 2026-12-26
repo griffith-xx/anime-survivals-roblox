@@ -9,7 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 -- A jump request this soon after the last one is the same press still held, not a new one.
 local HELD_GAP = 0.1
 
--- Lobby only (owner, 2026-12-24): Q dashes, Shift turns running on and off and a second jump works in the air, to get round the map faster. A player
+-- Lobby only (owner, 2026-12-24): Shift turns running on and off and a second jump works in the air, to get round the map faster. A player
 -- owns their own character's movement, so this is all on the client; the lobby has nothing to win by moving fast.
 local MovementController = Owl.CreateController({
 	Name = "MovementController",
@@ -32,32 +32,6 @@ function MovementController:OwlStart()
 		end
 	end
 
-	local readyAt = 0
-	local push: LinearVelocity? -- the force of the latest dash
-	local function dash()
-		local humanoid = humanoidOf()
-		if humanoid == nil or os.clock() < readyAt then
-			return
-		end
-		readyAt = os.clock() + cfg.DashCooldown
-		local root = humanoid.RootPart :: BasePart
-		-- where the player is steering, else where the character looks
-		local way = humanoid.MoveDirection
-		if way.Magnitude < 0.1 then
-			way = root.CFrame.LookVector * Vector3.new(1, 0, 1)
-		end
-		push = Instance.new("LinearVelocity")
-		push.Attachment0 = root:FindFirstChild("RootAttachment") :: Attachment
-		push.ForceLimitMode = Enum.ForceLimitMode.PerAxis
-		-- A dash in the air holds its height and flies straight; on the ground gravity and jumps are left alone.
-		local airborne = humanoid.FloorMaterial == Enum.Material.Air
-		push.MaxAxesForce = Vector3.new(1e6, if airborne then 1e6 else 0, 1e6)
-		push.VectorVelocity = Vector3.new(way.X, 0, way.Z).Unit * cfg.DashSpeed
-		push.Parent = root
-		task.delay(cfg.DashSeconds, push.Destroy, push)
-		play("Dash")
-	end
-
 	local running = false
 	local function pace()
 		local humanoid = humanoidOf()
@@ -70,15 +44,9 @@ function MovementController:OwlStart()
 		Name = "LobbyMovement",
 		Priority = Enum.ContextActionPriority.High.Value, -- over shift lock, which also wants Shift
 		Actions = {
-			Dash = { Enum.KeyCode.Q },
 			Run = { Enum.KeyCode.LeftShift, Enum.KeyCode.RightShift },
 		},
 	})
-	actions:Bind("Dash", function(state: string)
-		if state == "Begin" then
-			dash()
-		end
-	end)
 	actions:Bind("Run", function(state: string)
 		if state == "Begin" then
 			running = not running
@@ -86,9 +54,8 @@ function MovementController:OwlStart()
 		end
 	end)
 	actions:Enable()
-	-- the on-screen buttons of a touch device; OwlAction has no title of its own for them
+	-- the on-screen button of a touch device; OwlAction has no title of its own for it
 	local ContextActionService = game:GetService("ContextActionService")
-	ContextActionService:SetTitle(actions._casNames.Dash, "DASH")
 	ContextActionService:SetTitle(actions._casNames.Run, "RUN")
 
 	local jumped = false -- the second jump is used up until the player lands
@@ -168,9 +135,6 @@ function MovementController:OwlStart()
 			tracks.Jump:Stop()
 		end
 		play("DoubleJump")
-		if push then
-			push.MaxAxesForce = Vector3.new(1e6, 0, 1e6) -- a second jump during a dash still goes up
-		end
 		local root = humanoid.RootPart :: BasePart
 		humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 		local velocity = root.AssemblyLinearVelocity

@@ -236,7 +236,7 @@ The three Kit icons that were uploaded before the charm-to-kit rename are still 
 
 | Name | Asset id | Used by | Uploaded |
 |---|---|---|---|
-| Dash Animation | `110288905057108` | `Config.Lobby.MovementAnimations.Dash` (`MovementController`), R15, 0.6 s; the owner uploaded it and gave the id | 2026-12-24 |
+| Dash Animation | `110288905057108` | not used (the lobby dash was removed, 2026-12-26), R15, 0.6 s; the owner uploaded it and gave the id | 2026-12-24 |
 | Run | `93177097914916` | `Config.Lobby.MovementAnimations.Run` (`MovementController`), R15, 0.6 s, looped; the owner uploaded it and gave the id | 2026-12-24 |
 | Idle | `128698244373641` | `Config.Lobby.IdleAnimation` (`MovementController`), R15, 3.2 s, looped; the owner uploaded it and gave the id | 2026-12-24 |
 | Jump1 | `105420232198661` | `Config.Lobby.MovementAnimations.Jump` (`MovementController`), R15, 0.6 s; the owner uploaded it and gave the id | 2026-12-24 |
