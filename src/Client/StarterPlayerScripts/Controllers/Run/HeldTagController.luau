@@ -2,10 +2,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Config = require(ReplicatedStorage.Shared.Config)
 
 local TAG_COLOR = Color3.fromRGB(255, 170, 0) -- yellow-orange, as a critical hit's number
-local TAG_WIDTH, TAG_HEIGHT = 180, 18 -- pixels
-local NAMEPAD_HEIGHT = 34 -- pixels of NamepadService's username (20) and role tag (14): the tag goes above them
 
 -- Over the head of every other player the server holds (PartyService:Hold: a level-up choice or an open chest), a
 -- yellow-orange line of text instead of a message on the screen (owner, 2026-12-20). The held player has their own
@@ -23,8 +22,11 @@ local function build(head: Instance, label: string): BillboardGui
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "HeldTag"
 	gui.Adornee = head
-	gui.Size = UDim2.fromOffset(TAG_WIDTH, TAG_HEIGHT)
-	gui.SizeOffset = Vector2.new(0, 0.5 + NAMEPAD_HEIGHT / TAG_HEIGHT)
+	local look = Config.Namepad
+	gui.Size = UDim2.fromScale(look.Width, look.RoleHeight) -- studs, as the tag under it
+	-- above the username and the role tag
+	gui.SizeOffset = Vector2.new(0, 0.5 + (look.NameHeight + look.RoleHeight) / look.RoleHeight)
+	gui.DistanceLowerLimit = look.Near
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 1.8, 0)
 	gui.MaxDistance = 150
 	local text = Instance.new("TextLabel")

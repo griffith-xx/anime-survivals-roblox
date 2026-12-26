@@ -1,4 +1,5 @@
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -60,43 +61,54 @@ function LoadoutService:_sendParty()
 	self.Client.Party:Set(party)
 end
 
+-- What the VIP pass adds to a run's stats. Gold buys crest boxes, so a Gold boost bought with Robux is left out for a
+-- player whose region restricts paid random items, and when Roblox cannot say. Yields.
+local function vipBonus(plr: Player): { [string]: number }
+	if not Passes.has(plr, "VIP") then
+		return {}
+	end
+	local out = table.clone(Config.Products.Passes.VIP.Bonus)
+	local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, plr)
+	if not ok or info.ArePaidRandomItemsRestricted then
+		out.gold = nil
+	end
+	return out
+end
+
 -- A player has no loadout until the data has loaded (PlayerDataService), then the one the equipped crest gives. It
 -- does not wait for the character, and a respawn keeps it.
 function LoadoutService:OwlOnProfileLoaded(plr: Player, profile)
-	Passes.load(plr) -- yields: the second crest and the VIP charges need to know the passes
+	Passes.load(plr) -- yields: the second crest and the VIP perks need to know the passes
+	local vip = vipBonus(plr) -- yields
 	if loadouts[plr] ~= nil or plr.Parent == nil then
 		return
 	end
-	local id, tier = Crest.resolveEquipped(
+	-- One crest, or two with the Double Crest pass: each gives its weapons, items and bonus.
+	local held = Crest.held(
 		profile:Get("Crests") or {},
 		profile:Get("Equipped"),
 		profile:Get("EquippedTier"),
+		profile:Get("Equipped2"),
+		profile:Get("Equipped2Tier"),
+		if Passes.has(plr, "SecondCrest") then 2 else 1,
 		Config.Crests,
 		Config.CrestTiers
 	)
-	local crest = Config.Crests[id]
-	-- The permanent upgrades add to the same stats as the crest (its bonus is times the tier's); Loadout.mods ignores
-	-- their hp.
+	-- The permanent upgrades add to the same stats as the crests (a crest's bonus is times its tier's); Loadout.mods
+	-- ignores their hp.
 	local bought = Upgrades.bonus(profile:Get("Upgrades") or {}, Config.Upgrades.Rows)
-	-- The second crest (a pass) gives its bonus only, not its weapons or items.
-	local bonus = Crest.bonusAt(crest.Bonus, tier, Config.CrestTiers)
-	if Passes.has(plr, "SecondCrest") then
-		local second, secondTier = Crest.resolveSecond(
-			profile:Get("Crests") or {},
-			profile:Get("Equipped2"),
-			profile:Get("Equipped2Tier"),
-			id,
-			Config.Crests,
-			Config.CrestTiers
-		)
-		if second then
-			bonus = Upgrades.add(bonus, Crest.bonusAt(Config.Crests[second].Bonus, secondTier, Config.CrestTiers))
-		end
+	local rows, bonus, names = {}, Upgrades.add(bought, vip), {}
+	for _, h in held do
+		local crest = Config.Crests[h.id]
+		table.insert(rows, crest)
+		table.insert(names, `{h.id}:{h.tier}`)
+		bonus = Upgrades.add(bonus, Crest.bonusAt(crest.Bonus, h.tier, Config.CrestTiers))
 	end
-	loadouts[plr] = Loadout.new(crest.Weapons or { crest.Weapon }, crest.Items, Upgrades.add(bonus, bought))
+	local weapons, items = Crest.starting(rows)
+	loadouts[plr] = Loadout.new(weapons, items, bonus)
 	maxHp[plr] = Config.Player.MaxHp + (bought.hp or 0)
 	charges[plr] = { reroll = bought.reroll or 0, skip = bought.skip or 0, banish = bought.banish or 0 }
-	print(`[LoadoutService] loadout user={plr.UserId} crest={id} tier={tier}`)
+	print(`[LoadoutService] loadout user={plr.UserId} crests={table.concat(names, ",")}`)
 	self:_send(plr)
 	if RunService:IsStudio() and workspace:GetAttribute("StudioFullLoadout") then
 		self:_fillAll(plr)

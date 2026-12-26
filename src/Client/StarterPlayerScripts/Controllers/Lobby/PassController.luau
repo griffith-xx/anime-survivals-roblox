@@ -70,8 +70,8 @@ local function banner(parent: Instance, y: number, h: number, pass: any, look: L
 	local pill = Instance.new("TextButton")
 	pill.Name = "Buy"
 	pill.Text = ""
-	pill.Position = UDim2.fromScale(0.03, 0.69)
-	pill.Size = UDim2.fromScale(0.2, 0.23)
+	pill.Position = UDim2.fromScale(0.03, 0.73)
+	pill.Size = UDim2.fromScale(0.15, 0.17)
 	pill.ZIndex = 2
 	WindowKit.dress(pill, WHITE, 999, WindowKit.INK, 3) -- a radius past half the height: a pill
 	local shine = Instance.new("UIGradient")

@@ -7,14 +7,16 @@ return {
 		VIP = {
 			Id = 2132877708,
 			Title = "VIP",
-			Description = "+1 Reroll, Skip and Banish every run, and a VIP tag over your head.",
+			Description = "+20% Gold, +10% XP, +25% Magnet, +1 Reroll, Skip and Banish, a gold ring and VIP tags.",
 			Charges = 1, -- of each of reroll, skip and banish
+			-- Added to a run's stats (Loadout.mods). No Gold where paid random items are restricted (LoadoutService).
+			Bonus = { gold = 0.2, xp = 0.1, pickup = 0.25 },
 			Order = 1,
 		},
 		SecondCrest = {
 			Id = 2132963798,
 			Title = "Double Crest", -- the pass's name on Roblox
-			Description = "Hold a second crest: its bonus and its spirit, not its weapon or items.",
+			Description = "Hold 2 crests at once: both give their weapons, items, bonus and spirit.",
 			Order = 2,
 		},
 	},

@@ -63,13 +63,14 @@ A Game Pass (`2132877708`), on sale for 249 Robux (the owner's price, 2026-12-26
 
 - +1 Reroll, +1 Skip and +1 Banish every run, on top of the bought upgrades.
 - A `VIP` tag over the head. Owner and Tester tags win over it.
+- Added 2026-12-26 (owner, the pass gave too little): +20% Gold, +10% XP and +25% Magnet in a run, a gold ring under the character that everyone sees and `[VIP]` in the chat. Gold buys crest boxes, so the Gold bonus is left out for a player whose region restricts paid random items (`PolicyService`), and when Roblox cannot say. Proposals: all the numbers.
 - The server checks ownership; a purchase made during a session applies at once.
 
 ## Second Crest pass
 
 A Game Pass (`2132963798`, named `Double Crest` on Roblox), on sale for 599 Robux (the owner's price, 2026-12-26). Added by the owner on 2026-12-25 ("hold 2 crests"), as a pass of its own and not part of VIP.
 
-- A second crest slot. The second crest gives its stat bonus and its spirit, and no weapon and no items (owner, 2026-12-25).
+- A second crest slot. Since 2026-12-26 (owner) the two crests are equal: both give their weapons, items, bonus and spirit. Before that the second gave its bonus and spirit only.
 - The same copy (crest and tier) cannot be in both slots. Another tier of the same crest can.
 - Picked in the lobby's Crests window (`SLOT 2`, `REMOVE 2`); the badge at the bottom left shows it beside the first.
 - Saved: `Equipped2`, `Equipped2Tier`. They stay saved without the pass and count only with it.

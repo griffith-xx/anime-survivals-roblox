@@ -3,17 +3,10 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Dev = require(ReplicatedStorage.Shared.Dev)
 local DevConfig = require(ServerStorage.Config.Dev)
 local Passes = require(ServerScriptService.Passes)
-
-local COLORS = {
-	Owner = Color3.fromRGB(255, 50, 50),
-	Tester = Color3.fromRGB(170, 80, 255),
-	VIP = Color3.fromRGB(255, 200, 40),
-}
-local NAME_HEIGHT, ROLE_HEIGHT = 20, 14 -- pixels: the username, and the smaller tag over it
-local WIDTH = 180
 
 -- Over every player's head (owner, 2026-12-12): the username in big white letters, and over it the tag of the owner
 -- (red), a tester (purple) or a VIP pass (gold). It is made on the server so it replicates to everyone, in the lobby and in a run, and
@@ -22,10 +15,11 @@ local NamepadService = Owl.CreateService({
 	Name = "NamepadService",
 })
 
+-- y and height are shares of the whole tag.
 local function label(parent: Instance, text: string, color: Color3, y: number, height: number)
 	local l = Instance.new("TextLabel")
-	l.Position = UDim2.fromOffset(0, y)
-	l.Size = UDim2.fromOffset(WIDTH, height)
+	l.Position = UDim2.fromScale(0, y)
+	l.Size = UDim2.fromScale(1, height)
 	l.BackgroundTransparency = 1
 	l.Font = Enum.Font.FredokaOne
 	l.TextScaled = true
@@ -40,9 +34,12 @@ function NamepadService:OwlOnCharacterAdded(plr: Player, char: Model)
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	local head = char:WaitForChild("Head")
 	local role = Dev.role(plr.UserId, DevConfig.Owner, DevConfig.Testers)
-	if role == nil and Passes.check(plr, "VIP") then -- yields
+	local vip = Passes.check(plr, "VIP") -- yields
+	plr:SetAttribute("VIP", vip) -- every client draws the gold ring from it (PlayerGlowController)
+	if role == nil and vip then
 		role = "VIP"
 	end
+	plr:SetAttribute("Role", role) -- the chat tag (PlayerGlowController); who is a tester only the server knows
 	if plr.Character ~= char then
 		return
 	end
@@ -53,14 +50,18 @@ function NamepadService:OwlOnCharacterAdded(plr: Player, char: Model)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Namepad"
 	gui.Adornee = head
-	gui.Size = UDim2.fromOffset(WIDTH, NAME_HEIGHT + if role then ROLE_HEIGHT else 0)
+	local look = Config.Namepad
+	local top = if role then look.RoleHeight else 0
+	local height = look.NameHeight + top
+	gui.Size = UDim2.fromScale(look.Width, height) -- studs
+	gui.DistanceLowerLimit = look.Near
 	gui.SizeOffset = Vector2.new(0, 0.5) -- the bottom edge sits at the offset below, so the username is the lowest line
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 1.8, 0)
 	gui.MaxDistance = 150
 	if role then
-		label(gui, role, COLORS[role], 0, ROLE_HEIGHT)
+		label(gui, role, look.Colors[role], 0, top / height)
 	end
-	label(gui, plr.Name, Color3.new(1, 1, 1), if role then ROLE_HEIGHT else 0, NAME_HEIGHT)
+	label(gui, plr.Name, Color3.new(1, 1, 1), top / height, look.NameHeight / height)
 	gui.Parent = head
 end
 

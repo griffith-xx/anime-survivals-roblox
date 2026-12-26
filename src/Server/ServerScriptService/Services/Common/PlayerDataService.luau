@@ -23,7 +23,7 @@ local TypeChecker = Owl.Util.TypeChecker
 -- A player's saved data (ProfileStore through OwlData), loaded in the lobby and in a run: the lobby edits it, a run
 -- reads it (docs/superpowers/specs/2026-12-10-kit-system-design.md). Nothing loads or releases a profile by itself,
 -- so this Service does both. The profile holds Crests (id -> tier -> copies, an old save has true) and Equipped (id) with
--- EquippedTier (and Equipped2, Equipped2Tier for the Second Crest pass), see Shared/Crest and Crest.newProfile, CrestSeq and CrestAdded (the order copies were added in, see
+-- EquippedTier (and Equipped2, Equipped2Tier for the Double Crest pass), see Shared/Crest and Crest.newProfile, CrestSeq and CrestAdded (the order copies were added in, see
 -- Shared/CrestBox.stamp: a counter and "id:tier" -> the counter when a copy of it was last added), Chests (chest id ->
 -- how many are owned, bought in the lobby's shop and opened in the Backpack, see Config.CrestBox), and Maps
 -- (id -> true, the maps unlocked beyond those that are always open, see Shared/MapUnlock), Gold (number), Upgrades
@@ -36,7 +36,7 @@ local PlayerDataService = Owl.CreateService({
 			-- A client reads each Property with one request (14 here) before it asks for anything (MISTAKE.md 26).
 			RateLimiter.perPlayer(20, 1, "PlayerDataService"),
 			-- Optional: this also guards the empty request a client sends to read a Property (MISTAKE.md 9).
-			-- Two arguments: Equip and MergeCrest take a crest id and a tier, BuyChest and OpenBox a chest id and a number
+			-- Two arguments: Equip (Unequip has one) and MergeCrest take a crest id and a tier, BuyChest and OpenBox a chest id and a number
 			-- of chests (so both may be either: every method checks its own arguments).
 			TypeChecker.args("string|number?", "string|number?"),
 		},
@@ -45,7 +45,7 @@ local PlayerDataService = Owl.CreateService({
 		Copies = Owl.CreateProperty({}), -- crest id -> tier -> copies, of the crests the player owns (Crest.view)
 		Equipped = Owl.CreateProperty(""), -- the crest id a run will use, "" until the data has loaded
 		EquippedTier = Owl.CreateProperty(""), -- the tier of that crest, "" until the data has loaded
-		Equipped2 = Owl.CreateProperty(""), -- the second crest (Second Crest pass), "" for none
+		Equipped2 = Owl.CreateProperty(""), -- the other held crest (Double Crest pass), "" for none
 		Equipped2Tier = Owl.CreateProperty(""),
 		Unlocked = Owl.CreateProperty({}), -- ids of the maps the player may play, sorted
 		Gold = Owl.CreateProperty(0), -- saved Gold, to spend in the lobby
@@ -75,17 +75,6 @@ if RunService:IsStudio() then
 			profile:Set("Upgrades", levels)
 		end
 	end)
-end
-
--- The crest and tier a run uses (Crest.resolveEquipped): the saved pair, or the nearest one the player still has.
-local function equippedOf(profile): (string, string)
-	return Crest.resolveEquipped(
-		profile:Get("Crests") or {},
-		profile:Get("Equipped"),
-		profile:Get("EquippedTier"),
-		Config.Crests,
-		Config.CrestTiers
-	)
 end
 
 -- Gives the copy of a crest at a tier the next order number (CrestBox.stamp). Nothing yields, so the two keys go together.
@@ -138,32 +127,49 @@ function PlayerDataService:_grantCrests(plr: Player, profile)
 	end
 end
 
--- Sends the copies and the equipped pair; returns the pair.
-function PlayerDataService:_publishCrests(plr: Player, profile): (string, string)
-	local equipped, tier = equippedOf(profile)
-	self.Client.Copies:SetFor(plr, Crest.view(profile:Get("Crests") or {}, Config.Crests, Config.CrestTiers))
-	self.Client.Equipped:SetFor(plr, equipped)
-	self.Client.EquippedTier:SetFor(plr, tier)
-	-- Every client draws the spirit of this crest beside the player (SpiritController), and a run times its move.
-	plr:SetAttribute("Spirit", equipped)
-	plr:SetAttribute("SpiritTier", tier)
+-- One crest, two with the Double Crest pass.
+local function slotsOf(plr: Player): number
+	return if Passes.has(plr, "SecondCrest") then 2 else 1
+end
 
-	local second, secondTier = nil, nil
-	if Passes.has(plr, "SecondCrest") then
-		second, secondTier = Crest.resolveSecond(
-			profile:Get("Crests") or {},
-			profile:Get("Equipped2"),
-			profile:Get("Equipped2Tier"),
-			equipped,
-			Config.Crests,
-			Config.CrestTiers
-		)
+local function heldOf(plr: Player, profile): { Crest.Held }
+	return Crest.held(
+		profile:Get("Crests") or {},
+		profile:Get("Equipped"),
+		profile:Get("EquippedTier"),
+		profile:Get("Equipped2"),
+		profile:Get("Equipped2Tier"),
+		slotsOf(plr),
+		Config.Crests,
+		Config.CrestTiers
+	)
+end
+
+-- Saves what is held. Without the pass the second slot is left as saved, for when the pass is there again.
+local function saveHeld(plr: Player, profile, held: { Crest.Held })
+	profile:Set("Equipped", held[1].id)
+	profile:Set("EquippedTier", held[1].tier)
+	if slotsOf(plr) > 1 then
+		profile:Set("Equipped2", if held[2] then held[2].id else "")
+		profile:Set("Equipped2Tier", if held[2] then held[2].tier else "")
 	end
-	self.Client.Equipped2:SetFor(plr, second or "")
-	self.Client.Equipped2Tier:SetFor(plr, secondTier or "")
-	plr:SetAttribute("Spirit2", second)
-	plr:SetAttribute("SpiritTier2", secondTier)
-	return equipped, tier
+end
+
+-- Sends the copies and the held crests; returns the first one and its tier.
+function PlayerDataService:_publishCrests(plr: Player, profile): (string, string)
+	local held = heldOf(plr, profile)
+	local one, two = held[1], held[2]
+	self.Client.Copies:SetFor(plr, Crest.view(profile:Get("Crests") or {}, Config.Crests, Config.CrestTiers))
+	self.Client.Equipped:SetFor(plr, one.id)
+	self.Client.EquippedTier:SetFor(plr, one.tier)
+	self.Client.Equipped2:SetFor(plr, if two then two.id else "")
+	self.Client.Equipped2Tier:SetFor(plr, if two then two.tier else "")
+	-- Every client draws the spirits of these crests beside the player (SpiritController), and a run times their moves.
+	plr:SetAttribute("Spirit", one.id)
+	plr:SetAttribute("SpiritTier", one.tier)
+	plr:SetAttribute("Spirit2", if two then two.id else nil)
+	plr:SetAttribute("SpiritTier2", if two then two.tier else nil)
+	return one.id, one.tier
 end
 
 -- Publishes the crests again, after a pass that changes them was bought.
@@ -439,7 +445,8 @@ function PlayerDataService.Client:Buy(plr: Player, upgradeId: any): boolean
 	return true
 end
 
--- Equips a crest at a tier the player has a copy of. Lobby only: a run never changes it. False changes nothing.
+-- Equips a crest at a tier the player has a copy of; with the Double Crest pass it takes the free slot, else the place
+-- of the one held longest (Crest.hold). Lobby only: a run never changes it. False changes nothing.
 function PlayerDataService.Client:Equip(plr: Player, crestId: string?, tier: string?): boolean
 	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(crestId) ~= "string" or type(tier) ~= "string" then
 		return false
@@ -451,39 +458,33 @@ function PlayerDataService.Client:Equip(plr: Player, crestId: string?, tier: str
 	then
 		return false
 	end
-	profile:Set("Equipped", crestId)
-	profile:Set("EquippedTier", tier)
+	saveHeld(plr, profile, Crest.hold(heldOf(plr, profile), crestId, tier, slotsOf(plr)))
 	self:_publishCrests(plr, profile)
 	return true
 end
 
--- Sets the second crest, or clears it with "". Lobby only, with the Second Crest pass; never the first crest again.
-function PlayerDataService.Client:EquipSecond(plr: Player, crestId: string?, tier: string?): boolean
-	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(crestId) ~= "string" or type(tier) ~= "string" then
+-- Takes one of two held crests off; the last one stays. Lobby only.
+function PlayerDataService.Client:Unequip(plr: Player, crestId: string?): boolean
+	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(crestId) ~= "string" then
 		return false
 	end
 	local profile = Data.Get(plr)
-	if profile == nil or not Passes.has(plr, "SecondCrest") then
+	if profile == nil then
 		return false
 	end
-	if crestId ~= "" then
-		local first = equippedOf(profile)
-		if
-			crestId == first
-			or Crest.copies(profile:Get("Crests") or {}, crestId, tier, Config.Crests, Config.CrestTiers) < 1
-		then
-			return false
-		end
+	local held = heldOf(plr, profile)
+	local left = Crest.drop(held, crestId)
+	if #left == #held then
+		return false
 	end
-	profile:Set("Equipped2", crestId)
-	profile:Set("Equipped2Tier", tier)
+	saveHeld(plr, profile, left)
 	self:_publishCrests(plr, profile)
 	return true
 end
 
 -- Merges MergeCost copies of a crest's tier into 1 copy of the next tier (Crest.merge). Lobby only. False changes
 -- nothing. Nothing yields, so the copies leave and the new one arrives together. When the merge uses up the copies of
--- the equipped pair, the new copy is the one equipped.
+-- a held crest, the new copy is the one held.
 function PlayerDataService.Client:MergeCrest(plr: Player, crestId: string?, tier: string?): boolean
 	if ReplicatedStorage:GetAttribute("Mode") ~= "Lobby" or type(crestId) ~= "string" or type(tier) ~= "string" then
 		return false
@@ -496,16 +497,16 @@ function PlayerDataService.Client:MergeCrest(plr: Player, crestId: string?, tier
 	if merged == nil or nextTier == nil then
 		return false
 	end
-	local equipped, equippedTier = equippedOf(profile)
+	local held = heldOf(plr, profile)
 	profile:Set("Crests." .. crestId, merged)
 	stamp(profile, crestId, nextTier)
-	if
-		equipped == crestId
-		and equippedTier == tier
-		and Crest.copies({ [crestId] = merged }, crestId, tier, Config.Crests, Config.CrestTiers) < 1
-	then
-		profile:Set("Equipped", crestId)
-		profile:Set("EquippedTier", nextTier)
+	if Crest.copies({ [crestId] = merged }, crestId, tier, Config.Crests, Config.CrestTiers) < 1 then
+		for _, h in held do
+			if h.id == crestId and h.tier == tier then
+				h.tier = nextTier
+				saveHeld(plr, profile, held)
+			end
+		end
 	end
 	self:_publishCrests(plr, profile)
 	return true

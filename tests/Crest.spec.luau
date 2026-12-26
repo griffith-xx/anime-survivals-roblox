@@ -270,4 +270,35 @@ do
 	assert(Crest.resolveSecond({}, "Pistol", "Basic", "Alpha", crests, tiers) == nil, "second: not owned")
 end
 
+do
+	local owned = { Broken = true, Pistol = { Basic = 1, Gold = 2 } }
+	local function ids(held): string
+		local out = {}
+		for _, h in held do
+			table.insert(out, `{h.id}:{h.tier}`)
+		end
+		return table.concat(out, ",")
+	end
+
+	local held = Crest.held(owned, "Alpha", "Basic", "Pistol", "Gold", 2, crests, tiers)
+	assert(ids(held) == "Alpha:Basic,Pistol:Gold", "held: both with two slots, got " .. ids(held))
+	held = Crest.held(owned, "Alpha", "Basic", "Pistol", "Gold", 1, crests, tiers)
+	assert(ids(held) == "Alpha:Basic", "held: one without the pass")
+
+	local two = { { id = "A", tier = "Basic" }, { id = "B", tier = "Basic" } }
+	assert(ids(Crest.hold(two, "C", "Gold", 2)) == "B:Basic,C:Gold", "hold: the oldest leaves")
+	assert(ids(Crest.hold(two, "A", "Gold", 2)) == "B:Basic,A:Gold", "hold: a held crest changes tier, not doubled")
+	assert(ids(Crest.hold({ two[1] }, "B", "Basic", 2)) == "A:Basic,B:Basic", "hold: fills the free slot")
+	assert(ids(Crest.hold({ two[1] }, "B", "Basic", 1)) == "B:Basic", "hold: one slot swaps")
+	assert(ids(Crest.drop(two, "A")) == "B:Basic", "drop: takes it out")
+	assert(ids(Crest.drop({ two[1] }, "A")) == "A:Basic", "drop: the last one stays")
+
+	local weapons, items = Crest.starting({
+		{ Weapon = "Blue", Weapons = { "Blue", "Red" }, Items = { Magnet = 1 } },
+		{ Weapon = "Red", Items = { Magnet = 2 } },
+	})
+	assert(table.concat(weapons, ",") == "Blue,Red", "starting: every weapon once")
+	assert(items.Magnet == 2, "starting: the higher item level")
+end
+
 print("Crest ok")

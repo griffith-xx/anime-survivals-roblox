@@ -145,7 +145,7 @@ function Crest.resolveEquipped(
 	return Crest.freeIds(crests)[1], first
 end
 
--- The second crest a player holds (the Second Crest pass): the saved one at its tier, or at the first tier. Nil when
+-- The crest in the second slot (the Double Crest pass): the saved one at its tier, or at the first tier. Nil when
 -- none is chosen, it is the first crest again, or the player has no copy of it.
 function Crest.resolveSecond(
 	owned: Owned,
@@ -167,6 +167,74 @@ function Crest.resolveSecond(
 end
 
 -- Whether the window shows `row` as open: every one of its starting weapons is among `weapons` (the ones the player has
+export type Held = { id: string, tier: string }
+
+-- The crests a player holds: the equipped one, and with `slots` 2 (the Double Crest pass) the other while it still
+-- counts. Neither is the main one.
+function Crest.held(
+	owned: Owned,
+	equipped: string?,
+	tier: string?,
+	second: string?,
+	secondTier: string?,
+	slots: number,
+	crests: { [string]: Row },
+	tiers: TierRules
+): { Held }
+	local id, at = Crest.resolveEquipped(owned, equipped, tier, crests, tiers)
+	local out = { { id = id, tier = at } }
+	if slots > 1 then
+		local other, otherAt = Crest.resolveSecond(owned, second, secondTier, id, crests, tiers)
+		if other and otherAt then
+			table.insert(out, { id = other, tier = otherAt })
+		end
+	end
+	return out
+end
+
+-- `held` without that crest; the last one stays.
+function Crest.drop(held: { Held }, id: string): { Held }
+	local out = {}
+	for _, h in held do
+		if h.id ~= id then
+			table.insert(out, h)
+		end
+	end
+	return if #out > 0 then out else table.clone(held)
+end
+
+-- `held` after the player picks a crest at a tier: it goes last (one already held only changes its tier), and the one
+-- held longest leaves when there are more than `slots`.
+function Crest.hold(held: { Held }, id: string, tier: string, slots: number): { Held }
+	local out = {}
+	for _, h in held do
+		if h.id ~= id then
+			table.insert(out, h)
+		end
+	end
+	table.insert(out, { id = id, tier = tier })
+	while #out > slots do
+		table.remove(out, 1)
+	end
+	return out
+end
+
+-- What a run starts with from these rows: every starting weapon once, and each item at the highest level a row gives.
+function Crest.starting(rows: { Row }): ({ string }, { [string]: number })
+	local weapons: { string }, items: { [string]: number } = {}, {}
+	for _, row in rows do
+		for _, weapon in row.Weapons or { row.Weapon } do
+			if not table.find(weapons, weapon) then
+				table.insert(weapons, weapon)
+			end
+		end
+		for id, level in row.Items or {} do
+			items[id] = math.max(level, items[id] or 0)
+		end
+	end
+	return weapons, items
+end
+
 -- unlocked). CrestBox.pool uses the same rule.
 function Crest.available(row: Row, weapons: { string }): boolean
 	for _, weapon in row.Weapons or { row.Weapon } do

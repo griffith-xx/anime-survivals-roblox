@@ -39,7 +39,7 @@ Roblox's default camera: players walk freely inside the arena, and no custom cam
 
 Input goes through named actions (OwlAction), per [DEVELOPMENT.md](DEVELOPMENT.md).
 
-Over every player's head is the username in small white letters (Roblox's own name is hidden), and over it a tag for the owner (red, "Owner") or a tester (purple, "Tester"), seen by everyone in the lobby and in a run. A flat deep-blue ring on the ground under the player's own character tells them which one is theirs; nobody else's character has it.
+Over every player's head is the username in small white letters (Roblox's own name is hidden), and over it a tag for the owner (red, "Owner") or a tester (purple, "Tester"), seen by everyone in the lobby and in a run, and the same tag stands in its colour before their name in the chat. A flat deep-blue ring on the ground under the player's own character tells them which one is theirs; nobody else's character has it.
 
 ## Screens
 
@@ -158,7 +158,7 @@ Most enemies are chasers that hurt on contact, a smaller share are shooters, and
   - The policy requires the effect of luck outside a run to be shown in numbers before a box is opened, and the displayed odds to update to match the player's luck (see docs/Clarifying Requirements for Paid Random Items.md). Because luck cannot be bought, Robux still never improves the odds.
 - **Crests and crest boxes (gacha):** the player equips one crest before a run (starting weapon, items and a stat bonus), owns copies in four tiers that merge, and gets them from crest boxes and, for a crest whose weapons must be unlocked, 1 copy when they all are. Every rule, every crest and the gacha policy notes: [docs/CREST_DESIGN.md](docs/CREST_DESIGN.md).
 - **Daily reward (built):** one a UTC day in the lobby, Gold or a crest chest over a 7 day calendar that loops and never resets ([design](docs/superpowers/specs/2026-12-25-daily-reward-monetization-design.md)).
-- **Paid (Robux):** nothing random is sold. The paid revive (Co-op: death and revive), a VIP pass (+1 Reroll, Skip and Banish a run and a VIP tag) and a Second Crest pass (a second crest slot: that crest's bonus and spirit, not its weapon or items). Prices are proposals ([design](docs/superpowers/specs/2026-12-25-daily-reward-monetization-design.md)).
+- **Paid (Robux):** nothing random is sold. The paid revive (Co-op: death and revive), a VIP pass (+20% Gold, +10% XP, +25% Magnet, +1 Reroll, Skip and Banish a run, a gold ring everyone sees and a VIP tag over the head and in the chat) and a Double Crest pass (hold 2 crests at once, neither is the main one: both give their weapons, items, bonus and spirit). Prices are proposals ([design](docs/superpowers/specs/2026-12-25-daily-reward-monetization-design.md)).
 - All saves use OwlData with ProfileStore, except revive tokens and their receipts, which have a DataStore of their own.
 
 ## Party and flow

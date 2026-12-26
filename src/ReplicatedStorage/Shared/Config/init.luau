@@ -333,6 +333,22 @@ Config.PlayerGlow = {
 	RingSize = 5, -- studs across: a flat ring on the ground under the feet, as in the reference picture
 	RingFillTransparency = 0.75, -- the disc inside the ring
 	RingEdge = 0.12, -- thickness of the ring's edge, as a share of its width
+	VipColor = Color3.fromRGB(255, 200, 40), -- the VIP pass: a second, wider ring that everyone sees
+	VipRingSize = 7,
+}
+
+-- The tag over a player's head (NamepadService, and HeldTagController above it), sized in studs so it shrinks as the
+-- camera zooms out.
+Config.Namepad = {
+	Width = 4,
+	NameHeight = 0.45,
+	RoleHeight = 0.32, -- Owner, Tester or VIP, over the name; the held tag is this tall too
+	Near = 15, -- studs: with the camera nearer than this the tag stops growing
+	Colors = { -- of the role tag, over the head and before the name in the chat
+		Owner = Color3.fromRGB(255, 50, 50),
+		Tester = Color3.fromRGB(170, 80, 255),
+		VIP = Color3.fromRGB(255, 200, 40),
+	},
 }
 
 -- 2D sounds: parented to SoundService, heard by one client only.
