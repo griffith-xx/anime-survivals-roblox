@@ -16,5 +16,6 @@ return {
 		5022932128, -- GamakichiZ
 		1500079917, -- ghost_leviathan13
 		4935359695, -- StrawGold_Zoro
+		2582803908, -- Luffy_Satoru
 	},
 }
