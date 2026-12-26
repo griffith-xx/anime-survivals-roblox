@@ -1,6 +1,8 @@
 -- Who owns which game pass (Config.Products.Passes), asked of Roblox and remembered while the player is in the server.
 -- A plain module, so any Service can ask without depending on another. A "no" is not remembered, so a pass bought since
--- the last look is found. In Studio the Workspace attribute StudioPasses gives every pass.
+-- the last look is found. A pass given as a gift counts the same (the DataStore of purchases, written by
+-- PurchaseService). In Studio the Workspace attribute StudioPasses gives every pass.
+local DataStoreService = game:GetService("DataStoreService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,6 +10,26 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local owned: { [Player]: { [string]: boolean } } = {}
+local gifts: { [Player]: { [string]: boolean } } = {} -- as read at the first ask; a gift made here is Passes.give
+
+-- Yields. A failed read is "no gifts" for now.
+local function giftsOf(plr: Player): { [string]: boolean }
+	if gifts[plr] then
+		return gifts[plr]
+	end
+	local ok, save = pcall(function()
+		return DataStoreService:GetDataStore(Config.Products.StoreName):GetAsync(tostring(plr.UserId))
+	end)
+	if not ok then
+		warn(`[Passes] gifts of {plr.Name} could not be read: {tostring(save)}`)
+		return {}
+	end
+	local out = (save and save.Passes) or {}
+	if plr.Parent then
+		gifts[plr] = out
+	end
+	return out
+end
 
 local Passes = {}
 
@@ -21,7 +43,7 @@ function Passes.check(plr: Player, key: string): boolean
 	if Passes.has(plr, key) then
 		return true
 	end
-	local has = RunService:IsStudio() and workspace:GetAttribute("StudioPasses") == true
+	local has = (RunService:IsStudio() and workspace:GetAttribute("StudioPasses") == true) or giftsOf(plr)[key] == true
 	local id = Config.Products.Passes[key].Id
 	if not has and id ~= 0 then
 		local ok, result = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, plr.UserId, id)
@@ -37,6 +59,14 @@ function Passes.check(plr: Player, key: string): boolean
 	return has
 end
 
+-- A gift that has just been written to the DataStore.
+function Passes.give(plr: Player, key: string)
+	if plr.Parent then
+		owned[plr] = owned[plr] or {}
+		owned[plr][key] = true
+	end
+end
+
 -- Every pass of the player. Yields.
 function Passes.load(plr: Player)
 	for key in Config.Products.Passes do
@@ -46,6 +76,7 @@ end
 
 function Passes.forget(plr: Player)
 	owned[plr] = nil
+	gifts[plr] = nil
 end
 
 return Passes

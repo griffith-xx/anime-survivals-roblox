@@ -19,4 +19,22 @@ end
 assert(many.Tokens == 150 and #many.Ids == 100, "only the last receipts are kept")
 assert(Purchases.has(many, "150") and not Purchases.has(many, "1"), "the oldest go first")
 
+local aimed = Purchases.aim(Purchases.grant(nil, "a"), "VIP", 7)
+local claimed, to = Purchases.claim(aimed, "g1", "VIP")
+assert(to == 7, "a gift goes to the one aimed at")
+local again = Purchases.aim(claimed, "VIP", 8)
+local _, still = Purchases.claim(again, "g1", "VIP")
+assert(still == 7, "a claimed receipt is not redirected by a later aim")
+local _, none = Purchases.claim(nil, "g2", "VIP")
+assert(none == nil, "no gift without an aim")
+
+local finished = Purchases.done(claimed, "g1")
+assert(Purchases.has(finished, "g1") and finished.Claims.g1 == nil, "a finished gift is remembered")
+assert(finished.Tokens == 1 and Purchases.has(finished, "a"), "a gift leaves the tokens alone")
+
+local given = Purchases.give(nil, "VIP")
+assert(given.Passes.VIP and given.Tokens == 0, "the receiver has the pass")
+assert(Purchases.grant(given, "c").Passes.VIP, "buying a revive keeps a given pass")
+assert(Purchases.spend(Purchases.grant(given, "c")).Passes.VIP, "so does using one")
+
 print("Purchases ok")

@@ -11,6 +11,7 @@ local WindowKit = require(ReplicatedStorage.Shared.WindowKit)
 
 local BURST = "rbxassetid://138752564928244" -- the light rays turning behind the icon, the same as the other tiles
 local ICON = "rbxassetid://124943051579644" -- Shop_icon_ink (scripts/ASSETS.md)
+local GIFT = "rbxassetid://137687938010210" -- Gift_icon_ink
 local WHITE = Color3.new(1, 1, 1)
 local BLACK = Color3.new(0, 0, 0)
 
@@ -27,7 +28,8 @@ local LOOK: { [string]: Look } = {
 }
 
 -- One pass as a wide banner: a colour that darkens downwards inside a glowing edge, faint pictures behind, the name and
--- what it gives at the left, the price pill under them and the picture at the right. Returns the pill and its text.
+-- what it gives at the left, the price pill under them and the picture at the right. Returns the pill, its text and the
+-- card.
 local function banner(parent: Instance, y: number, h: number, pass: any, look: Look)
 	local glow = WindowKit.box(parent, 0.02, y, 0.96, h, BLACK, 14, look.color, 8)
 	glow.BackgroundTransparency = 1
@@ -81,11 +83,72 @@ local function banner(parent: Instance, y: number, h: number, pass: any, look: L
 	pill.Parent = card
 	local text = WindowKit.label(pill, "", 0.08, 0.1, 0.84, 0.8, "head", WHITE)
 
-	return pill, text
+	return pill, text, card
 end
 
--- The game passes of the lobby (Config.Products.Passes): a banner for each with its price, or OWNED. A pass with
--- no id yet is left out, and with none at all there is no tile. What a pass gives is the server's (PurchaseService).
+-- The list a gift is picked from: the other players of this server. Returns `open(key, title)` for one pass.
+local function giftWindow(service: any, accent: Color3): (string, string) -> ()
+	local gui = K.screen("PassGift", 21) -- over the Passes window
+	local window = BannerWindow(gui, "Gift", 0.7, 0.5, GIFT, accent)
+	local theme = WindowKit.theme(accent)
+	window.Paint(theme.back, theme.rim)
+	local heading = WindowKit.label(window.Body, "", 0.04, 0.02, 0.92, 0.14, "head", WHITE)
+	local list = WindowKit.grid(window.Body, 0.04, 0.2, 0.92, 0.77, 1, 8, 0, theme.line)
+	local note = WindowKit.label(window.Body, "", 0.1, 0.45, 0.8, 0.12, "body", theme.soft)
+	local asked = 0 -- an answer to an older opening is dropped
+
+	local function row(key: string, target: any)
+		local frame = Instance.new("Frame")
+		WindowKit.dress(frame, theme.card, 10, WindowKit.INK, 3)
+		local name = WindowKit.label(frame, target.name, 0.04, 0.2, 0.62, 0.6, "head", WHITE)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		local kind = if target.owned then "off" else "money"
+		local give = WindowKit.button(frame, if target.owned then "HAS IT" else "GIFT", 0.69, 0.14, 0.28, 0.72, kind)
+		if not target.owned then
+			give.Activated:Connect(function()
+				window.Set(false)
+				service
+					:Gift(key, target.id)
+					:andThen(function(ok: boolean)
+						if not ok then
+							K.toast("That gift cannot be sent now", "bad")
+						end
+					end)
+					:catch(warn)
+			end)
+		end
+		frame.Parent = list
+	end
+
+	return function(key: string, title: string)
+		asked += 1
+		local mine = asked
+		heading.Text = `Give {title} to:`
+		for _, child in list:GetChildren() do
+			if child:IsA("Frame") then
+				child:Destroy()
+			end
+		end
+		note.Text = "..."
+		window.Set(true)
+		service
+			:GiftTargets(key)
+			:andThen(function(targets)
+				if mine ~= asked then
+					return
+				end
+				note.Text = if #targets == 0 then "No other player is in this server" else ""
+				for _, target in targets do
+					row(key, target)
+				end
+			end)
+			:catch(warn)
+	end
+end
+
+-- The game passes of the lobby (Config.Products.Passes): a banner for each with its price, or OWNED, and a gift button
+-- beside it that buys the pass for another player of the server. A pass with no id yet is left out, and with none at all
+-- there is no tile. What a pass gives is the server's (PurchaseService).
 local PassController = Owl.CreateController({
 	Name = "PassController",
 })
@@ -113,11 +176,37 @@ function PassController:OwlStart()
 	local theme = WindowKit.theme(palette.violet)
 	window.Paint(theme.back, theme.rim)
 
+	local openGift = giftWindow(self.PurchaseService, palette.violet)
+	self.PurchaseService.Notice:Connect(function(line: string)
+		K.toast(line, "good")
+	end)
+
 	local cards = {}
 	local GAP = 0.04
 	local height = (1 - GAP * (#sold + 1)) / #sold
 	for i, entry in sold do
-		local pill, text = banner(window.Body, GAP + (i - 1) * (height + GAP), height, entry.pass, LOOK[entry.key])
+		local y = GAP + (i - 1) * (height + GAP)
+		local pill, text, card = banner(window.Body, y, height, entry.pass, LOOK[entry.key])
+		if entry.pass.GiftId ~= 0 then
+			local gift = Instance.new("TextButton")
+			gift.Name = "Gift"
+			gift.Text = ""
+			gift.AnchorPoint = Vector2.new(0, 0.5)
+			gift.Position = UDim2.fromScale(0.195, 0.815) -- beside the price pill
+			gift.Size = UDim2.fromScale(0.25, 0.25)
+			gift.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			gift.ZIndex = 3
+			WindowKit.dress(gift, WHITE, 10, WindowKit.INK, 3)
+			local shine = Instance.new("UIGradient") -- the window's violet, so it stands out on a gold card
+			shine.Rotation = 90
+			shine.Color = ColorSequence.new(palette.violet:Lerp(WHITE, 0.45), palette.violet)
+			shine.Parent = gift
+			WindowKit.image(gift, GIFT, 0.5, 0.5, 0.86)
+			gift.Parent = card
+			gift.Activated:Connect(function()
+				openGift(entry.key, entry.pass.Title)
+			end)
+		end
 		cards[entry.key] = { pill = pill, text = text, price = nil :: number? }
 	end
 

@@ -6,6 +6,7 @@ return {
 	Passes = {
 		VIP = {
 			Id = 2132877708,
+			GiftId = 3752914052, -- the developer product "Gift VIP"
 			Title = "VIP",
 			Description = "+20% Gold, +10% XP, +25% Magnet, +1 Reroll, Skip and Banish, VIP tags and a gold aura.",
 			Charges = 1, -- of each of reroll, skip and banish
@@ -15,6 +16,7 @@ return {
 		},
 		SecondCrest = {
 			Id = 2132963798,
+			GiftId = 3752914057, -- the developer product "Gift Double Crest"
 			Title = "Double Crest", -- the pass's name on Roblox
 			Description = "Hold 2 crests at once: both give their weapons, items, bonus and spirit.",
 			Order = 2,

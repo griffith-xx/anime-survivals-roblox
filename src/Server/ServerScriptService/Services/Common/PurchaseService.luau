@@ -15,17 +15,19 @@ local RateLimiter = Owl.Util.RateLimiter
 -- Robux purchases, in the lobby and in a run (Roblox may deliver a receipt on any server). Revive tokens and the
 -- receipts that gave them are in a DataStore of their own and not in the profile: a receipt is answered "granted" only
 -- once the write has succeeded, and OwlData cannot say whether a save has (docs/superpowers/specs/
--- 2026-12-25-daily-reward-monetization-design.md). Game passes are asked of Roblox (Passes).
+-- 2026-12-25-daily-reward-monetization-design.md). Game passes are asked of Roblox (Passes); a pass bought for another
+-- player is a developer product (docs/superpowers/specs/2026-12-26-gift-pass-design.md).
 local PurchaseService = Owl.CreateService({
 	Name = "PurchaseService",
 	Dependencies = { "PlayerDataService", "NamepadService" },
 	Middleware = {
-		-- No Client method: only the two Property reads (MISTAKE.md 26).
+		-- The two Property reads (MISTAKE.md 26) and the two gift methods.
 		Inbound = { RateLimiter.perPlayer(8, 1, "PurchaseService") },
 	},
 	Client = {
 		Tokens = Owl.CreateProperty(0), -- revive tokens the player holds
 		Passes = Owl.CreateProperty({}), -- { [pass key] = true } of the passes they own
+		Notice = Owl.CreateSignal(), -- a line to show this player: a gift sent or received
 	},
 })
 
@@ -71,8 +73,106 @@ function PurchaseService:_publishPasses(plr: Player)
 	self.Client.Passes:SetFor(plr, owned)
 end
 
--- Receipts of developer products. "Granted" only after the token is written; anything else is asked again later.
+-- What a player sees of a pass they have just got.
+function PurchaseService:_refresh(plr: Player)
+	self:_publishPasses(plr)
+	self.NamepadService:Tag(plr)
+	self.PlayerDataService:RefreshCrests(plr)
+end
+
+-- The pass whose gift this developer product is.
+local function giftKey(productId: number): string?
+	for key, pass in Config.Products.Passes do
+		if pass.GiftId == productId then
+			return key
+		end
+	end
+	return nil
+end
+
+-- A gift: the buyer's save fixes the receiver, the receiver's save gets the pass, then the receipt is done. Each write
+-- can be repeated, so a failure part way is finished by the next delivery.
+function PurchaseService:_gift(info, key: string): Enum.ProductPurchaseDecision
+	local done, to = false, nil :: number?
+	local ok = update(info.PlayerId, function(old)
+		done = Purchases.has(old, info.PurchaseId)
+		if done then
+			return nil
+		end
+		local save
+		save, to = Purchases.claim(old, info.PurchaseId, key)
+		return save
+	end)
+	if ok and done then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	if not ok or to == nil then
+		warn(`[PurchaseService] gift not given yet user={info.PlayerId} pass={key}`)
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local given = update(to, function(old)
+		return Purchases.give(old, key)
+	end)
+	local closed = given and update(info.PlayerId, function(old)
+		return Purchases.done(old, info.PurchaseId)
+	end)
+	if not closed then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	print(`[PurchaseService] gift bought user={info.PlayerId} for={to} pass={key}`)
+	local buyer, receiver = Players:GetPlayerByUserId(info.PlayerId), Players:GetPlayerByUserId(to)
+	local title = Config.Products.Passes[key].Title
+	if receiver then
+		Passes.give(receiver, key)
+		task.spawn(self._refresh, self, receiver)
+		self.Client.Notice:Fire(receiver, `{if buyer then buyer.Name else "A friend"} gave you {title}!`)
+	end
+	if buyer then
+		self.Client.Notice:Fire(buyer, `{title} sent!`)
+	end
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+-- The other players of this server, and whether each has the pass already. Yields.
+function PurchaseService.Client:GiftTargets(plr: Player, key: string)
+	local out = {}
+	if type(key) ~= "string" or Config.Products.Passes[key] == nil then
+		return out
+	end
+	for _, other in Players:GetPlayers() do
+		if other ~= plr then
+			table.insert(out, { id = other.UserId, name = other.Name, owned = Passes.check(other, key) })
+		end
+	end
+	return out
+end
+
+-- Opens Roblox's purchase window for a gift to a player of this server. Yields. False when it cannot be given.
+function PurchaseService.Client:Gift(plr: Player, key: string, userId: number): boolean
+	if type(key) ~= "string" or type(userId) ~= "number" then
+		return false
+	end
+	local pass = Config.Products.Passes[key]
+	local receiver = Players:GetPlayerByUserId(userId)
+	if pass == nil or pass.GiftId == 0 or receiver == nil or receiver == plr or Passes.check(receiver, key) then
+		return false
+	end
+	-- shortcut: two gifts of one pass bought before the first is written go to the second player; queue them if seen.
+	if not update(plr.UserId, function(old)
+		return Purchases.aim(old, key, userId)
+	end) then
+		return false
+	end
+	MarketplaceService:PromptProductPurchase(plr, pass.GiftId)
+	return true
+end
+
+-- Receipts of developer products. "Granted" only after what was bought is written; anything else is asked again later.
 function PurchaseService:_receipt(info): Enum.ProductPurchaseDecision
+	local key = giftKey(info.ProductId)
+	if key then
+		return self:_gift(info, key)
+	end
 	if info.ProductId ~= Config.Products.Revive.ProductId then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
@@ -108,9 +208,7 @@ function PurchaseService:_passBought(plr: Player, id: number)
 					return
 				end
 				if Passes.check(plr, key) then
-					self:_publishPasses(plr)
-					self.NamepadService:Tag(plr)
-					self.PlayerDataService:RefreshCrests(plr)
+					self:_refresh(plr)
 					print(`[PurchaseService] pass bought user={plr.UserId} pass={key}`)
 					return
 				end
@@ -142,7 +240,9 @@ function PurchaseService:OwlOnPlayerAdded(plr: Player)
 		local ok, save
 		if type(give) == "number" then
 			ok, save = update(plr.UserId, function(old)
-				return { Tokens = give, Ids = if old then old.Ids else {} }
+				local kept = if old then table.clone(old) else { Ids = {} }
+				kept.Tokens = give -- the rest of the save, gifts too, stays
+				return kept
 			end)
 		else
 			ok, save = pcall(function()
