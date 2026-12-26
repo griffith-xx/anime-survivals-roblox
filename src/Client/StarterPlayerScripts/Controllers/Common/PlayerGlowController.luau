@@ -5,29 +5,27 @@ local TextChatService = game:GetService("TextChatService")
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
 
--- Flat rings on the ground in the lobby and in a run: a blue one under the player's own character, so they can tell
--- which one is theirs (nobody else gets one), and a wider gold one under every VIP. In the chat the owner, the testers
--- and VIPs have their tag, in its colour, before their name. Looks only.
+-- A flat ring on the ground under the player's own character in the lobby and in a run, so they can tell which one is
+-- theirs. Looks only, local to this client: other players do not get one. In the chat the owner, the testers and VIPs
+-- have their tag, in its colour, before their name.
 local PlayerGlowController = Owl.CreateController({
 	Name = "PlayerGlowController",
 })
 
--- `lower` sinks it a little, so two rings under one character do not fight for the same face; `fill` is how see-through
--- the disc inside the edge is.
-local function addRing(character: Model, name: string, size: number, color: Color3, fill: number, lower: number)
+local function addGlow(character: Model)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
-	if not root or character:FindFirstChild(name) then
+	if not root or character:FindFirstChild("PlayerRing") then
 		return
 	end
 	-- A thin invisible block with a round frame on its top face, glowing (no lighting).
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local drop = (humanoid and humanoid.HipHeight or 2) + root.Size.Y / 2 - 0.08 -- from the root down to just over the floor
 	local ring = Instance.new("Part")
-	ring.Name = name
-	ring.Size = Vector3.new(size, 0.1, size)
+	ring.Name = "PlayerRing"
+	ring.Size = Vector3.new(Config.PlayerGlow.RingSize, 0.1, Config.PlayerGlow.RingSize)
 	ring.Transparency = 1
 	ring.CanCollide, ring.CanQuery, ring.CanTouch, ring.CastShadow, ring.Massless = false, false, false, false, true
-	ring.CFrame = root.CFrame * CFrame.new(0, -drop - lower, 0)
+	ring.CFrame = root.CFrame * CFrame.new(0, -drop, 0)
 	ring.Parent = character
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0, weld.Part1 = root, ring
@@ -42,42 +40,25 @@ local function addRing(character: Model, name: string, size: number, color: Colo
 	disc.AnchorPoint = Vector2.new(0.5, 0.5) -- the edge is drawn outside the frame, so the frame leaves room for it
 	disc.Position = UDim2.fromScale(0.5, 0.5)
 	disc.Size = UDim2.fromScale(1 - 2 * Config.PlayerGlow.RingEdge, 1 - 2 * Config.PlayerGlow.RingEdge)
-	disc.BackgroundColor3 = color
-	disc.BackgroundTransparency = fill
+	disc.BackgroundColor3 = Config.PlayerGlow.Color
+	disc.BackgroundTransparency = Config.PlayerGlow.RingFillTransparency
 	disc.Parent = gui
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = disc
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = color
+	stroke.Color = Config.PlayerGlow.Color
 	stroke.Thickness = 200 * Config.PlayerGlow.RingEdge
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = disc
 end
 
-local function watch(plr: Player)
-	local function draw()
-		local character, glow = plr.Character, Config.PlayerGlow
-		if character == nil then
-			return
-		end
-		if plr == Players.LocalPlayer then
-			addRing(character, "PlayerRing", glow.RingSize, glow.Color, glow.RingFillTransparency, 0)
-		end
-		if plr:GetAttribute("VIP") and plr.Character == character then
-			addRing(character, "VipRing", glow.VipRingSize, glow.VipColor, 1, 0.02)
-		end
-	end
-	plr.CharacterAdded:Connect(draw)
-	plr:GetAttributeChangedSignal("VIP"):Connect(draw)
-	task.spawn(draw)
-end
-
 -- Built in OwlStart, not a player hook (MISTAKE.md 3).
 function PlayerGlowController:OwlStart()
-	Players.PlayerAdded:Connect(watch)
-	for _, plr in Players:GetPlayers() do
-		watch(plr)
+	local plr = Players.LocalPlayer
+	plr.CharacterAdded:Connect(addGlow)
+	if plr.Character then
+		task.spawn(addGlow, plr.Character)
 	end
 
 	TextChatService.OnIncomingMessage = function(message: TextChatMessage)

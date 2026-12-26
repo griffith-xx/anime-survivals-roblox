@@ -329,12 +329,10 @@ Config.CoinFx = {
 -- A flat ring on the ground under the player's own character, so the player can tell which one is theirs (owner,
 -- 2026-12-15; Client/Controllers/Common/PlayerGlowController). A PointLight was tried and dropped. Proposals.
 Config.PlayerGlow = {
-	Color = Color3.fromRGB(30, 90, 255), -- a deep blue, from the owner's reference picture
-	RingSize = 5, -- studs across: a flat ring on the ground under the feet, as in the reference picture
+	Color = Color3.fromRGB(74, 121, 250), -- a deep blue, from the owner's reference picture
+	RingSize = 4, -- studs across: a flat ring on the ground under the feet, as in the reference picture
 	RingFillTransparency = 0.75, -- the disc inside the ring
-	RingEdge = 0.12, -- thickness of the ring's edge, as a share of its width
-	VipColor = Color3.fromRGB(255, 200, 40), -- the VIP pass: a second, wider ring that everyone sees
-	VipRingSize = 7,
+	RingEdge = 0.075, -- thickness of the ring's edge, as a share of its width
 }
 
 -- The tag over a player's head (NamepadService, and HeldTagController above it), sized in studs so it shrinks as the

@@ -35,7 +35,6 @@ function NamepadService:OwlOnCharacterAdded(plr: Player, char: Model)
 	local head = char:WaitForChild("Head")
 	local role = Dev.role(plr.UserId, DevConfig.Owner, DevConfig.Testers)
 	local vip = Passes.check(plr, "VIP") -- yields
-	plr:SetAttribute("VIP", vip) -- every client draws the gold ring from it (PlayerGlowController)
 	if role == nil and vip then
 		role = "VIP"
 	end

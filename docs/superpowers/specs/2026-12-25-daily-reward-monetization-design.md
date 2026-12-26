@@ -63,7 +63,7 @@ A Game Pass (`2132877708`), on sale for 249 Robux (the owner's price, 2026-12-26
 
 - +1 Reroll, +1 Skip and +1 Banish every run, on top of the bought upgrades.
 - A `VIP` tag over the head. Owner and Tester tags win over it.
-- Added 2026-12-26 (owner, the pass gave too little): +20% Gold, +10% XP and +25% Magnet in a run, a gold ring under the character that everyone sees and `[VIP]` in the chat. Gold buys crest boxes, so the Gold bonus is left out for a player whose region restricts paid random items (`PolicyService`), and when Roblox cannot say. Proposals: all the numbers.
+- Added 2026-12-26 (owner, the pass gave too little): +20% Gold, +10% XP and +25% Magnet in a run and `[VIP]` in the chat. (It first had a gold ring under the character too: the owner removed it the same day and may make it an aura.) Gold buys crest boxes, so the Gold bonus is left out for a player whose region restricts paid random items (`PolicyService`), and when Roblox cannot say. Proposals: all the numbers.
 - The server checks ownership; a purchase made during a session applies at once.
 
 ## Second Crest pass
