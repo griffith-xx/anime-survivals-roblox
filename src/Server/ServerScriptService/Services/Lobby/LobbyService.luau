@@ -147,9 +147,9 @@ local function buildPad(at: Vector3): TextLabel
 	pad.Parent = workspace
 
 	local board = Instance.new("BillboardGui")
-	board.Size = UDim2.fromOffset(120, 40)
+	board.Size = UDim2.fromScale(8, 2.7) -- studs, so it shrinks with distance
 	board.StudsOffsetWorldSpace = Vector3.new(0, 8, 0)
-	board.AlwaysOnTop = true
+	board.MaxDistance = 90 -- and is gone across the square; walls hide it (not AlwaysOnTop)
 	board.Parent = pad
 
 	local label = Instance.new("TextLabel")
