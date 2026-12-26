@@ -18,7 +18,7 @@ Attributes on `Workspace`, read in Studio only. Remove one to play normally.
 | `StudioGrant` | a crest id | Adds Basic copies of that crest on every join, to try equipping and merging (Gun and 5 or more copies to merge). The crests window and merging work in the lobby only (`StudioMode` = `Lobby`). Saved. |
 | `StudioGrantCopies` | a number, default 1 | How many copies `StudioGrant` adds. |
 | `StudioChests` | a number | Adds that many crest chests of every kind on join. Saved. |
-| `StudioPasses` | `true` | Gives every game pass (VIP, Second Crest). |
+| `StudioPasses` | `true` or `false` | `true` gives every game pass (VIP, Second Crest). `false` gives none, even one the account owns (the creator of a pass owns it). A test purchase does not turn a pass on while it is `false`. Without the attribute Roblox is asked. |
 | `StudioReviveTokens` | a number | Sets the revive tokens held on join, to try the revive with no product. Written to the `Purchases_dev` DataStore, so it needs API access. |
 
 - **Standing rule:** `StudioMode` stays `Run`. Do not remove or change it, also not after a playtest, until the owner says so. While it is set, teleports from the lobby cannot be tested.

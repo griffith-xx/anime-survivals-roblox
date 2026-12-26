@@ -1,7 +1,8 @@
 -- Who owns which game pass (Config.Products.Passes), asked of Roblox and remembered while the player is in the server.
 -- A plain module, so any Service can ask without depending on another. A "no" is not remembered, so a pass bought since
 -- the last look is found. A pass given as a gift counts the same (the DataStore of purchases, written by
--- PurchaseService). In Studio the Workspace attribute StudioPasses gives every pass.
+-- PurchaseService). In Studio the Workspace attribute StudioPasses gives every pass (true) or none (false), also to a
+-- player Roblox says owns one; without the attribute Roblox is asked.
 local DataStoreService = game:GetService("DataStoreService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,7 +44,11 @@ function Passes.check(plr: Player, key: string): boolean
 	if Passes.has(plr, key) then
 		return true
 	end
-	local has = (RunService:IsStudio() and workspace:GetAttribute("StudioPasses") == true) or giftsOf(plr)[key] == true
+	local forced = if RunService:IsStudio() then workspace:GetAttribute("StudioPasses") else nil
+	if forced == false then
+		return false -- the creator of a pass owns it, so this is the way to see the game without one
+	end
+	local has = forced == true or giftsOf(plr)[key] == true
 	local id = Config.Products.Passes[key].Id
 	if not has and id ~= 0 then
 		local ok, result = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, plr.UserId, id)
