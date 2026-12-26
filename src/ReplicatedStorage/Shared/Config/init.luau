@@ -349,6 +349,11 @@ Config.Namepad = {
 	},
 }
 
+-- The VIP aura (NamepadService). Its look is the template Assets/VipAura.rbxm.
+Config.VipAura = {
+	Rate = { Lobby = 1, Run = 0.5 }, -- of the template's particle rates: thinner in a run, so enemies stay readable
+}
+
 -- 2D sounds: parented to SoundService, heard by one client only.
 Config.Sound = {
 	Coin = "rbxassetid://123388033790221", -- a Gold coin reaching the player (owner gave it)
