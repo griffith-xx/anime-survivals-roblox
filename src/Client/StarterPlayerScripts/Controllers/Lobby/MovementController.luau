@@ -57,6 +57,29 @@ function MovementController:OwlStart()
 	-- the on-screen button of a touch device; OwlAction has no title of its own for it
 	local ContextActionService = game:GetService("ContextActionService")
 	ContextActionService:SetTitle(actions._casNames.Run, "RUN")
+	-- It stands over the jump button: Roblox's own place for it lies across the jump button.
+	task.spawn(function()
+		if not UserInputService.TouchEnabled then
+			return -- no touch screen, so no button
+		end
+		local button = ContextActionService:GetButton(actions._casNames.Run)
+		while not button do -- Roblox makes it a moment after the bind
+			task.wait(0.1)
+			button = ContextActionService:GetButton(actions._casNames.Run)
+		end
+		local jump = player
+			:WaitForChild("PlayerGui")
+			:WaitForChild("TouchGui")
+			:WaitForChild("TouchControlFrame")
+			:WaitForChild("JumpButton") :: GuiObject
+		local function place()
+			local above = Vector2.new((jump.AbsoluteSize.X - button.AbsoluteSize.X) / 2, -button.AbsoluteSize.Y - 8)
+			local at = jump.AbsolutePosition + above - (button.Parent :: GuiObject).AbsolutePosition
+			button.Position = UDim2.fromOffset(at.X, at.Y)
+		end
+		jump:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
+		place()
+	end)
 
 	local jumped = false -- the second jump is used up until the player lands
 	local function watch(character: Model)

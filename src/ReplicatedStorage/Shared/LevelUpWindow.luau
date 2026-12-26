@@ -9,9 +9,7 @@ local SlotFrame = require(ReplicatedStorage.Shared.SlotFrame)
 local CARD_RATIO = 0.56 -- card width over height
 local GAP = 0.025 -- of the row, between cards
 
-local BANNER = "rbxassetid://118266497031892" -- the slanted title banner with a star (scripts/ASSETS.md)
 local RAYS = "rbxassetid://138752564928244" -- the light rays turning behind an icon (scripts/ASSETS.md)
-local BANNER_RATIO = 0.656 / 0.128 -- width over height of the banner picture
 
 local CARD = Color3.fromRGB(0, 31, 51) -- the lobby windows' navy
 local EDGE = Color3.fromRGB(11, 74, 110)
@@ -21,7 +19,6 @@ local PIP_OFF = Color3.fromRGB(0, 58, 90)
 local PIP_EDGE = Color3.fromRGB(26, 125, 184)
 local LEVEL_TEXT = Color3.fromRGB(143, 208, 255)
 local SOFT = Color3.fromRGB(188, 215, 234)
-local TRACK = Color3.fromRGB(0, 31, 51)
 local BANISH_EDGE = Color3.fromRGB(232, 66, 52) -- round the cards that can be banished
 local OFF = Color3.fromRGB(0, 66, 100) -- a button that cannot be pressed
 
@@ -32,15 +29,15 @@ local CHARGES = {
 	{ key = "banish", id = "Banish" },
 }
 
--- The level-up screen (stud-ui kit, DEVELOPMENT.md "UI"): three navy cards under the slanted "LEVEL UP!" banner
--- (owner, 2026-12-15 draft). Each card has a pill with its kind (a weapon's blue, an item's green), the icon over turning
--- light rays, the name, what it does and either a gold NEW! or the levels as a row of pips and `Lv 2 → 3`. Under the
--- cards a bar runs down to the random pick. It only shows what the server offered and reports the click; the server
+-- The level-up screen (stud-ui kit, DEVELOPMENT.md "UI"): three navy cards, with no
+-- title over them. Each card has a pill with its kind (a weapon's blue, an item's green), the icon over turning
+-- light rays, the name, what it does and either a gold NEW! or the levels as a row of pips and `Lv 2 → 3`. The time
+-- limit is the server's and is not shown. It only shows what the server offered and reports the click; the server
 -- decides everything.
 -- Used by LevelUpController; it can also be called alone to look at the screen (no run needed).
 --
 --   local window = LevelUpWindow()
---   window.Show(offers, seconds, function(index) ... end, charges, function(name, index) ... end)
+--   window.Show(offers, function(index) ... end, charges, function(name, index) ... end)
 --     offers: { { kind = "weapon" | "item" | "bonus", id, level } }; charges: { reroll, skip, banish } left, a button
 --     under the cards for each one given. The last function gets "Reroll", "Skip" or "Banish" (with the card's index).
 -- A "bonus" card (nothing left to upgrade, four of them) is a row of Config.LevelUp.Bonus: a gold BONUS pill, no level.
@@ -133,22 +130,9 @@ return function()
 	wash.BorderSizePixel = 0
 	wash.Parent = gui
 
-	-- The banner, over the middle of the cards.
-	local title = Instance.new("ImageLabel")
-	title.AnchorPoint = Vector2.new(0.5, 0)
-	title.Position = UDim2.fromScale(0.5, 0.045)
-	title.Size = UDim2.fromScale(0.11 * BANNER_RATIO, 0.11)
-	title.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	title.BackgroundTransparency = 1
-	title.Image = BANNER
-	title.Parent = gui
-	local titleText = K.label(title, "<i>LEVEL UP!</i>", UDim2.fromScale(0.6, 0.56), "title", Color3.new(1, 1, 1))
-	titleText.Position = UDim2.fromScale(0.24, 0.22)
-	titleText.TextXAlignment = Enum.TextXAlignment.Left
-
 	local row = Instance.new("Frame")
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
-	row.Position = UDim2.fromScale(0.5, 0.47)
+	row.Position = UDim2.fromScale(0.5, 0.44)
 	row.Size = UDim2.fromScale(0.66, 0.62) -- leaves the right side for the Stats panel, and room for the buttons below
 	row.BackgroundTransparency = 1
 	row.Parent = gui
@@ -163,37 +147,10 @@ return function()
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = row
 
-	-- A bar that runs down to the random pick, and the seconds under it.
-	local track = Instance.new("Frame")
-	track.AnchorPoint = Vector2.new(0.5, 0)
-	track.Position = UDim2.fromScale(0.5, 0.885) -- clear of the cards, also one under the pointer (scaled 1.05)
-	track.Size = UDim2.fromScale(0.3, 0.016)
-	track.BackgroundColor3 = TRACK
-	track.BorderSizePixel = 0
-	local trackCorner = Instance.new("UICorner")
-	trackCorner.CornerRadius = UDim.new(0.5, 0)
-	trackCorner.Parent = track
-	local trackStroke = Instance.new("UIStroke")
-	trackStroke.Color = EDGE
-	trackStroke.Thickness = 2
-	trackStroke.Parent = track
-	track.Parent = gui
-	local fill = Instance.new("Frame")
-	fill.Size = UDim2.fromScale(1, 1)
-	fill.BackgroundColor3 = palette.blue
-	fill.BorderSizePixel = 0
-	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = UDim.new(0.5, 0)
-	fillCorner.Parent = fill
-	fill.Parent = track
-	local countdown = K.label(gui, "", UDim2.fromScale(0.5, 0.04), "small", Color3.fromRGB(207, 227, 243))
-	countdown.AnchorPoint = Vector2.new(0.5, 0)
-	countdown.Position = UDim2.fromScale(0.5, 0.915)
-
 	-- Reroll, Skip and Banish, under the cards.
 	local buttons = Instance.new("Frame")
 	buttons.AnchorPoint = Vector2.new(0.5, 0.5)
-	buttons.Position = UDim2.fromScale(0.5, 0.832)
+	buttons.Position = UDim2.fromScale(0.5, 0.85)
 	buttons.Size = UDim2.fromScale(0.66, 0.065)
 	buttons.BackgroundTransparency = 1
 	buttons.Parent = gui
@@ -208,13 +165,11 @@ return function()
 	local banishable = {} -- index of a card that can be banished -> its edge
 	local banishing = false
 	local onAct: ((string, number?) -> ())? = nil
-	local deadline = 0
-	local total = 1 -- the seconds the open choice lasts
 	local open = false -- the cards are showing
 
 	local function apply()
 		gui.Enabled = open
-		for _, shown in { wash, title, row, buttons, track, countdown } do
+		for _, shown in { wash, row, buttons } do
 			shown.Visible = open
 		end
 	end
@@ -388,7 +343,6 @@ return function()
 
 	function window.Show(
 		offers,
-		seconds: number,
 		onPick: (number) -> (),
 		charges: { [string]: number }?,
 		onAction: ((string, number?) -> ())?
@@ -407,8 +361,6 @@ return function()
 				chargeButton(order, charge.id, left, on)
 			end
 		end
-		deadline = os.clock() + seconds
-		total = math.max(seconds, 0.001)
 		open = true
 		apply()
 		K.popIn(cards, 0.08, 0.6)
@@ -421,15 +373,6 @@ return function()
 
 	function window.IsOpen(): boolean
 		return open
-	end
-
-	-- Called a few times a second by the controller; the text says how long is left before the random pick.
-	function window.Tick()
-		if open then
-			local left = math.max(0, deadline - os.clock())
-			countdown.Text = `{math.ceil(left)} s left, then a random pick`
-			fill.Size = UDim2.fromScale(math.min(1, left / total), 1)
-		end
 	end
 
 	function window.Destroy()

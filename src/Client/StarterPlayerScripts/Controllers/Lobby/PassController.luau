@@ -72,8 +72,8 @@ local function banner(parent: Instance, y: number, h: number, pass: any, look: L
 	local pill = Instance.new("TextButton")
 	pill.Name = "Buy"
 	pill.Text = ""
-	pill.Position = UDim2.fromScale(0.03, 0.73)
-	pill.Size = UDim2.fromScale(0.15, 0.17)
+	pill.Position = UDim2.fromScale(0.03, 0.69)
+	pill.Size = UDim2.fromScale(0.17, 0.25)
 	pill.ZIndex = 2
 	WindowKit.dress(pill, WHITE, 999, WindowKit.INK, 3) -- a radius past half the height: a pill
 	local shine = Instance.new("UIGradient")
@@ -192,8 +192,8 @@ function PassController:OwlStart()
 			gift.Name = "Gift"
 			gift.Text = ""
 			gift.AnchorPoint = Vector2.new(0, 0.5)
-			gift.Position = UDim2.fromScale(0.195, 0.815) -- beside the price pill
-			gift.Size = UDim2.fromScale(0.25, 0.25)
+			gift.Position = UDim2.fromScale(0.215, 0.815) -- beside the price pill
+			gift.Size = UDim2.fromScale(0.3, 0.3) -- about 44 px on a phone, the smallest easy tap
 			gift.SizeConstraint = Enum.SizeConstraint.RelativeYY
 			gift.ZIndex = 3
 			WindowKit.dress(gift, WHITE, 10, WindowKit.INK, 3)

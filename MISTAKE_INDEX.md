@@ -2,7 +2,7 @@
 
 Mistakes already made and fixed. Full entries (what happened, why, fix, how to avoid) are in [docs/mistakes/](docs/mistakes/), grouped by topic. Read only the group file for the topic you are about to work on.
 
-**Adding an entry:** when a mistake is fixed, write the full entry at the end of the fitting group file (new group file if none fits), give it the next number (next: **40**), and add one line here.
+**Adding an entry:** when a mistake is fixed, write the full entry at the end of the fitting group file (new group file if none fits), give it the next number (next: **41**), and add one line here.
 
 ## OwlKnit and Services: [owlknit.md](docs/mistakes/owlknit.md)
 
@@ -79,6 +79,7 @@ Read before: building or changing a window, list, HUD piece or count-up.
 | 33 | A bad constructor argument killed a controller | Run a UI change once and read the Output; check `NumberSequence`/`UDim2` arguments. |
 | 37 | `TextWrapped = false` made text tiny | It turns `TextScaled` off; never set it on a `K.label`. |
 | 38 | The last row of a grid was cut off | A canvas size set by code adds the real `UIPadding`, not a constant. |
+| 40 | UI broke on phones and tablets | Look at every UI change on a phone and a tablet (UI_CODE.md, Phones and tablets). |
 
 ## Maps and the place file: [maps.md](docs/mistakes/maps.md)
 

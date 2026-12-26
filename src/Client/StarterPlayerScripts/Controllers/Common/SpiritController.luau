@@ -65,11 +65,13 @@ function SpiritController:_make(plr: Player, id: string, tier: string, def, slot
 	local size = def.Scale * (if tier == "Secret" then 1.15 else 1)
 	model:ScaleTo(size)
 
-	-- What tells the tiers apart (owner, 2026-12-24): an outline in the tier's colour, the body left as it is.
+	-- What tells the tiers apart (owner, 2026-12-24): an outline in the tier's colour, the body left as it is. Not in a
+	-- run, where it stands out too much.
 	local glow = Instance.new("Highlight")
 	glow.FillTransparency = 1
 	glow.OutlineColor = CrestEdge.TierColor[tier]
 	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Enabled = ReplicatedStorage:GetAttribute("Mode") ~= "Run"
 	glow.Parent = model
 	model.Parent = self._folder
 

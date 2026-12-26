@@ -35,7 +35,10 @@
 
     "StarterGui": {
       "$path": "src/Client/StarterGui",
-      "$ignoreUnknownInstances": true
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor"
+      }
     },
 
     "StarterPlayer": {

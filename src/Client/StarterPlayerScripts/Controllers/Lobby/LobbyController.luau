@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -104,11 +105,13 @@ function LobbyController:OwlStart()
 	start.LayoutOrder = 2
 	K.make("UISizeConstraint", { MinSize = Vector2.new(130, 48), MaxSize = Vector2.new(240, 78), Parent = start })
 
-	-- The Gold the player has, in the bottom right corner: the number, then the coin.
+	-- The Gold the player has, in the bottom right corner: the number, then the coin. On a touch screen the jump and RUN
+	-- buttons are there, so it is in the top right corner.
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local setGold, goldBox = K.money(playGui, {
 		icon = Config.CoinFx.Icon,
-		anchor = Vector2.new(1, 1),
-		position = UDim2.new(1, -16, 1, -12),
+		anchor = Vector2.new(1, if touch then 0 else 1),
+		position = if touch then UDim2.new(1, -16, 0, 6) else UDim2.new(1, -16, 1, -12),
 	})
 	goldBox.Size = UDim2.fromOffset(180, 45)
 	-- The kit puts the icon left of the number; here the number grows leftwards from the coin.

@@ -1,20 +1,22 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
 local CrestEdge = require(ReplicatedStorage.Shared.CrestEdge)
 
--- A small badge at the bottom left of the screen for each crest the player holds, in the lobby and in a run: the
--- crest's icon in an edge of its tier (the same as in the Crests window), its name and its tier. Shows state only: the
--- crest is changed in the lobby's Crests window and the server decides it (PlayerDataService.Equipped, EquippedTier).
+-- A small badge at the bottom left of the lobby screen for each crest the player holds: the crest's icon in an edge of
+-- its tier (the same as in the Crests window), its name and its tier. On a touch screen the thumbstick is at the bottom
+-- left, so the badges are the icons only, side by side at the top left. Shows state only: the crest is changed in the
+-- Crests window and the server decides it (PlayerDataService.Equipped, EquippedTier).
 local CrestBadgeController = Owl.CreateController({
 	Name = "CrestBadgeController",
 })
 
 local TILE = Color3.fromRGB(0, 20, 34)
 local BOX = 56
-local ABOVE_ITEMS = -206 -- in a run the weapon and item rows (HudController) are under it
+local TOUCH_BOX = 44
 
 function CrestBadgeController:OwlInit()
 	self.PlayerDataService = Owl.GetService("PlayerDataService")
@@ -41,18 +43,26 @@ function CrestBadgeController:OwlStart()
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	-- One badge: a box with the crest's icon, its name and tier beside it, `up` rows above the lowest one.
-	local bottom = if ReplicatedStorage:GetAttribute("Mode") == "Run" then ABOVE_ITEMS else -16
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local function badge(up: number, idProperty, tierProperty)
 		local root = Instance.new("Frame")
 		root.AnchorPoint = Vector2.new(0, 1)
-		root.Position = UDim2.new(0, 16, 1, bottom - up * (BOX + 8))
+		root.Position = UDim2.new(0, 16, 1, -16 - up * (BOX + 8))
 		root.Size = UDim2.fromOffset(BOX + 10 + 150, BOX)
 		root.BackgroundTransparency = 1
 		root.Visible = false
 		root.Parent = gui
+		if touch then
+			root.AnchorPoint = Vector2.zero
+			root.Position = UDim2.fromOffset(16 + up * (TOUCH_BOX + 8), 6)
+			root.Size = UDim2.fromOffset(TOUCH_BOX, TOUCH_BOX)
+		end
 
 		local box = Instance.new("Frame")
 		box.Size = UDim2.fromOffset(BOX, BOX)
+		if touch then
+			box.Size = UDim2.fromScale(1, 1)
+		end
 		box.BackgroundColor3 = TILE
 		box.BorderSizePixel = 0
 		box.Parent = root
@@ -75,6 +85,7 @@ function CrestBadgeController:OwlStart()
 		local name = label(root, Enum.Font.FredokaOne, 20, 4, 26)
 		name.TextColor3 = Color3.new(1, 1, 1)
 		local tierWord = label(root, Enum.Font.FredokaOne, 16, 30, 22)
+		name.Visible, tierWord.Visible = not touch, not touch
 
 		local id, tier = "", ""
 		local function draw()

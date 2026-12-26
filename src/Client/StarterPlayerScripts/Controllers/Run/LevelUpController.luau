@@ -26,16 +26,15 @@ function LevelUpController:OwlStart()
 	plr:GetAttributeChangedSignal(Config.Pref.Auto):Connect(sendAuto)
 	local window = LevelUpWindow()
 
-	-- Shows the offers for `seconds`; a pick or a charge button hides the screen and goes to the server. Reroll and
+	-- Shows the offers; a pick or a charge button hides the screen and goes to the server. Reroll and
 	-- Banish come back as a new Offered.
-	local function show(offers, seconds: number, charges)
+	local function show(offers, charges)
 		local function send(call)
 			window.Hide()
 			-- A refused call must not leave the chooser without a screen while everyone waits.
 			local function again()
-				local left = self._deadline - os.clock()
-				if left > 0 then
-					show(offers, left, charges)
+				if os.clock() < self._deadline then
+					show(offers, charges)
 				end
 			end
 			call():andThen(function(ok)
@@ -49,7 +48,6 @@ function LevelUpController:OwlStart()
 		end
 		window.Show(
 			offers,
-			seconds,
 			function(index: number)
 				send(function()
 					return self.LevelUpService:Choose(index)
@@ -71,7 +69,7 @@ function LevelUpController:OwlStart()
 
 	self.LevelUpService.Offered:Connect(function(offers, seconds: number, charges)
 		self._deadline = os.clock() + seconds
-		show(offers, seconds, charges)
+		show(offers, charges)
 	end)
 
 	self.LevelUpService.Choosing:Observe(function(userId: number)
@@ -79,8 +77,6 @@ function LevelUpController:OwlStart()
 			window.Hide()
 		end
 	end)
-
-	Owl.Util.Scheduler:Every(0.2, window.Tick, { BudgetCost = 0.1 })
 end
 
 return LevelUpController

@@ -43,3 +43,10 @@ Entry numbers are the same as in [MISTAKE_INDEX.md](../../MISTAKE_INDEX.md). Add
 - **Why:** `WindowKit.grid` sets `CanvasSize` itself, as the content height plus a fixed 10 px for its own 5 + 5 padding. `CrestController` widens the padding to 14 + 14 after the grid is made, so the canvas was 18 px short.
 - **Fix:** `WindowKit.grid` adds the padding it has when the content size changes, not a number.
 - **How to avoid:** A size worked out from another property reads that property; do not copy its value into a constant. After changing a shared scrolling list's padding, scroll to the bottom and look at the last row.
+
+## 40. Windows ran off a phone held upright, and HUD and text overlapped on phones and tablets
+
+- **What happened:** On an iPhone held upright every window was wider than the screen and its X was off it. Held sideways, the crest badges lay under the lobby tiles and on the thumbstick, the Gold number lay on the jump button, and the text on the Upgrades cards ran over itself.
+- **Why:** `BannerWindow` sizes a window's width from the screen's height, and the game let the screen turn upright. The HUD was placed for a mouse, in the corners where a touch screen has its own controls. On a phone a text box of an Upgrades card was 7 px high, lower than the smallest text size (8), so the text wrapped out of it. Only desktop was looked at.
+- **Fix:** `StarterGui.ScreenOrientation = LandscapeSensor` (`default.project.json`). On a touch screen the crest badges are icons at the top left, the Gold is at the top right and Upgrades has 3 cards a row. The lobby's RUN button, which Roblox had put across the jump button, is placed over it by `MovementController`.
+- **How to avoid:** Follow "Phones and tablets" in [UI_CODE.md](../UI_CODE.md) before calling a UI change done.

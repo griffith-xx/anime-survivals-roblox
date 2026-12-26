@@ -1,4 +1,5 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local K = require(ReplicatedStorage.Shared.KitUI)
 
@@ -30,8 +31,11 @@ function GameStyle.use(): any
 	if palette == nil then
 		local changes, colors = K.style(1, C)
 		changes.texture.image = STUD
-		-- the middle of the left edge; in a run higher, so Exit does not cover the crest badge above the weapon and item rows (owner, 2026-12-18)
-		changes.hud.tileTop = if ReplicatedStorage:GetAttribute("Mode") == "Run" then 0.4 else 0.66
+		-- the middle of the left edge; in a run higher (owner, 2026-12-18). The weapon and item rows are above them there
+		-- (HudController), and a short touch screen needs the tiles lower to clear the rows.
+		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		local runTop = if touch then 0.47 else 0.4
+		changes.hud.tileTop = if ReplicatedStorage:GetAttribute("Mode") == "Run" then runTop else 0.66
 		changes.hud.tileCols = 1 -- the side tiles (Settings, Crests) make one column going down, not two side by side
 		changes.sound = { Click = CLICK, Hover = HOVER }
 		K.use("Stud", changes)

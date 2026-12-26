@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
+local UserInputService = game:GetService("UserInputService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -17,9 +18,9 @@ local DIM = Color3.fromRGB(132, 153, 173) -- a stat nothing has changed
 local BOOSTED = Color3.fromRGB(94, 224, 122)
 local CHIP = Color3.fromRGB(14, 74, 42)
 local CHIP_EDGE = Color3.fromRGB(47, 184, 74)
-local ROW = 0.0855 -- of the panel's height, the same for every row
+local FIRST_ROW = 0.135 -- of the panel's height; the rows share what is under it
 
--- The Stats panel (owner, 2026-12-14): the player's own numbers on the right side. A button on the right edge opens and
+-- The Stats panel (owner, 2026-12-14): the player's own numbers on the right side. A button beside the HP bar opens and
 -- closes it at any time without pausing, and it is up by itself while this player chooses a level-up. It only shows
 -- what the server sends (LoadoutService.Stats). Per row (owner, 2026-12-15 draft): the name, the value, and a green
 -- chip with what changed it; a stat nothing has changed is grey.
@@ -41,8 +42,9 @@ function StatsController:OwlStart()
 	gui.Enabled = false
 
 	local panel = Instance.new("Frame")
-	panel.AnchorPoint = Vector2.new(1, 0.5) -- placed by apply()
-	panel.Size = UDim2.fromScale(0.16, 0.5) -- fits beside the three level-up cards
+	panel.AnchorPoint = Vector2.new(1, 0.5)
+	panel.Position = UDim2.new(1, -8, 0.5, 0) -- at the right edge, clear of the level-up cards
+	panel.Size = UDim2.fromScale(0.16, 0.72) -- fits beside the three level-up cards
 	panel.BackgroundColor3 = CARD
 	panel.BackgroundTransparency = 0.05
 	panel.BorderSizePixel = 0
@@ -75,10 +77,12 @@ function StatsController:OwlStart()
 		pickup = Config.Gem.PickupRadius,
 	}
 	local names, values, chips, chipTexts = {}, {}, {}, {}
-	for i, row in StatSheet.rows({}, base) do
+	local rows = StatSheet.rows({}, base)
+	local rowHeight = (0.98 - FIRST_ROW) / #rows
+	for i, row in rows do
 		local line = Instance.new("Frame")
-		line.Position = UDim2.fromScale(0.05, 0.135 + (i - 1) * ROW)
-		line.Size = UDim2.fromScale(0.9, ROW)
+		line.Position = UDim2.fromScale(0.05, FIRST_ROW + (i - 1) * rowHeight)
+		line.Size = UDim2.fromScale(0.9, rowHeight)
 		line.BackgroundTransparency = 1
 		line.Parent = panel
 		local divider = Instance.new("Frame") -- a 1 pixel line above the row
@@ -125,16 +129,14 @@ function StatsController:OwlStart()
 	end)
 
 	local opened, choosing, running = false, false, false
-	local button = K.button(hud, "Stats", "Stats", UDim2.fromScale(0.11, 0.055), "main")
-	button.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	button.AnchorPoint = Vector2.new(1, 0.5)
-	button.Position = UDim2.new(1, -14, 0.37, 0) -- clear of a phone's jump button
+	-- Right of the level, HP and XP block at the bottom middle (HudController: 332 wide, 1.25 times on a mouse screen).
+	local scale = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then 1 else 1.25
+	local button = K.button(hud, "Stats", "Stats", UDim2.fromOffset(60 * scale, 48 * scale), "main")
+	button.AnchorPoint = Vector2.new(0, 1)
+	button.Position = UDim2.new(0.5, 166 * scale + 10, 1, -12)
 
-	-- Next to the button, leaving it free to press. During a level-up they are under the screen's
-	-- wash, so the panel goes to the very edge, clear of the cards.
 	local function apply()
-		local right = if choosing then 8 else button.AbsoluteSize.X + 38
-		panel.Position = UDim2.new(1, -right, 0.5, 0)
+		button.Visible = not choosing -- the panel is up by itself then, and the level-up buttons are there
 		gui.Enabled = running and (opened or choosing)
 	end
 	button.Activated:Connect(function()

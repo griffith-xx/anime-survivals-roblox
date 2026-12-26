@@ -1,4 +1,5 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Owl = require(ReplicatedStorage.OwlKnit.Owl)
 local BannerWindow = require(ReplicatedStorage.Shared.BannerWindow)
@@ -15,6 +16,7 @@ local BURST = "rbxassetid://138752564928244" -- the light rays turning behind th
 local WHITE = Color3.new(1, 1, 1)
 local BONUS = Color3.fromRGB(94, 224, 112) -- what the player has now
 local COLUMNS = 4
+local TOUCH_COLUMNS = 3 -- on a phone 4 cards leave a text box lower than the smallest text, which then spills
 
 -- The upgrade shop of the lobby: every permanent upgrade, 4 across, scrolling down (owner, 2026-12-24). A card says what
 -- the player has now, what the next level gives and has its own buy button with the price: green when the Gold is
@@ -52,7 +54,9 @@ function UpgradeController:OwlStart()
 	local balance = WindowKit.label(pill, "", 0.25, 0.1, 0.68, 0.8, "head", WindowKit.GOLD)
 	balance.TextXAlignment = Enum.TextXAlignment.Right
 
-	local cards = WindowKit.grid(window.Body, 0.012, 0.094, 0.976, 0.896, COLUMNS, 0.84, 0.012, theme.line)
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local columns = if touch then TOUCH_COLUMNS else COLUMNS
+	local cards = WindowKit.grid(window.Body, 0.012, 0.094, 0.976, 0.896, columns, 0.84, 0.012, theme.line)
 
 	local cfg = Config.Upgrades
 	local ids = {}

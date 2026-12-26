@@ -11,6 +11,15 @@ Design every new screen, window, HUD piece or prize animation with the `roblox-u
 - Upload PNGs with `scripts/upload_asset.py` (each at most 1024 x 1024), record the ids in `scripts/ASSETS.md`, and put the ids in the Controller.
 - Studio changes and playtests still need the user's OK first (see Testing in [DEVELOPMENT.md](../DEVELOPMENT.md)). Ignore the skills' rules about Figma files or Google Drive when they conflict with this file or DEVELOPMENT.md.
 
+## Phones and tablets
+
+A UI change is not done until it has been looked at on a phone and a tablet (the owner's rule: never ship UI that breaks there). Use the `rbx-device-simulator-lua` skill in Play, with `iphone_7` (the smallest) and `ipad_10th_generation`, and put Studio back after.
+
+- The game is landscape only (`StarterGui.ScreenOrientation`). `BannerWindow` sizes a window from the screen's height, so keep it that way, or make the windows fit the width first.
+- On a touch screen the bottom left is the thumbstick and the bottom right is jump and RUN: put nothing there.
+- Every window: the X is on the screen and no text lies over other text. A text box lower than 8 px spills: give it more height (fewer cards a row on touch).
+- A button is at least about 44 px high.
+
 ## Button icons
 
 **Only button icons get an ink outline before upload (owner, 2026-12-14).** Item icons are uploaded as the owner gave them. For a button icon, never upload it as it was given: make the ink copy, look at it, upload that one and keep the original file unchanged. For `ui/icons/<folder>/<Name>_icon.png`, the script writes `<Name>_icon_sticker.png`; rename it to `<Name>_icon_ink.png`:

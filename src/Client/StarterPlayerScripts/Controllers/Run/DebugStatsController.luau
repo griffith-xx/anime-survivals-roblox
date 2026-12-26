@@ -25,14 +25,15 @@ function DebugStatsController:OwlOnLocalPlayerReady(plr: Player)
 	gui.Parent = plr:WaitForChild("PlayerGui")
 
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromOffset(280, 70)
-	label.Position = UDim2.fromOffset(8, 8)
+	label.Size = UDim2.fromOffset(200, 46)
+	label.AnchorPoint = Vector2.new(0, 1) -- the bottom left: the HUD has the other corners and the bottom middle
+	label.Position = UDim2.new(0, 8, 1, -8)
 	label.BackgroundColor3 = Color3.new(0, 0, 0)
 	label.BackgroundTransparency = 0.4
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.Font = Enum.Font.Code
-	label.TextSize = 16
+	label.TextSize = 12
 	label.Text = ""
 	label.Parent = gui
 
