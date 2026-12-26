@@ -349,7 +349,7 @@ Config.Namepad = {
 	},
 }
 
--- The VIP aura (NamepadService). Its look is the template Assets/VipAura.rbxm.
+-- The VIP aura (NamepadService). Its look is the template Assets/Aura/VipAura.rbxm.
 Config.VipAura = {
 	Rate = { Lobby = 1, Run = 0.5 }, -- of the template's particle rates: thinner in a run, so enemies stay readable
 }

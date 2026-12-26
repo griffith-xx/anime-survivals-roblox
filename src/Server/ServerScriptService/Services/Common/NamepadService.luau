@@ -60,11 +60,11 @@ local function showAura(plr: Player, char: Model)
 	end
 end
 
--- A copy of Assets/VipAura on the character: the Head and Limb emitters on its own parts, so they follow the
+-- A copy of Assets/Aura/VipAura on the character: the Head and Limb emitters on its own parts, so they follow the
 -- animation, and the beams between the ends B and T on the root. Every copy is named VipAura.
 local function addAura(plr: Player, char: Model)
 	local root = char:WaitForChild("HumanoidRootPart")
-	local template = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("VipAura")
+	local template = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Aura"):WaitForChild("VipAura")
 	for _, d in char:GetDescendants() do
 		if d.Name == "VipAura" then
 			d:Destroy()

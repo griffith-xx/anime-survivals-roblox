@@ -19,7 +19,7 @@ History: the first design (the same day) was a few small gold sparkles from the 
 
 ## How
 
-- The template is `src/ReplicatedStorage/Assets/VipAura.rbxm`: the pack's purples with the hue turned to gold, a `Head` and a `Limb` folder of emitters, and the beam's two ends `B` and `T`.
+- The template is `src/ReplicatedStorage/Assets/Aura/VipAura.rbxm` (the folder for auras to come): the pack's purples with the hue turned to gold, a `Head` and a `Limb` folder of emitters, and the beam's two ends `B` and `T`.
 - The server copies it onto the character (`NamepadService`), so it replicates to everyone. The emitters go on the character's own parts and follow the animation. The pack is built for R6; an R15 limb is two parts, each at half the rate.
 
 The whole-pack file the owner saved is kept in `asset-library/aura/`, which is not synced into the game.
